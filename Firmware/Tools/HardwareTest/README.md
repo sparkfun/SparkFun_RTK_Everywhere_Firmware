@@ -1,0 +1,75 @@
+# Hardware tests
+
+These scripts test an RTK Everywhere unit over its USB serial port, using the firmware's own command interface (`$SPGET` / `$SPSET` / `$SPEXE`). See [TEST_PLAN.md](TEST_PLAN.md) for what is tested and why, [test_matrix.csv](test_matrix.csv) for which tests apply to which product, and [FINDINGS.md](FINDINGS.md) for the bugs found so far.
+
+## Setup
+
+```
+pip install pyserial
+```
+
+Python 3.9 or newer. Optional: `bleak` for the Bluetooth tests.
+
+Connect the unit's ESP32 USB port. On the FP and TX2 that is the SERIAL-B port; on the EVK it is the CH340 port. Close any terminal that has the port open.
+
+## Running
+
+```
+python hwtest.py --list                         # list the tests
+python hwtest.py --port COM24                   # quick suite, bench-only tests (~10 min)
+python hwtest.py --port COM24 --have sky        # also tests that need a GNSS fix
+python hwtest.py --port COM24 --suite deep      # the deep suite (long)
+python hwtest.py --port COM24 --only Q-MODE     # tests whose ID starts with Q-MODE
+python hwtest.py --port COM24 --echo            # also print the serial log live
+```
+
+`--have` says what the bench provides besides USB:
+
+| Value | Meaning |
+|---|---|
+| `sky` | An antenna with a sky view |
+| `rtcm` | A corrections source |
+| `wifi` | An access point and caster, set in `hwtest_config.json` |
+
+Tests whose needs aren't met are skipped.
+
+Two flags change what the run is allowed to do:
+- **`--allow-destructive`** allows tests that factory reset the unit. Without it they are skipped.
+- **`--probe-known`** triggers the known bugs in FINDINGS.md instead of only reporting them. Use it to check a fix.
+
+The runner changes these settings for the run and restores them afterwards: `enablePrintStates`, `enableHeapReport`, `enablePrintRoverAccuracy`, and any setting a test changes. It also returns the unit to the mode it started in.
+
+## Results
+
+Each run writes `results/<date>_<device>_<id>_<firmware>/` containing:
+- `serial.log`: everything the unit printed, with timestamps.
+- `results.csv`: one row per test.
+- `summary.md`: a table and the details of each check.
+
+It also appends every test row to `results/history.csv`, which is the record across units and firmware versions.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `hwtest.py` | Runner: discovers the unit, picks the tests, writes the results |
+| `rtk_device.py` | Serial driver: menu and command mode, commands, log capture, crash and reboot detection |
+| `testlib.py` | Test registry, checks, restoring settings, known issues, crash recovery |
+| `tests_quick.py` | Quick suite |
+| `tests_deep.py` | Deep suite |
+| `hwtest_config.json` | Local Wi-Fi and caster details (not committed) |
+
+## Writing a test
+
+```python
+@test("Q-FOO-01", "What it checks", needs="bench",
+      requires=lambda caps: None if caps["has_lora"] else "no LoRa")
+def foo(ctx):
+    ctx.set_temp("someSetting", 5)       # restored after the test
+    ctx.check(ctx.dev.get("someSetting") == "5", "reads back 5")
+```
+
+These firmware rules affect tests:
+- While the menu or command mode is open, the main loop is blocked. Mode changes and GNSS configuration happen only after `dev.exit_cli()`, which `dev.set_state()` and `dev.wait_config_done()` do for you.
+- Send one command at a time and wait for its reply, because each prompt clears the input buffer. `dev.command()` does this.
+- A panic or reboot during a command raises `DeviceCrashed`. The runner fails the test and recovers the unit.

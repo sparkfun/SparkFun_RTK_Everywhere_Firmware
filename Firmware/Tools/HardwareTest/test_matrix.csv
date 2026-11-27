@@ -1,0 +1,38 @@
+id,suite,needs,title,status,EVK,Torch,Facet X5,Postcard,TX2,FPL,FPM,FPX,notes
+Q-ID-01,quick,bench,Product GNSS and firmware identity,implemented,Y,Y,Y,Y,Y,Y,Y,Y,FP name suffix L/M/X checked against GNSS
+Q-BOOT-01,quick,bench,Clean boot from reset,implemented,Y,Y,Y,Y,Y,Y,Y,Y,records I2C list for a per-product golden list
+Q-CLI-01,quick,bench,CLI rejects malformed commands,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-002
+Q-CLI-02,quick,bench,LIST complete and well formed,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-CLI-03,quick,bench,GET matches LIST,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-001
+Q-SET-01,quick,bench,Settings round trip and persist,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-SET-02,quick,bench,Rejected values leave setting unchanged,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-MODE-01,quick,bench,Rover/survey-in/fixed/rover cycle,implemented,Y,Y,Y,Y,Y,Y,Y,Y,mosaic skips the survey HPA wait
+Q-MODE-02,quick,bench,Mode survives reboot,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-GNSS-01,quick,bench,GNSS updates in rover,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-SKY-01,quick,sky,3D fix and TTFF,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-LOG-01,quick,bench,microSD logging,implemented,Y,N,Y,Y,Y,Y,Y,Y,Torch has no logging; needs a card
+Q-HEAP-01,quick,bench,Heap healthy during run,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-BT-01,quick,bench,BLE command channel,planned,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py; needs BT compiled
+Q-WIFI-01,quick,wifi,Wi-Fi station connects,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-NTRIPC-01,quick,wifi,NTRIP client receives RTCM,planned,Y,Y,Y,Y,Y,Y,Y,Y,works without a fix
+Q-NTRIPS-01,quick,wifi,Fixed base pushes RTCM to caster,planned,Y,Y,Y,Y,Y,Y,Y,Y,NTRIP_Sink.py
+Q-TCP-01,quick,wifi,TCP/UDP NMEA output,planned,Y,Y,Y,Y,Y,Y,Y,Y,TCP_Client.py / UDP_Client.py
+Q-WEB-01,quick,wifi,Web Config loads,planned,Y,Y,Y,Y,Y,Y,Y,Y,setState 5
+Q-RTCM-01,quick,rtcm,RTK fix from corrections,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-TILT-01,quick,bench,Tilt sensor online,planned,N,Y,N,N,N,Y,Y,Y,FP housing has tilt
+Q-LORA-01,quick,bench,LoRa radio online,planned,N,N,N,N,N,Y,Y,Y,
+Q-DISP-01,quick,bench,Display golden frames,planned,N,N,N,N,N,Y,Y,Y,DISPLAYTEST DUMP on 184x88 e-paper
+Q-ETH-01,quick,bench,Ethernet and NTP mode,planned,Y,N,N,N,N,N,N,N,needs a cable
+Q-PWR-01,quick,bench,Battery and charger readings,planned,N,Y,Y,Y,Y,Y,Y,Y,
+Q-MAN-01,quick,bench,Buttons and LEDs (manual checklist),planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-CLI-01,deep,bench,Overlong command lines,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-CLI-02,deep,bench,Quotes and escapes in strings,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-SET-01,deep,bench,Fuzz every setting,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-MODE-01,deep,bench,Random mode-change stress,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-SOAK-01,deep,bench,Heap soak across mode cycles,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-PWR-01,deep,bench,Reset during SAVE and GNSS config,planned,Y,Y,Y,Y,Y,Y,Y,Y,RTS reset
+D-PROF-01,deep,bench,Profiles and settings import/export,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-WEB-01,deep,wifi,Every Web Config field,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-NET-01,deep,wifi,Network drop and reconnect,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-OTA-01,deep,wifi,Firmware update cycle,planned,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py update
+D-MIX-01,deep,bench,USB and BLE commands interleaved,planned,Y,Y,Y,Y,Y,Y,Y,Y,
