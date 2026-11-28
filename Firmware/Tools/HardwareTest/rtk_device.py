@@ -95,7 +95,8 @@ def split_fields(body: str):
 def unquote(value: str) -> str:
     if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
         value = value[1:-1]
-    return value.replace('\\"', '"')
+    # A backslash escapes the next character: \" is a quote and \\ a backslash (F-012)
+    return re.sub(r"\\(.)", r"\1", value)
 
 
 @dataclass
