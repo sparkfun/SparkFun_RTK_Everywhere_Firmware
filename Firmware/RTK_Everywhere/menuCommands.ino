@@ -6,6 +6,10 @@ menuCommands.ino
 // escaped quotes) are built on the heap.
 #define COMMAND_RESPONSE_LENGTH 200
 
+// Size of the buffers that getSettingValue() writes into. Must hold the longest setting value.
+#define COMMAND_VALUE_LENGTH 250
+static_assert(COMMAND_VALUE_LENGTH > OTA_FIRMWARE_CSV_URL_LENGTH, "csvUrl is the longest setting value");
+
 char otaOutcome[21] = {0}; // Modified by otaUpdate(), used to respond to espNewFirmwareVersion commands
 int systemWriteCounts =
     0; // Modified by commandSendExecuteListResponse(), used to calculate the number of items in the LIST command for CLI
@@ -483,7 +487,7 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
     }
 
     const int MAX_TOKENS = 10;
-    char valueBuffer[100];
+    char valueBuffer[COMMAND_VALUE_LENGTH];
     t_cliResult localUpdateResult;
 
     char *tokens[MAX_TOKENS];
@@ -3503,7 +3507,7 @@ void commandList(bool inCommands, int i)
     int qualifier;
     char settingName[100];
     char settingType[100];
-    char settingValue[250]; //csvUrl is 192 bytes
+    char settingValue[COMMAND_VALUE_LENGTH];
     RTK_Settings_Types type;
 
     // Handle the GNSS specific types
