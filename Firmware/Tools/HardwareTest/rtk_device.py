@@ -48,7 +48,9 @@ PANIC_PATTERNS = [
 ]
 REBOOT_PATTERN = re.compile(r"^rst:0x[0-9a-fA-F]+ \(")
 FORCED_EXIT_PATTERN = re.compile(r"^Command mode forced exit")
-BANNER_PATTERN = re.compile(r"^SparkFun RTK (.+?) \(ADC ID")
+# Boot banner and menu header. Newer products are branded SparkPNT ("SparkPNT FP (ADC ID 2215 mV)")
+BANNER_PATTERN = re.compile(r"^(?:SparkFun RTK|SparkPNT) (.+?) \(ADC ID")
+MENU_HEADER_PATTERN = re.compile(r"^(?:SparkFun|SparkPNT) ")
 HEAP_PATTERN = re.compile(
     r"FreeHeap: (\d+) / HeapLowestPoint: (\d+) / LargestBlock: (\d+)(?: / Used PSRAM: (\d+))?"
 )
@@ -294,14 +296,20 @@ class RtkDevice:
     def enter_menu(self, timeout: float = 5.0):
         if self.in_menu:
             return
-        for attempt in range(3):
+        for attempt in range(5):
             since = self.mark()
             self.write("\r")
-            idx, _ = self.wait_for(r"^x\) Exit", timeout, since, raise_on_timeout=False)
+            idx, m = self.wait_for(r"^Menu: (.+)", timeout, since, raise_on_timeout=False)
             if idx is not None:
-                self.in_menu = True
-                time.sleep(0.05)
-                return
+                self.wait_for(r"^x\) Exit", timeout, idx, raise_on_timeout=False)
+                if m.group(1).strip() == "Main":
+                    self.in_menu = True
+                    time.sleep(0.05)
+                    return
+                # Left in a sub-menu (ie, by an interrupted run): back out
+                self.write("x\r")
+                time.sleep(0.3)
+                continue
             # GNSS data may be forwarded to USB: the menu needs +++
             self.write("+++")
             idx, _ = self.wait_for(r"^x\) Exit", timeout, since, raise_on_timeout=False)
@@ -310,6 +318,38 @@ class RtkDevice:
                 time.sleep(0.05)
                 return
         raise DeviceTimeout("Could not open the main menu")
+
+    def set_heap_report(self, enable: bool):
+        """enableHeapReport is not exposed over the CLI, so toggle it in System > Debug Software.
+        Returns the previous value, or None when the menu entry was not found."""
+        self.exit_cli()
+        self.enter_menu()
+        since = self.mark()
+        self.write("s\r")
+        self.wait_for(r"^x\) Exit", 5.0, since)
+        since = self.mark()
+        self.write("d\r")
+        idx, m = self.wait_for(r"^1\) Heap Reporting: (Enabled|Disabled)", 5.0, since, raise_on_timeout=False)
+        previous = None
+        if idx is not None:
+            previous = m.group(1) == "Enabled"
+            if previous != enable:
+                since = self.mark()
+                self.write("1\r")
+                self.wait_for(r"^1\) Heap Reporting", 5.0, since)
+        time.sleep(0.3)  # Let the rest of the menu print
+
+        # Back out of Debug Software and System to the main menu, then save from the CLI so the change
+        # survives the resets the tests do
+        for title in ("System", "Main"):
+            since = self.mark()
+            self.write("x\r")
+            self.wait_for(rf"^Menu: {title}", 5.0, since)
+            self.wait_for(r"^x\) Exit", 5.0, since)
+        self.in_menu = True
+        self.exe("SAVE")
+        self.exit_cli()
+        return previous
 
     def enter_cli(self):
         if self.in_cli:
@@ -466,9 +506,9 @@ class RtkDevice:
         start = time.time()
         while time.time() - start < timeout:
             pending = self.get("gnssConfigPending")
+            self.exit_cli()  # Command mode blocks the main loop, so callers can wait on states next
             if pending == "0":
                 return time.time() - start
-            self.exit_cli()
             time.sleep(poll)
         raise DeviceTimeout(f"gnssConfigPending still 1 after {timeout}s")
 

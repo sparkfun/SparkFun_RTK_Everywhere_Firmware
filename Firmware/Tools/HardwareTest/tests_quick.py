@@ -11,7 +11,7 @@ import math
 import re
 import time
 
-from rtk_device import REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
+from rtk_device import BANNER_PATTERN, REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
 from testlib import test
 
 ROVER_STEADY = r"--> STATE_ROVER_(NO_FIX|FIX|RTK_FLOAT|RTK_FIX)\b"
@@ -31,6 +31,7 @@ BOOT_PROBLEMS = [
 BOOT_ALLOW = [
     r"No GNSS date/time available",
     r"SD card not present",
+    r"^microSD: Offline @ 1970",  # Begin.ino closes the card after reading the settings, then mounts it again
     r"Not Compiled",
 ]
 
@@ -98,7 +99,7 @@ def boot_clean(ctx):
     ctx.metric("boot_to_steady_s", round(dev.lines[idx].t - t0, 1))
 
     boot = dev.lines_since(since)[: idx - since + 1]
-    banner = [l for l in boot if l.startswith("SparkFun RTK ")]
+    banner = [l for l in boot if BANNER_PATTERN.match(l)]
     ctx.check(bool(banner), "boot banner printed")
     ctx.check(any(re.search(r"(?i)gnss \w+ online|GNSS .*online", l) for l in boot), "GNSS reported online")
     ctx.check(sum(1 for l in boot if REBOOT_PATTERN.search(l)) == 1, "exactly one reset during boot")

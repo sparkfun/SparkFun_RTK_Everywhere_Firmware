@@ -24,7 +24,7 @@ import re
 import sys
 import time
 
-from rtk_device import RtkDevice
+from rtk_device import MENU_HEADER_PATTERN, RtkDevice
 from testlib import ERROR, FAIL, PASS, SKIP, TESTS, Ctx, Result, run_one
 
 import tests_quick  # noqa: F401  (registers tests)
@@ -65,7 +65,7 @@ def discover(dev) -> dict:
     since = dev.mark()
     dev.enter_menu()
     menu = dev.lines_since(since)
-    header = next((l for l in menu if l.startswith("SparkFun ")), "")
+    header = next((l for l in menu if MENU_HEADER_PATTERN.match(l)), "")
     caps["menu_header"] = header
     caps["compiled_bt"] = not any("Bluetooth Not Compiled" in l for l in menu)
     caps["compiled_wifi"] = not any("WiFi Not Compiled" in l for l in menu)
@@ -180,6 +180,13 @@ def main():
             if value != "true":
                 dev.set(name, 1)
     dev.exit_cli()
+
+    # Builds without enableHeapReport in the CLI: use the debug menu
+    heap_report_was = None
+    if "enableHeapReport" not in caps["settings"]:
+        heap_report_was = dev.set_heap_report(True)
+        if heap_report_was is None:
+            print("  could not find Heap Reporting in System > Debug Software; Q-HEAP-01 will skip")
     start_state = caps["state"]
 
     results = []
@@ -204,6 +211,8 @@ def main():
         for name, value in run_restore.items():
             if value != "true":
                 dev.set(name, 0)
+        if heap_report_was is False:
+            dev.set_heap_report(False)
         if dev.get("setState") != start_state and start_state in ("0", "1"):
             dev.set_state(int(start_state))
         else:

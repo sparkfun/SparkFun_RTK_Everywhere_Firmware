@@ -4,18 +4,20 @@ These are bugs found by the hardware tests or while writing them. IDs match `KNO
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-001 | Confirmed | 2026-11-25 Q-CLI-03 | EVK, d99.99-Nov 23 2026 | `$SPGET,csvUrl` crashes (stack smashing) |
-| F-002 | Confirmed | 2026-11-25 Q-CLI-01 | EVK | Unknown `$SPEXE` gets no reply over USB |
+| F-001 | Fixed, not yet verified (22ea1385) | 2026-11-25 Q-CLI-03 | EVK, d99.99-Nov 23 2026 | `$SPGET,csvUrl` crashes (stack smashing) |
+| F-002 | Fixed, not yet verified (42f81d6c) | 2026-11-25 Q-CLI-01 | EVK, FPL | Unknown `$SPEXE` gets no reply over USB |
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
-| F-004 | Confirmed | 2026-11-26 D-CLI-02 | EVK | LIST does not escape quotes in string values |
-| F-005 | Confirmed | 2026-11-26 D-CLI-01, D-SET-01 | EVK | A char setting set to its full length is not null terminated |
-| F-006 | Behavior (note) | 2026-11-25 Q-CLI-03 | all | `$SPGET,espNewFirmwareVersion` has a side effect: it answers `OK` and leaves command mode |
-| F-007 | Confirmed | 2026-11-25 Q-CLI-03 | EVK | `profileNumber` is in LIST and changedSettings, but `$SPGET,profileNumber` says Unknown setting |
-| F-008 | Confirmed | 2026-11-26 D-CLI-01 | EVK | A string reply over 99 characters overflows `escapedValueBuffer[100]` (garbled reply, stack overwrite) |
-| F-009 | Confirmed | 2026-11-26 D-CLI-01 | EVK | A command line of 199 characters or more gets no reply |
-| F-010 | Confirmed | 2026-11-26 D-SET-01 | EVK | SPSET doesn't validate numbers or bools (216 settings accept `abc`, `2`, `-1`) |
-| F-011 | Confirmed | 2026-11-26 D-SET-01 | EVK | Fixed base coordinates and accuracy settings accept `nan` |
-| F-012 | Confirmed | 2026-11-26 D-CLI-02 | EVK | An escaped backslash before the closing quote (`"a\\"`) is parsed as an escaped quote |
+| F-004 | Fixed, not yet verified (a55ec19c) | 2026-11-26 D-CLI-02 | EVK | LIST does not escape quotes in string values |
+| F-005 | Fixed, not yet verified (53d56f8c) | 2026-11-26 D-CLI-01, D-SET-01 | EVK | A char setting set to its full length is not null terminated |
+| F-006 | Fixed, not yet verified (7d918a78) | 2026-11-25 Q-CLI-03 | all | `$SPGET,espNewFirmwareVersion` has a side effect: it answers `OK` and leaves command mode |
+| F-007 | Fixed, not yet verified (da4258e8) | 2026-11-25 Q-CLI-03 | EVK, FPL | `profileNumber` is in LIST and changedSettings, but `$SPGET,profileNumber` says Unknown setting |
+| F-008 | Fixed, not yet verified (79cac81f) | 2026-11-26 D-CLI-01 | EVK | A string reply over 99 characters overflows `escapedValueBuffer[100]` (garbled reply, stack overwrite) |
+| F-009 | Fixed, not yet verified (3e56a8d6) | 2026-11-26 D-CLI-01 | EVK | A command line of 199 characters or more gets no reply |
+| F-010 | Fixed, not yet verified (de5aea05) | 2026-11-26 D-SET-01 | EVK | SPSET doesn't validate numbers or bools (216 settings accept `abc`, `2`, `-1`) |
+| F-011 | Fixed for the CLI by F-010 | 2026-11-26 D-SET-01 | EVK | Fixed base coordinates and accuracy settings accept `nan` |
+| F-012 | Fixed, not yet verified (a0ccd72f) | 2026-11-26 D-CLI-02 | EVK | An escaped backslash before the closing quote (`"a\\"`) is parsed as an escaped quote |
+| F-013 | Confirmed (code review) | 2026-11-28 | all | Suffixed settings index their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
+| F-014 | Confirmed | 2026-11-28 Q-BOOT-01 log | FPL, d3.5-Nov 16 2026 | `LoRa Error: Unable to enter command mode` on every boot |
 
 ## F-001: `$SPGET` of a long string setting smashes the stack
 
@@ -95,6 +97,32 @@ These are bugs found by the hardware tests or while writing them. IDs match `KNO
 
 - `fixedEcefX/Y/Z`, `fixedLat`, `fixedLong`, `fixedAltitude`, `antennaPhaseCenter`, `observationPositionAccuracy` and `surveyInStartingAccuracy` all accept `nan`.
 - **Not yet tested:** starting a fixed base with NaN coordinates. Planned for the deep suite; check what the GNSS and RTCM 1005 do.
+
+## Fixes (2026-11-28)
+
+The commits on `hardware_test` change the CLI as follows. Flash a build with them and rerun with `--probe-known` to verify, then remove the entries from `KNOWN_ISSUES`.
+
+- F-001, F-008: string responses are escaped into a buffer sized for the value (on the heap when it doesn't fit the 200 byte stack buffer), and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. The Bluetooth command task has a 4000 byte stack: check its high watermark (`enableTaskReports`) during a LIST over BLE.
+- F-002: unknown or failed SPEXE commands reply on every interface.
+- F-004: LIST escapes quotes (and backslashes, F-012) like GET and SET.
+- F-005: string settings are copied with `commandCopyString()`, which truncates and terminates. SPSET now refuses an overlong value instead (F-010).
+- F-006: `$SPEXE,CHECKFIRMWARE` starts the check. `$SPGET,espNewFirmwareVersion` still works for existing apps but is deprecated, so Q-CLI-03 still skips it.
+- F-007: `$SPGET,profileNumber` returns the active profile. SPSET answers `Setting is read only`.
+- F-009: `$SP,,,ERROR,Command too long`, after the rest of the line is dropped.
+- F-010, F-011: SPSET checks the value against the setting type (`commandValidateValue()`): bools take true/false/1/0, floats must be finite, integers must be whole and in range (true/false also accepted), strings must fit. Web Config and the settings files are not checked. D-SET-01 should now see errors instead of notes.
+- F-012: a backslash escapes exactly the next character. Responses escape `\` as `\\`. A lone backslash before the next character is now dropped (`"back\slash"` stores `backslash`), not an error. More than 10 arguments is refused (`Too many arguments`) rather than written past the token array.
+
+## F-013: unchecked array index in suffixed settings
+
+- `updateSettingWithValue()` and `getSettingValue()` read the index from the setting name with `sscanf(suffix, "%d", ...)` and use it directly: `settings.wifiNetworks[network]`, `ntripServer_*[server]`, `regionalCorrectionTopics[region]`, `espnowPeers[suffixNum]`.
+- `$SPSET,wifiNetwork_99SSID,"x"` would write past the array. Not tried on hardware.
+- **Fix idea:** check the index against the entry's `qualifier` (the array count) before using it.
+
+## F-014: LoRa doesn't answer at boot (FPL)
+
+- Every boot of the FPL logs `LoRa Error: Unable to enter command mode`, about 12 s after reset: `AT+V?` gets no answer, nor after `+++` ([LoRa.ino:1797](../../RTK_Everywhere/LoRa.ino#L1797)).
+- Q-BOOT-01 doesn't catch it: it only scans the boot log up to the first steady state.
+- **Next:** check the STM32 firmware version on this unit, and whether the radio works at all (Q-LORA-01 is planned).
 
 ## F-012: escaped backslash before a closing quote
 
