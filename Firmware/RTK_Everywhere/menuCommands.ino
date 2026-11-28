@@ -685,7 +685,7 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
     }
 
     const int MAX_TOKENS = 10;
-    char valueBuffer[COMMAND_VALUE_LENGTH];
+    char valueBuffer[12]; // Numbers only: string settings are read into a heap buffer
     t_cliResult localUpdateResult;
 
     char *tokens[MAX_TOKENS];
@@ -819,24 +819,28 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_OK);
             }
 
-            SettingValueResponse response = getSettingValue(false, field, valueBuffer);
+            // Large enough for the longest setting, so keep it off the Bluetooth command task's stack
+            char *settingValue = (char *)rtkMalloc(COMMAND_VALUE_LENGTH, "SPGET value");
+            if (settingValue == nullptr)
+            {
+                commandSendErrorResponse(tokens[0], field, (char *)"Insufficient memory");
+                return (CLI_BAD_FORMAT);
+            }
 
+            t_cliResult result = CLI_OK;
+            SettingValueResponse response = getSettingValue(false, field, settingValue);
             if (response == SETTING_KNOWN)
-            {
-                commandSendValueResponse(tokens[0], field, valueBuffer); // Send structured response
-                return (CLI_OK);
-            }
+                commandSendValueResponse(tokens[0], field, settingValue); // Send structured response
             else if (response == SETTING_KNOWN_STRING)
-            {
                 commandSendStringResponse(tokens[0], field,
-                                          valueBuffer); // Wrap the string setting in quotes in the response, no OK
-                return (CLI_OK);
-            }
+                                          settingValue); // Wrap the string setting in quotes in the response, no OK
             else
             {
                 commandSendErrorResponse(tokens[0], field, (char *)"Unknown setting");
-                return (CLI_UNKNOWN_SETTING);
+                result = CLI_UNKNOWN_SETTING;
             }
+            rtkFree(settingValue, "SPGET value");
+            return (result);
         }
     }
     else if (strcmp(tokens[0], "SPSET") == 0)
@@ -1104,23 +1108,18 @@ void commandSendExecuteOkResponse(const char *command, const char *settingName)
 }
 
 // Send [prefix]"[value]"[suffix] with a backslash added before each quote and backslash in the value
-// A long value (ie, csvUrl) is built on the heap to keep the stack small: this runs in the Bluetooth command task
+// The response is built on the heap: this runs in the Bluetooth command task, which has a small stack
 // Ex: "SPGET,profileName,", My "base", "" = $SPGET,profileName,"My \"base\""*FF
 void commandSendQuotedResponse(const char *prefix, const char *value, const char *suffix)
 {
     // Worst case, every character of the value is escaped
     size_t length = strlen(prefix) + 1 + (2 * strlen(value)) + 1 + strlen(suffix) + 1;
 
-    char stackBuffer[COMMAND_RESPONSE_LENGTH];
-    char *innerBuffer = stackBuffer;
-    if (length > sizeof(stackBuffer))
+    char *innerBuffer = (char *)rtkMalloc(length, "CLI response");
+    if (innerBuffer == nullptr)
     {
-        innerBuffer = (char *)rtkMalloc(length, "CLI response");
-        if (innerBuffer == nullptr)
-        {
-            commandSendErrorResponse("SP", "Insufficient memory");
-            return;
-        }
+        commandSendErrorResponse("SP", "Insufficient memory");
+        return;
     }
 
     size_t bp = snprintf(innerBuffer, length, "%s\"", prefix);
@@ -1133,9 +1132,7 @@ void commandSendQuotedResponse(const char *prefix, const char *value, const char
     snprintf(&innerBuffer[bp], length - bp, "\"%s", suffix);
 
     commandSendResponse(innerBuffer);
-
-    if (innerBuffer != stackBuffer)
-        rtkFree(innerBuffer, "CLI response");
+    rtkFree(innerBuffer, "CLI response");
 }
 
 // Given a command, send structured ERROR response
@@ -1255,20 +1252,15 @@ void commandSendResponse(const char *innerBuffer)
     for (int x = 0; x < innerLength; x++)
         calculatedChecksum = calculatedChecksum ^ innerBuffer[x];
 
-    // $, *FF, <CR><LF> and the zero termination
+    // $, *FF, <CR><LF> and the zero termination. Built on the heap: this runs in the Bluetooth command task,
+    // which has a small stack, below the BLE stack's own calls.
     size_t length = innerLength + 7;
-
-    char stackBuffer[COMMAND_RESPONSE_LENGTH];
-    char *responseBuffer = stackBuffer;
-    if (length > sizeof(stackBuffer))
+    char *responseBuffer = (char *)rtkMalloc(length, "CLI response");
+    if (responseBuffer == nullptr)
     {
-        responseBuffer = (char *)rtkMalloc(length, "CLI response");
-        if (responseBuffer == nullptr)
-        {
-            // Send the sentence in pieces instead
-            commandSendResponseUnbuffered("$", innerBuffer);
-            return;
-        }
+        // Send the sentence in pieces instead
+        commandSendResponseUnbuffered("$", innerBuffer);
+        return;
     }
 
     snprintf(responseBuffer, length, "$%s*%02X\r\n", innerBuffer, calculatedChecksum);
@@ -1276,8 +1268,7 @@ void commandSendResponse(const char *innerBuffer)
     // CLI interactions may come from BLE or serial, respond to all interfaces
     commandSendAllInterfaces(responseBuffer);
 
-    if (responseBuffer != stackBuffer)
-        rtkFree(responseBuffer, "CLI response");
+    rtkFree(responseBuffer, "CLI response");
 }
 
 // Given an inner buffer, send response sentence with checksum and <CR><LR>
@@ -3749,8 +3740,12 @@ void commandList(bool inCommands, int i)
     int qualifier;
     char settingName[100];
     char settingType[100];
-    char settingValue[COMMAND_VALUE_LENGTH];
     RTK_Settings_Types type;
+
+    // Large enough for the longest setting, so keep it off the Bluetooth command task's stack
+    char *settingValue = (char *)rtkMalloc(COMMAND_VALUE_LENGTH, "LIST value");
+    if (settingValue == nullptr)
+        return;
 
     // Handle the GNSS specific types
     qualifier = rtkSettingsEntries[i].qualifier;
@@ -4033,6 +4028,8 @@ void commandList(bool inCommands, int i)
         break;
         }
     }
+
+    rtkFree(settingValue, "LIST value");
 }
 
 const char *commandGetName(int stringIndex, int rtkIndex)
