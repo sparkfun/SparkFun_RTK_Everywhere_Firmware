@@ -960,16 +960,20 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
     if (commandIsSecretSetting(settingName) && settingValue[0])
         settingValue = "********";
 
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[COMMAND_RESPONSE_LENGTH];
-
-    // Put quotes around char settings
+    // Put quotes around char settings, and escape any quotes within them
     if (strstr(settingType, "char"))
-        snprintf(innerBuffer, sizeof(innerBuffer), "SPLST,%s,%s,\"%s\"", settingName, settingType, settingValue);
+    {
+        char prefix[100]; // Command, setting name and type
+        snprintf(prefix, sizeof(prefix), "SPLST,%s,%s,", settingName, settingType);
+        commandSendQuotedResponse(prefix, settingValue, "");
+    }
     else
+    {
+        // Create string between $ and * for checksum calculation
+        char innerBuffer[COMMAND_RESPONSE_LENGTH];
         snprintf(innerBuffer, sizeof(innerBuffer), "SPLST,%s,%s,%s", settingName, settingType, settingValue);
-
-    commandSendResponse(innerBuffer);
+        commandSendResponse(innerBuffer);
+    }
 }
 
 // Given a command, and a value, send response sentence with checksum and <CR><LR>
