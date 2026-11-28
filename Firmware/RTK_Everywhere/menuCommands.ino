@@ -33,6 +33,19 @@ class CommandSecretResponse
     }
 };
 
+// True when $SPEXE,CHECKFIRMWARE, rather than the deprecated $SPGET,espNewFirmwareVersion, requested the
+// firmware version check
+bool commandCheckFirmwareByExecute = false;
+
+// Report a failed firmware version check to the CLI command that requested it
+void commandSendFirmwareCheckError(const char *errorVerbose)
+{
+    if (commandCheckFirmwareByExecute)
+        commandSendExecuteErrorResponse("SPEXE", "CHECKFIRMWARE", errorVerbose);
+    else
+        commandSendErrorResponse("SPGET", "espNewFirmwareVersion", errorVerbose);
+}
+
 bool reportingChangedSettings = false;
 int changedSettingsReportCount = 0;
 const Settings *changedSettingsDefaults = nullptr;
@@ -768,6 +781,18 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 gnssConfigureApplyRequested = true;
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
                 return (CLI_OK);
+            }
+            else if (strcmp(tokens[1], "CHECKFIRMWARE") == 0)
+            {
+                // Check online for new firmware. WiFi networks should previously be set. The result follows as
+                // $SPGET,newSubsystemFirmware once the check completes.
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                commandCheckFirmwareByExecute = true;
+                otaRequestFirmwareVersionCheck = true;
+
+                // Force exit all config menus and/or command modes to allow OTA state machine to run
+                forceMenuExit = true;
+                return (CLI_EXIT);
             }
             else if (strcmp(tokens[1], "EXIT") == 0)
             {
@@ -3409,11 +3434,13 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
     }
     else if (strcmp(settingName, "espNewFirmwareVersion") == 0)
     {
+        // DEPRECATED for apps: a GET should only read. Use $SPEXE,CHECKFIRMWARE instead. Kept for existing clients.
         // otaUpdate() is synchronous and called from loop() so we respond here with OK, then go check the firmware
         // version
         writeToString(settingValueStr, (char *)"OK");
         knownSetting = true;
 
+        commandCheckFirmwareByExecute = false;
         otaRequestFirmwareVersionCheck = true;
 
         // Force exit all config menus and/or command modes to allow OTA state machine to run

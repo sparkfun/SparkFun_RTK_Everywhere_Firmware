@@ -357,6 +357,7 @@ The following actions shall be implemented.
 - **`EXIT`**: Exits the command interface
 - **`REBOOT`**: Restarts the receiver firmware without applying settings.
 - **`LIST`**: List all firmware configuration fields.
+- **`CHECKFIRMWARE`**: Checks online for new firmware. WiFi networks must already be set. The receiver replies `OK` and exits the command interface. The result follows once the check completes: `$SPGET,newSubsystemFirmware,"CURRENT"` when everything is up to date, the subsystems with new firmware otherwise, or `$SPEXE,CHECKFIRMWARE,ERROR,No Internet`. `$SPGET,espNewFirmwareVersion` starts the same check, but is deprecated: a GET should only read a value.
 
 ## LIST Action
 
