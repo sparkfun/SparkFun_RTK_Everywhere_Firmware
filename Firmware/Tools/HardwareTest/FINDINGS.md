@@ -2,22 +2,37 @@
 
 These are bugs found by the hardware tests or while writing them. IDs match `KNOWN_ISSUES` in `testlib.py`. Remove an entry from `KNOWN_ISSUES` once it is fixed and verified with `--probe-known`.
 
+The top table lists open findings. When a finding is fixed, its row moves to the Fixed table below. The detail sections stay.
+
+The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`). A fix that needs internal RAM (stack, globals or internal heap) needs approval first.
+
+## Open
+
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-001 | Fixed, not yet verified (22ea1385) | 2026-11-25 Q-CLI-03 | EVK, d99.99-Nov 23 2026 | `$SPGET,csvUrl` crashes (stack smashing) |
-| F-002 | Fixed, not yet verified (42f81d6c) | 2026-11-25 Q-CLI-01 | EVK, FPL | Unknown `$SPEXE` gets no reply over USB |
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
-| F-004 | Fixed, not yet verified (a55ec19c) | 2026-11-26 D-CLI-02 | EVK | LIST does not escape quotes in string values |
-| F-005 | Fixed, not yet verified (53d56f8c) | 2026-11-26 D-CLI-01, D-SET-01 | EVK | A char setting set to its full length is not null terminated |
-| F-006 | Fixed, not yet verified (7d918a78) | 2026-11-25 Q-CLI-03 | all | `$SPGET,espNewFirmwareVersion` has a side effect: it answers `OK` and leaves command mode |
-| F-007 | Fixed, not yet verified (da4258e8) | 2026-11-25 Q-CLI-03 | EVK, FPL | `profileNumber` is in LIST and changedSettings, but `$SPGET,profileNumber` says Unknown setting |
-| F-008 | Fixed, not yet verified (79cac81f) | 2026-11-26 D-CLI-01 | EVK | A string reply over 99 characters overflows `escapedValueBuffer[100]` (garbled reply, stack overwrite) |
-| F-009 | Fixed, not yet verified (3e56a8d6) | 2026-11-26 D-CLI-01 | EVK | A command line of 199 characters or more gets no reply |
-| F-010 | Fixed, not yet verified (de5aea05) | 2026-11-26 D-SET-01 | EVK | SPSET doesn't validate numbers or bools (216 settings accept `abc`, `2`, `-1`) |
-| F-011 | Fixed for the CLI by F-010 | 2026-11-26 D-SET-01 | EVK | Fixed base coordinates and accuracy settings accept `nan` |
-| F-012 | Fixed, not yet verified (a0ccd72f) | 2026-11-26 D-CLI-02 | EVK | An escaped backslash before the closing quote (`"a\\"`) is parsed as an escaped quote |
 | F-013 | Confirmed (code review) | 2026-11-28 | all | Suffixed settings index their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
-| F-014 | Confirmed | 2026-11-28 Q-BOOT-01 log | FPL, d3.5-Nov 16 2026 | `LoRa Error: Unable to enter command mode` on every boot |
+| F-015 | Seen once | 2026-11-28 | FPL | The STM32 (LoRa) update failed at 73% on a flash write; the retry succeeded |
+
+## Fixed
+
+| ID | Fix | Verified | Summary |
+|---|---|---|---|
+| F-001 | 22ea1385, 8313e310 | FPL d99.99-Nov 28 2026: Q-CLI-03 with `--probe-known`, BLE | `$SPGET,csvUrl` crashed (stack smashing) |
+| F-002 | 42f81d6c | FPL: Q-CLI-01, BLE | Unknown `$SPEXE` got no reply over USB |
+| F-004 | a55ec19c | FPL: BLE | LIST did not escape quotes in string values |
+| F-005 | 53d56f8c | FPL: BLE (a value too long is refused) | A char setting set to its full length was not null terminated |
+| F-006 | 7d918a78 | Not yet: `$SPEXE,CHECKFIRMWARE` needs WiFi | `$SPGET,espNewFirmwareVersion` had a side effect. The GET is kept as deprecated |
+| F-007 | da4258e8 | FPL: BLE | `$SPGET,profileNumber` said Unknown setting |
+| F-008 | 79cac81f, 8313e310 | FPL: BLE (117 character csvUrl) | A string reply over 99 characters overflowed `escapedValueBuffer[100]` |
+| F-009 | 3e56a8d6 | Pending: deep suite D-CLI-01 | A command line of 199 characters or more got no reply |
+| F-010 | de5aea05 | FPL: Q-SET-02, BLE | SPSET didn't validate numbers or bools |
+| F-011 | de5aea05 (CLI only) | Pending: deep suite D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
+| F-012 | a0ccd72f | FPL: BLE | An escaped backslash before the closing quote was parsed as an escaped quote. Send `\\` for a backslash |
+| F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
+| F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
+
+## Details
 
 ## F-001: `$SPGET` of a long string setting smashes the stack
 
@@ -102,7 +117,8 @@ These are bugs found by the hardware tests or while writing them. IDs match `KNO
 
 The commits on `hardware_test` change the CLI as follows. Flash a build with them and rerun with `--probe-known` to verify, then remove the entries from `KNOWN_ISSUES`.
 
-- F-001, F-008: string responses are escaped into a buffer sized for the value (on the heap when it doesn't fit the 200 byte stack buffer), and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. The Bluetooth command task has a 4000 byte stack: check its high watermark (`enableTaskReports`) during a LIST over BLE.
+- F-001, F-008: string responses are escaped into a buffer sized for the value, and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. Since 8313e310 the response, SPGET value and LIST value buffers come from `rtkMalloc()`, which is PSRAM on units with PSRAM (F-016).
+- RAM impact of the fixes. Internal heap: none on units with PSRAM. Units without PSRAM fall back to `malloc()` for each response while it is built. Globals: one `bool` (`commandCheckFirmwareByExecute`, F-006). Stack: less than before on the GET, SET-reply and LIST paths. SPSET adds `errorText[60]` to `processCommand()`, and calls `commandValidateValue()` (about 120 bytes, not nested under the response path).
 - F-002: unknown or failed SPEXE commands reply on every interface.
 - F-004: LIST escapes quotes (and backslashes, F-012) like GET and SET.
 - F-005: string settings are copied with `commandCopyString()`, which truncates and terminates. SPSET now refuses an overlong value instead (F-010).
@@ -125,6 +141,19 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - The STM32_Update sketch (from-array update, option `a`) couldn't read a version either. The radio's bootloader still worked.
 - 2026-11-28: updated the FPL radio to 3.0.1 with STM32_Update. The first attempt failed at 73% (`Write memory command failed, addr: 0x0800e900` three times). The second attempt completed in 10.6 s, and the radio then reported 3.0.1. Write failures in the updater look intermittent: an update in the field should retry the whole update, not just the block.
 - **Next:** confirm the radio answers at boot with the main firmware, then Q-LORA-01 (planned).
+
+## F-015: STM32 (LoRa) update write failure
+
+- The STM32_Update sketch's from-array update (option `a`) on the FPL stopped at 73%. `Write memory command failed, addr: 0x0800e900, len: 0x0100` repeated three times, then `ERROR: Failed during write`. The radio was left without firmware.
+- The next attempt, run straight after, completed in 10.6 s.
+- **Fix idea:** on a failed block, restart the whole update (sync, erase, write) a few times before giving up. A field update shouldn't leave the radio blank after one bad block.
+
+## F-016: Bluetooth command task stack margin
+
+- The Bluetooth command task (Bluetooth.ino) has a 4000 byte stack, and it runs `processCommand()`.
+- With the F-008 buffers on the stack, a LIST over BLE left 420 bytes at the deepest point (ble_test.py). The old firmware wasn't measured; from the code it was about 600.
+- 8313e310 moved the response, SPGET value and LIST value buffers to `rtkMalloc()` (PSRAM): 1104 bytes are now free at the deepest point.
+- ble_test.py checks that more than 512 bytes are left.
 
 ## F-012: escaped backslash before a closing quote
 
