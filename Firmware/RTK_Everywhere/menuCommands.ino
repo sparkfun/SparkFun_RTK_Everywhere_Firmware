@@ -873,13 +873,6 @@ void commandSendExecuteOkResponse(const char *command, const char *settingName)
 // Ex: $SPEXE,UPDATEFIRMWARE*77 = $SPEXE,UPDATEFIRMWARE,ERROR,No Internet*15
 void commandSendExecuteErrorResponse(const char *command, const char *settingName, const char *errorVerbose)
 {
-    if (bluetoothCommandIsConnected() == false)
-    {
-        if (settings.debugCLI)
-            systemPrintf("commandSendExecuteErrorResponse: not connected - could not send %s setting\r\n", settingName);
-        return;
-    }
-
     // Create string between $ and * for checksum calculation
     char innerBuffer[200];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,ERROR,%s", command, settingName, errorVerbose);
