@@ -1158,6 +1158,7 @@ void commandSplitName(const char *settingName, char *truncatedName, int truncate
     else
     {
         strncpy(truncatedName, settingName, truncatedNameLen - 1);
+        truncatedName[truncatedNameLen - 1] = 0;
         suffix[0] = 0;
     }
 }
@@ -1249,6 +1250,14 @@ bool commandCheckListForVariable(const char *settingName, const char **entry, in
             return true;
     }
     return false;
+}
+
+// Copy a value into a string setting, truncating it if needed so the setting is always zero terminated.
+// strncpy() fills the rest of the setting with zeros.
+void commandCopyString(char *setting, const char *value, size_t settingSize)
+{
+    strncpy(setting, value, settingSize - 1);
+    setting[settingSize - 1] = '\0';
 }
 
 // Given a settingName, and string value, update a given setting
@@ -1398,8 +1407,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tCharArry: {
             char *ptr = (char *)var;
-            strncpy(ptr, settingValueStr, qualifier);
-            // strncpy pads with zeros. No need to add them here for ntpReferenceId
+            commandCopyString(ptr, settingValueStr, qualifier); // Pads with zeros, as ntpReferenceId needs
             knownSetting = true;
 
             settingIsString = true;
@@ -1436,8 +1444,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             {
                 if (sscanf(suffix, "%dSSID", &network) == 1)
                 {
-                    strncpy(settings.wifiNetworks[network].ssid, settingValueStr,
-                            sizeof(settings.wifiNetworks[0].ssid));
+                    commandCopyString(settings.wifiNetworks[network].ssid, settingValueStr,
+                                      sizeof(settings.wifiNetworks[0].ssid));
                     knownSetting = true;
                     settingIsString = true;
                 }
@@ -1446,8 +1454,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             {
                 if (sscanf(suffix, "%dPassword", &network) == 1)
                 {
-                    strncpy(settings.wifiNetworks[network].password, settingValueStr,
-                            sizeof(settings.wifiNetworks[0].password));
+                    commandCopyString(settings.wifiNetworks[network].password, settingValueStr,
+                                      sizeof(settings.wifiNetworks[0].password));
                     knownSetting = true;
                     settingIsString = true;
                 }
@@ -1467,8 +1475,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int server;
             if (sscanf(suffix, "%d", &server) == 1)
             {
-                strncpy(&settings.ntripServer_CasterHost[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterHost[server]));
+                commandCopyString(&settings.ntripServer_CasterHost[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterHost[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1487,8 +1495,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int server;
             if (sscanf(suffix, "%d", &server) == 1)
             {
-                strncpy(&settings.ntripServer_CasterUser[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterUser[server]));
+                commandCopyString(&settings.ntripServer_CasterUser[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterUser[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1498,8 +1506,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int server;
             if (sscanf(suffix, "%d", &server) == 1)
             {
-                strncpy(&settings.ntripServer_CasterUserPW[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterUserPW[server]));
+                commandCopyString(&settings.ntripServer_CasterUserPW[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterUserPW[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1509,8 +1517,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int server;
             if (sscanf(suffix, "%d", &server) == 1)
             {
-                strncpy(&settings.ntripServer_MountPoint[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_MountPoint[server]));
+                commandCopyString(&settings.ntripServer_MountPoint[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_MountPoint[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1520,8 +1528,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int server;
             if (sscanf(suffix, "%d", &server) == 1)
             {
-                strncpy(&settings.ntripServer_MountPointPW[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_MountPointPW[server]));
+                commandCopyString(&settings.ntripServer_MountPointPW[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_MountPointPW[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1544,8 +1552,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             int region;
             if (sscanf(suffix, "%d", &region) == 1)
             {
-                strncpy(&settings.regionalCorrectionTopics[region][0], settingValueStr,
-                        sizeof(settings.regionalCorrectionTopics[0]));
+                commandCopyString(&settings.regionalCorrectionTopics[region][0], settingValueStr,
+                                  sizeof(settings.regionalCorrectionTopics[0]));
                 knownSetting = true;
             }
         }
@@ -1991,8 +1999,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
     // Update the profile name of the currently selected profile number.
     else if (strcmp(settingName, "profileNameSelected") == 0)
     {
-        strncpy(settings.profileName, settingValueStr,
-                sizeof(settings.profileName)); // Copy the new profile name into the settings.profileName
+        commandCopyString(settings.profileName, settingValueStr,
+                          sizeof(settings.profileName)); // Copy the new profile name into the settings.profileName
 
         setProfileName(profileNumber); // Copy the current settings.profileName into the array of profile
                                        // names at location profileNumber
@@ -2015,7 +2023,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         int profileNumber = settingName[7] - '0';
         if (profileNumber >= 0 && profileNumber < MAX_PROFILE_COUNT)
         {
-            strncpy(profileNames[profileNumber], settingValueStr, sizeof(profileNames[0]));
+            commandCopyString(profileNames[profileNumber], settingValueStr, sizeof(profileNames[0]));
             knownSetting = true;
         }
     }
