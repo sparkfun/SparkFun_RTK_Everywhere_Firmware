@@ -11,7 +11,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
-| F-013 | Confirmed (code review) | 2026-11-28 | all | Suffixed settings index their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
 | F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 
@@ -27,13 +26,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   2. Confirm the hang on the FPL (no coredump partition), and compare with a unit flashed with the current partition table.
   3. If the core dump is the cause, add a hardware backstop: arm the RTC watchdog at boot (about 10 s) and feed it from `loop()`. It is a peripheral register, so it uses no RAM, and it resets the chip even when the panic handler hangs. The other fix, disabling the core dump, needs a custom sdkconfig, which the Arduino core build doesn't offer.
   4. Add a deep test: trigger the panic and check for a reboot with `ESP_RST_PANIC` within 30 s.
-
-### F-013: unchecked array index in suffixed settings
-
-- `updateSettingWithValue()` and `getSettingValue()` read the index from the setting name with `sscanf(suffix, "%d", ...)` (23 places in menuCommands.ino) and use it directly: `settings.wifiNetworks[network]`, `ntripServer_*[server]`, `regionalCorrectionTopics[region]`, `espnowPeers[suffixNum]`, `mosaicStreamIntervalsNMEA[stream]`. A negative number is also accepted.
-- `$SPSET,wifiNetwork_99SSID,"x"` would write past the array. Not tried on hardware.
-- Every suffixed entry already holds its array count in `qualifier` (`MAX_WIFI_NETWORKS`, `NTRIP_SERVER_MAX`, `ESPNOW_MAX_PEERS`, `numRegionalAreas`, ...).
-- **Proposed fix (no RAM):** one helper, `bool commandSuffixIndex(const char *suffix, const char *format, int count, int *index)`. It parses the index and returns false unless `0 <= index < count`. Replace each `sscanf(suffix, ...)` with it, passing `rtkSettingsEntries[i].qualifier`. An index out of range is then answered with `Unknown setting`, like any other bad name. Stack use is unchanged (one `int`), with no globals and no heap. Add a D-SET case: `wifiNetwork_99SSID`, `wifiNetwork_-1SSID` and `ntripServerCasterHost_9` must be refused, and no other setting may change.
 
 ### F-017: a WiFi network added over the CLI needs a reboot
 
@@ -66,6 +58,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-010 | de5aea05 | FPL: Q-SET-02, BLE | SPSET didn't validate numbers or bools |
 | F-011 | de5aea05 (CLI only) | FPL: D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
 | F-012 | a0ccd72f | FPL: BLE | An escaped backslash before the closing quote was parsed as an escaped quote. Send `\\` for a backslash |
+| F-013 | c77b3c2e, 1da7b7c3 | FPL: D-SET-02 | Suffixed settings indexed their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
 | F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
 | F-015 | Closed: recovered by reprogramming the STM32 | FPL: the second update attempt succeeded | The STM32 (LoRa) update failed once at 73% on a flash write |
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
@@ -173,6 +166,15 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - `$SPSET,ntripClientMountPoint,"back\slash"` is answered with `$SP,,,ERROR,Unclosed quote`.
 - In `processCommand()`, a backslash with `inEscape` already set doesn't clear it, so the closing quote is treated as escaped.
 - **Effect:** a value can't contain a backslash next to a quote, or a trailing backslash. Rare, but Wi-Fi passwords can contain backslashes.
+
+### F-013: unchecked array index in suffixed settings
+
+- `updateSettingWithValue()` and `getSettingValue()` read the index from the setting name with `sscanf(suffix, "%d", ...)` (23 places in menuCommands.ino) and use it directly: `settings.wifiNetworks[network]`, `ntripServer_*[server]`, `regionalCorrectionTopics[region]`, `espnowPeers[suffixNum]`, `mosaicStreamIntervalsNMEA[stream]`. A negative number is also accepted.
+- `$SPSET,wifiNetwork_99SSID,"x"` would write past the array. Not tried on hardware.
+- Every suffixed entry already holds its array count in `qualifier` (`MAX_WIFI_NETWORKS`, `NTRIP_SERVER_MAX`, `ESPNOW_MAX_PEERS`, `numRegionalAreas`, ...).
+- **Proposed fix (no RAM):** one helper, `bool commandSuffixIndex(const char *suffix, const char *format, int count, int *index)`. It parses the index and returns false unless `0 <= index < count`. Replace each `sscanf(suffix, ...)` with it, passing `rtkSettingsEntries[i].qualifier`. An index out of range is then answered with `Unknown setting`, like any other bad name. Stack use is unchanged (one `int`), with no globals and no heap. Add a D-SET case: `wifiNetwork_99SSID`, `wifiNetwork_-1SSID` and `ntripServerCasterHost_9` must be refused, and no other setting may change.
+
+- **Fixed:** c77b3c2e reads the index with `commandSuffixIndex()` at all 36 sites (menuCommands, NVM, GNSS_Mosaic). 1da7b7c3 stops the last catch in `updateSettingWithValue()` from answering OK for such a name. D-SET-02 passes: SET and GET are refused, and no setting changes.
 
 ### F-014: LoRa doesn't answer at boot (FPL)
 
