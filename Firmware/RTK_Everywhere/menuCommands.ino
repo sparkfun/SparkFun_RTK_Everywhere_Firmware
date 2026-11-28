@@ -616,6 +616,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_OK);
             }
 
+            // profileNumber is not a setting: report the active profile, as LIST and changedSettings do
+            if (strcmp(field, "profileNumber") == 0)
+            {
+                snprintf(valueBuffer, sizeof(valueBuffer), "%d", profileNumber);
+                commandSendValueResponse(tokens[0], field, valueBuffer);
+                return (CLI_OK);
+            }
+
             // gnssConfigPending is not a setting: 1 while a GNSS configuration is pending or running, else 0
             if (strcmp(field, "gnssConfigPending") == 0)
             {
@@ -2161,6 +2169,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             "bluetoothId",           "deviceId",       "deviceName",
             "gnssModuleInfo",        "list",           "espFirmwareVersion",
             "espNewFirmwareVersion", "tiltState",      "loggingState",
+            "profileNumber",
         };
         const int tableEntries = sizeof(table) / sizeof(table[0]);
 
