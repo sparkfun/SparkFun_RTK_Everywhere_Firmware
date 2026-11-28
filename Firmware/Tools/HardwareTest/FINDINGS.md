@@ -2,7 +2,7 @@
 
 These are bugs found by the hardware tests or while writing them. IDs match `KNOWN_ISSUES` in `testlib.py`. Remove an entry from `KNOWN_ISSUES` once it is fixed and verified with `--probe-known`.
 
-The top table lists open findings. When a finding is fixed, its row moves to the Fixed table below. The detail sections stay.
+Open findings come first: their table, then their details. When a finding is fixed, its row moves to the Fixed table and its details move below that table.
 
 The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`). A fix that needs internal RAM (stack, globals or internal heap) needs approval first.
 
@@ -13,6 +13,28 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
 | F-013 | Confirmed (code review) | 2026-11-28 | all | Suffixed settings index their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
 | F-015 | Seen once | 2026-11-28 | FPL | The STM32 (LoRa) update failed at 73% on a flash write; the retry succeeded |
+
+### F-003: a panic leaves the unit hung
+
+- **Reproduce:** trigger F-001.
+- **Seen:** the backtrace and `ELF file SHA256` print, and then nothing for over 10 minutes. The unit needs a reset or power cycle.
+- **Expected:** the ESP32 reboots, and the next boot reports `ESP_RST_PANIC` (Begin.ino handles this, and `haltOnPanic` exists for when halting is wanted).
+- **Status:** cause not found yet. Check the build's panic settings (the board's `CONFIG_ESP_SYSTEM_PANIC_*`, debug level) and whether anything blocks after the backtrace. In the field, this turns any crash into a frozen unit.
+
+
+### F-013: unchecked array index in suffixed settings
+
+- `updateSettingWithValue()` and `getSettingValue()` read the index from the setting name with `sscanf(suffix, "%d", ...)` and use it directly: `settings.wifiNetworks[network]`, `ntripServer_*[server]`, `regionalCorrectionTopics[region]`, `espnowPeers[suffixNum]`.
+- `$SPSET,wifiNetwork_99SSID,"x"` would write past the array. Not tried on hardware.
+- **Fix idea:** check the index against the entry's `qualifier` (the array count) before using it.
+
+
+### F-015: STM32 (LoRa) update write failure
+
+- The STM32_Update sketch's from-array update (option `a`) on the FPL stopped at 73%. `Write memory command failed, addr: 0x0800e900, len: 0x0100` repeated three times, then `ERROR: Failed during write`. The radio was left without firmware.
+- The next attempt, run straight after, completed in 10.6 s.
+- **Fix idea:** on a failed block, restart the whole update (sync, erase, write) a few times before giving up. A field update shouldn't leave the radio blank after one bad block.
+
 
 ## Fixed
 
@@ -32,9 +54,23 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
 
-## Details
+### Fixes (2026-11-28)
 
-## F-001: `$SPGET` of a long string setting smashes the stack
+The commits on `hardware_test` change the CLI as follows. Flash a build with them and rerun with `--probe-known` to verify, then remove the entries from `KNOWN_ISSUES`.
+
+- F-001, F-008: string responses are escaped into a buffer sized for the value, and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. Since 8313e310 the response, SPGET value and LIST value buffers come from `rtkMalloc()`, which is PSRAM on units with PSRAM (F-016).
+- RAM impact of the fixes. Internal heap: none on units with PSRAM. Units without PSRAM fall back to `malloc()` for each response while it is built. Globals: one `bool` (`commandCheckFirmwareByExecute`, F-006). Stack: less than before on the GET, SET-reply and LIST paths. `commandValidateValue()` keeps its name buffers and its error text in PSRAM, so SPSET adds only a few locals (approved 2026-11-28, along with the `bool`).
+- F-002: unknown or failed SPEXE commands reply on every interface.
+- F-004: LIST escapes quotes (and backslashes, F-012) like GET and SET.
+- F-005: string settings are copied with `commandCopyString()`, which truncates and terminates. SPSET now refuses an overlong value instead (F-010).
+- F-006: `$SPEXE,CHECKFIRMWARE` starts the check. `$SPGET,espNewFirmwareVersion` still works for existing apps but is deprecated, so Q-CLI-03 still skips it.
+- F-007: `$SPGET,profileNumber` returns the active profile. SPSET answers `Setting is read only`.
+- F-009: `$SP,,,ERROR,Command too long`, after the rest of the line is dropped.
+- F-010, F-011: SPSET checks the value against the setting type (`commandValidateValue()`): bools take true/false/1/0, floats must be finite, integers must be whole and in range (true/false also accepted), strings must fit. Web Config and the settings files are not checked. D-SET-01 should now see errors instead of notes.
+- F-012: a backslash escapes exactly the next character. Responses escape `\` as `\\`. A lone backslash before the next character is now dropped (`"back\slash"` stores `backslash`), not an error. More than 10 arguments is refused (`Too many arguments`) rather than written past the token array.
+
+
+### F-001: `$SPGET` of a long string setting smashes the stack
 
 - **Reproduce:** enter command mode on USB and send `$SPGET,csvUrl*XX` (any unit, since `csvUrl` is on every platform).
 - **Seen:** the reply is garbled (`...RTK-EverywSPGET,csvUrl,"csv"*49`), then `Stack smashing protect failure!` and a backtrace. Then the unit hangs (F-003).
@@ -43,27 +79,23 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   - Size `valueBuffer` for the largest setting, or pass the buffer size down and use `snprintf`.
   - The responses' `innerBuffer[200]` also needs checking: a 192-character value plus the command name doesn't fit.
 
-## F-002: unknown `$SPEXE` has no reply on USB
+
+### F-002: unknown `$SPEXE` has no reply on USB
 
 - **Reproduce:** `$SPEXE,NOSUCHCOMMAND*XX` on USB. Nothing comes back, so a client waits for its timeout.
 - **Cause:** `commandSendExecuteErrorResponse()` returns early unless `bluetoothCommandIsConnected()` ([menuCommands.ino:876](../../RTK_Everywhere/menuCommands.ino#L876)). The other error responses don't have this check.
 - **Fix idea:** remove the check, like the other `commandSend*` functions.
 
-## F-003: a panic leaves the unit hung
 
-- **Reproduce:** trigger F-001.
-- **Seen:** the backtrace and `ELF file SHA256` print, and then nothing for over 10 minutes. The unit needs a reset or power cycle.
-- **Expected:** the ESP32 reboots, and the next boot reports `ESP_RST_PANIC` (Begin.ino handles this, and `haltOnPanic` exists for when halting is wanted).
-- **Status:** cause not found yet. Check the build's panic settings (the board's `CONFIG_ESP_SYSTEM_PANIC_*`, debug level) and whether anything blocks after the backtrace. In the field, this turns any crash into a frozen unit.
-
-## F-004: LIST doesn't escape quotes
+### F-004: LIST doesn't escape quotes
 
 - `commandSendExecuteListResponse()` builds `escapedSettingValue`, but then prints `settingValue` ([menuCommands.ino:977](../../RTK_Everywhere/menuCommands.ino#L977)). A string setting that contains `"` comes out unescaped in LIST, and an app parsing it splits the fields wrongly.
 - `escapedSettingValue[100]` can also overflow when a long value contains many quotes, since each quote takes two bytes.
 - **Seen:** after `$SPSET,ntripClientMountPoint,"he said \"hi\""`, LIST sends `$SPLST,ntripClientMountPoint,char[50],"he said "hi""*25`. GET and SET reply correctly with `\"hi\"`.
 - **Test:** D-CLI-02 checks the raw LIST line.
 
-## F-005: full-length char settings aren't terminated
+
+### F-005: full-length char settings aren't terminated
 
 - `updateSettingWithValue()` stores `tCharArry` values with `strncpy(ptr, value, qualifier)` ([menuCommands.ino:1388](../../RTK_Everywhere/menuCommands.ino#L1388)). A value of `qualifier` or more characters leaves no terminating NUL, so later reads run into the next setting.
 - **Seen:**
@@ -74,32 +106,37 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Fix idea:** use `strlcpy(ptr, value, qualifier)`, or reject values that are too long with an error.
 - **Test:** D-SET-01 sets each char setting to N and N+1 characters, then checks the stored length.
 
-## F-006 (behavior): GET of `espNewFirmwareVersion` acts instead of reading
+
+### F-006 (behavior): GET of `espNewFirmwareVersion` acts instead of reading
 
 - `getSettingValue()` answers `OK`, sets `otaRequestFirmwareVersionCheck` and `forceMenuExit` ([menuCommands.ino:3389](../../RTK_Everywhere/menuCommands.ino#L3389)). Meanwhile LIST shows `NotYetRetrieved`.
 - A client that reads every setting with GET (as a phone app or this harness might) starts a network check and is dropped out of command mode part way through. Commands sent after that go to the main menu instead.
 - **Harness:** Q-CLI-03 skips it, and the driver now notices `Command mode forced exit`.
 - **Question for the firmware:** should this be an `$SPEXE` command instead?
 
-## F-007: `profileNumber` can't be read with GET
+
+### F-007: `profileNumber` can't be read with GET
 
 - It appears in the `$SPGET,changedSettings` header and in LIST, but `$SPGET,profileNumber` returns `Unknown setting`.
 - **Reproduce:** `$SPGET,profileNumber*XX`.
 
-## F-008: string replies overflow a 100-byte stack buffer
+
+### F-008: string replies overflow a 100-byte stack buffer
 
 - `commandSendStringOkResponse()` and `commandSendStringResponse()` copy the value into `char escapedValueBuffer[100]` with no bounds check ([menuCommands.ino:896](../../RTK_Everywhere/menuCommands.ino#L896), [menuCommands.ino:920](../../RTK_Everywhere/menuCommands.ino#L920)). A quote takes two bytes, so 50 quotes are enough to overflow it.
 - **Seen:** SET with a 150-character value replies `$SPSET,profileName,"AAAA…AAAASPSET,profileName,"AAAA…",OK*4B`. The buffer overran into `innerBuffer`. It didn't crash this time, but it overwrites the stack, the same kind of bug as F-001.
 - F-001's `csvUrl` (117 characters) goes through this path too, so a fix for F-001 must cover both buffers.
 - **Fix idea:** size by the escaped length and use `snprintf` everywhere in the `commandSend*` functions, or escape straight into `innerBuffer` with a bound.
 
-## F-009: overlong command lines are dropped silently
+
+### F-009: overlong command lines are dropped silently
 
 - `menuCommands()` passes a 200-byte buffer to `getUserInputString()`. A line that reaches the limit returns `INPUT_RESPONSE_OVERFLOW`, and the loop `continue`s without a reply. The rest of the line is then cleared at the next prompt.
 - **Seen:** lines of 199, 200, 201, 260 and 400 characters got no reply. The CLI kept working.
 - **Effect:** the client waits for its timeout. An error reply such as `$SP,,,ERROR,Command too long` would let it fail fast.
 
-## F-010: SPSET doesn't validate input
+
+### F-010: SPSET doesn't validate input
 
 - Numbers are parsed atoi/atof style. `abc` is stored as 0, and bools take any number (2 and -1 become true, `x` becomes false). In D-SET-01, 216 settings accepted at least one such value.
 - A typo in an app or script sets 0 without any error. Examples:
@@ -108,33 +145,20 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   - `correctionsPriority_*` become 0.
 - This is one design issue, so D-SET-01 reports it as a note and doesn't fail on it.
 
-## F-011: `nan` accepted for coordinates
+
+### F-011: `nan` accepted for coordinates
 
 - `fixedEcefX/Y/Z`, `fixedLat`, `fixedLong`, `fixedAltitude`, `antennaPhaseCenter`, `observationPositionAccuracy` and `surveyInStartingAccuracy` all accept `nan`.
 - **Not yet tested:** starting a fixed base with NaN coordinates. Planned for the deep suite; check what the GNSS and RTCM 1005 do.
 
-## Fixes (2026-11-28)
 
-The commits on `hardware_test` change the CLI as follows. Flash a build with them and rerun with `--probe-known` to verify, then remove the entries from `KNOWN_ISSUES`.
+### F-012: escaped backslash before a closing quote
 
-- F-001, F-008: string responses are escaped into a buffer sized for the value, and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. Since 8313e310 the response, SPGET value and LIST value buffers come from `rtkMalloc()`, which is PSRAM on units with PSRAM (F-016).
-- RAM impact of the fixes. Internal heap: none on units with PSRAM. Units without PSRAM fall back to `malloc()` for each response while it is built. Globals: one `bool` (`commandCheckFirmwareByExecute`, F-006). Stack: less than before on the GET, SET-reply and LIST paths. SPSET adds `errorText[60]` to `processCommand()`, and calls `commandValidateValue()` (about 120 bytes, not nested under the response path).
-- F-002: unknown or failed SPEXE commands reply on every interface.
-- F-004: LIST escapes quotes (and backslashes, F-012) like GET and SET.
-- F-005: string settings are copied with `commandCopyString()`, which truncates and terminates. SPSET now refuses an overlong value instead (F-010).
-- F-006: `$SPEXE,CHECKFIRMWARE` starts the check. `$SPGET,espNewFirmwareVersion` still works for existing apps but is deprecated, so Q-CLI-03 still skips it.
-- F-007: `$SPGET,profileNumber` returns the active profile. SPSET answers `Setting is read only`.
-- F-009: `$SP,,,ERROR,Command too long`, after the rest of the line is dropped.
-- F-010, F-011: SPSET checks the value against the setting type (`commandValidateValue()`): bools take true/false/1/0, floats must be finite, integers must be whole and in range (true/false also accepted), strings must fit. Web Config and the settings files are not checked. D-SET-01 should now see errors instead of notes.
-- F-012: a backslash escapes exactly the next character. Responses escape `\` as `\\`. A lone backslash before the next character is now dropped (`"back\slash"` stores `backslash`), not an error. More than 10 arguments is refused (`Too many arguments`) rather than written past the token array.
+- `$SPSET,ntripClientMountPoint,"back\slash"` is answered with `$SP,,,ERROR,Unclosed quote`.
+- In `processCommand()`, a backslash with `inEscape` already set doesn't clear it, so the closing quote is treated as escaped.
+- **Effect:** a value can't contain a backslash next to a quote, or a trailing backslash. Rare, but Wi-Fi passwords can contain backslashes.
 
-## F-013: unchecked array index in suffixed settings
-
-- `updateSettingWithValue()` and `getSettingValue()` read the index from the setting name with `sscanf(suffix, "%d", ...)` and use it directly: `settings.wifiNetworks[network]`, `ntripServer_*[server]`, `regionalCorrectionTopics[region]`, `espnowPeers[suffixNum]`.
-- `$SPSET,wifiNetwork_99SSID,"x"` would write past the array. Not tried on hardware.
-- **Fix idea:** check the index against the entry's `qualifier` (the array count) before using it.
-
-## F-014: LoRa doesn't answer at boot (FPL)
+### F-014: LoRa doesn't answer at boot (FPL)
 
 - Every boot of the FPL logs `LoRa Error: Unable to enter command mode`, about 12 s after reset: `AT+V?` gets no answer, nor after `+++` ([LoRa.ino:1797](../../RTK_Everywhere/LoRa.ino#L1797)).
 - Q-BOOT-01 doesn't catch it: it only scans the boot log up to the first steady state.
@@ -142,21 +166,11 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - 2026-11-28: updated the FPL radio to 3.0.1 with STM32_Update. The first attempt failed at 73% (`Write memory command failed, addr: 0x0800e900` three times). The second attempt completed in 10.6 s, and the radio then reported 3.0.1. Write failures in the updater look intermittent: an update in the field should retry the whole update, not just the block.
 - **Next:** confirm the radio answers at boot with the main firmware, then Q-LORA-01 (planned).
 
-## F-015: STM32 (LoRa) update write failure
 
-- The STM32_Update sketch's from-array update (option `a`) on the FPL stopped at 73%. `Write memory command failed, addr: 0x0800e900, len: 0x0100` repeated three times, then `ERROR: Failed during write`. The radio was left without firmware.
-- The next attempt, run straight after, completed in 10.6 s.
-- **Fix idea:** on a failed block, restart the whole update (sync, erase, write) a few times before giving up. A field update shouldn't leave the radio blank after one bad block.
-
-## F-016: Bluetooth command task stack margin
+### F-016: Bluetooth command task stack margin
 
 - The Bluetooth command task (Bluetooth.ino) has a 4000 byte stack, and it runs `processCommand()`.
 - With the F-008 buffers on the stack, a LIST over BLE left 420 bytes at the deepest point (ble_test.py). The old firmware wasn't measured; from the code it was about 600.
 - 8313e310 moved the response, SPGET value and LIST value buffers to `rtkMalloc()` (PSRAM): 1104 bytes are now free at the deepest point.
 - ble_test.py checks that more than 512 bytes are left.
 
-## F-012: escaped backslash before a closing quote
-
-- `$SPSET,ntripClientMountPoint,"back\slash"` is answered with `$SP,,,ERROR,Unclosed quote`.
-- In `processCommand()`, a backslash with `inEscape` already set doesn't clear it, so the closing quote is treated as escaped.
-- **Effect:** a value can't contain a backslash next to a quote, or a trailing backslash. Rare, but Wi-Fi passwords can contain backslashes.
