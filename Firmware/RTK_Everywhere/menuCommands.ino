@@ -482,6 +482,160 @@ void menuCommands()
     } // while(1)
 }
 
+// Return true if the value is a finite number, and set number
+bool commandParseNumber(const char *value, double *number)
+{
+    char *end;
+    *number = strtod(value, &end);
+    return (end != value) && (*end == '\0') && isfinite(*number);
+}
+
+// Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise fills
+// errorText. Settings outside the settings table, and text valued GNSS settings, are checked where they
+// are handled. Web Config and the settings files don't use this.
+bool commandValidateValue(const char *settingName, const char *value, char *errorText, size_t errorTextSize)
+{
+    char suffix[51];
+    char truncatedName[51];
+    double number;
+    double minimum = 0;
+    double maximum = 0;
+    size_t maximumLength = 0;
+
+    int i = commandLookupSettingName(true, settingName, truncatedName, sizeof(truncatedName), suffix, sizeof(suffix));
+    if (i < 0)
+        return true;
+
+    switch (rtkSettingsEntries[i].type)
+    {
+    // GNSS specific types hold numbers (message rates, constellations, ...)
+    default:
+        if (commandParseNumber(value, &number))
+            return true;
+        snprintf(errorText, errorTextSize, "Not a number");
+        return false;
+
+    // Stream intervals may be given by name ("10ms")
+    case tMosaicSINmea:
+        return true;
+
+    case _bool:
+    case tNSCEn:
+        if ((strcmp(value, "true") == 0) || (strcmp(value, "false") == 0) || (strcmp(value, "1") == 0) ||
+            (strcmp(value, "0") == 0))
+            return true;
+        snprintf(errorText, errorTextSize, "Must be true, false, 1 or 0");
+        return false;
+
+    case _float:
+    case _double:
+        if (commandParseNumber(value, &number))
+            return true;
+        snprintf(errorText, errorTextSize, "Not a number");
+        return false;
+
+    case _int8_t:
+        minimum = INT8_MIN;
+        maximum = INT8_MAX;
+        break;
+    case _int16_t:
+        minimum = INT16_MIN;
+        maximum = INT16_MAX;
+        break;
+    case _int:
+        minimum = INT32_MIN;
+        maximum = INT32_MAX;
+        break;
+    case _uint8_t:
+    case tCorrSPri:
+        maximum = UINT8_MAX;
+        break;
+    case _uint16_t:
+    case tNSCPort:
+        maximum = UINT16_MAX;
+        break;
+    case _uint32_t:
+        maximum = UINT32_MAX;
+        break;
+    case _uint64_t:
+    case tPerDisp:
+        maximum = (double)UINT64_MAX;
+        break;
+
+    // Enumerations
+    case tMuxConn:
+    case tSysState:
+    case tPulseEdg:
+    case tBtRadio:
+    case tCoordInp:
+    case tGnssReceiver:
+        maximum = INT32_MAX;
+        break;
+
+    case tCharArry:
+        maximumLength = rtkSettingsEntries[i].qualifier - 1;
+        break;
+    case tWiFiNet:
+        if (strstr(suffix, "SSID") != nullptr)
+            maximumLength = sizeof(settings.wifiNetworks[0].ssid) - 1;
+        else
+            maximumLength = sizeof(settings.wifiNetworks[0].password) - 1;
+        break;
+    case tNSCHost:
+    case tNSCUser:
+    case tNSCUsrPw:
+    case tNSMtPt:
+    case tNSMtPtPw:
+        maximumLength = NTRIP_SERVER_STRING_SIZE - 1;
+        break;
+    case tRegCorTp:
+        maximumLength = sizeof(settings.regionalCorrectionTopics[0]) - 1;
+        break;
+
+    case _IPString: {
+        IPAddress address;
+        if (address.fromString(value))
+            return true;
+        snprintf(errorText, errorTextSize, "Not an IP address");
+        return false;
+    }
+
+    case tEspNowPr: {
+        int mac[6];
+        char extra;
+        if (sscanf(value, "%X:%X:%X:%X:%X:%X%c", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5], &extra) == 6)
+            return true;
+        snprintf(errorText, errorTextSize, "Not a MAC address");
+        return false;
+    }
+    }
+
+    // Strings
+    if (maximumLength)
+    {
+        if (strlen(value) <= maximumLength)
+            return true;
+        snprintf(errorText, errorTextSize, "Too long (%d characters max)", (int)maximumLength);
+        return false;
+    }
+
+    // Integers. A whole number written as a float (ie, 5.0) is accepted, and so are true and false, which
+    // updateSettingWithValue() stores as 1 and 0.
+    if ((strcmp(value, "true") == 0) || (strcmp(value, "false") == 0))
+        return true;
+    if ((commandParseNumber(value, &number) == false) || (number != floor(number)))
+    {
+        snprintf(errorText, errorTextSize, "Not a whole number");
+        return false;
+    }
+    if ((number < minimum) || (number > maximum))
+    {
+        snprintf(errorText, errorTextSize, "Out of range (%.0f to %.0f)", minimum, maximum);
+        return false;
+    }
+    return true;
+}
+
 // Checks the string for validity and parses as necessary
 // requester is the interface the command arrived on (PRINT_ENDPOINT_SERIAL or PRINT_ENDPOINT_BLUETOOTH_COMMAND)
 // Returns the various types of command responses
@@ -748,6 +902,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                     commandSendErrorResponse(tokens[0], field, errorText);
                     return (CLI_BAD_FORMAT);
                 }
+            }
+
+            // Reject a value that doesn't fit the type of the setting, rather than storing 0
+            char errorText[60];
+            if (commandValidateValue(field, value, errorText, sizeof(errorText)) == false)
+            {
+                commandSendErrorResponse(tokens[0], field, errorText);
+                return (CLI_BAD_FORMAT);
             }
 
             SettingValueResponse response = updateSettingWithValue(true, field, value);

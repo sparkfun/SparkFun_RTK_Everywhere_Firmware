@@ -195,6 +195,16 @@ If there was an error in setting the value, such as the setting name being unkno
 
 	$SPSET,[setting name],[optional: current value],ERROR,[Verbose error description]*FF<CR><LF>
 
+The new value must fit the type of the setting, or the setting is left unchanged and an error is returned:
+
+| Setting type | Accepted values | Error |
+|---|---|---|
+| bool | `true`, `false`, `1` or `0` | `Must be true, false, 1 or 0` |
+| float, double | A number. `nan` and `inf` are refused | `Not a number` |
+| Integer types (int, uint8_t, ...) | A whole number within the range of the type, or `true` / `false` | `Not a whole number`, `Out of range (0 to 255)` |
+| char[n] | Up to n - 1 characters | `Too long (49 characters max)` |
+| IPAddress | An IPv4 address | `Not an IP address` |
+
 !!! example
 	For example, to set the elevation mask:
 
