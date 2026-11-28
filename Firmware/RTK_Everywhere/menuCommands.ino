@@ -2,6 +2,10 @@
 menuCommands.ino
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 
+// Size of the stack buffers used to build a CLI response. Longer responses (ie, a long string setting with
+// escaped quotes) are built on the heap.
+#define COMMAND_RESPONSE_LENGTH 200
+
 char otaOutcome[21] = {0}; // Modified by otaUpdate(), used to respond to espNewFirmwareVersion commands
 int systemWriteCounts =
     0; // Modified by commandSendExecuteListResponse(), used to calculate the number of items in the LIST command for CLI
@@ -853,8 +857,8 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 void commandSendOkResponse(const char *command)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,OK", command);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,OK", command);
     commandSendResponse(innerBuffer);
 }
 
@@ -863,9 +867,44 @@ void commandSendOkResponse(const char *command)
 void commandSendExecuteOkResponse(const char *command, const char *settingName)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,OK", command, settingName);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,OK", command, settingName);
     commandSendResponse(innerBuffer);
+}
+
+// Send [prefix]"[value]"[suffix] with a backslash added before each quote in the value
+// A long value (ie, csvUrl) is built on the heap to keep the stack small: this runs in the Bluetooth command task
+// Ex: "SPGET,profileName,", My "base", "" = $SPGET,profileName,"My \"base\""*FF
+void commandSendQuotedResponse(const char *prefix, const char *value, const char *suffix)
+{
+    // Worst case, every character of the value is escaped
+    size_t length = strlen(prefix) + 1 + (2 * strlen(value)) + 1 + strlen(suffix) + 1;
+
+    char stackBuffer[COMMAND_RESPONSE_LENGTH];
+    char *innerBuffer = stackBuffer;
+    if (length > sizeof(stackBuffer))
+    {
+        innerBuffer = (char *)rtkMalloc(length, "CLI response");
+        if (innerBuffer == nullptr)
+        {
+            commandSendErrorResponse("SP", "Insufficient memory");
+            return;
+        }
+    }
+
+    size_t bp = snprintf(innerBuffer, length, "%s\"", prefix);
+    for (size_t sp = 0; value[sp]; sp++)
+    {
+        if (value[sp] == '\"')
+            innerBuffer[bp++] = '\\';
+        innerBuffer[bp++] = value[sp];
+    }
+    snprintf(&innerBuffer[bp], length - bp, "\"%s", suffix);
+
+    commandSendResponse(innerBuffer);
+
+    if (innerBuffer != stackBuffer)
+        rtkFree(innerBuffer, "CLI response");
 }
 
 // Given a command, send structured ERROR response
@@ -874,7 +913,7 @@ void commandSendExecuteOkResponse(const char *command, const char *settingName)
 void commandSendExecuteErrorResponse(const char *command, const char *settingName, const char *errorVerbose)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,ERROR,%s", command, settingName, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -883,48 +922,18 @@ void commandSendExecuteErrorResponse(const char *command, const char *settingNam
 // Ex: SPSET,ntripClientCasterUserPW,thePassword = $SPSET,ntripClientCasterUserPW,"thePassword",OK*2F
 void commandSendStringOkResponse(char *command, char *settingName, char *valueBuffer)
 {
-    // Add escapes for any quotes in valueBuffer
-    // https://stackoverflow.com/a/26114476
-    const char *escapeChar = "\"";
-    char escapedValueBuffer[100];
-    size_t bp = 0;
-
-    for (size_t sp = 0; valueBuffer[sp]; sp++)
-    {
-        if (strchr(escapeChar, valueBuffer[sp]))
-            escapedValueBuffer[bp++] = '\\';
-        escapedValueBuffer[bp++] = valueBuffer[sp];
-    }
-    escapedValueBuffer[bp] = 0;
-
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,\"%s\",OK", command, settingName, escapedValueBuffer);
-    commandSendResponse(innerBuffer);
+    char prefix[100]; // Command and setting name
+    snprintf(prefix, sizeof(prefix), "%s,%s,", command, settingName);
+    commandSendQuotedResponse(prefix, valueBuffer, ",OK");
 }
 
 // Given a command, and a value, send response sentence with checksum and <CR><LR>
 // Ex: $SPGET,ntripClientCasterUserPW*35 = $SPSET,ntripClientCasterUserPW,"thePassword",OK*2F
 void commandSendStringResponse(char *command, char *settingName, char *valueBuffer)
 {
-    // Add escapes for any quotes in valueBuffer
-    // https://stackoverflow.com/a/26114476
-    const char *escapeChar = "\"";
-    char escapedValueBuffer[100];
-    size_t bp = 0;
-
-    for (size_t sp = 0; valueBuffer[sp]; sp++)
-    {
-        if (strchr(escapeChar, valueBuffer[sp]))
-            escapedValueBuffer[bp++] = '\\';
-        escapedValueBuffer[bp++] = valueBuffer[sp];
-    }
-    escapedValueBuffer[bp] = 0;
-
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,\"%s\"", command, settingName, escapedValueBuffer);
-    commandSendResponse(innerBuffer);
+    char prefix[100]; // Command and setting name
+    snprintf(prefix, sizeof(prefix), "%s,%s,", command, settingName);
+    commandSendQuotedResponse(prefix, valueBuffer, "");
 }
 
 // Given a command, send response sentence with OK and checksum and <CR><LR>
@@ -948,29 +957,13 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
         settingValue = "********";
 
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
 
     // Put quotes around char settings
     if (strstr(settingType, "char"))
-    {
-        // Add escapes for any quotes in settingValue
-        // https://stackoverflow.com/a/26114476
-        const char *escapeChar = "\"";
-        char escapedSettingValue[100];
-        size_t bp = 0;
-
-        for (size_t sp = 0; settingValue[sp]; sp++)
-        {
-            if (strchr(escapeChar, settingValue[sp]))
-                escapedSettingValue[bp++] = '\\';
-            escapedSettingValue[bp++] = settingValue[sp];
-        }
-        escapedSettingValue[bp] = 0;
-
-        sprintf(innerBuffer, "SPLST,%s,%s,\"%s\"", settingName, settingType, settingValue);
-    }
+        snprintf(innerBuffer, sizeof(innerBuffer), "SPLST,%s,%s,\"%s\"", settingName, settingType, settingValue);
     else
-        sprintf(innerBuffer, "SPLST,%s,%s,%s", settingName, settingType, settingValue);
+        snprintf(innerBuffer, sizeof(innerBuffer), "SPLST,%s,%s,%s", settingName, settingType, settingValue);
 
     commandSendResponse(innerBuffer);
 }
@@ -980,8 +973,8 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
 void commandSendValueResponse(const char *command, const char *settingName, const char *valueBuffer)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,%s", command, settingName, valueBuffer);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,%s", command, settingName, valueBuffer);
     commandSendResponse(innerBuffer);
 }
 
@@ -990,8 +983,8 @@ void commandSendValueResponse(const char *command, const char *settingName, cons
 void commandSendValueOkResponse(const char *command, const char *settingName, const char *valueBuffer)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,%s,OK", command, settingName, valueBuffer);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,%s,OK", command, settingName, valueBuffer);
     commandSendResponse(innerBuffer);
 }
 
@@ -1001,7 +994,7 @@ void commandSendValueOkResponse(const char *command, const char *settingName, co
 void commandSendErrorResponse(const char *command, const char *settingName, const char *errorVerbose)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,,ERROR,%s", command, settingName, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -1012,7 +1005,7 @@ void commandSendErrorResponse(const char *command, const char *settingName, cons
 void commandSendErrorResponse(const char *command, const char *errorVerbose)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,,,ERROR,%s", command, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -1021,16 +1014,35 @@ void commandSendErrorResponse(const char *command, const char *errorVerbose)
 // Ex: SPGET,elvMask,0.25 = $SPGET,elvMask,0.25*07
 void commandSendResponse(const char *innerBuffer)
 {
-    char responseBuffer[200];
+    size_t innerLength = strlen(innerBuffer);
 
     uint8_t calculatedChecksum = 0; // XOR chars between '$' and '*'
-    for (int x = 0; x < strlen(innerBuffer); x++)
+    for (int x = 0; x < innerLength; x++)
         calculatedChecksum = calculatedChecksum ^ innerBuffer[x];
 
-    sprintf(responseBuffer, "$%s*%02X\r\n", innerBuffer, calculatedChecksum);
+    // $, *FF, <CR><LF> and the zero termination
+    size_t length = innerLength + 7;
+
+    char stackBuffer[COMMAND_RESPONSE_LENGTH];
+    char *responseBuffer = stackBuffer;
+    if (length > sizeof(stackBuffer))
+    {
+        responseBuffer = (char *)rtkMalloc(length, "CLI response");
+        if (responseBuffer == nullptr)
+        {
+            // Send the sentence in pieces instead
+            commandSendResponseUnbuffered("$", innerBuffer);
+            return;
+        }
+    }
+
+    snprintf(responseBuffer, length, "$%s*%02X\r\n", innerBuffer, calculatedChecksum);
 
     // CLI interactions may come from BLE or serial, respond to all interfaces
     commandSendAllInterfaces(responseBuffer);
+
+    if (responseBuffer != stackBuffer)
+        rtkFree(responseBuffer, "CLI response");
 }
 
 // Given an inner buffer, send response sentence with checksum and <CR><LR>
