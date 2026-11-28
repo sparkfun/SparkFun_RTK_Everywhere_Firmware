@@ -2427,6 +2427,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
             if (rtkIndex >= numRtkSettingsEntries)
                 systemPrintf("updateSettingWithValue: Unknown '%s': %0.3lf\r\n", settingName, settingValue);
+
+            // An array setting gets here only when the index in its name is out of range (commandSuffixIndex)
+            else if (rtkSettingsEntries[rtkIndex].useSuffix)
+                systemPrintf("updateSettingWithValue: Index out of range '%s'\r\n", settingName);
             else
             {
                 // Display the warning
