@@ -122,7 +122,9 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 
 - Every boot of the FPL logs `LoRa Error: Unable to enter command mode`, about 12 s after reset: `AT+V?` gets no answer, nor after `+++` ([LoRa.ino:1797](../../RTK_Everywhere/LoRa.ino#L1797)).
 - Q-BOOT-01 doesn't catch it: it only scans the boot log up to the first steady state.
-- **Next:** check the STM32 firmware version on this unit, and whether the radio works at all (Q-LORA-01 is planned).
+- The STM32_Update sketch (from-array update, option `a`) couldn't read a version either. The radio's bootloader still worked.
+- 2026-11-28: updated the FPL radio to 3.0.1 with STM32_Update. The first attempt failed at 73% (`Write memory command failed, addr: 0x0800e900` three times). The second attempt completed in 10.6 s, and the radio then reported 3.0.1. Write failures in the updater look intermittent: an update in the field should retry the whole update, not just the block.
+- **Next:** confirm the radio answers at boot with the main firmware, then Q-LORA-01 (planned).
 
 ## F-012: escaped backslash before a closing quote
 

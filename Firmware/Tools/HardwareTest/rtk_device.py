@@ -322,6 +322,16 @@ class RtkDevice:
     def set_heap_report(self, enable: bool):
         """enableHeapReport is not exposed over the CLI, so toggle it in System > Debug Software.
         Returns the previous value, or None when the menu entry was not found."""
+        return self.set_debug_software(1, "Heap Reporting", enable)
+
+    def set_task_reports(self, enable: bool):
+        """enableTaskReports (task stack high watermarks) is not exposed over the CLI either.
+        Once enabled, every task prints its watermark on each pass, so keep it on only briefly."""
+        return self.set_debug_software(50, "Task Highwater Reporting", enable)
+
+    def set_debug_software(self, item: int, label: str, enable: bool):
+        """Set an Enabled/Disabled item of System > Debug Software, then save.
+        Returns the previous value, or None when the menu entry was not found."""
         self.exit_cli()
         self.enter_menu()
         since = self.mark()
@@ -329,14 +339,15 @@ class RtkDevice:
         self.wait_for(r"^x\) Exit", 5.0, since)
         since = self.mark()
         self.write("d\r")
-        idx, m = self.wait_for(r"^1\) Heap Reporting: (Enabled|Disabled)", 5.0, since, raise_on_timeout=False)
+        item_rx = rf"^{item}\) {re.escape(label)}: (Enabled|Disabled)"
+        idx, m = self.wait_for(item_rx, 5.0, since, raise_on_timeout=False)
         previous = None
         if idx is not None:
             previous = m.group(1) == "Enabled"
             if previous != enable:
                 since = self.mark()
-                self.write("1\r")
-                self.wait_for(r"^1\) Heap Reporting", 5.0, since)
+                self.write(f"{item}\r")
+                self.wait_for(item_rx, 5.0, since)
         time.sleep(0.3)  # Let the rest of the menu print
 
         # Back out of Debug Software and System to the main menu, then save from the CLI so the change
