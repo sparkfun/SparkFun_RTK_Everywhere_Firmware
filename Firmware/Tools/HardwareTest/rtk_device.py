@@ -330,16 +330,16 @@ class RtkDevice:
         Once enabled, every task prints its watermark on each pass, so keep it on only briefly."""
         return self.set_debug_software(50, "Task Highwater Reporting", enable)
 
-    def set_debug_software(self, item: int, label: str, enable: bool):
-        """Set an Enabled/Disabled item of System > Debug Software, then save.
-        Returns the previous value, or None when the menu entry was not found."""
+    def set_debug_software(self, item: int, label: str, enable: bool, submenu: str = "d"):
+        """Set an Enabled/Disabled item of a System debug menu (d: Debug Software, n: Debug Network,
+        h: Debug Hardware), then save. Returns the previous value, or None when the entry was not found."""
         self.exit_cli()
         self.enter_menu()
         since = self.mark()
         self.write("s\r")
         self.wait_for(r"^x\) Exit", 5.0, since)
         since = self.mark()
-        self.write("d\r")
+        self.write(f"{submenu}\r")
         item_rx = rf"^{item}\) {re.escape(label)}: (Enabled|Disabled)"
         idx, m = self.wait_for(item_rx, 5.0, since, raise_on_timeout=False)
         previous = None

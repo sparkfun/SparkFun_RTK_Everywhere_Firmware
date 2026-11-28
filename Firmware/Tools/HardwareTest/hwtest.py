@@ -29,6 +29,7 @@ from testlib import ERROR, FAIL, PASS, SKIP, TESTS, Ctx, Result, run_one
 
 import tests_quick  # noqa: F401  (registers tests)
 import tests_deep  # noqa: F401
+import tests_network  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
