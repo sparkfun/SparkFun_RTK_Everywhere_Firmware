@@ -264,6 +264,18 @@ Receive:
 
 *ntripClientCasterUserPW* set to: `a55G"e,e#`
 
+A backslash escapes the character after it, so a backslash within a string is sent as two backslashes. Responses escape backslashes the same way:
+
+Send:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash"*63
+
+Receive:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash",OK*4B
+
+*ntripClientCasterUserPW* set to: `back\slash`
+
 ## Local Firmware Update
 
 A phone app can update the device's subsystems (ESP32, GNSS, LoRa, IMU) without the device having internet access. The app downloads the firmware files, the device starts a Wi-Fi access point for the phone to join, and the device then downloads the files from a small HTTP server run by the app. Any version can be installed, older or newer than the current one.

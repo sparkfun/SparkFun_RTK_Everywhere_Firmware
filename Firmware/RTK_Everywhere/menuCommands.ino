@@ -641,6 +641,8 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
 // Returns the various types of command responses
 t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 {
+    bool framed = false; // True once the $ and checksum are removed
+
     // These commands are not part of the CLI and allow quick testing without validity check
     if ((strcmp(cmdBuffer, "x") == 0) || (strcmp(cmdBuffer, "exit") == 0))
     {
@@ -679,6 +681,7 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
         // Change * to , and null terminate on the first CRC character
         cmdBuffer[strlen(cmdBuffer) - 3] = ',';
         cmdBuffer[strlen(cmdBuffer) - 2] = '\0';
+        framed = true;
     }
 
     const int MAX_TOKENS = 10;
@@ -693,39 +696,36 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 
     tokens[tokenCount++] = &cmdBuffer[0]; // Point at first token
 
+    // The comma that replaced the * ends the last token, so it can't be escaped
+    int lastEscapable = framed ? (originalLength - 2) : (originalLength - 1);
+
+    // A backslash escapes the next character: \" is a quote and \\ is a backslash. Escaped characters
+    // don't start or end a quoted string, and don't split tokens. A backslash at the end is kept as is.
     bool inQuote = false;
     bool inEscape = false;
     for (int spot = 0; spot < originalLength; spot++)
     {
-        if (cmdBuffer[spot] == ',' && inQuote == false)
+        if (inEscape)
+            inEscape = false;
+        else if ((cmdBuffer[spot] == '\\') && (spot < lastEscapable))
+            inEscape = true;
+        else if (cmdBuffer[spot] == '\"')
+            inQuote = !inQuote;
+        else if ((cmdBuffer[spot] == ',') && (inQuote == false))
         {
+            cmdBuffer[spot] = '\0';
+
+            // A comma at the end of the string just terminates the last token
             if (spot < (originalLength - 1))
             {
-                cmdBuffer[spot++] = '\0';
-                tokens[tokenCount++] = &cmdBuffer[spot];
+                if (tokenCount == MAX_TOKENS)
+                {
+                    commandSendErrorResponse((char *)"SP", (char *)"Too many arguments");
+                    return (CLI_BAD_FORMAT);
+                }
+                tokens[tokenCount++] = &cmdBuffer[spot + 1];
             }
-            else
-            {
-                // We are at the end of the string, just terminate the last token
-                cmdBuffer[spot] = '\0';
-            }
-
-            if (inEscape == true)
-                inEscape = false;
         }
-
-        // Handle escaped quotes
-        if (cmdBuffer[spot] == '\\' && inEscape == false)
-        {
-            // Ignore next character from quote checks
-            inEscape = true;
-        }
-        else if (cmdBuffer[spot] == '\"' && inEscape == true)
-            inEscape = false;
-        else if (cmdBuffer[spot] == '\"' && inQuote == false && inEscape == false)
-            inQuote = true;
-        else if (cmdBuffer[spot] == '\"' && inQuote == true)
-            inQuote = false;
     }
 
     if (inQuote == true)
@@ -737,23 +737,27 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
     // Trim surrounding quotes from any token
     for (int x = 0; x < tokenCount; x++)
     {
-        // Remove leading "
+        // Remove leading ", then the closing quote that matches it
         if (tokens[x][0] == '"')
+        {
             tokens[x] = &tokens[x][1];
 
-        // Remove trailing "
-        if (tokens[x][strlen(tokens[x]) - 1] == '"')
-            tokens[x][strlen(tokens[x]) - 1] = '\0';
+            int length = strlen(tokens[x]);
+            if ((length > 0) && (tokens[x][length - 1] == '"'))
+                tokens[x][length - 1] = '\0';
+        }
     }
 
-    // Remove escape characters from within tokens
-    // https://stackoverflow.com/questions/53134028/remove-all-from-a-string-in-c
+    // Remove the escape characters from within tokens, keeping the escaped characters
     for (int x = 0; x < tokenCount; x++)
     {
         int k = 0;
         for (int i = 0; tokens[x][i] != '\0'; ++i)
-            if (tokens[x][i] != '\\')
-                tokens[x][k++] = tokens[x][i];
+        {
+            if ((tokens[x][i] == '\\') && (tokens[x][i + 1] != '\0'))
+                i++;
+            tokens[x][k++] = tokens[x][i];
+        }
         tokens[x][k] = '\0';
     }
 
@@ -1099,7 +1103,7 @@ void commandSendExecuteOkResponse(const char *command, const char *settingName)
     commandSendResponse(innerBuffer);
 }
 
-// Send [prefix]"[value]"[suffix] with a backslash added before each quote in the value
+// Send [prefix]"[value]"[suffix] with a backslash added before each quote and backslash in the value
 // A long value (ie, csvUrl) is built on the heap to keep the stack small: this runs in the Bluetooth command task
 // Ex: "SPGET,profileName,", My "base", "" = $SPGET,profileName,"My \"base\""*FF
 void commandSendQuotedResponse(const char *prefix, const char *value, const char *suffix)
@@ -1122,7 +1126,7 @@ void commandSendQuotedResponse(const char *prefix, const char *value, const char
     size_t bp = snprintf(innerBuffer, length, "%s\"", prefix);
     for (size_t sp = 0; value[sp]; sp++)
     {
-        if (value[sp] == '\"')
+        if ((value[sp] == '\"') || (value[sp] == '\\'))
             innerBuffer[bp++] = '\\';
         innerBuffer[bp++] = value[sp];
     }
@@ -1183,7 +1187,7 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
     if (commandIsSecretSetting(settingName) && settingValue[0])
         settingValue = "********";
 
-    // Put quotes around char settings, and escape any quotes within them
+    // Put quotes around char settings, and escape any quotes and backslashes within them
     if (strstr(settingType, "char"))
     {
         char prefix[100]; // Command, setting name and type
