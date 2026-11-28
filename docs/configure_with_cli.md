@@ -35,6 +35,8 @@ Each command or response sentence begins with the talker id $SP.
 
 The commands end with a * followed by a two hex character checksum, and then a <CR><LF> line terminator. The checksum is in accordance with the NMEA-0183 standard.
 
+Over USB, a command must be shorter than 200 characters. A longer command is not processed, and the receiver responds with `$SP,,,ERROR,Command too long*FF`.
+
 ## Checking For an Active Command Interface
 
 The client can check whether the command interface is active by sending the following command.

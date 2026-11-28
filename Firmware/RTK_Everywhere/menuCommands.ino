@@ -417,6 +417,26 @@ void normalizeDetectedGnssReceiverForFacetFp()
         settings.detectedGnssReceiver = GNSS_RECEIVER_UM980;
 }
 
+// Drop the rest of a command line that was too long, so that it is not processed as another command.
+// Stops at the end of the line, or once no characters arrive for 50 ms.
+void commandDiscardLine()
+{
+    unsigned long lastCharacter = millis();
+    while ((millis() - lastCharacter) < 50)
+    {
+        if (systemAvailable() == 0)
+        {
+            delay(1);
+            continue;
+        }
+
+        byte incoming = systemRead();
+        if ((incoming == '\r') || (incoming == '\n'))
+            break;
+        lastCharacter = millis();
+    }
+}
+
 void menuCommands()
 {
     char cmdBuffer[200];
@@ -436,6 +456,14 @@ void menuCommands()
             systemPrintln("Command mode forced exit...");
             // Don't clear forceMenuExit here. We want to exit the menus completely
             break; // Exit while(1) loop
+        }
+
+        if (response == INPUT_RESPONSE_OVERFLOW)
+        {
+            // Tell the client, rather than leaving it to wait for its timeout
+            commandDiscardLine();
+            commandSendErrorResponse("SP", "Command too long");
+            continue;
         }
 
         if (response != INPUT_RESPONSE_VALID)
