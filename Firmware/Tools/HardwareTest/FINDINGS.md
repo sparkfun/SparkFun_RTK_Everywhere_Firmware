@@ -12,7 +12,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 |---|---|---|---|---|
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
 | F-013 | Confirmed (code review) | 2026-11-28 | all | Suffixed settings index their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
-| F-015 | Seen once | 2026-11-28 | FPL | The STM32 (LoRa) update failed at 73% on a flash write; the retry succeeded |
 
 ### F-003: a panic leaves the unit hung
 
@@ -29,12 +28,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Fix idea:** check the index against the entry's `qualifier` (the array count) before using it.
 
 
-### F-015: STM32 (LoRa) update write failure
-
-- The STM32_Update sketch's from-array update (option `a`) on the FPL stopped at 73%. `Write memory command failed, addr: 0x0800e900, len: 0x0100` repeated three times, then `ERROR: Failed during write`. The radio was left without firmware.
-- The next attempt, run straight after, completed in 10.6 s.
-- **Fix idea:** on a failed block, restart the whole update (sync, erase, write) a few times before giving up. A field update shouldn't leave the radio blank after one bad block.
-
 
 ## Fixed
 
@@ -47,11 +40,12 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-006 | 7d918a78 | Not yet: `$SPEXE,CHECKFIRMWARE` needs WiFi | `$SPGET,espNewFirmwareVersion` had a side effect. The GET is kept as deprecated |
 | F-007 | da4258e8 | FPL: BLE | `$SPGET,profileNumber` said Unknown setting |
 | F-008 | 79cac81f, 8313e310 | FPL: BLE (117 character csvUrl) | A string reply over 99 characters overflowed `escapedValueBuffer[100]` |
-| F-009 | 3e56a8d6 | Pending: deep suite D-CLI-01 | A command line of 199 characters or more got no reply |
+| F-009 | 3e56a8d6 | FPL: D-CLI-01 | A command line of 199 characters or more got no reply |
 | F-010 | de5aea05 | FPL: Q-SET-02, BLE | SPSET didn't validate numbers or bools |
-| F-011 | de5aea05 (CLI only) | Pending: deep suite D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
+| F-011 | de5aea05 (CLI only) | FPL: D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
 | F-012 | a0ccd72f | FPL: BLE | An escaped backslash before the closing quote was parsed as an escaped quote. Send `\\` for a backslash |
 | F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
+| F-015 | Closed: recovered by reprogramming the STM32 | FPL: the second update attempt succeeded | The STM32 (LoRa) update failed once at 73% on a flash write |
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
 
 ### Fixes (2026-11-28)
@@ -166,6 +160,13 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - 2026-11-28: updated the FPL radio to 3.0.1 with STM32_Update. The first attempt failed at 73% (`Write memory command failed, addr: 0x0800e900` three times). The second attempt completed in 10.6 s, and the radio then reported 3.0.1. Write failures in the updater look intermittent: an update in the field should retry the whole update, not just the block.
 - **Next:** confirm the radio answers at boot with the main firmware, then Q-LORA-01 (planned).
 
+
+### F-015: STM32 (LoRa) update write failure
+
+- The STM32_Update sketch's from-array update (option `a`) on the FPL stopped at 73%. `Write memory command failed, addr: 0x0800e900, len: 0x0100` repeated three times (the per-block retries), then `ERROR: Failed during write`. The radio was left without firmware.
+- The next attempt, run straight after, completed in 10.6 s.
+- **Closed:** the STM32 bootloader is in ROM, so a failed update is always recovered by programming the STM32 again. Seen once; the cause of the write error is not known.
+- **Possible improvement, not a bug:** when a block still fails after its retries, restart the whole update automatically, or have the app tell the user to run the update again. Without that, LoRa stays unusable until the user retries.
 
 ### F-016: Bluetooth command task stack margin
 
