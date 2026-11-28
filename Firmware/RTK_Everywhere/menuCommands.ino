@@ -1405,6 +1405,13 @@ void commandSplitName(const char *settingName, char *truncatedName, int truncate
     }
 }
 
+// Read the array index from the suffix of a setting name (ie, the 2 of wifiNetwork_2SSID) using the sscanf
+// format. Returns true only when the index is within the setting's array of count entries.
+bool commandSuffixIndex(const char *suffix, const char *format, int count, int *index)
+{
+    return (sscanf(suffix, format, index) == 1) && (*index >= 0) && (*index < count);
+}
+
 // Using the settingName string, return the index of the setting within command array
 int commandLookupSettingNameAfterPriority(bool inCommands, const char *settingName, char *truncatedName,
                                           int truncatedNameLen, char *suffix, int suffixLen)
@@ -1665,7 +1672,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tEspNowPr: {
             int suffixNum;
-            if (sscanf(suffix, "%d", &suffixNum) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
             {
                 int mac[6];
                 if (sscanf(settingValueStr, "%X:%X:%X:%X:%X:%X", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4],
@@ -1684,7 +1691,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
             if (strstr(suffix, "SSID") != nullptr)
             {
-                if (sscanf(suffix, "%dSSID", &network) == 1)
+                if (commandSuffixIndex(suffix, "%dSSID", qualifier, &network))
                 {
                     commandCopyString(settings.wifiNetworks[network].ssid, settingValueStr,
                                       sizeof(settings.wifiNetworks[0].ssid));
@@ -1694,7 +1701,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             }
             else if (strstr(suffix, "Password") != nullptr)
             {
-                if (sscanf(suffix, "%dPassword", &network) == 1)
+                if (commandSuffixIndex(suffix, "%dPassword", qualifier, &network))
                 {
                     commandCopyString(settings.wifiNetworks[network].password, settingValueStr,
                                       sizeof(settings.wifiNetworks[0].password));
@@ -1706,7 +1713,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCEn: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 settings.ntripServer_CasterEnabled[server] = (bool)settingValue;
                 knownSetting = true;
@@ -1715,7 +1722,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCHost: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 commandCopyString(&settings.ntripServer_CasterHost[server][0], settingValueStr,
                                   sizeof(settings.ntripServer_CasterHost[server]));
@@ -1726,7 +1733,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCPort: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 settings.ntripServer_CasterPort[server] = settingValue;
                 knownSetting = true;
@@ -1735,7 +1742,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCUser: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 commandCopyString(&settings.ntripServer_CasterUser[server][0], settingValueStr,
                                   sizeof(settings.ntripServer_CasterUser[server]));
@@ -1746,7 +1753,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCUsrPw: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 commandCopyString(&settings.ntripServer_CasterUserPW[server][0], settingValueStr,
                                   sizeof(settings.ntripServer_CasterUserPW[server]));
@@ -1757,7 +1764,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSMtPt: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 commandCopyString(&settings.ntripServer_MountPoint[server][0], settingValueStr,
                                   sizeof(settings.ntripServer_MountPoint[server]));
@@ -1768,7 +1775,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSMtPtPw: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 commandCopyString(&settings.ntripServer_MountPointPW[server][0], settingValueStr,
                                   sizeof(settings.ntripServer_MountPointPW[server]));
@@ -1792,7 +1799,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tRegCorTp: {
             int region;
-            if (sscanf(suffix, "%d", &region) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &region))
             {
                 commandCopyString(&settings.regionalCorrectionTopics[region][0], settingValueStr,
                                   sizeof(settings.regionalCorrectionTopics[0]));
@@ -1804,7 +1811,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 #ifdef COMPILE_MOSAICX5
         case tMosaicSINmea: {
             int stream;
-            if (sscanf(suffix, "%d", &stream) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
             {
                 double settingValue_d;
                 int x;
@@ -3469,7 +3476,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
 
             case tEspNowPr: {
                 int suffixNum;
-                if (sscanf(suffix, "%d", &suffixNum) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
                 {
                     char peer[18];
                     snprintf(peer, sizeof(peer), "%X:%X:%X:%X:%X:%X", settings.espnowPeers[suffixNum][0],
@@ -3487,7 +3494,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
 
                 if (strstr(suffix, "SSID") != nullptr)
                 {
-                    if (sscanf(suffix, "%dSSID", &network) == 1)
+                    if (commandSuffixIndex(suffix, "%dSSID", qualifier, &network))
                     {
                         writeToString(settingValueStr, settings.wifiNetworks[network].ssid);
                         knownSetting = true;
@@ -3496,7 +3503,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
                 }
                 else if (strstr(suffix, "Password") != nullptr)
                 {
-                    if (sscanf(suffix, "%dPassword", &network) == 1)
+                    if (commandSuffixIndex(suffix, "%dPassword", qualifier, &network))
                     {
                         writeToString(settingValueStr, settings.wifiNetworks[network].password);
                         knownSetting = true;
@@ -3507,7 +3514,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCEn: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterEnabled[server]);
                     knownSetting = true;
@@ -3516,7 +3523,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCHost: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterHost[server]);
                     knownSetting = true;
@@ -3526,7 +3533,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCPort: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterPort[server]);
                     knownSetting = true;
@@ -3535,7 +3542,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCUser: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterUser[server]);
                     knownSetting = true;
@@ -3545,7 +3552,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCUsrPw: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterUserPW[server]);
                     knownSetting = true;
@@ -3555,7 +3562,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSMtPt: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_MountPoint[server]);
                     knownSetting = true;
@@ -3565,7 +3572,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSMtPtPw: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_MountPointPW[server]);
                     knownSetting = true;
@@ -3587,7 +3594,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tRegCorTp: {
                 int region;
-                if (sscanf(suffix, "%d", &region) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &region))
                 {
                     writeToString(settingValueStr, settings.regionalCorrectionTopics[region]);
                     knownSetting = true;

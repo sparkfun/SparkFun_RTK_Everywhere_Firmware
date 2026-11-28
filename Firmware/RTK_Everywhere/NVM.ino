@@ -1697,7 +1697,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tEspNowPr: {
                     int suffixNum;
-                    if (sscanf(suffix, "%d", &suffixNum) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
                     {
                         int mac[6];
                         if (sscanf(settingString, "%X:%X:%X:%X:%X:%X", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4],
@@ -1715,7 +1715,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
 
                     if (strstr(suffix, "SSID") != nullptr)
                     {
-                        if (sscanf(suffix, "%dSSID", &network) == 1)
+                        if (commandSuffixIndex(suffix, "%dSSID", qualifier, &network))
                         {
                             strncpy(tempSettings->wifiNetworks[network].ssid, settingString,
                                     sizeof(tempSettings->wifiNetworks[0].ssid));
@@ -1724,7 +1724,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                     }
                     else if (strstr(suffix, "Password") != nullptr)
                     {
-                        if (sscanf(suffix, "%dPassword", &network) == 1)
+                        if (commandSuffixIndex(suffix, "%dPassword", qualifier, &network))
                         {
                             strncpy(tempSettings->wifiNetworks[network].password, settingString,
                                     sizeof(tempSettings->wifiNetworks[0].password));
@@ -1735,7 +1735,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSCEn: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         tempSettings->ntripServer_CasterEnabled[server] = d;
                         knownSetting = true;
@@ -1744,7 +1744,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSCHost: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         strncpy(&tempSettings->ntripServer_CasterHost[server][0], settingString,
                                 sizeof(tempSettings->ntripServer_CasterHost[server]));
@@ -1754,7 +1754,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSCPort: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         tempSettings->ntripServer_CasterPort[server] = d;
                         knownSetting = true;
@@ -1763,7 +1763,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSCUser: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         strncpy(&tempSettings->ntripServer_CasterUser[server][0], settingString,
                                 sizeof(tempSettings->ntripServer_CasterUser[server]));
@@ -1773,7 +1773,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSCUsrPw: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         strncpy(&tempSettings->ntripServer_CasterUserPW[server][0], settingString,
                                 sizeof(tempSettings->ntripServer_CasterUserPW[server]));
@@ -1783,7 +1783,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSMtPt: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         strncpy(&tempSettings->ntripServer_MountPoint[server][0], settingString,
                                 sizeof(tempSettings->ntripServer_MountPoint[server]));
@@ -1793,7 +1793,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tNSMtPtPw: {
                     int server;
-                    if (sscanf(suffix, "%d", &server) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                     {
                         strncpy(&tempSettings->ntripServer_MountPointPW[server][0], settingString,
                                 sizeof(tempSettings->ntripServer_MountPointPW[server]));
@@ -1815,7 +1815,7 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                 break;
                 case tRegCorTp: {
                     int region;
-                    if (sscanf(suffix, "%d", &region) == 1)
+                    if (commandSuffixIndex(suffix, "%d", qualifier, &region))
                     {
                         strncpy(&tempSettings->regionalCorrectionTopics[region][0], settingString,
                                 sizeof(tempSettings->regionalCorrectionTopics[0]));
