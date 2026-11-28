@@ -490,19 +490,47 @@ bool commandParseNumber(const char *value, double *number)
     return (end != value) && (*end == '\0') && isfinite(*number);
 }
 
-// Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise fills
-// errorText. Settings outside the settings table, and text valued GNSS settings, are checked where they
-// are handled. Web Config and the settings files don't use this.
-bool commandValidateValue(const char *settingName, const char *value, char *errorText, size_t errorTextSize)
+// Send an SPSET error whose text is built from a format. The text is built in PSRAM to keep it off the stack.
+void commandSendSetError(const char *command, const char *settingName, const char *format, ...)
 {
-    char suffix[51];
-    char truncatedName[51];
+    const size_t errorTextSize = 60;
+    char *errorText = (char *)rtkMalloc(errorTextSize, "SPSET error");
+    if (errorText == nullptr)
+    {
+        commandSendErrorResponse(command, settingName, "Invalid value");
+        return;
+    }
+
+    va_list args;
+    va_start(args, format);
+    vsnprintf(errorText, errorTextSize, format, args);
+    va_end(args);
+
+    commandSendErrorResponse(command, settingName, errorText);
+    rtkFree(errorText, "SPSET error");
+}
+
+// Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise sends the
+// error response. Settings outside the settings table, and text valued GNSS settings, are checked where they
+// are handled. Web Config and the settings files don't use this.
+bool commandValidateValue(const char *command, const char *settingName, const char *value)
+{
     double number;
     double minimum = 0;
     double maximum = 0;
     size_t maximumLength = 0;
 
-    int i = commandLookupSettingName(true, settingName, truncatedName, sizeof(truncatedName), suffix, sizeof(suffix));
+    // The lookup needs space for the name split at its suffix. Use PSRAM to keep it off the stack.
+    const int nameLength = 51;
+    char *names = (char *)rtkMalloc(2 * nameLength, "SPSET names");
+    if (names == nullptr)
+    {
+        commandSendErrorResponse(command, settingName, "Insufficient memory");
+        return false;
+    }
+    int i = commandLookupSettingName(true, settingName, names, nameLength, &names[nameLength], nameLength);
+    bool wifiSsid = (strstr(&names[nameLength], "SSID") != nullptr);
+    rtkFree(names, "SPSET names");
     if (i < 0)
         return true;
 
@@ -512,7 +540,7 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
     default:
         if (commandParseNumber(value, &number))
             return true;
-        snprintf(errorText, errorTextSize, "Not a number");
+        commandSendSetError(command, settingName, "Not a number");
         return false;
 
     // Stream intervals may be given by name ("10ms")
@@ -524,14 +552,14 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
         if ((strcmp(value, "true") == 0) || (strcmp(value, "false") == 0) || (strcmp(value, "1") == 0) ||
             (strcmp(value, "0") == 0))
             return true;
-        snprintf(errorText, errorTextSize, "Must be true, false, 1 or 0");
+        commandSendSetError(command, settingName, "Must be true, false, 1 or 0");
         return false;
 
     case _float:
     case _double:
         if (commandParseNumber(value, &number))
             return true;
-        snprintf(errorText, errorTextSize, "Not a number");
+        commandSendSetError(command, settingName, "Not a number");
         return false;
 
     case _int8_t:
@@ -576,7 +604,7 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
         maximumLength = rtkSettingsEntries[i].qualifier - 1;
         break;
     case tWiFiNet:
-        if (strstr(suffix, "SSID") != nullptr)
+        if (wifiSsid)
             maximumLength = sizeof(settings.wifiNetworks[0].ssid) - 1;
         else
             maximumLength = sizeof(settings.wifiNetworks[0].password) - 1;
@@ -596,7 +624,7 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
         IPAddress address;
         if (address.fromString(value))
             return true;
-        snprintf(errorText, errorTextSize, "Not an IP address");
+        commandSendSetError(command, settingName, "Not an IP address");
         return false;
     }
 
@@ -605,7 +633,7 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
         char extra;
         if (sscanf(value, "%X:%X:%X:%X:%X:%X%c", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5], &extra) == 6)
             return true;
-        snprintf(errorText, errorTextSize, "Not a MAC address");
+        commandSendSetError(command, settingName, "Not a MAC address");
         return false;
     }
     }
@@ -615,7 +643,7 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
     {
         if (strlen(value) <= maximumLength)
             return true;
-        snprintf(errorText, errorTextSize, "Too long (%d characters max)", (int)maximumLength);
+        commandSendSetError(command, settingName, "Too long (%d characters max)", (int)maximumLength);
         return false;
     }
 
@@ -625,12 +653,12 @@ bool commandValidateValue(const char *settingName, const char *value, char *erro
         return true;
     if ((commandParseNumber(value, &number) == false) || (number != floor(number)))
     {
-        snprintf(errorText, errorTextSize, "Not a whole number");
+        commandSendSetError(command, settingName, "Not a whole number");
         return false;
     }
     if ((number < minimum) || (number > maximum))
     {
-        snprintf(errorText, errorTextSize, "Out of range (%.0f to %.0f)", minimum, maximum);
+        commandSendSetError(command, settingName, "Out of range (%.0f to %.0f)", minimum, maximum);
         return false;
     }
     return true;
@@ -913,12 +941,8 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
             }
 
             // Reject a value that doesn't fit the type of the setting, rather than storing 0
-            char errorText[60];
-            if (commandValidateValue(field, value, errorText, sizeof(errorText)) == false)
-            {
-                commandSendErrorResponse(tokens[0], field, errorText);
+            if (commandValidateValue(tokens[0], field, value) == false)
                 return (CLI_BAD_FORMAT);
-            }
 
             SettingValueResponse response = updateSettingWithValue(true, field, value);
             if (response == SETTING_KNOWN)
