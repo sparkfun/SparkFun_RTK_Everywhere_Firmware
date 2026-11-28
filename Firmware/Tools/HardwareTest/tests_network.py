@@ -75,9 +75,13 @@ def check_firmware(ctx):
 @test("Q-NTRIPC-01", "NTRIP client connects over WiFi and receives RTCM", needs="wifi", timeout_s=240)
 def ntrip_client(ctx):
     dev = ctx.dev
+    # rtk2go sandboxes or bans a client without a valid email as its user name, so don't connect without one
+    host = ctx.config.get("caster_host") or dev.get("ntripClientCasterHost")
+    if "rtk2go" in host.lower() and "@" not in ctx.config.get("caster_user", ""):
+        ctx.skip("rtk2go needs a valid email: set caster_user in hwtest_config.json")
     wifi_ready(ctx)
     for key, setting in (("caster_host", "ntripClientCasterHost"), ("caster_port", "ntripClientCasterPort"),
-                         ("caster_mountpoint", "ntripClientMountPoint")):
+                         ("caster_mountpoint", "ntripClientMountPoint"), ("caster_user", "ntripClientCasterUser")):
         if ctx.config.get(key):
             value = ctx.config[key]
             ctx.set_temp(setting, value if isinstance(value, int) else f'"{value}"')

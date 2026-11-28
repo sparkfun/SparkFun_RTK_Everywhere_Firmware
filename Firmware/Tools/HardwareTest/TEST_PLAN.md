@@ -51,11 +51,30 @@ Most of the quick test is `bench`. Run the `sky`/`rtcm` tests together whenever 
 | Q-SKY-01 | Fix | sky | 3D fix in under 180 s with SIV of 6 or more. TTFF is recorded. |
 | Q-LOG-01 | microSD logging | bench | Logging starts when a card is present |
 | Q-HEAP-01 | Heap | bench | The heap low point and largest block stay above their limits for the whole run |
+| Q-FW-01 | Firmware check | wifi | `$SPEXE,CHECKFIRMWARE` answers OK, then reports the check result |
+| Q-NTRIPC-01 | NTRIP client | wifi | The client connects to the caster over WiFi, and RTCM keeps arriving (the System status uptime grows). rtk2go needs a valid email as `caster_user`, so the test skips without one. |
+
+Bluetooth, from the laptop (separate scripts, since they use the laptop's Bluetooth):
+
+| Script | Checks |
+|---|---|
+| `ble_test.py --port COMx --name FPL` | The CLI over the BLE command service, as the SparkFun app uses it: errors, long values, escaping, LIST. Then the Bluetooth command task's stack watermark (more than 512 bytes free of 4000). |
+| `bt_stream_test.py --name FPL [--spp COMy] [--rtcm]` | The data link, as a GIS app uses it: the NMEA stream over BLE serial and over SPP (checksums, GGA at 1 Hz or faster, no gap over 3 s). With `--rtcm`, caster corrections are sent to the unit over the same link, and the GGA fix quality must change to DGPS or RTK. SPP needs the laptop paired with the unit (Windows Settings > Bluetooth), which creates the COM port. |
+
+### Manual check, once per release: SW Maps
+
+The laptop tests don't cover a phone's Bluetooth stack, so check one real phone per release. It takes about 5 minutes. Use Android, which connects over SPP; iOS uses BLE. Record the phone, OS and app versions with the result.
+
+1. Pair the phone with the unit (`SparkPNT <model>-<ID>`), and connect from SW Maps (Bluetooth GNSS, SparkFun RTK).
+2. The unit shows Bluetooth connected. On the Facet FP e-paper, the ID is hidden.
+3. SW Maps shows a position, and the satellite count matches the unit (within 1 or 2).
+4. Start the NTRIP client in SW Maps (a caster with a valid email user for rtk2go). Within 2 minutes the fix type improves (DGPS, Float or Fix, depending on the sky). The unit shows the corrections arriving.
+5. Turn Bluetooth off on the phone for 10 s, then back on. SW Maps reconnects on its own, or with one tap, and the position comes back.
+6. Disconnect in SW Maps. The unit shows Bluetooth disconnected, and the ID shows again on the e-paper.
 
 Planned for the quick test (in [test_matrix.csv](test_matrix.csv)):
 
-- **Bluetooth:** BLE commands from the laptop (`ble_cli.py`).
-- **Network:** Wi-Fi connect, NTRIP client receiving RTCM, a fixed base pushing RTCM to `NTRIP_Sink.py`, TCP/UDP NMEA output, Web Config page load.
+- **Network:** a fixed base pushing RTCM to `NTRIP_Sink.py`, TCP/UDP NMEA output, Web Config page load.
 - **Corrections:** RTK fix from corrections (`rtcm`).
 - **Hardware:** tilt sensor online, LoRa online, a golden e-paper frame through `DISPLAYTEST,DUMP`, Ethernet and NTP mode on the EVK, battery and charger readings.
 - **Manual:** buttons and LEDs, as a short checklist.

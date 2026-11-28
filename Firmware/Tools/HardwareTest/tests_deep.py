@@ -151,6 +151,32 @@ def settings_fuzz(ctx):
     # Lax parsing (F-010) is reported, not failed: it is one design issue, not 100 bugs
 
 
+@test("D-SET-02", "Setting names with an index out of range are refused", suite="deep")
+def settings_bad_index(ctx):
+    """F-013: suffixed settings (wifiNetwork_0SSID, ntripServerCasterHost_1, ...) must check their index."""
+    dev = ctx.dev
+    before = dev.list_settings()
+    cases = [
+        ("wifiNetwork_99SSID", '"x"'),
+        ("wifiNetwork_-1SSID", '"x"'),
+        ("wifiNetwork_4Password", '"x"'),  # MAX_WIFI_NETWORKS is 4
+        ("ntripServerCasterHost_9", '"x"'),
+        ("ntripServerCasterHost_-1", '"x"'),
+        ("ntripServerCasterPort_99", "2101"),
+        ("ntripServerCasterEnabled_-5", "1"),
+        ("espnowPeer_99", '"01:02:03:04:05:06"'),
+    ]
+    for name, value in cases:
+        r = dev.try_set(name, value)
+        ctx.check(r.is_error, f"SPSET {name} refused ({r.error_text or r.raw})")
+        r = dev.command(f"SPGET,{name}")
+        ctx.check(r.is_error, f"SPGET {name} refused ({r.error_text or r.raw})")
+    after = dev.list_settings()
+    live = {"batteryLevelPercent", "batteryVoltage", "batteryChargingPercentPerHour", "tiltState", "loggingState"}
+    changed = [n for n in before if n not in live and before[n] != after.get(n)]
+    ctx.check(not changed, f"no setting changed ({changed[:5]})")
+
+
 @test("D-MODE-01", "Random mode-change stress", suite="deep", timeout_s=1800)
 def mode_stress(ctx):
     """Random rover / survey-in / fixed changes with random dwell times, including changes

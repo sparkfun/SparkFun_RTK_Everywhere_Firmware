@@ -12,9 +12,9 @@ Q-GNSS-01,quick,bench,GNSS updates in rover,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 Q-SKY-01,quick,sky,3D fix and TTFF,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 Q-LOG-01,quick,bench,microSD logging,implemented,Y,N,Y,Y,Y,Y,Y,Y,Torch has no logging; needs a card
 Q-HEAP-01,quick,bench,Heap healthy during run,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
-Q-BT-01,quick,bench,BLE command channel,planned,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py; needs BT compiled
-Q-WIFI-01,quick,wifi,Wi-Fi station connects,planned,Y,Y,Y,Y,Y,Y,Y,Y,
-Q-NTRIPC-01,quick,wifi,NTRIP client receives RTCM,planned,Y,Y,Y,Y,Y,Y,Y,Y,works without a fix
+Q-BT-01,quick,bench,BLE command channel (ble_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py; needs BT compiled
+Q-WIFI-01,quick,wifi,Wi-Fi station connects (Q-FW-01 and Q-NTRIPC-01),implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-NTRIPC-01,quick,wifi,NTRIP client receives RTCM,implemented,Y,Y,Y,Y,Y,Y,Y,Y,works without a fix
 Q-NTRIPS-01,quick,wifi,Fixed base pushes RTCM to caster,planned,Y,Y,Y,Y,Y,Y,Y,Y,NTRIP_Sink.py
 Q-TCP-01,quick,wifi,TCP/UDP NMEA output,planned,Y,Y,Y,Y,Y,Y,Y,Y,TCP_Client.py / UDP_Client.py
 Q-WEB-01,quick,wifi,Web Config loads,planned,Y,Y,Y,Y,Y,Y,Y,Y,setState 5
@@ -25,6 +25,9 @@ Q-DISP-01,quick,bench,Display golden frames,planned,N,N,N,N,N,Y,Y,Y,DISPLAYTEST 
 Q-ETH-01,quick,bench,Ethernet and NTP mode,planned,Y,N,N,N,N,N,N,N,needs a cable
 Q-PWR-01,quick,bench,Battery and charger readings,planned,N,Y,Y,Y,Y,Y,Y,Y,
 Q-MAN-01,quick,bench,Buttons and LEDs (manual checklist),planned,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-FW-01,quick,wifi,SPEXE CHECKFIRMWARE reports the check,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-006
+Q-BT-02,quick,bench,BT NMEA stream and RTCM over BLE serial and SPP (bt_stream_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,SPP needs the laptop paired
+Q-MAN-02,quick,bench,SW Maps on a phone (manual once per release),planned,Y,Y,Y,Y,Y,Y,Y,Y,TEST_PLAN.md checklist
 D-CLI-01,deep,bench,Overlong command lines,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 D-CLI-02,deep,bench,Quotes and escapes in strings,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 D-SET-01,deep,bench,Fuzz every setting,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
