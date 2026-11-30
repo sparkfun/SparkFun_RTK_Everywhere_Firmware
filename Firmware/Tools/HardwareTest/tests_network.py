@@ -319,6 +319,10 @@ def ntrip_server(ctx):
         dev.set_state(1)
         ctx.check(wait_state(ctx, BASE_FIXED_STEADY, 120, since) is not None, "fixed base transmitting")
         idx, m = dev.wait_for(r"^NTRIP Server 0 connected to (.*)", 120, since, raise_on_timeout=False)
+        if idx is None and any("NTRIP Server 0 connection to NTRIP caster" in l and "failed" in l
+                               for l in dev.lines_since(since)):
+            ctx.note(f"the unit could not open a connection to {host}:{port}: this computer's firewall, or a "
+                     "network that doesn't route from the unit to this computer")
         ctx.require(idx is not None, "NTRIP server 0 connects to the local caster within 120 s")
         ctx.check("responded with" not in m.group(1), f"caster accepts the server: {m.group(0)}")
         ctx.note(f"request: {caster.request.splitlines()[0] if caster.request else '(none)'}")
@@ -338,7 +342,6 @@ def ntrip_server(ctx):
 @test("Q-TCP-01", "TCP server and UDP broadcast send NMEA over WiFi", needs="wifi", timeout_s=240)
 def tcp_udp_nmea(ctx):
     dev = ctx.dev
-    wifi_ready(ctx)
     tcp_port = int(dev.get("tcpServerPort"))
     udp_port = int(dev.get("udpServerPort"))
     ctx.set_temp("udpOverWiFiStation", 1)
@@ -393,18 +396,16 @@ def tcp_udp_nmea(ctx):
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)
 def web_config(ctx):
     dev = ctx.dev
-    wifi_ready(ctx)
-    # Over the station, so this computer can reach it (the soft AP would need this computer on the AP)
-    ctx.set_temp("wifiConfigOverAP", 0)
-    dev.exe("SAVE")
+    # wifiConfigOverAP can't be changed over the CLI (F-024), so bring the station up first: Web Config then
+    # serves on the station as well as on its soft AP, and this computer can reach it
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
     since = dev.mark()
     try:
         dev.set_state(5)
         ctx.check(wait_state(ctx, r"--> STATE_WEB_CONFIG\b", 60, since) is not None, "reached STATE_WEB_CONFIG")
-        unit_ip = wait_station_ip(ctx, since)
         url = f"http://{unit_ip}/"
         page, status, t0 = b"", None, time.time()
-        for _ in range(10):  # the web server starts a moment after the station
+        for _ in range(15):  # the web server starts a moment after the state change
             try:
                 with urllib.request.urlopen(url, timeout=10) as r:
                     status, page = r.status, r.read()
@@ -416,6 +417,13 @@ def web_config(ctx):
         ctx.require(status == 200, f"GET {url} answers 200 ({status})")
         ctx.check(len(page) > 1000, f"page has content ({len(page)} bytes)")
     finally:
+        # Leaving Web Config reboots the unit to restart Bluetooth
+        if dev.get("setState") == "5":
+            mark = dev.mark()
+            dev.set_state(0)
+            ctx.expected_reboots += 1
+            dev.wait_for_boot(mark, 60)
+            time.sleep(3)
         return_to_rover(ctx)
 
 

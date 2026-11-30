@@ -531,6 +531,10 @@ class RtkDevice:
         """$SPSET,setState: 0 rover, 1 base, 2 NTP, 3 base caster, 4 base assist, 5 web config.
         The change happens once command mode is left, so this exits the CLI."""
         self.set("setState", mode)
+        if int(mode) == 5:
+            # Web Config forces command mode to exit on its own
+            self.in_cli = self.in_menu = False
+            time.sleep(0.5)
         self.exit_cli()
 
     def wait_config_done(self, timeout: float = 60.0, poll: float = 2.0) -> float:
