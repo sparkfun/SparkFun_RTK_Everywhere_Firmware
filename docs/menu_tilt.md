@@ -36,8 +36,8 @@ The Tilt Compensation menu controls how the tilt sensor is configured.
 
 In Instrument Setup, turn on option **5**, **Output IM19 attitude (GPFMI)**. The
 same setting appears under **Instrument Configuration** on the web page and as
-`enableTiltAttitude` in the CLI. It defaults to off. The attitude control
-appears when the firmware recognizes an IM19.
+`enableTiltAttitude` in the CLI. It defaults to off. On models that support tilt
+compensation, the web page and CLI show it with the other tilt settings.
 
 With tilt compensation enabled in rover mode, the receiver forwards one native
 sentence for each new UTC accepted by the buffer. Output continues on entry to setup from rover.
