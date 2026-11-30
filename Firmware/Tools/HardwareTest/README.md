@@ -30,8 +30,11 @@ python hwtest.py --port COM24 --echo            # also print the serial log live
 | `sky` | An antenna with a sky view |
 | `rtcm` | A corrections source |
 | `wifi` | An access point and caster, set in `hwtest_config.json` |
+| `ethernet` | An Ethernet cable to a DHCP network this computer can reach (EVK) |
 
 Tests whose needs aren't met are skipped.
+
+With `wifi`, the NTRIP server, TCP/UDP and Web Config tests also connect from this computer to the unit, so this computer must be on the access point's LAN. They run a local caster (port `local_caster_port`, default 2102) and listen for the UDP broadcast, so the firewall must let Python accept connections. With `rtcm` and `wifi` together, the RTK fix test uses the NTRIP client for its corrections.
 
 Two flags change what the run is allowed to do:
 - **`--allow-destructive`** allows tests that factory reset the unit. Without it they are skipped.
