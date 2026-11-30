@@ -11,8 +11,9 @@ menuCommands.ino
 static_assert(COMMAND_VALUE_LENGTH > OTA_FIRMWARE_CSV_URL_LENGTH, "csvUrl is the longest setting value");
 
 char otaOutcome[21] = {0}; // Modified by otaUpdate(), used to respond to espNewFirmwareVersion commands
-int systemWriteCounts =
-    0; // Modified by commandSendExecuteListResponse(), used to calculate the number of items in the LIST command for CLI
+// Number of rows counted by commandSendExecuteListResponse() while the LIST command counts its rows, or -1 when
+// not counting. While counting, command responses are not sent.
+int systemWriteCounts = -1;
 // Where commandSendAllInterfaces() sends CLI responses. Normally all interfaces, but responses containing
 // a password or key go only to the interface that sent the request (see processCommand())
 PrintEndpoint commandResponseEndpoint = PRINT_ENDPOINT_ALL;
@@ -1042,15 +1043,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 // Respond with a list of variables, types, and current value
 
                 // First calculate the lines in the LIST response
-                PrintEndpoint originalPrintEndpoint = printEndpoint;
-                printEndpoint = PRINT_ENDPOINT_COUNT_COMMANDS;
                 systemWriteCounts = 0;
                 printAvailableSettings();
-                printEndpoint = originalPrintEndpoint;
+                int listRows = systemWriteCounts;
+                systemWriteCounts = -1; // Done counting
 
                 // Print the list entry with the number of items in the list, including the list entry
-                char settingValue[6];                                                      // 12345
-                snprintf(settingValue, sizeof(settingValue), "%d", systemWriteCounts + 1); // Add list command
+                char settingValue[6];                                             // 12345
+                snprintf(settingValue, sizeof(settingValue), "%d", listRows + 1); // Add list command
                 commandSendExecuteListResponse("list", "int", settingValue);
 
                 // Now actually print the list
@@ -1198,7 +1198,7 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
 
     // The LIST command first counts its rows: count this $SPLST row, nothing else ($SPCTY header,
     // multi-part writes, debug prints), so the announced total matches the rows sent
-    if (printEndpoint == PRINT_ENDPOINT_COUNT_COMMANDS)
+    if (systemWriteCounts >= 0)
     {
         systemWriteCounts++;
         return;
@@ -1318,28 +1318,25 @@ void commandSendResponseUnbuffered(const char *prefix, const char *innerBuffer)
 // Pass a command string to the all interfaces
 void commandSendAllInterfaces(char *rxData)
 {
-    // Direct output to Bluetooth Command
-    PrintEndpoint originalPrintEndpoint = printEndpoint;
+    // The LIST command is counting its rows (commandSendExecuteListResponse() counts them): send nothing
+    if (systemWriteCounts >= 0)
+        return;
 
-    // Don't re-direct if we're doing a count of the print output
-    if (printEndpoint != PRINT_ENDPOINT_COUNT_COMMANDS)
-    {
-        printEndpoint = commandResponseEndpoint; // All interfaces, or only the requester for a password or key
+    // The LIST command dumps a large amount of data across the BLE link causing "esp_ble_gatts_send_ notify: rc=-1"
+    // errors
 
-        // The LIST command dumps a large amount of data across the BLE link causing "esp_ble_gatts_send_ notify: rc=-1"
-        // errors
+    // With debug=debug, 788 characters are printed locally that slow down the interface enough to avoid errors,
+    // or 68.4ms at 115200
+    // With debug=error, can we delay 70ms after every line print and avoid errors? Yes! Works
+    // well. 50ms is good, 25ms works sometimes without error, 5 is bad.
 
-        // With debug=debug, 788 characters are printed locally that slow down the interface enough to avoid errors,
-        // or 68.4ms at 115200
-        // With debug=error, can we delay 70ms after every line print and avoid errors? Yes! Works
-        // well. 50ms is good, 25ms works sometimes without error, 5 is bad.
+    if (bluetoothCommandIsConnected())
+        delay(settings.cliBlePrintDelay_ms);
 
-        if (bluetoothCommandIsConnected())
-            delay(settings.cliBlePrintDelay_ms);
-    }
-
-    systemPrint(rxData); // Send command output to BLE, SPP, and Serial
-    printEndpoint = originalPrintEndpoint;
+    // Send to all interfaces (BLE, SPP, and Serial), or only the requester for a password or key. Write to the
+    // endpoint directly: this may run in the Bluetooth command task, and changing printEndpoint would also send
+    // whatever the main loop prints meanwhile to every interface.
+    systemWriteToEndpoint(commandResponseEndpoint, (const uint8_t *)rxData, strlen(rxData));
 }
 
 // Checks structure of command and checksum
