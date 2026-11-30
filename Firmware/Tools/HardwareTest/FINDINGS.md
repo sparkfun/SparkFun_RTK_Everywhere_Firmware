@@ -10,26 +10,25 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-017 | Fix committed, connection not yet verified | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-
-### F-017: a WiFi network added over the CLI needs a reboot
-
-- **Seen:** after `$SPSET,wifiNetwork_0SSID` and `Password` with SAVE, `$SPEXE,CHECKFIRMWARE` started the network. The station showed `WiFi Station Starting` but never scanned (with `debugWifiState` on, there were no WiFi lines at all), and the check timed out after 30 s. After a reboot, the same command scanned, connected and got an IP in a few seconds.
-- A later check, after WiFi had stopped again (no consumers), logged `ERROR: Failed to get WiFi station IP address!` and timed out.
-- **Effect:** an app that sets the WiFi credentials and then asks for a firmware check, or starts NTRIP, fails until the unit is rebooted.
-- **Cause:** `wifiStationSsidSet` (WiFi.ino) is only recomputed by `wifiUpdateSettings()`, which runs at boot, from the WiFi menu and from Web Config. The `wifiNetwork_` entry in `rtkSettingsEntries` had no `afterSetCmd`, so a CLI SET left it false. `wifiStationEnabled()` then returned "SSID not available" and the station never started, with no message.
-- **Fix (33263e1c, no RAM; globals unchanged):** `wifiNetwork_` now has `wifiAfterCommand` (which calls `wifiUpdateSettings()`) as its `afterSetCmd`. Developer.ino gets a matching stub for builds without WiFi.
-- **Verified in part (TX2, 2026-11-30):** reproduced on the unfixed build (boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE): no WiFi activity at all, then `Firmware update failed to connect to the network within 30000 mS`. With the fix, the station scans straight away (`Scanning for WiFi...`, retries at 15 s and 30 s), the same as with the SSID known at boot. The scan found no APs at this bench on either path, so the connection itself and the second symptom (`Failed to get WiFi station IP address!` on a later restart) still need a run within range of the test AP.
-- **Also seen:** when the network doesn't come up, `$SPEXE,CHECKFIRMWARE` reports `No Internet` only to a BLE client (OTA.ino). A USB CLI client gets the printed line only.
-- **Not covered:** changing the credentials over the CLI while the station is already connected doesn't restart it: `wifiUpdateSettings()` only compares against the copy the WiFi menu takes. The new credentials apply on the next restart.
+| F-024 | Confirmed | 2026-11-30 Q-WEB-01 | TX2 d99.99-Nov 30 2026 | `$SPSET` of a setting not exposed to the CLI (`wifiConfigOverAP`, the debug flags) answers OK but changes nothing |
 
 ### F-018: HTTPS fails with WiFi and BT on
 
 - **Seen:** `$SPEXE,CHECKFIRMWARE` connected WiFi, then `Web server response -1: connection refused` and `$SPGET,newSubsystemFirmware,ERROR,No Server`. The laptop fetched the same csvUrl over the same WiFi without trouble.
 - **Heap:** about 62 KB of internal heap free in rover with BT, and about 25 KB once WiFi is up. The low point was 17 KB during the HTTPS attempt. A TLS handshake needs more internal RAM than that, so -1 is most likely a TLS allocation failure.
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
+- **TX2 (2026-11-30, sparkfun-iot):** the same check succeeded twice with WiFi and BT on (Q-FW-01 pass). The heap low point during the TCP/UDP and NTRIP server tests reached 11 KB (FreeHeap 19 KB), so the margin is very thin on the TX2 too.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
+
+### F-024: SET of a setting not exposed to the CLI answers OK and does nothing
+
+- **Seen:** `$SPSET,wifiConfigOverAP,0` answered `$SPSET,wifiConfigOverAP,0,OK`, and `$SPGET,wifiConfigOverAP` still read `true`; Web Config then started its soft AP. The same happens for `debugWifiState`, `debugWebServer`, `debugNtripServerState` and the other entries with `inCommands` 0.
+- **Cause:** `updateSettingWithValue()` (menuCommands.ino, the "Last catch" block) treats a name found in `rtkSettingsEntries` with `inCommands` false as known, so Web Config can send every field. It doesn't store the value on that path, and the CLI caller (`inCommands` true) gets SETTING_KNOWN and replies OK.
+- **Also:** the block after it reads `rtkSettingsEntries[i]` when the lookup failed and `i` is negative (out of bounds).
+- **Effect:** an app (or the test harness) believes the change was made. GET and SET disagree: GET of these settings works.
+- **Proposed fix (no RAM):** in the "Last catch" block, only treat the name as known when `inCommands` is false (the Web Config path). The CLI then answers `Unknown setting`, matching what LIST shows. Guard the platform check with `i >= 0`. Separately, decide whether `wifiConfigOverAP` should be on the CLI (`inCommands` 1): an app can't choose AP or station for Web Config today. Not applied: an app that writes whole settings screens could now see errors for these names. Awaiting a decision.
+- **Harness:** Q-WEB-01 brings the WiFi station up before entering Web Config, so the page is reachable over the station without changing `wifiConfigOverAP`. Debug flags are set through the menus (`set_debug_software()`).
 
 ## Watching
 
@@ -73,6 +72,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
 | F-019 | 48d3f8cb | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
 | F-020 | a0ccd72f | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
+| F-017 | 33263e1c | TX2 d99.99-Nov 30 2026: station online 12 s after a CLI SET, twice; Q-FW-01, Q-NTRIPC-01 pass | A WiFi network added over the CLI wasn't used until a reboot |
 | F-021 | 9bb1e0fb | TX2 d99.99-Nov 30 2026: USB command mode kept through 4 of 4 BLE disconnects | A Bluetooth client disconnecting forced the USB menu and command mode to exit too |
 | F-022 | 894b9c44 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
 | F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
@@ -221,6 +221,18 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Effect:** any CLI client that sends its next command as soon as it sees the reply can lose a command at random. Over SPP too when it carries the menu. The BLE command channel has its own task and isn't affected.
 - **Proposed fix (no RAM):** don't flush input before each command line in command mode. Add a flag to `getUserInputString()` (or a variant that skips `clearBuffer()`) and use it in `menuCommands()`. A `\n` after a `\r` already comes back as an empty line, and the loop ignores it. Interactive menus keep the flush.
 - **Harness:** `rtk_device.command()` sends a command once more if it gets no reply, and records it in `events.dropped`. Q-CLI-02 checks that the command sent straight after a fresh session's LIST is answered the first time, and summary.md lists every resend.
+
+### F-017: a WiFi network added over the CLI needs a reboot
+
+- **Seen:** after `$SPSET,wifiNetwork_0SSID` and `Password` with SAVE, `$SPEXE,CHECKFIRMWARE` started the network. The station showed `WiFi Station Starting` but never scanned (with `debugWifiState` on, there were no WiFi lines at all), and the check timed out after 30 s. After a reboot, the same command scanned, connected and got an IP in a few seconds.
+- A later check, after WiFi had stopped again (no consumers), logged `ERROR: Failed to get WiFi station IP address!` and timed out.
+- **Effect:** an app that sets the WiFi credentials and then asks for a firmware check, or starts NTRIP, fails until the unit is rebooted.
+- **Cause:** `wifiStationSsidSet` (WiFi.ino) is only recomputed by `wifiUpdateSettings()`, which runs at boot, from the WiFi menu and from Web Config. The `wifiNetwork_` entry in `rtkSettingsEntries` had no `afterSetCmd`, so a CLI SET left it false. `wifiStationEnabled()` then returned "SSID not available" and the station never started, with no message.
+- **Fix (33263e1c, no RAM; globals unchanged):** `wifiNetwork_` now has `wifiAfterCommand` (which calls `wifiUpdateSettings()`) as its `afterSetCmd`. Developer.ino gets a matching stub for builds without WiFi.
+- **Verified in part (TX2, 2026-11-30):** reproduced on the unfixed build (boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE): no WiFi activity at all, then `Firmware update failed to connect to the network within 30000 mS`. With the fix, the station scans straight away (`Scanning for WiFi...`, retries at 15 s and 30 s), the same as with the SSID known at boot. The scan found no APs at this bench on either path, so the connection itself and the second symptom (`Failed to get WiFi station IP address!` on a later restart) still need a run within range of the test AP.
+- **Verified (TX2, sparkfun-iot):** boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE: `WiFi: Station online` 12 s later and the check completed, twice in a row (the second start, after WiFi had stopped, got its IP too). Q-FW-01 and Q-NTRIPC-01 pass. The no-IP symptom didn't come back; it may have been the AP on 11-28.
+- **Also seen:** when the network doesn't come up, `$SPEXE,CHECKFIRMWARE` reports `No Internet` only to a BLE client (OTA.ino). A USB CLI client gets the printed line only.
+- **Not covered:** changing the credentials over the CLI while the station is already connected doesn't restart it: `wifiUpdateSettings()` only compares against the copy the WiFi menu takes. The new credentials apply on the next restart.
 
 ### F-020: too many fields in a command panics the unit
 
