@@ -74,6 +74,7 @@ def discover(dev) -> dict:
     caps["has_logging_menu"] = any(l.startswith("5) Configure Logging") for l in menu)
     caps["has_ethernet"] = any(l.startswith("e) Configure Ethernet") for l in menu)
 
+    dev.silence_beeper()
     ident = dev.identity()
     caps.update(ident)
     caps["gnss"] = gnss_from_module_info(ident.get("gnssModuleInfo", ""))

@@ -518,7 +518,14 @@ class RtkDevice:
         self.wait_for(REBOOT_PATTERN, 30, since)
         self.in_cli = self.in_menu = False
         self.wait_for_boot(since, boot_timeout)
+        self.silence_beeper()  # A factory reset turns the beeper back on
         return since
+
+    def silence_beeper(self):
+        """Turn the beeper off and save, so a test run stays quiet across reboots."""
+        if self.get("enableBeeper") not in ("0", "false"):
+            self.set("enableBeeper", 0)
+            self.exe("SAVE")
 
     def set_state(self, mode: int):
         """$SPSET,setState: 0 rover, 1 base, 2 NTP, 3 base caster, 4 base assist, 5 web config.

@@ -173,6 +173,7 @@ async def main():
     print(f"USB log: {log_path}")
     dev = RtkDevice(args.port, log_file=log_file)
     try:
+        dev.silence_beeper()
         dev.exit_cli()  # The main loop must run, and task reports print only outside the menus
         address = await find_device(args.name, args.address)
         print(f"Connecting to {address}")
@@ -182,8 +183,8 @@ async def main():
             await ble_checks(rtk, results)
             since = dev.mark()
 
-        # A BT disconnect forces every menu to exit, the USB one too (F-021). Wait for the unit to see
-        # the disconnect before using the USB menu.
+        # Wait for the unit to see the disconnect before using the USB menu (firmware before the F-021 fix
+        # also left the USB menus at that point).
         dev.wait_for(r"BT client disconnected", 15.0, since, raise_on_timeout=False)
         time.sleep(0.5)
 
