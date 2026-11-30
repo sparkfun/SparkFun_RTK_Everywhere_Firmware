@@ -245,6 +245,10 @@ def main():
         print(f"WARNING: {len(settings_diff)} setting(s) differ from before the run:")
         for d in settings_diff[:20]:
             print(f"  {d}")
+    caps["dropped"] = list(dev.events.dropped)
+    if caps["dropped"]:
+        print(f"WARNING: {len(caps['dropped'])} command(s) got no reply and were sent again (F-019): "
+              + ", ".join(caps["dropped"][:10]))
 
     dev.close()
     log_file.close()
@@ -309,6 +313,10 @@ def write_results(run_dir, results_root, caps, results):
         diff = caps.get("settings_diff", [])
         f.write(f"\nSettings changed by the run: {len(diff)}\n")
         for d in diff:
+            f.write(f"- {d}\n")
+        dropped = caps.get("dropped", [])
+        f.write(f"\nCommands sent again after no reply (F-019): {len(dropped)}\n")
+        for d in dropped:
             f.write(f"- {d}\n")
         f.write("\n## Details\n")
         for r in results:

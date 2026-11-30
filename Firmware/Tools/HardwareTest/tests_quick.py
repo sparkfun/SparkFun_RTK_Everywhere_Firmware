@@ -169,7 +169,16 @@ def cli_errors(ctx):
 @test("Q-CLI-02", "LIST is complete and well formed")
 def cli_list(ctx):
     dev = ctx.dev
-    s = dev.list_settings()
+    # Start a fresh command mode session: the first LIST of a session is the one most likely to
+    # lose the command sent straight after it (F-019). It is a race, so try a few sessions.
+    lost = 0
+    for _ in range(3):
+        dev.exit_cli()
+        s = dev.list_settings()
+        dropped = len(dev.events.dropped)
+        dev.command("SPCMD")
+        lost += len(dev.events.dropped) - dropped
+    ctx.check(lost == 0, f"a command sent straight after LIST is answered the first time (F-019: {lost} of 3 lost)")
     ctx.metric("settings", len(s))
     ctx.check(dev.last_list_announced == dev.last_list_rows,
               f"announced row count {dev.last_list_announced} == rows sent {dev.last_list_rows}")

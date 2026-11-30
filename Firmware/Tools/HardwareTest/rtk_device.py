@@ -147,6 +147,7 @@ class DeviceEvents:
     reboots: list = field(default_factory=list)  # LogLine
     panics: list = field(default_factory=list)  # LogLine
     heap: list = field(default_factory=list)  # (t, free, lowest, largest, psram)
+    dropped: list = field(default_factory=list)  # commands that got no reply and were sent again (F-019)
 
 
 class RtkDevice:
@@ -311,6 +312,12 @@ class RtkDevice:
                 self.write("x\r")
                 time.sleep(0.3)
                 continue
+            # Left in command mode (ie, by an interrupted run): each line gets a $SP... error reply
+            idx, _ = self.wait_for(r"^\$[A-Z+]*,.*ERROR", 0.1, since, raise_on_timeout=False)
+            if idx is not None:
+                self.write(frame("SPEXE,EXIT") + "\r")
+                time.sleep(0.5)
+                continue
             # GNSS data may be forwarded to USB: the menu needs +++
             self.write("+++")
             idx, _ = self.wait_for(r"^x\) Exit", timeout, since, raise_on_timeout=False)
@@ -397,9 +404,18 @@ class RtkDevice:
         rows = []
         idx = since
         deadline = time.time() + timeout
+        resent = False
         while True:
             remaining = deadline - time.time()
             if remaining <= 0:
+                # F-019: the CLI discards input that arrives just after a long reply. Send the
+                # command once more, and record the drop so a test can report it.
+                if not resent and not rows:
+                    resent = True
+                    self.events.dropped.append(inner)
+                    self.write(frame(inner) + "\r")
+                    deadline = time.time() + timeout
+                    continue
                 raise DeviceTimeout(f"No response to {inner}")
             # Wait in short slices so a crash is noticed straight away
             found, m = self.wait_for(RESPONSE_PATTERN, min(remaining, 0.5), idx, raise_on_timeout=False)
@@ -408,8 +424,6 @@ class RtkDevice:
                 what = (self.events.panics[panics:] or self.events.reboots[reboots:])[0].text
                 raise DeviceCrashed(f"{inner}: {what}")
             if found is None:
-                if time.time() >= deadline:
-                    raise DeviceTimeout(f"No response to {inner}")
                 continue
             idx = found + 1
             resp = Response(

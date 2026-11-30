@@ -25,7 +25,8 @@ import sys
 import time
 from functools import reduce
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
 from ble_cli import BleakClient, RtkBle, find_device, frame  # noqa: E402
 
 from rtk_device import RtkDevice  # noqa: E402
@@ -166,7 +167,11 @@ async def main():
     args = ap.parse_args()
 
     results = Results()
-    dev = RtkDevice(args.port)
+    os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
+    log_path = os.path.join(HERE, "results", "_ble_test_serial.log")
+    log_file = open(log_path, "w", encoding="utf-8")
+    print(f"USB log: {log_path}")
+    dev = RtkDevice(args.port, log_file=log_file)
     try:
         dev.exit_cli()  # The main loop must run, and task reports print only outside the menus
         address = await find_device(args.name, args.address)
@@ -175,6 +180,12 @@ async def main():
             rtk = RtkBle(client)
             await rtk.start()
             await ble_checks(rtk, results)
+            since = dev.mark()
+
+        # A BT disconnect forces every menu to exit, the USB one too (F-021). Wait for the unit to see
+        # the disconnect before using the USB menu.
+        dev.wait_for(r"BT client disconnected", 15.0, since, raise_on_timeout=False)
+        time.sleep(0.5)
 
         # The watermark is the lowest the stack has ever reached, so it covers the checks above
         watermark = read_watermark(dev)
