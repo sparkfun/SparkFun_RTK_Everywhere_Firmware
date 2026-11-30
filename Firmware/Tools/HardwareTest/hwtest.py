@@ -21,6 +21,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import sys
 import time
 
@@ -30,11 +31,12 @@ from testlib import ERROR, FAIL, PASS, SKIP, TESTS, Ctx, Result, run_one
 import tests_quick  # noqa: F401  (registers tests)
 import tests_deep  # noqa: F401
 import tests_network  # noqa: F401
+import tests_hardware  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # needs -> what --have must include
-NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}}
+NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"}}
 
 # Product name (from the boot banner and deviceName prefix) -> GNSS receivers allowed
 EXPECTED_GNSS = {
@@ -112,6 +114,18 @@ def capability_reason(t, caps, args):
     return None
 
 
+def move_log(src, dst):
+    """Move the serial log into the run folder. A sync client (Dropbox) can hold the file open for a
+    moment, so retry, then fall back to a copy."""
+    for _ in range(10):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            time.sleep(1)
+    shutil.copyfile(src, dst)
+
+
 def safe_name(s):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", s).strip("_")
 
@@ -123,8 +137,9 @@ def main():
     ap.add_argument("--suite", default="quick", choices=["quick", "deep", "all"])
     ap.add_argument("--only", action="append", default=[], help="run tests whose ID starts with this (repeatable)")
     ap.add_argument("--skip", action="append", default=[], help="skip tests whose ID starts with this")
-    ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi"],
-                    help="what this bench has besides USB: sky (antenna with sky view), rtcm (corrections), wifi")
+    ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi", "ethernet"],
+                    help="what this bench has besides USB: sky (antenna with sky view), rtcm (corrections), wifi, "
+                         "ethernet (a cable to a network this computer can reach)")
     ap.add_argument("--allow-destructive", action="store_true", help="allow tests that factory reset the unit")
     ap.add_argument("--probe-known", action="store_true",
                     help="trigger known firmware bugs (FINDINGS.md) instead of only reporting them")
@@ -253,7 +268,7 @@ def main():
 
     dev.close()
     log_file.close()
-    os.replace(tmp_log_path, os.path.join(run_dir, "serial.log"))
+    move_log(tmp_log_path, os.path.join(run_dir, "serial.log"))
 
     write_results(run_dir, args.results, caps, results)
     counts = {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, ERROR, SKIP)}
