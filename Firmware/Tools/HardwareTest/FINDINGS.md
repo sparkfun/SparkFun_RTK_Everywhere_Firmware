@@ -10,7 +10,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
+| F-017 | Fix committed, connection not yet verified | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 
 ### F-017: a WiFi network added over the CLI needs a reboot
@@ -18,7 +18,11 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Seen:** after `$SPSET,wifiNetwork_0SSID` and `Password` with SAVE, `$SPEXE,CHECKFIRMWARE` started the network. The station showed `WiFi Station Starting` but never scanned (with `debugWifiState` on, there were no WiFi lines at all), and the check timed out after 30 s. After a reboot, the same command scanned, connected and got an IP in a few seconds.
 - A later check, after WiFi had stopped again (no consumers), logged `ERROR: Failed to get WiFi station IP address!` and timed out.
 - **Effect:** an app that sets the WiFi credentials and then asks for a firmware check, or starts NTRIP, fails until the unit is rebooted.
-- **Next:** find out why the station's start, with no SSIDs known at boot, never retries a scan (`WIFI_STATION_STATE_*` in WiFi.ino). The tWiFiNet setting has no `afterSetCmd` to restart the station.
+- **Cause:** `wifiStationSsidSet` (WiFi.ino) is only recomputed by `wifiUpdateSettings()`, which runs at boot, from the WiFi menu and from Web Config. The `wifiNetwork_` entry in `rtkSettingsEntries` had no `afterSetCmd`, so a CLI SET left it false. `wifiStationEnabled()` then returned "SSID not available" and the station never started, with no message.
+- **Fix (33263e1c, no RAM; globals unchanged):** `wifiNetwork_` now has `wifiAfterCommand` (which calls `wifiUpdateSettings()`) as its `afterSetCmd`. Developer.ino gets a matching stub for builds without WiFi.
+- **Verified in part (TX2, 2026-11-30):** reproduced on the unfixed build (boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE): no WiFi activity at all, then `Firmware update failed to connect to the network within 30000 mS`. With the fix, the station scans straight away (`Scanning for WiFi...`, retries at 15 s and 30 s), the same as with the SSID known at boot. The scan found no APs at this bench on either path, so the connection itself and the second symptom (`Failed to get WiFi station IP address!` on a later restart) still need a run within range of the test AP.
+- **Also seen:** when the network doesn't come up, `$SPEXE,CHECKFIRMWARE` reports `No Internet` only to a BLE client (OTA.ino). A USB CLI client gets the printed line only.
+- **Not covered:** changing the credentials over the CLI while the station is already connected doesn't restart it: `wifiUpdateSettings()` only compares against the copy the WiFi menu takes. The new credentials apply on the next restart.
 
 ### F-018: HTTPS fails with WiFi and BT on
 
