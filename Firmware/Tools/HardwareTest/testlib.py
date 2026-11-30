@@ -204,6 +204,9 @@ def recover(dev, res):
             return
     except (DeviceTimeout, DeviceCrashed):
         pass
+    if dev.events.panics:
+        # F-003 (watching): a panic that leaves the unit hung instead of rebooting
+        res.checks_failed.append("possible F-003: no answer after a panic")
     res.details.append("unit did not answer after the failure: hardware reset")
     since = dev.mark()
     try:

@@ -2,7 +2,7 @@
 
 These are bugs found by the hardware tests or while writing them. IDs match `KNOWN_ISSUES` in `testlib.py`. Remove an entry from `KNOWN_ISSUES` once it is fixed and verified with `--probe-known`.
 
-Open findings come first: their table, then their details. When a finding is fixed, its row moves to the Fixed table and its details move below that table.
+Open findings come first: their table, then their details. Findings set aside for now are under Watching. When a finding is fixed, its row moves to the Fixed table and its details move below that table.
 
 The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`). A fix that needs internal RAM (stack, globals or internal heap) needs approval first.
 
@@ -10,22 +10,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
 | F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-
-### F-003: a panic leaves the unit hung
-
-- **Reproduce:** trigger F-001 on the old firmware. Fixed firmware has no known crash to trigger, so a test needs a deliberate panic.
-- **Seen:** the backtrace and `ELF file SHA256` print, and then nothing for over 10 minutes. The unit needs a reset or power cycle.
-- **Expected:** the ESP32 reboots, and the next boot reports `ESP_RST_PANIC` (Begin.ino handles this, and `haltOnPanic` exists for when halting is wanted).
-- **Build settings** (esp32 core 3.0.7 sdkconfig): `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` with no delay, so the panic handler should reboot. But `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y` (ELF format) runs a core dump to flash first, right after the `ELF file SHA256` line where the unit stops. The FPL's partition table has no coredump partition (every boot logs `No core dump partition found!`), although RTKEverywhere.csv now has one at 0xF80000. Units updated in the field keep their old partition table.
-- **Likely cause (to be confirmed):** the core dump step hangs when it has no partition (or with PSRAM task stacks), so the reboot never happens.
-- **Proposed fix (no RAM):**
-  1. Add a deliberate crash for testing, `$SPEXE,PANIC`, built only with `ENABLE_DEVELOPER`. Code only, no RAM.
-  2. Confirm the hang on the FPL (no coredump partition), and compare with a unit flashed with the current partition table.
-  3. If the core dump is the cause, add a hardware backstop: arm the RTC watchdog at boot (about 10 s) and feed it from `loop()`. It is a peripheral register, so it uses no RAM, and it resets the chip even when the panic handler hangs. The other fix, disabling the core dump, needs a custom sdkconfig, which the Arduino core build doesn't offer.
-  4. Add a deep test: trigger the panic and check for a reboot with `ESP_RST_PANIC` within 30 s.
 
 ### F-017: a WiFi network added over the CLI needs a reboot
 
@@ -40,6 +26,27 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Heap:** about 62 KB of internal heap free in rover with BT, and about 25 KB once WiFi is up. The low point was 17 KB during the HTTPS attempt. A TLS handshake needs more internal RAM than that, so -1 is most likely a TLS allocation failure.
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
+
+## Watching
+
+Set aside for now. Not being fixed, but the harness reports it if it happens again: after any panic, `recover()` in testlib.py notes `possible F-003` when the unit doesn't answer within a few seconds.
+
+| ID | Found | Unit | Summary |
+|---|---|---|---|
+| F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+
+### F-003: a panic leaves the unit hung (watching)
+
+- **Reproduce:** trigger F-001 on the old firmware. Fixed firmware has no known crash to trigger, so a test needs a deliberate panic.
+- **Seen:** the backtrace and `ELF file SHA256` print, and then nothing for over 10 minutes. The unit needs a reset or power cycle.
+- **Expected:** the ESP32 reboots, and the next boot reports `ESP_RST_PANIC` (Begin.ino handles this, and `haltOnPanic` exists for when halting is wanted).
+- **Build settings** (esp32 core 3.0.7 sdkconfig): `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` with no delay, so the panic handler should reboot. But `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y` (ELF format) runs a core dump to flash first, right after the `ELF file SHA256` line where the unit stops. The FPL's partition table has no coredump partition (every boot logs `No core dump partition found!`), although RTKEverywhere.csv now has one at 0xF80000. Units updated in the field keep their old partition table.
+- **Likely cause (to be confirmed):** the core dump step hangs when it has no partition (or with PSRAM task stacks), so the reboot never happens.
+- **Proposed fix (no RAM):**
+  1. Add a deliberate crash for testing, `$SPEXE,PANIC`, built only with `ENABLE_DEVELOPER`. Code only, no RAM.
+  2. Confirm the hang on the FPL (no coredump partition), and compare with a unit flashed with the current partition table.
+  3. If the core dump is the cause, add a hardware backstop: arm the RTC watchdog at boot (about 10 s) and feed it from `loop()`. It is a peripheral register, so it uses no RAM, and it resets the chip even when the panic handler hangs. The other fix, disabling the core dump, needs a custom sdkconfig, which the Arduino core build doesn't offer.
+  4. Add a deep test: trigger the panic and check for a reboot with `ESP_RST_PANIC` within 30 s.
 
 ## Fixed
 
