@@ -14,8 +14,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 | F-021 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | A Bluetooth client disconnecting forces the USB menu and command mode to exit too |
-| F-022 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | LIST over BLE loses data: part of the `$SPCTY` JSON and a block of 13 `$SPLST` rows (194 of 214 rows, every run) |
-| F-023 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | Status output from the main loop (the battery line) goes out on the BLE command channel, sometimes in the middle of a reply |
 
 ### F-003: a panic leaves the unit hung
 
@@ -49,22 +47,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Seen:** ble_test.py closed its BLE connection, then entered USB command mode to read the stack watermark. The unit printed `BT client disconnected`, the USB command mode exited, and the next USB command (`SPEXE,SAVE`) got no reply.
 - **Cause:** Bluetooth.ino sets `forceMenuExit = true` on any BT disconnect. That's meant for menus run over Bluetooth, but it ends USB menus and command mode too.
 - **Effect:** someone in the USB menus, or a USB CLI client, is thrown out whenever a phone drops its BT link.
-- **Possible fix (no RAM):** force the exit only when the menu is running over Bluetooth (`btPrintEcho` or the menu's input source).
+- **Proposed fix (no RAM):** in `bluetoothUpdate()` (Bluetooth.ino), set `forceMenuExit` only when the menu is running over Bluetooth, which is when `btPrintEcho` is true (set when the SPP client sends the escape characters; `printEndpoint` is ALL and `readEndpoint` is BLUETOOTH then). Test `btPrintEcho` before clearing it. The BLE command channel doesn't use the menus, so it needs no exit. Awaiting approval.
 - **Harness:** ble_test.py waits for `BT client disconnected` before it uses the USB menu.
-
-### F-022: LIST over BLE loses data
-
-- **Seen (TX2, Windows laptop, BLE command channel):** every LIST got 194 of the 214 announced rows, with good checksums. Comparing with the same LIST mirrored on USB: 13 rows in a row are missing (`correctionsPriority_IP (PointPerfect/MQTT)` to `enableEspNow`, about 590 bytes), and a block is missing from the middle of the `$SPCTY` JSON. The firmware printed all 214 rows on USB. The FPL passed this check on 2026-11-28; why it differs there isn't known yet.
-- **Likely cause:** ESP32_BleSerial's `BleBufferedSerial::flush()` hands each packet to a 10-entry send queue with no wait, and drops the packet when the queue is full (`log_e("BLE queue full, dropping packet")`, compiled out with `DebugLevel=none`). The flush task sends one packet every 20 ms (`notifyDelay`). `commandSendResponseUnbuffered()` writes the whole ~7 KB `$SPCTY` JSON in one call, with only one `cliBlePrintDelay_ms` (50 ms) before it, which overruns the queue. `write()` also gives up silently if its mutex isn't free within 100 ms. The callers ignore the return value.
-- **Effect:** an app reading the setting list over BLE gets an incomplete list and a corrupt command-type JSON, with no error.
-- **Next:** confirm which drop it is (count the drops in `flush()`, or build once with `DebugLevel=error`). Fixes to consider: send long replies in MTU-sized pieces with a pause, or wait on the queue (`xQueueSend` with a timeout) in the library. Neither needs internal RAM.
-
-### F-023: status output leaks into the BLE command channel
-
-- **Seen:** during a LIST over BLE, `Batt (100%): Voltage: 8.33V ...` lines arrived on the BLE command channel, once in the middle of a reply (`$SPCTY,Batt (100%): ...`).
-- **Cause:** `printEndpoint` is one global for all tasks. `commandSendAllInterfaces()` (Bluetooth command task) sets it to `PRINT_ENDPOINT_ALL` around each response write. Anything the main loop prints in that window (System.ino battery report) goes to every interface, including the BLE command channel, and USB output can go the wrong way the same way.
-- **Effect:** an app parsing command replies can get unrelated text in the middle of a reply.
-- **Possible fix (no RAM):** pass the endpoint to the write instead of switching the global, or hold a mutex around the switch and the write, and have status prints take the same mutex.
 
 ## Fixed
 
@@ -87,6 +71,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
 | F-019 | 48d3f8cb | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
 | F-020 | a0ccd72f | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
+| F-022 | 894b9c44 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
+| F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
 
 ### Fixes (2026-11-28)
 
@@ -239,3 +225,20 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** `processCommand()` split the line into `tokens[MAX_TOKENS]` (10) without checking the count.
 - **Fix:** a0ccd72f (the F-012 commit) checks the count and answers `$SP,,,ERROR,Too many arguments`. It wasn't logged as a finding at the time. Builds before it, including the releases, are likely affected.
 - **Note for F-003:** the TX2 rebooted cleanly after this panic (`rst:0xc (SW_CPU_RESET)`, 0.4 s), unlike the EVK hang.
+
+### F-022: LIST over BLE loses data
+
+- **Seen (TX2, Windows laptop, BLE command channel):** every LIST got 194 of the 214 announced rows, with good checksums. Comparing with the same LIST mirrored on USB: 13 rows in a row are missing (`correctionsPriority_IP (PointPerfect/MQTT)` to `enableEspNow`, about 590 bytes), and a block is missing from the middle of the `$SPCTY` JSON. The firmware printed all 214 rows on USB. The FPL passed this check on 2026-11-28; why it differs there isn't known yet.
+- **Likely cause:** ESP32_BleSerial's `BleBufferedSerial::flush()` hands each packet to a 10-entry send queue with no wait, and drops the packet when the queue is full (`log_e("BLE queue full, dropping packet")`, compiled out with `DebugLevel=none`). The flush task sends one packet every 20 ms (`notifyDelay`). `commandSendResponseUnbuffered()` writes the whole ~7 KB `$SPCTY` JSON in one call, with only one `cliBlePrintDelay_ms` (50 ms) before it, which overruns the queue. `write()` also gives up silently if its mutex isn't free within 100 ms. The callers ignore the return value.
+- **Effect:** an app reading the setting list over BLE gets an incomplete list and a corrupt command-type JSON, with no error.
+- **Resolved:** after the F-023 fix (894b9c44), every LIST over BLE from the same desktop got all 214 rows and the whole JSON (4 of 4). The main loop's prints had been writing into the same BLE channel at the same time, which likely made `write()` time out on its 100 ms mutex and drop whole rows.
+- **Context:** phones and other laptops never showed this, and this desktop's BLE is known to be spotty. If it comes back on the desktop only, treat it as the host.
+- **Earlier next steps (only if it returns):** confirm which drop it is (count the drops in `flush()`, or build once with `DebugLevel=error`). Fixes to consider: send long replies in MTU-sized pieces with a pause, or wait on the queue (`xQueueSend` with a timeout) in the library. Neither needs internal RAM.
+
+### F-023: status output leaks into the BLE command channel
+
+- **Seen:** during a LIST over BLE, `Batt (100%): Voltage: 8.33V ...` lines arrived on the BLE command channel, once in the middle of a reply (`$SPCTY,Batt (100%): ...`).
+- **Cause:** `printEndpoint` is one global for all tasks. `commandSendAllInterfaces()` (Bluetooth command task) sets it to `PRINT_ENDPOINT_ALL` around each response write. Anything the main loop prints in that window (System.ino battery report) goes to every interface, including the BLE command channel, and USB output can go the wrong way the same way.
+- **Effect:** an app parsing command replies can get unrelated text in the middle of a reply.
+- **Fix (894b9c44, no RAM; globals 8 bytes smaller):** `commandSendAllInterfaces()` writes to `commandResponseEndpoint` through the new `systemWriteToEndpoint()` and no longer touches `printEndpoint`. The LIST row count no longer switches `printEndpoint` to `PRINT_ENDPOINT_COUNT_COMMANDS` (removed), which also swallowed main-loop output during the count: `systemWriteCounts` is -1 when not counting, and responses aren't sent while counting.
+- **Verified (TX2):** 2 LISTs over BLE carried no status lines. ble_test.py 15/15 twice (1108 bytes of BT stack free). Quick suite 12/12, with LIST's announced count matching.
