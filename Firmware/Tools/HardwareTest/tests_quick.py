@@ -455,7 +455,8 @@ def sky_fix(ctx):
     if dev.get("setState") != "0":
         dev.set_state(0)
     dev.exit_cli()
-    idx, m = dev.wait_for(r"SIV: (\d+) GNSS State: (3D Fix|3D|RTK|DGPS|Fix)", 180, since, raise_on_timeout=False)
+    # PPP: the LG290P reports HAS/B2b convergence instead of 3D Fix
+    idx, m = dev.wait_for(r"SIV: (\d+) GNSS State: (3D Fix|RTK|DGPS|PPP)", 180, since, raise_on_timeout=False)
     ctx.require(idx is not None, "fix within 180 s")
     ctx.metric("ttff_s", round(dev.lines[idx].t - (dev.lines[since].t if since < len(dev.lines) else time.time()), 1))
     ctx.check(int(m.group(1)) >= 6, f"SIV >= 6 ({m.group(1)})")
