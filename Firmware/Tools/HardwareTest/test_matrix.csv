@@ -15,15 +15,15 @@ Q-HEAP-01,quick,bench,Heap healthy during run,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 Q-BT-01,quick,bench,BLE command channel (ble_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py; needs BT compiled
 Q-WIFI-01,quick,wifi,Wi-Fi station connects (Q-FW-01 and Q-NTRIPC-01),implemented,Y,Y,Y,Y,Y,Y,Y,Y,
 Q-NTRIPC-01,quick,wifi,NTRIP client receives RTCM,implemented,Y,Y,Y,Y,Y,Y,Y,Y,works without a fix
-Q-NTRIPS-01,quick,wifi,Fixed base pushes RTCM to caster,planned,Y,Y,Y,Y,Y,Y,Y,Y,NTRIP_Sink.py
-Q-TCP-01,quick,wifi,TCP/UDP NMEA output,planned,Y,Y,Y,Y,Y,Y,Y,Y,TCP_Client.py / UDP_Client.py
-Q-WEB-01,quick,wifi,Web Config loads,planned,Y,Y,Y,Y,Y,Y,Y,Y,setState 5
-Q-RTCM-01,quick,rtcm,RTK fix from corrections,planned,Y,Y,Y,Y,Y,Y,Y,Y,
-Q-TILT-01,quick,bench,Tilt sensor online,planned,N,Y,N,N,N,Y,Y,Y,FP housing has tilt
-Q-LORA-01,quick,bench,LoRa radio online,planned,N,N,N,N,N,Y,Y,Y,
-Q-DISP-01,quick,bench,Display golden frames,planned,N,N,N,N,N,Y,Y,Y,DISPLAYTEST DUMP on 184x88 e-paper
-Q-ETH-01,quick,bench,Ethernet and NTP mode,planned,Y,N,N,N,N,N,N,N,needs a cable
-Q-PWR-01,quick,bench,Battery and charger readings,planned,N,Y,Y,Y,Y,Y,Y,Y,
+Q-NTRIPS-01,quick,wifi,Fixed base pushes RTCM to caster,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: local caster on this computer, checks RTCM CRCs"
+Q-TCP-01,quick,wifi,TCP/UDP NMEA output,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: TCP server and UDP broadcast, NMEA checksums"
+Q-WEB-01,quick,wifi,Web Config loads,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: wifiConfigOverAP 0, GET / over the station"
+Q-RTCM-01,quick,rtcm,RTK fix from corrections,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: NTRIP client with --have wifi, otherwise any correction source"
+Q-TILT-01,quick,bench,Tilt sensor online,implemented,N,Y,N,N,N,Y,Y,Y,"tests_hardware.py: tiltState reaches STARTED, IMU firmware shown"
+Q-LORA-01,quick,bench,LoRa radio online,implemented,N,N,N,N,N,Y,Y,Y,"tests_hardware.py: firmware version read (lora_firmware in config to pin it), no errors when enabled"
+Q-DISP-01,quick,bench,Display golden frames,implemented,N,N,N,N,N,Y,Y,Y,tests_hardware.py: DISPLAYTEST DUMP of every scenario vs golden/display/<product>/
+Q-ETH-01,quick,bench,Ethernet and NTP mode,implemented,Y,N,N,N,N,N,N,N,"tests_hardware.py: --have ethernet; Ethernet IP, then NTP mode answers SNTP from this computer"
+Q-PWR-01,quick,bench,Battery and charger readings,implemented,N,Y,Y,Y,Y,Y,Y,Y,tests_hardware.py: fuel gauge GETs and periodic line; FP charger STAT not faulted
 Q-MAN-01,quick,bench,Buttons and LEDs (manual checklist),planned,Y,Y,Y,Y,Y,Y,Y,Y,
 Q-FW-01,quick,wifi,SPEXE CHECKFIRMWARE reports the check,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-006
 Q-BT-02,quick,bench,BT NMEA stream and RTCM over BLE serial and SPP (bt_stream_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,SPP needs the laptop paired
