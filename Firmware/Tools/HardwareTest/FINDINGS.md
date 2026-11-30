@@ -13,7 +13,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
 | F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-| F-021 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | A Bluetooth client disconnecting forces the USB menu and command mode to exit too |
 
 ### F-003: a panic leaves the unit hung
 
@@ -42,14 +41,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
-### F-021: a Bluetooth disconnect kicks the USB user out of the menus
-
-- **Seen:** ble_test.py closed its BLE connection, then entered USB command mode to read the stack watermark. The unit printed `BT client disconnected`, the USB command mode exited, and the next USB command (`SPEXE,SAVE`) got no reply.
-- **Cause:** Bluetooth.ino sets `forceMenuExit = true` on any BT disconnect. That's meant for menus run over Bluetooth, but it ends USB menus and command mode too.
-- **Effect:** someone in the USB menus, or a USB CLI client, is thrown out whenever a phone drops its BT link.
-- **Proposed fix (no RAM):** in `bluetoothUpdate()` (Bluetooth.ino), set `forceMenuExit` only when the menu is running over Bluetooth, which is when `btPrintEcho` is true (set when the SPP client sends the escape characters; `printEndpoint` is ALL and `readEndpoint` is BLUETOOTH then). Test `btPrintEcho` before clearing it. The BLE command channel doesn't use the menus, so it needs no exit. Awaiting approval.
-- **Harness:** ble_test.py waits for `BT client disconnected` before it uses the USB menu.
-
 ## Fixed
 
 | ID | Fix | Verified | Summary |
@@ -71,6 +62,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
 | F-019 | 48d3f8cb | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
 | F-020 | a0ccd72f | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
+| F-021 | 9bb1e0fb | TX2 d99.99-Nov 30 2026: USB command mode kept through 4 of 4 BLE disconnects | A Bluetooth client disconnecting forced the USB menu and command mode to exit too |
 | F-022 | 894b9c44 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
 | F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
 
@@ -225,6 +217,15 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** `processCommand()` split the line into `tokens[MAX_TOKENS]` (10) without checking the count.
 - **Fix:** a0ccd72f (the F-012 commit) checks the count and answers `$SP,,,ERROR,Too many arguments`. It wasn't logged as a finding at the time. Builds before it, including the releases, are likely affected.
 - **Note for F-003:** the TX2 rebooted cleanly after this panic (`rst:0xc (SW_CPU_RESET)`, 0.4 s), unlike the EVK hang.
+
+### F-021: a Bluetooth disconnect kicks the USB user out of the menus
+
+- **Seen:** ble_test.py closed its BLE connection, then entered USB command mode to read the stack watermark. The unit printed `BT client disconnected`, the USB command mode exited, and the next USB command (`SPEXE,SAVE`) got no reply.
+- **Cause:** Bluetooth.ino sets `forceMenuExit = true` on any BT disconnect. That's meant for menus run over Bluetooth, but it ends USB menus and command mode too.
+- **Effect:** someone in the USB menus, or a USB CLI client, is thrown out whenever a phone drops its BT link.
+- **Fix (9bb1e0fb, no RAM; globals unchanged):** `bluetoothUpdate()` (Bluetooth.ino) sets `forceMenuExit` only when the menu is running over Bluetooth, which is when `btPrintEcho` is true (set when the SPP client sends the escape characters; `printEndpoint` is ALL and `readEndpoint` is BLUETOOTH then). It tests `btPrintEcho` before clearing it. The BLE command channel doesn't use the menus, so it needs no exit.
+- **Verified (TX2):** with USB in command mode, a BLE connect, `$SPCMD` over BLE and a disconnect, 4 of 4 times. The unit printed `BT client disconnected` and the next USB `$SPCMD` was answered without a resend. ble_test.py 15/15, quick suite 12/12.
+- **Harness:** ble_test.py still waits for `BT client disconnected` before it uses the USB menu, so it works on older firmware too.
 
 ### F-022: LIST over BLE loses data
 
