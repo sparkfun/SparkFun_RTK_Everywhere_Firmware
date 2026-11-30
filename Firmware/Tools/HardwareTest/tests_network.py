@@ -63,10 +63,12 @@ def check_firmware(ctx):
     ctx.check(r.raw.startswith("$SPEXE,CHECKFIRMWARE,OK"), f"CHECKFIRMWARE answers OK ({r.raw})")
     # The command leaves the menus so the OTA state machine can run
     dev.in_cli = dev.in_menu = False
-    # The result, or an error such as No Internet (CHECKFIRMWARE) or No Server (newSubsystemFirmware)
-    idx, m = dev.wait_for(r"^\$(SPGET,newSubsystemFirmware|SPEXE,CHECKFIRMWARE),(.*)\*[0-9A-F]{2}$", 120.0, since,
-                          raise_on_timeout=False)
+    # The result, or an error such as No Internet (CHECKFIRMWARE) or No Server (newSubsystemFirmware). Over USB
+    # a network that doesn't come up is only printed (the No Internet reply goes to a BLE client).
+    idx, m = dev.wait_for(r"^\$(SPGET,newSubsystemFirmware|SPEXE,CHECKFIRMWARE),(?!OK\*)(.*)\*[0-9A-F]{2}$"
+                          r"|^Firmware update failed to connect to the network", 120.0, since, raise_on_timeout=False)
     ctx.require(idx is not None, "firmware check answers within 120 s")
+    ctx.require(m.group(0).startswith("$"), f"WiFi connects for the check ({m.group(0)})")
     ctx.metric("result", m.group(0))
     ctx.metric("check_s", round(dev.lines[idx].t - dev.lines[since].t, 1))
     ctx.check("ERROR" not in m.group(2), f"firmware check succeeds ({m.group(0)})")
