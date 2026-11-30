@@ -130,6 +130,7 @@ bool wifiStationOn(const char * fileName, uint32_t lineNumber) {return false;}
 void wifiStationUpdate()                        {}
 void wifiStopAll()                              {}
 void wifiUpdateSettings()                       {}
+bool wifiAfterCommand(const char *settingName, void *settingData, int settingType) {return true;}
 void wifiVerifyTables()                         {}
 
 #endif // COMPILE_WIFI
