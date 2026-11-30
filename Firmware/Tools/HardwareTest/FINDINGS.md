@@ -13,6 +13,9 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-003 | Confirmed | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting |
 | F-017 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | A WiFi network added over the CLI isn't used until a reboot; a later WiFi restart can fail to get an IP |
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
+| F-021 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | A Bluetooth client disconnecting forces the USB menu and command mode to exit too |
+| F-022 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | LIST over BLE loses data: part of the `$SPCTY` JSON and a block of 13 `$SPLST` rows (194 of 214 rows, every run) |
+| F-023 | Confirmed | 2026-11-30 ble_test.py | TX2 d99.99-Nov 30 2026 | Status output from the main loop (the battery line) goes out on the BLE command channel, sometimes in the middle of a reply |
 
 ### F-003: a panic leaves the unit hung
 
@@ -41,7 +44,27 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
+### F-021: a Bluetooth disconnect kicks the USB user out of the menus
 
+- **Seen:** ble_test.py closed its BLE connection, then entered USB command mode to read the stack watermark. The unit printed `BT client disconnected`, the USB command mode exited, and the next USB command (`SPEXE,SAVE`) got no reply.
+- **Cause:** Bluetooth.ino sets `forceMenuExit = true` on any BT disconnect. That's meant for menus run over Bluetooth, but it ends USB menus and command mode too.
+- **Effect:** someone in the USB menus, or a USB CLI client, is thrown out whenever a phone drops its BT link.
+- **Possible fix (no RAM):** force the exit only when the menu is running over Bluetooth (`btPrintEcho` or the menu's input source).
+- **Harness:** ble_test.py waits for `BT client disconnected` before it uses the USB menu.
+
+### F-022: LIST over BLE loses data
+
+- **Seen (TX2, Windows laptop, BLE command channel):** every LIST got 194 of the 214 announced rows, with good checksums. Comparing with the same LIST mirrored on USB: 13 rows in a row are missing (`correctionsPriority_IP (PointPerfect/MQTT)` to `enableEspNow`, about 590 bytes), and a block is missing from the middle of the `$SPCTY` JSON. The firmware printed all 214 rows on USB. The FPL passed this check on 2026-11-28; why it differs there isn't known yet.
+- **Likely cause:** ESP32_BleSerial's `BleBufferedSerial::flush()` hands each packet to a 10-entry send queue with no wait, and drops the packet when the queue is full (`log_e("BLE queue full, dropping packet")`, compiled out with `DebugLevel=none`). The flush task sends one packet every 20 ms (`notifyDelay`). `commandSendResponseUnbuffered()` writes the whole ~7 KB `$SPCTY` JSON in one call, with only one `cliBlePrintDelay_ms` (50 ms) before it, which overruns the queue. `write()` also gives up silently if its mutex isn't free within 100 ms. The callers ignore the return value.
+- **Effect:** an app reading the setting list over BLE gets an incomplete list and a corrupt command-type JSON, with no error.
+- **Next:** confirm which drop it is (count the drops in `flush()`, or build once with `DebugLevel=error`). Fixes to consider: send long replies in MTU-sized pieces with a pause, or wait on the queue (`xQueueSend` with a timeout) in the library. Neither needs internal RAM.
+
+### F-023: status output leaks into the BLE command channel
+
+- **Seen:** during a LIST over BLE, `Batt (100%): Voltage: 8.33V ...` lines arrived on the BLE command channel, once in the middle of a reply (`$SPCTY,Batt (100%): ...`).
+- **Cause:** `printEndpoint` is one global for all tasks. `commandSendAllInterfaces()` (Bluetooth command task) sets it to `PRINT_ENDPOINT_ALL` around each response write. Anything the main loop prints in that window (System.ino battery report) goes to every interface, including the BLE command channel, and USB output can go the wrong way the same way.
+- **Effect:** an app parsing command replies can get unrelated text in the middle of a reply.
+- **Possible fix (no RAM):** pass the endpoint to the write instead of switching the global, or hold a mutex around the switch and the write, and have status prints take the same mutex.
 
 ## Fixed
 
@@ -62,6 +85,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
 | F-015 | Closed: recovered by reprogramming the STM32 | FPL: the second update attempt succeeded | The STM32 (LoRa) update failed once at 73% on a flash write |
 | F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
+| F-019 | 48d3f8cb | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
+| F-020 | a0ccd72f | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
 
 ### Fixes (2026-11-28)
 
@@ -199,3 +224,18 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - 8313e310 moved the response, SPGET value and LIST value buffers to `rtkMalloc()` (PSRAM): 1104 bytes are now free at the deepest point.
 - ble_test.py checks that more than 512 bytes are left.
 
+### F-019: the CLI drops a command sent straight after a long reply
+
+- **Reproduce (TX2, USB):** enter command mode, send `$SPEXE,LIST`, and send `$SPGET,setState` as soon as `$SPEXE,LIST,OK` arrives. Over 4 fresh sessions, the GET was lost 4 times out of 4. With a 100 ms pause before the GET, it was still lost 1 time out of 4. Later LISTs in the same session didn't lose the next command.
+- **Seen:** the GET gets no reply at all, and the unit stays in command mode. A client that waits for the reply times out. hwtest.py stopped in discovery and at the end of a run, and a later run then found the unit still in command mode.
+- **Cause:** `menuCommands()` reads each line with `getUserInputString()` ([support.ino](../../RTK_Everywhere/support.ino)), which starts with `clearBuffer()`: `systemFlush()` waits for the reply to drain, then a 20 ms delay, then everything already received is thrown away. A command that arrives in that window is lost. The current code is the same, so newer builds are likely affected. The FPL didn't show it, probably because its timing is different.
+- **Effect:** any CLI client that sends its next command as soon as it sees the reply can lose a command at random. Over SPP too when it carries the menu. The BLE command channel has its own task and isn't affected.
+- **Proposed fix (no RAM):** don't flush input before each command line in command mode. Add a flag to `getUserInputString()` (or a variant that skips `clearBuffer()`) and use it in `menuCommands()`. A `\n` after a `\r` already comes back as an empty line, and the loop ignores it. Interactive menus keep the flush.
+- **Harness:** `rtk_device.command()` sends a command once more if it gets no reply, and records it in `events.dropped`. Q-CLI-02 checks that the command sent straight after a fresh session's LIST is answered the first time, and summary.md lists every resend.
+
+### F-020: too many fields in a command panics the unit
+
+- **Seen (TX2 d99.99-Nov 20 2026, BLE):** `$SPSET,a,a,a,a,a,a,a,a,a,a,a,a` (13 fields) gave `Guru Meditation Error: Core 1 panic'ed (LoadProhibited)` and a reboot. Any client (USB, BLE, SPP) can send it.
+- **Cause:** `processCommand()` split the line into `tokens[MAX_TOKENS]` (10) without checking the count.
+- **Fix:** a0ccd72f (the F-012 commit) checks the count and answers `$SP,,,ERROR,Too many arguments`. It wasn't logged as a finding at the time. Builds before it, including the releases, are likely affected.
+- **Note for F-003:** the TX2 rebooted cleanly after this panic (`rst:0xc (SW_CPU_RESET)`, 0.4 s), unlike the EVK hang.
