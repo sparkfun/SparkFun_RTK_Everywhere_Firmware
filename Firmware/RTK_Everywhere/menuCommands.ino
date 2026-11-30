@@ -449,7 +449,8 @@ void menuCommands()
     systemPrintln("COMMAND MODE");
     while (1)
     {
-        InputResponse response = getUserInputString(cmdBuffer, sizeof(cmdBuffer), false); // Turn off echo
+        // Turn off echo, and keep any command that arrived while the last reply was being sent
+        InputResponse response = getUserInputString(cmdBuffer, sizeof(cmdBuffer), false, false);
 
         if (forceMenuExit == true) // BT disconnect etc. forces menu exit
         {

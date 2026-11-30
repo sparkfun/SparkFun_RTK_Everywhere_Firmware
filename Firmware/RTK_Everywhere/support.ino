@@ -327,7 +327,16 @@ InputResponse getUserInputString(char *userString, uint16_t stringSize)
 
 InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho)
 {
-    clearBuffer();
+    return getUserInputString(userString, stringSize, localEcho, true); // Discard any earlier input
+}
+
+// clearInput: discard anything already received before reading. Command mode passes false, because a
+// client may send its next command as soon as it sees the previous reply, and that command must not be
+// thrown away. A <LF> left over from <CR><LF> then comes back as INPUT_RESPONSE_EMPTY.
+InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho, bool clearInput)
+{
+    if (clearInput)
+        clearBuffer();
 
     long startTime = millis();
     uint8_t spot = 0;
