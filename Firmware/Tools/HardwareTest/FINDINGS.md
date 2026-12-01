@@ -28,7 +28,9 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   1. Firmware task stacks: gnssRead 8000 to 5120 (lowest unused 3328 bytes over a quick suite with task reports printing) and spp_tx 4096 to 3072. btRead stays at 3000: at 2048 only 344 bytes were left while it prints a task report.
   2. libbt rebuilt (SparkFun_RTK_Arduino_Lib_Builder, `CONFIG_BT_BTC_TASK_STACK_SIZE=4096`, `CONFIG_BT_BTU_TASK_STACK_SIZE=4096`, from 8192). The rebuild reproduces the shipped libraries: the four mbedtls libraries come out byte-identical and libbt has the same symbols. Lowest unused after the BLE CLI and stream tests: BTC 1856, BTU 1500 bytes. Both stay above the IDF defaults (3072, 4096).
   3. Not done, as it would gain nothing: without `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` the WiFi adapter's `wifi_malloc()` and lwIP's `mem_clib_malloc` call `malloc()`, which `psramMallocLevel` (40) already sends to PSRAM. The WiFi DMA buffers use `*_internal` allocators either way. `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST` is the same: `osi_malloc()` calls `malloc()` without it.
-- **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP over Bluetooth Classic is still to test.
+- **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP with RTCM 3 of 3 (RTK fixed each time); lowest unused BTC 2492, BTU 2388, spp_tx 2152 bytes.
+- **Committed:** 8259dede (stacks), a93489f5 (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
+- **Still to check:** gnssRead at 5120 was measured on the LG290P only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 6caefeb5 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
@@ -38,6 +40,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Found | Unit | Summary |
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+| F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
 
 ### F-003: a panic leaves the unit hung (watching)
 
