@@ -63,6 +63,8 @@ If there was an error in getting the setting value, such as the setting name bei
 
 	$SPGET,[setting name],,ERROR,[Verbose error description]*FF<CR><LF>
 
+Settings that `$SPEXE,LIST` does not report, such as the debug options, are not available over the command interface: `$SPGET` and `$SPSET` of one of them are answered with `Unknown setting`. The status values described below (for example `changedSettings` and `setState`) can still be read.
+
 !!! example
 	For example, to get the elevation mask:
 
