@@ -522,8 +522,13 @@ class RtkDevice:
         return since
 
     def silence_beeper(self):
-        """Turn the beeper off and save, so a test run stays quiet across reboots."""
-        if self.get("enableBeeper") not in ("0", "false"):
+        """Turn the beeper off and save, so a test run stays quiet across reboots. A product without a
+        beeper (Postcard) answers Unknown setting."""
+        try:
+            beeper = self.get("enableBeeper")
+        except CommandError:
+            return
+        if beeper not in ("0", "false"):
             self.set("enableBeeper", 0)
             self.exe("SAVE")
 

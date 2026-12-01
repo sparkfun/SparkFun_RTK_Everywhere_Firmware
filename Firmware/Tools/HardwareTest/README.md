@@ -36,6 +36,12 @@ Tests whose needs aren't met are skipped.
 
 With `wifi`, the NTRIP server, TCP/UDP and Web Config tests also connect from this computer to the unit, so this computer must be on the access point's LAN. They run a local caster (port `local_caster_port`, default 2102) and listen for the UDP broadcast, so the firewall must let Python accept connections. With `rtcm` and `wifi` together, the RTK fix test uses the NTRIP client for its corrections.
 
+Two units can be tested at once from one computer (each run keeps its own serial log), except for the NTRIP server and TCP/UDP tests: they share the local caster port and the UDP port. Run those on one unit at a time.
+
+After a chip erase, remove the unit from Windows' Bluetooth devices before running the BLE tests. Windows keeps the old pairing, and every BLE connection then drops after about 0.1 s.
+
+The runner turns the beeper off (and saves) at the start of a run and after a factory reset.
+
 Two flags change what the run is allowed to do:
 - **`--allow-destructive`** allows tests that factory reset the unit. Without it they are skipped.
 - **`--probe-known`** triggers the known bugs in FINDINGS.md instead of only reporting them. Use it to check a fix.

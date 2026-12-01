@@ -137,6 +137,8 @@ def ntrip_client(ctx):
 # =====================================================================================
 
 STATION_ONLINE = r"^WiFi: Station online \((.*): ([0-9.]+)\)"
+# F-025 (firmware before the fix) could report 0.0.0.0 first: the real address follows
+STATION_ONLINE_IP = r"^WiFi: Station online \((.*): ((?!0\.0\.0\.0\))[0-9.]+)\)"
 NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}),[^*]*\*([0-9A-F]{2})$")
 
 
@@ -154,12 +156,12 @@ def wait_station_ip(ctx, since, timeout=90.0):
     """The unit's WiFi station IP: the online line after 'since', else the last one before it while WiFi
     is still up."""
     dev = ctx.dev
-    idx, m = dev.wait_for(STATION_ONLINE, timeout, since, raise_on_timeout=False)
+    idx, m = dev.wait_for(STATION_ONLINE_IP, timeout, since, raise_on_timeout=False)
     if idx is None:
         for line in reversed(dev.lines[:since]):
             if "Station offline" in line.text or "lost IPv" in line.text:
                 break
-            m = re.match(STATION_ONLINE, line.text)
+            m = re.match(STATION_ONLINE_IP, line.text)
             if m:
                 break
     ctx.require(m is not None, f"WiFi station online within {timeout:.0f} s")
@@ -396,8 +398,8 @@ def tcp_udp_nmea(ctx):
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)
 def web_config(ctx):
     dev = ctx.dev
-    # wifiConfigOverAP can't be changed over the CLI (F-024), so bring the station up first: Web Config then
-    # serves on the station as well as on its soft AP, and this computer can reach it
+    # Bring the station up first: Web Config then serves on the station as well as on its soft AP, and this
+    # computer can reach it. This also works on firmware where wifiConfigOverAP isn't on the CLI (F-024).
     unit_ip = wait_station_ip(ctx, start_station(ctx))
     since = dev.mark()
     try:
@@ -431,8 +433,8 @@ def web_config(ctx):
       timeout_s=480)
 def rtk_fix(ctx):
     dev = ctx.dev
-    # The rover accuracy line ends with the fix type every 2 s
-    ctx.set_temp("enablePrintRoverAccuracy", 1)
+    # The rover accuracy line ends with the fix type every 2 s. It's on by default; builds that have it on the
+    # CLI get it turned on by the runner.
     since = dev.mark()
     if "wifi" in ctx.args.have:
         start_ntrip_client(ctx)

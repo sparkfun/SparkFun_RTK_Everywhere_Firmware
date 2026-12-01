@@ -170,7 +170,8 @@ def main():
             config = json.load(f)
 
     os.makedirs(args.results, exist_ok=True)
-    tmp_log_path = os.path.join(args.results, "_current_serial.log")
+    # Per port, so runs on two units at once keep their own logs
+    tmp_log_path = os.path.join(args.results, f"_current_serial_{safe_name(args.port or 'port')}.log")
     log_file = open(tmp_log_path, "w", encoding="utf-8")
     dev = RtkDevice(args.port, args.baud, log_file=log_file, echo=args.echo)
     time.sleep(0.5)

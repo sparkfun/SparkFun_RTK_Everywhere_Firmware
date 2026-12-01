@@ -168,7 +168,7 @@ async def main():
 
     results = Results()
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-    log_path = os.path.join(HERE, "results", "_ble_test_serial.log")
+    log_path = os.path.join(HERE, "results", f"_ble_test_serial_{re.sub(r'[^A-Za-z0-9]+', '_', args.port)}.log")
     log_file = open(log_path, "w", encoding="utf-8")
     print(f"USB log: {log_path}")
     dev = RtkDevice(args.port, log_file=log_file)
