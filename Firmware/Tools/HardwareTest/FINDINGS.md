@@ -29,8 +29,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   2. libbt rebuilt (SparkFun_RTK_Arduino_Lib_Builder, `CONFIG_BT_BTC_TASK_STACK_SIZE=4096`, `CONFIG_BT_BTU_TASK_STACK_SIZE=4096`, from 8192). The rebuild reproduces the shipped libraries: the four mbedtls libraries come out byte-identical and libbt has the same symbols. Lowest unused after the BLE CLI and stream tests: BTC 1856, BTU 1500 bytes. Both stay above the IDF defaults (3072, 4096).
   3. Not done, as it would gain nothing: without `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` the WiFi adapter's `wifi_malloc()` and lwIP's `mem_clib_malloc` call `malloc()`, which `psramMallocLevel` (40) already sends to PSRAM. The WiFi DMA buffers use `*_internal` allocators either way. `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST` is the same: `osi_malloc()` calls `malloc()` without it.
 - **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP with RTCM 3 of 3 (RTK fixed each time); lowest unused BTC 2492, BTU 2388, spp_tx 2152 bytes.
-- **Committed:** 8259dede (stacks), a93489f5 (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
-- **Still to check:** gnssRead at 5120 was measured on the LG290P only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 6caefeb5 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
+- **Committed:** f8ab8de2 (stacks), 6d8bf1bc (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
+- **Still to check:** gnssRead at 5120 was measured on the LG290P only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
@@ -59,36 +59,36 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
-| F-001 | 22ea1385, 8313e310 | FPL d99.99-Nov 28 2026: Q-CLI-03 with `--probe-known`, BLE | `$SPGET,csvUrl` crashed (stack smashing) |
-| F-002 | 42f81d6c | FPL: Q-CLI-01, BLE | Unknown `$SPEXE` got no reply over USB |
-| F-004 | a55ec19c | FPL: BLE | LIST did not escape quotes in string values |
-| F-005 | 53d56f8c | FPL: BLE (a value too long is refused) | A char setting set to its full length was not null terminated |
-| F-006 | 7d918a78 | FPL: CHECKFIRMWARE answers OK, leaves command mode and reports the result (the check itself failed on F-018) | `$SPGET,espNewFirmwareVersion` had a side effect. The GET is kept as deprecated |
-| F-007 | da4258e8 | FPL: BLE | `$SPGET,profileNumber` said Unknown setting |
-| F-008 | 79cac81f, 8313e310 | FPL: BLE (117 character csvUrl) | A string reply over 99 characters overflowed `escapedValueBuffer[100]` |
-| F-009 | 3e56a8d6 | FPL: D-CLI-01 | A command line of 199 characters or more got no reply |
-| F-010 | de5aea05 | FPL: Q-SET-02, BLE | SPSET didn't validate numbers or bools |
-| F-011 | de5aea05 (CLI only) | FPL: D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
-| F-012 | a0ccd72f | FPL: BLE | An escaped backslash before the closing quote was parsed as an escaped quote. Send `\\` for a backslash |
-| F-013 | c77b3c2e, 1da7b7c3 | FPL: D-SET-02 | Suffixed settings indexed their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
+| F-001 | 81d55a3a, 695f6535 | FPL d99.99-Nov 28 2026: Q-CLI-03 with `--probe-known`, BLE | `$SPGET,csvUrl` crashed (stack smashing) |
+| F-002 | e2ad99a2 | FPL: Q-CLI-01, BLE | Unknown `$SPEXE` got no reply over USB |
+| F-004 | 27e079f9 | FPL: BLE | LIST did not escape quotes in string values |
+| F-005 | 5a75fa78 | FPL: BLE (a value too long is refused) | A char setting set to its full length was not null terminated |
+| F-006 | f0080f15 | FPL: CHECKFIRMWARE answers OK, leaves command mode and reports the result (the check itself failed on F-018) | `$SPGET,espNewFirmwareVersion` had a side effect. The GET is kept as deprecated |
+| F-007 | 59b4a173 | FPL: BLE | `$SPGET,profileNumber` said Unknown setting |
+| F-008 | 3963285d, 695f6535 | FPL: BLE (117 character csvUrl) | A string reply over 99 characters overflowed `escapedValueBuffer[100]` |
+| F-009 | 988ed648 | FPL: D-CLI-01 | A command line of 199 characters or more got no reply |
+| F-010 | d646ced0 | FPL: Q-SET-02, BLE | SPSET didn't validate numbers or bools |
+| F-011 | d646ced0 (CLI only) | FPL: D-SET-01 | Fixed base coordinates and accuracy settings accepted `nan` |
+| F-012 | 7f745d3e | FPL: BLE | An escaped backslash before the closing quote was parsed as an escaped quote. Send `\\` for a backslash |
+| F-013 | 430f67bd, 54c91175 | FPL: D-SET-02 | Suffixed settings indexed their arrays with an unchecked number from the name (`wifiNetwork_99SSID`) |
 | F-014 | LoRa firmware update to 3.0.1 (no code change) | FPL: `LoRa firmware: 3.0.1` at every boot | `LoRa Error: Unable to enter command mode` on every boot |
 | F-015 | Closed: recovered by reprogramming the STM32 | FPL: the second update attempt succeeded | The STM32 (LoRa) update failed once at 73% on a flash write |
-| F-016 | 8313e310 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
-| F-019 | 48d3f8cb | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
-| F-020 | a0ccd72f | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
-| F-017 | 33263e1c | TX2 d99.99-Nov 30 2026: station online 12 s after a CLI SET, twice; Q-FW-01, Q-NTRIPC-01 pass | A WiFi network added over the CLI wasn't used until a reboot |
-| F-021 | 9bb1e0fb | TX2 d99.99-Nov 30 2026: USB command mode kept through 4 of 4 BLE disconnects | A Bluetooth client disconnecting forced the USB menu and command mode to exit too |
-| F-022 | 894b9c44 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
-| F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
-| F-024 | 48923f28 | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
-| F-025 | be85273b | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
-| F-026 | 3fde52ca | TX2 and Postcard: an image that boot-looped boots with the fix | A build that left 200-odd bytes of IRAM free panicked in `heap_caps_init()` on every boot |
+| F-016 | 695f6535 | FPL: ble_test.py, 1104 bytes free | A LIST over BLE left only 420 of the Bluetooth command task's 4000 byte stack |
+| F-019 | 474db36f | TX2 d99.99-Nov 30 2026: Q-CLI-02 (0 of 3 lost) and 0 resends in a full quick run | The CLI threw away a command that arrived just after a long reply (LIST), so the client got no answer |
+| F-020 | 7f745d3e | FPL: ble_test.py "too many arguments refused" | A command with more than 10 fields overflowed `tokens[10]` in `processCommand()` and panicked |
+| F-017 | 28b5881f | TX2 d99.99-Nov 30 2026: station online 12 s after a CLI SET, twice; Q-FW-01, Q-NTRIPC-01 pass | A WiFi network added over the CLI wasn't used until a reboot |
+| F-021 | 8e9c4e1f | TX2 d99.99-Nov 30 2026: USB command mode kept through 4 of 4 BLE disconnects | A Bluetooth client disconnecting forced the USB menu and command mode to exit too |
+| F-022 | 2ce6c568 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
+| F-023 | 2ce6c568 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
+| F-024 | e86f0edd | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
+| F-025 | 8b57edb5 | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
+| F-026 | 37c30817 | TX2 and Postcard: an image that boot-looped boots with the fix | A build that left 200-odd bytes of IRAM free panicked in `heap_caps_init()` on every boot |
 
 ### Fixes (2026-11-28)
 
 The commits on `hardware_test` change the CLI as follows. Flash a build with them and rerun with `--probe-known` to verify, then remove the entries from `KNOWN_ISSUES`.
 
-- F-001, F-008: string responses are escaped into a buffer sized for the value, and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. Since 8313e310 the response, SPGET value and LIST value buffers come from `rtkMalloc()`, which is PSRAM on units with PSRAM (F-016).
+- F-001, F-008: string responses are escaped into a buffer sized for the value, and every response uses `snprintf`. The SPGET value buffer is `COMMAND_VALUE_LENGTH` (250), checked against `csvUrl` at compile time. Since 695f6535 the response, SPGET value and LIST value buffers come from `rtkMalloc()`, which is PSRAM on units with PSRAM (F-016).
 - RAM impact of the fixes. Internal heap: none on units with PSRAM. Units without PSRAM fall back to `malloc()` for each response while it is built. Globals: one `bool` (`commandCheckFirmwareByExecute`, F-006). Stack: less than before on the GET, SET-reply and LIST paths. `commandValidateValue()` keeps its name buffers and its error text in PSRAM, so SPSET adds only a few locals (approved 2026-11-28, along with the `bool`).
 - F-002: unknown or failed SPEXE commands reply on every interface.
 - F-004: LIST escapes quotes (and backslashes, F-012) like GET and SET.
@@ -195,7 +195,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - Every suffixed entry already holds its array count in `qualifier` (`MAX_WIFI_NETWORKS`, `NTRIP_SERVER_MAX`, `ESPNOW_MAX_PEERS`, `numRegionalAreas`, ...).
 - **Proposed fix (no RAM):** one helper, `bool commandSuffixIndex(const char *suffix, const char *format, int count, int *index)`. It parses the index and returns false unless `0 <= index < count`. Replace each `sscanf(suffix, ...)` with it, passing `rtkSettingsEntries[i].qualifier`. An index out of range is then answered with `Unknown setting`, like any other bad name. Stack use is unchanged (one `int`), with no globals and no heap. Add a D-SET case: `wifiNetwork_99SSID`, `wifiNetwork_-1SSID` and `ntripServerCasterHost_9` must be refused, and no other setting may change.
 
-- **Fixed:** c77b3c2e reads the index with `commandSuffixIndex()` at all 36 sites (menuCommands, NVM, GNSS_Mosaic). 1da7b7c3 stops the last catch in `updateSettingWithValue()` from answering OK for such a name. D-SET-02 passes: SET and GET are refused, and no setting changes.
+- **Fixed:** 430f67bd reads the index with `commandSuffixIndex()` at all 36 sites (menuCommands, NVM, GNSS_Mosaic). 54c91175 stops the last catch in `updateSettingWithValue()` from answering OK for such a name. D-SET-02 passes: SET and GET are refused, and no setting changes.
 
 ### F-014: LoRa doesn't answer at boot (FPL)
 
@@ -217,7 +217,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 
 - The Bluetooth command task (Bluetooth.ino) has a 4000 byte stack, and it runs `processCommand()`.
 - With the F-008 buffers on the stack, a LIST over BLE left 420 bytes at the deepest point (ble_test.py). The old firmware wasn't measured; from the code it was about 600.
-- 8313e310 moved the response, SPGET value and LIST value buffers to `rtkMalloc()` (PSRAM): 1104 bytes are now free at the deepest point.
+- 695f6535 moved the response, SPGET value and LIST value buffers to `rtkMalloc()` (PSRAM): 1104 bytes are now free at the deepest point.
 - ble_test.py checks that more than 512 bytes are left.
 
 ### F-019: the CLI drops a command sent straight after a long reply
@@ -235,7 +235,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - A later check, after WiFi had stopped again (no consumers), logged `ERROR: Failed to get WiFi station IP address!` and timed out.
 - **Effect:** an app that sets the WiFi credentials and then asks for a firmware check, or starts NTRIP, fails until the unit is rebooted.
 - **Cause:** `wifiStationSsidSet` (WiFi.ino) is only recomputed by `wifiUpdateSettings()`, which runs at boot, from the WiFi menu and from Web Config. The `wifiNetwork_` entry in `rtkSettingsEntries` had no `afterSetCmd`, so a CLI SET left it false. `wifiStationEnabled()` then returned "SSID not available" and the station never started, with no message.
-- **Fix (33263e1c, no RAM; globals unchanged):** `wifiNetwork_` now has `wifiAfterCommand` (which calls `wifiUpdateSettings()`) as its `afterSetCmd`. Developer.ino gets a matching stub for builds without WiFi.
+- **Fix (28b5881f, no RAM; globals unchanged):** `wifiNetwork_` now has `wifiAfterCommand` (which calls `wifiUpdateSettings()`) as its `afterSetCmd`. Developer.ino gets a matching stub for builds without WiFi.
 - **Verified in part (TX2, 2026-11-30):** reproduced on the unfixed build (boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE): no WiFi activity at all, then `Firmware update failed to connect to the network within 30000 mS`. With the fix, the station scans straight away (`Scanning for WiFi...`, retries at 15 s and 30 s), the same as with the SSID known at boot. The scan found no APs at this bench on either path, so the connection itself and the second symptom (`Failed to get WiFi station IP address!` on a later restart) still need a run within range of the test AP.
 - **Verified (TX2, office WiFi):** boot with no SSID, SET slot 0, SAVE, CHECKFIRMWARE: `WiFi: Station online` 12 s later and the check completed, twice in a row (the second start, after WiFi had stopped, got its IP too). Q-FW-01 and Q-NTRIPC-01 pass. The no-IP symptom didn't come back; it may have been the AP on 11-28.
 - **Also seen:** when the network doesn't come up, `$SPEXE,CHECKFIRMWARE` reports `No Internet` only to a BLE client (OTA.ino). A USB CLI client gets the printed line only.
@@ -245,7 +245,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 
 - **Seen (TX2 d99.99-Nov 20 2026, BLE):** `$SPSET,a,a,a,a,a,a,a,a,a,a,a,a` (13 fields) gave `Guru Meditation Error: Core 1 panic'ed (LoadProhibited)` and a reboot. Any client (USB, BLE, SPP) can send it.
 - **Cause:** `processCommand()` split the line into `tokens[MAX_TOKENS]` (10) without checking the count.
-- **Fix:** a0ccd72f (the F-012 commit) checks the count and answers `$SP,,,ERROR,Too many arguments`. It wasn't logged as a finding at the time. Builds before it, including the releases, are likely affected.
+- **Fix:** 7f745d3e (the F-012 commit) checks the count and answers `$SP,,,ERROR,Too many arguments`. It wasn't logged as a finding at the time. Builds before it, including the releases, are likely affected.
 - **Note for F-003:** the TX2 rebooted cleanly after this panic (`rst:0xc (SW_CPU_RESET)`, 0.4 s), unlike the EVK hang.
 
 ### F-021: a Bluetooth disconnect kicks the USB user out of the menus
@@ -253,7 +253,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen:** ble_test.py closed its BLE connection, then entered USB command mode to read the stack watermark. The unit printed `BT client disconnected`, the USB command mode exited, and the next USB command (`SPEXE,SAVE`) got no reply.
 - **Cause:** Bluetooth.ino sets `forceMenuExit = true` on any BT disconnect. That's meant for menus run over Bluetooth, but it ends USB menus and command mode too.
 - **Effect:** someone in the USB menus, or a USB CLI client, is thrown out whenever a phone drops its BT link.
-- **Fix (9bb1e0fb, no RAM; globals unchanged):** `bluetoothUpdate()` (Bluetooth.ino) sets `forceMenuExit` only when the menu is running over Bluetooth, which is when `btPrintEcho` is true (set when the SPP client sends the escape characters; `printEndpoint` is ALL and `readEndpoint` is BLUETOOTH then). It tests `btPrintEcho` before clearing it. The BLE command channel doesn't use the menus, so it needs no exit.
+- **Fix (8e9c4e1f, no RAM; globals unchanged):** `bluetoothUpdate()` (Bluetooth.ino) sets `forceMenuExit` only when the menu is running over Bluetooth, which is when `btPrintEcho` is true (set when the SPP client sends the escape characters; `printEndpoint` is ALL and `readEndpoint` is BLUETOOTH then). It tests `btPrintEcho` before clearing it. The BLE command channel doesn't use the menus, so it needs no exit.
 - **Verified (TX2):** with USB in command mode, a BLE connect, `$SPCMD` over BLE and a disconnect, 4 of 4 times. The unit printed `BT client disconnected` and the next USB `$SPCMD` was answered without a resend. ble_test.py 15/15, quick suite 12/12.
 - **Harness:** ble_test.py still waits for `BT client disconnected` before it uses the USB menu, so it works on older firmware too.
 
@@ -262,7 +262,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen (TX2, Windows laptop, BLE command channel):** every LIST got 194 of the 214 announced rows, with good checksums. Comparing with the same LIST mirrored on USB: 13 rows in a row are missing (`correctionsPriority_IP (PointPerfect/MQTT)` to `enableEspNow`, about 590 bytes), and a block is missing from the middle of the `$SPCTY` JSON. The firmware printed all 214 rows on USB. The FPL passed this check on 2026-11-28; why it differs there isn't known yet.
 - **Likely cause:** ESP32_BleSerial's `BleBufferedSerial::flush()` hands each packet to a 10-entry send queue with no wait, and drops the packet when the queue is full (`log_e("BLE queue full, dropping packet")`, compiled out with `DebugLevel=none`). The flush task sends one packet every 20 ms (`notifyDelay`). `commandSendResponseUnbuffered()` writes the whole ~7 KB `$SPCTY` JSON in one call, with only one `cliBlePrintDelay_ms` (50 ms) before it, which overruns the queue. `write()` also gives up silently if its mutex isn't free within 100 ms. The callers ignore the return value.
 - **Effect:** an app reading the setting list over BLE gets an incomplete list and a corrupt command-type JSON, with no error.
-- **Resolved:** after the F-023 fix (894b9c44), every LIST over BLE from the same desktop got all 214 rows and the whole JSON (4 of 4). The main loop's prints had been writing into the same BLE channel at the same time, which likely made `write()` time out on its 100 ms mutex and drop whole rows.
+- **Resolved:** after the F-023 fix (2ce6c568), every LIST over BLE from the same desktop got all 214 rows and the whole JSON (4 of 4). The main loop's prints had been writing into the same BLE channel at the same time, which likely made `write()` time out on its 100 ms mutex and drop whole rows.
 - **Context:** phones and other laptops never showed this, and this desktop's BLE is known to be spotty. If it comes back on the desktop only, treat it as the host.
 - **Earlier next steps (only if it returns):** confirm which drop it is (count the drops in `flush()`, or build once with `DebugLevel=error`). Fixes to consider: send long replies in MTU-sized pieces with a pause, or wait on the queue (`xQueueSend` with a timeout) in the library. Neither needs internal RAM.
 
@@ -271,7 +271,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen:** during a LIST over BLE, `Batt (100%): Voltage: 8.33V ...` lines arrived on the BLE command channel, once in the middle of a reply (`$SPCTY,Batt (100%): ...`).
 - **Cause:** `printEndpoint` is one global for all tasks. `commandSendAllInterfaces()` (Bluetooth command task) sets it to `PRINT_ENDPOINT_ALL` around each response write. Anything the main loop prints in that window (System.ino battery report) goes to every interface, including the BLE command channel, and USB output can go the wrong way the same way.
 - **Effect:** an app parsing command replies can get unrelated text in the middle of a reply.
-- **Fix (894b9c44, no RAM; globals 8 bytes smaller):** `commandSendAllInterfaces()` writes to `commandResponseEndpoint` through the new `systemWriteToEndpoint()` and no longer touches `printEndpoint`. The LIST row count no longer switches `printEndpoint` to `PRINT_ENDPOINT_COUNT_COMMANDS` (removed), which also swallowed main-loop output during the count: `systemWriteCounts` is -1 when not counting, and responses aren't sent while counting.
+- **Fix (2ce6c568, no RAM; globals 8 bytes smaller):** `commandSendAllInterfaces()` writes to `commandResponseEndpoint` through the new `systemWriteToEndpoint()` and no longer touches `printEndpoint`. The LIST row count no longer switches `printEndpoint` to `PRINT_ENDPOINT_COUNT_COMMANDS` (removed), which also swallowed main-loop output during the count: `systemWriteCounts` is -1 when not counting, and responses aren't sent while counting.
 - **Verified (TX2):** 2 LISTs over BLE carried no status lines. ble_test.py 15/15 twice (1108 bytes of BT stack free). Quick suite 12/12, with LIST's announced count matching.
 
 ### F-024: SET of a setting not exposed to the CLI answers OK and does nothing
@@ -280,7 +280,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** `updateSettingWithValue()` (menuCommands.ino, the "Last catch" block) treats a name found in `rtkSettingsEntries` with `inCommands` false as known, so Web Config can send every field. It doesn't store the value on that path, and the CLI caller (`inCommands` true) gets SETTING_KNOWN and replies OK.
 - **Also:** the block after it reads `rtkSettingsEntries[i]` when the lookup failed and `i` is negative (out of bounds).
 - **Effect:** an app (or the test harness) believes the change was made. GET and SET disagree: GET of these settings works.
-- **Fix (48923f28, no RAM; globals unchanged):** in the "Last catch" block, only treat the name as known when `inCommands` is false (the Web Config path). The CLI then answers `Unknown setting`, matching what LIST shows. Guard the platform check with `i >= 0`. `wifiConfigOverAP` is now on the CLI as well as Web Config (`inCommands` 1). Web Config is unaffected: it calls `updateSettingWithValue(false, ...)`, whose lookup already finds every entry, so it never reached this block for a hidden setting. The block still accepts platform-unavailable fields from Web Config.
+- **Fix (e86f0edd, no RAM; globals unchanged):** in the "Last catch" block, only treat the name as known when `inCommands` is false (the Web Config path). The CLI then answers `Unknown setting`, matching what LIST shows. Guard the platform check with `i >= 0`. `wifiConfigOverAP` is now on the CLI as well as Web Config (`inCommands` 1). Web Config is unaffected: it calls `updateSettingWithValue(false, ...)`, whose lookup already finds every entry, so it never reached this block for a hidden setting. The block still accepts platform-unavailable fields from Web Config.
 - **Verified (TX2):** `$SPSET,debugWifiState,1` now answers `ERROR,Unknown setting`. `wifiConfigOverAP` reads, sets (`false`/`true`) and is in LIST. Quick suite with WiFi: all CLI, settings and network tests pass (Q-WEB-01 included). The fix exposed one harness SET of a hidden setting (`enablePrintRoverAccuracy` in Q-RTCM-01), now removed.
 - **Harness:** Q-WEB-01 brings the WiFi station up before entering Web Config, so the page is reachable over the station without changing `wifiConfigOverAP`. Debug flags are set through the menus (`set_debug_software()`).
 
@@ -289,7 +289,7 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen:** Postcard, Q-NTRIPS-01, office WiFi: `WiFi: Station online (<SSID>: 0.0.0.0)`. A later start printed the real address (10.10.10.176) 19 s afterwards. `wait_station_ip()` took the 0.0.0.0 line, and `socket.connect()` failed with WinError 10049, so the test reported an ERROR. On a rerun the first line had the real IP and the test passed. Logs: results/20261130_165241_Postcard_C0CDD60F78C205_d99.99-Nov_30_2026.
 - **Cause:** in `RTK_WIFI::stopStart()` (WiFi.ino, "Connect to the remote AP", about line 3076), the loop waits until `WiFi.STA.localIP()` is non-zero, but never stores that address. `_staIpAddress` is set only by the `ARDUINO_EVENT_WIFI_STA_GOT_IP` handler (about line 2250), which runs on the Arduino event task and may not have run yet. Then `_staIpType` is computed from 0.0.0.0, the "Station online" line prints 0.0.0.0, and `stationIpAddress()` returns 0.0.0.0 until the event arrives.
 - **Effect:** the console (and anything that reads `stationIpAddress()` straight after the station comes online, such as the display or network status) can show 0.0.0.0 briefly. The race is timing dependent.
-- **Fix (be85273b, no RAM):** after the wait loop, store the address the loop already holds (`_staIpAddress = ipAddress;` before `_staHasIp = true;`), so `_staIpType` and the online line use the real address. The GOT_IP handler still updates it later.
+- **Fix (8b57edb5, no RAM):** after the wait loop, store the address the loop already holds (`_staIpAddress = ipAddress;` before `_staHasIp = true;`), so `_staIpType` and the online line use the real address. The GOT_IP handler still updates it later.
 - **Verified (TX2):** 6 WiFi starts in a row all printed the real address. The race was rare before the fix, so this shows no regression rather than proving the race gone; the fix is direct.
 - **Harness:** `wait_station_ip()` skips a `Station online` line with 0.0.0.0 and keeps waiting, for firmware before the fix.
 
@@ -297,5 +297,5 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 
 - **Seen:** a test build that added about 230 bytes of IRAM (a diagnostic using `xTaskGetHandle()`, which FreeRTOS keeps in IRAM) panicked about 1 s after every reset, on the TX2 and the Postcard: `LoadProhibited` in `printf` from `tlsf_add_pool` / `multi_heap_register` / `heap_caps_init`, before the firmware runs. The same code without the extra IRAM booted.
 - **Cause:** at boot the IDF turns the IRAM left after the code (`_iram_end` to 0x400A0000) into a heap. HEAD leaves 444 bytes, the failing build 212. A region larger than a `heap_t` but too small for the TLSF control structure makes `tlsf_add_pool()` print an error before the console exists, which faults. So any change that adds roughly 230-440 bytes of IRAM bricks every unit on boot, with no build error.
-- **Fix (3fde52ca, no DRAM):** `IramTail.c` reserves `_iram_end` to the end of the IRAM-only region with `SOC_RESERVE_MEMORY_REGION`, so the tail never becomes a heap. Cost: at most the tail itself (444 bytes today), in memory that only allows 32-bit accesses.
+- **Fix (37c30817, no DRAM):** `IramTail.c` reserves `_iram_end` to the end of the IRAM-only region with `SOC_RESERVE_MEMORY_REGION`, so the tail never becomes a heap. Cost: at most the tail itself (444 bytes today), in memory that only allows 32-bit accesses.
 - **Verified:** the image that boot-looped boots on both units with the fix, and passes the quick suite.
