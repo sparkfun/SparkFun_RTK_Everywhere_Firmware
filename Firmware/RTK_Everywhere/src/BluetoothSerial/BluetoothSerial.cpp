@@ -879,7 +879,8 @@ static bool _init_bt(const char *deviceName, bt_mode mode, uint16_t rxQueueSize,
 
     if (!_spp_task_handle)
     {
-        xTaskCreatePinnedToCore(_spp_tx_task, "spp_tx", 4096, NULL, configMAX_PRIORITIES - 1, &_spp_task_handle, 0);
+        xTaskCreatePinnedToCore(_spp_tx_task, "spp_tx", 3072, // Stacks are internal RAM. Leave room for a debug print
+                                 NULL, configMAX_PRIORITIES - 1, &_spp_task_handle, 0);
         if (!_spp_task_handle)
         {
             log_e("Network Event Task Start Failed!");

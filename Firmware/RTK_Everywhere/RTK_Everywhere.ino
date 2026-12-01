@@ -521,7 +521,7 @@ uint16_t rbOffsetEntries;
 uint8_t *ringBuffer; // Buffer for reading from GNSS receiver. At 230400bps, 23040 bytes/s. If SD blocks for 250ms, we
                      // need 23040
                      // * 0.25 = 5760 bytes worst case.
-const int gnssReadTaskStackSize = 8000;
+const int gnssReadTaskStackSize = 5120; // Uses about 1700 bytes on the LG290P. Stacks are internal RAM
 const size_t sempGnssReadBufferSize = 8000; // Make the SEMP buffer size the ~same
 
 const int handleGnssDataTaskStackSize = 4000;
