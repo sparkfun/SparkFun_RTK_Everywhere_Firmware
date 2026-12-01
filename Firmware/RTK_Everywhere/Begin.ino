@@ -620,7 +620,9 @@ void beginBoard()
         pin_IMU_RX = 14; // ESP32 UART2, also connected to LoRa radio through SW3
         pin_IMU_TX = 17;
 
-        pin_powerAdapterDetect = 36; // Goes low when USB cable is plugged in
+        // CHARGE_STATUS_OUT: MP2672A STAT. Low while charging, toggles on a charger fault.
+        // See chargerStatUpdate()
+        pin_powerAdapterDetect = 36;
 
         pin_bluetoothStatusLED = 32;
 
