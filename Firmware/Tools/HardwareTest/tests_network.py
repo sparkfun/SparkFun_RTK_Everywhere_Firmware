@@ -354,10 +354,16 @@ def tcp_udp_nmea(ctx):
     ctx.check(idx is not None, f"TCP server reports online ({m.group(0) if m else 'no line'})")
 
     # TCP: connect and read for 10 s
-    raw = b""
-    with socket.create_connection((unit_ip, tcp_port), timeout=10) as s:
+    raw, first = b"", None
+    try:
+        conn = socket.create_connection((unit_ip, tcp_port), timeout=10)
+    except OSError as e:
+        conn = None
+        ctx.require(False, f"TCP: connect to {unit_ip}:{tcp_port} ({e!r}); possible F-018, see the FreeHeap lines")
+    with conn as s:
         s.settimeout(1.0)
-        end = time.time() + 10
+        t0 = time.time()
+        end = t0 + 10
         while time.time() < end:
             try:
                 chunk = s.recv(4096)
@@ -365,11 +371,18 @@ def tcp_udp_nmea(ctx):
                 continue
             if not chunk:
                 break
+            if first is None:
+                first = time.time() - t0
             raw += chunk
+        tcp_s = time.time() - t0
     good = [l for l in raw.decode(errors="replace").splitlines() if nmea_ok(l)]
+    tcp_rate = len(good) / tcp_s
     ctx.metric("tcp_bytes", len(raw))
     ctx.metric("tcp_nmea", len(good))
-    ctx.check(len(good) >= 10, f"TCP: {len(good)} good NMEA sentences in 10 s ({len(raw)} bytes)")
+    ctx.metric("tcp_nmea_per_s", round(tcp_rate, 1))
+    ctx.metric("tcp_first_data_s", round(first, 1) if first is not None else None)
+    ctx.check(len(good) >= 10, f"TCP: {len(good)} good NMEA sentences in {tcp_s:.0f} s "
+              f"({tcp_rate:.1f}/s, {len(raw)} bytes, first data after {first if first is None else round(first, 1)} s)")
     ctx.check(any(l[3:6] == "GGA" for l in good), "TCP: GGA present")
 
     # UDP: listen for the broadcast for 10 s
@@ -378,7 +391,8 @@ def tcp_udp_nmea(ctx):
     u.bind(("", udp_port))
     u.settimeout(1.0)
     data, senders = b"", set()
-    end = time.time() + 10
+    t0 = time.time()
+    end = t0 + 10
     try:
         while time.time() < end:
             try:
@@ -389,10 +403,17 @@ def tcp_udp_nmea(ctx):
             senders.add(addr[0])
     finally:
         u.close()
+    udp_s = time.time() - t0
     good = [l for l in data.decode(errors="replace").splitlines() if nmea_ok(l)]
+    udp_rate = len(good) / udp_s
     ctx.metric("udp_nmea", len(good))
+    ctx.metric("udp_nmea_per_s", round(udp_rate, 1))
     ctx.check(unit_ip in senders, f"UDP: broadcast received from the unit ({sorted(senders)})")
-    ctx.check(len(good) >= 10, f"UDP: {len(good)} good NMEA sentences in 10 s")
+    ctx.check(len(good) >= 10, f"UDP: {len(good)} good NMEA sentences in {udp_s:.0f} s ({udp_rate:.1f}/s)")
+
+    # Both carry the same NMEA stream, so TCP well below UDP means TCP is losing or delaying data
+    if udp_rate > 0 and tcp_rate < udp_rate / 2:
+        ctx.note(f"TCP rate {tcp_rate:.1f}/s is under half the UDP rate {udp_rate:.1f}/s")
 
 
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)

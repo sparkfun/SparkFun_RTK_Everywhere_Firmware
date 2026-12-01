@@ -18,6 +18,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Heap:** about 62 KB of internal heap free in rover with BT, and about 25 KB once WiFi is up. The low point was 17 KB during the HTTPS attempt. A TLS handshake needs more internal RAM than that, so -1 is most likely a TLS allocation failure.
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **TX2 (2026-11-30, sparkfun-iot):** the same check succeeded twice with WiFi and BT on (Q-FW-01 pass). The heap low point during the TCP/UDP and NTRIP server tests reached 11 KB (FreeHeap 19 KB), so the margin is very thin on the TX2 too.
+- **TX2 (2026-12-01, Q-TCP-01 five times):** four runs passed at about 51 NMEA sentences/s over TCP and UDP. In one run the TCP connect from the PC timed out although the server reported online. In that run FreeHeap fell to 8.6 KB and the low point to 5.9 KB, the lowest of the five runs (the others had 11.5-17.5 KB free at their lowest). Likely the same internal RAM shortage, here hitting a new TCP connection.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
