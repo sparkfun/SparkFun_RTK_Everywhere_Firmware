@@ -3093,7 +3093,9 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
             while (!_staMacAddress[0])
                 delay(1);
 
-            // Save the IP address
+            // Save the IP address. The GOT_IP event handler also sets it, but runs in another task and
+            // may not have run yet.
+            _staIpAddress = ipAddress;
             _staHasIp = true;
             _staIpType = (_staIpAddress.type() == IPv4) ? '4' : '6';
         }
