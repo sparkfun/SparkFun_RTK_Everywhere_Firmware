@@ -2,9 +2,18 @@
 menuCommands.ino
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 
+// Size of the stack buffers used to build a CLI response. Longer responses (ie, a long string setting with
+// escaped quotes) are built on the heap.
+#define COMMAND_RESPONSE_LENGTH 200
+
+// Size of the buffers that getSettingValue() writes into. Must hold the longest setting value.
+#define COMMAND_VALUE_LENGTH 250
+static_assert(COMMAND_VALUE_LENGTH > OTA_FIRMWARE_CSV_URL_LENGTH, "csvUrl is the longest setting value");
+
 char otaOutcome[21] = {0}; // Modified by otaUpdate(), used to respond to espNewFirmwareVersion commands
-int systemWriteCounts =
-    0; // Modified by commandSendExecuteListResponse(), used to calculate the number of items in the LIST command for CLI
+// Number of rows counted by commandSendExecuteListResponse() while the LIST command counts its rows, or -1 when
+// not counting. While counting, command responses are not sent.
+int systemWriteCounts = -1;
 // Where commandSendAllInterfaces() sends CLI responses. Normally all interfaces, but responses containing
 // a password or key go only to the interface that sent the request (see processCommand())
 PrintEndpoint commandResponseEndpoint = PRINT_ENDPOINT_ALL;
@@ -24,6 +33,19 @@ class CommandSecretResponse
         commandResponseEndpoint = PRINT_ENDPOINT_ALL;
     }
 };
+
+// True when $SPEXE,CHECKFIRMWARE, rather than the deprecated $SPGET,espNewFirmwareVersion, requested the
+// firmware version check
+bool commandCheckFirmwareByExecute = false;
+
+// Report a failed firmware version check to the CLI command that requested it
+void commandSendFirmwareCheckError(const char *errorVerbose)
+{
+    if (commandCheckFirmwareByExecute)
+        commandSendExecuteErrorResponse("SPEXE", "CHECKFIRMWARE", errorVerbose);
+    else
+        commandSendErrorResponse("SPGET", "espNewFirmwareVersion", errorVerbose);
+}
 
 bool reportingChangedSettings = false;
 int changedSettingsReportCount = 0;
@@ -396,6 +418,26 @@ void normalizeDetectedGnssReceiverForFacetFp()
         settings.detectedGnssReceiver = GNSS_RECEIVER_UM980;
 }
 
+// Drop the rest of a command line that was too long, so that it is not processed as another command.
+// Stops at the end of the line, or once no characters arrive for 50 ms.
+void commandDiscardLine()
+{
+    unsigned long lastCharacter = millis();
+    while ((millis() - lastCharacter) < 50)
+    {
+        if (systemAvailable() == 0)
+        {
+            delay(1);
+            continue;
+        }
+
+        byte incoming = systemRead();
+        if ((incoming == '\r') || (incoming == '\n'))
+            break;
+        lastCharacter = millis();
+    }
+}
+
 void menuCommands()
 {
     char cmdBuffer[200];
@@ -408,13 +450,22 @@ void menuCommands()
     systemPrintln("COMMAND MODE");
     while (1)
     {
-        InputResponse response = getUserInputString(cmdBuffer, sizeof(cmdBuffer), false); // Turn off echo
+        // Turn off echo, and keep any command that arrived while the last reply was being sent
+        InputResponse response = getUserInputString(cmdBuffer, sizeof(cmdBuffer), false, false);
 
         if (forceMenuExit == true) // BT disconnect etc. forces menu exit
         {
             systemPrintln("Command mode forced exit...");
             // Don't clear forceMenuExit here. We want to exit the menus completely
             break; // Exit while(1) loop
+        }
+
+        if (response == INPUT_RESPONSE_OVERFLOW)
+        {
+            // Tell the client, rather than leaving it to wait for its timeout
+            commandDiscardLine();
+            commandSendErrorResponse("SP", "Command too long");
+            continue;
         }
 
         if (response != INPUT_RESPONSE_VALID)
@@ -433,11 +484,195 @@ void menuCommands()
     } // while(1)
 }
 
+// Return true if the value is a finite number, and set number
+bool commandParseNumber(const char *value, double *number)
+{
+    char *end;
+    *number = strtod(value, &end);
+    return (end != value) && (*end == '\0') && isfinite(*number);
+}
+
+// Send an SPSET error whose text is built from a format. The text is built in PSRAM to keep it off the stack.
+void commandSendSetError(const char *command, const char *settingName, const char *format, ...)
+{
+    const size_t errorTextSize = 60;
+    char *errorText = (char *)rtkMalloc(errorTextSize, "SPSET error");
+    if (errorText == nullptr)
+    {
+        commandSendErrorResponse(command, settingName, "Invalid value");
+        return;
+    }
+
+    va_list args;
+    va_start(args, format);
+    vsnprintf(errorText, errorTextSize, format, args);
+    va_end(args);
+
+    commandSendErrorResponse(command, settingName, errorText);
+    rtkFree(errorText, "SPSET error");
+}
+
+// Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise sends the
+// error response. Settings outside the settings table, and text valued GNSS settings, are checked where they
+// are handled. Web Config and the settings files don't use this.
+bool commandValidateValue(const char *command, const char *settingName, const char *value)
+{
+    double number;
+    double minimum = 0;
+    double maximum = 0;
+    size_t maximumLength = 0;
+
+    // The lookup needs space for the name split at its suffix. Use PSRAM to keep it off the stack.
+    const int nameLength = 51;
+    char *names = (char *)rtkMalloc(2 * nameLength, "SPSET names");
+    if (names == nullptr)
+    {
+        commandSendErrorResponse(command, settingName, "Insufficient memory");
+        return false;
+    }
+    int i = commandLookupSettingName(true, settingName, names, nameLength, &names[nameLength], nameLength);
+    bool wifiSsid = (strstr(&names[nameLength], "SSID") != nullptr);
+    rtkFree(names, "SPSET names");
+    if (i < 0)
+        return true;
+
+    switch (rtkSettingsEntries[i].type)
+    {
+    // GNSS specific types hold numbers (message rates, constellations, ...)
+    default:
+        if (commandParseNumber(value, &number))
+            return true;
+        commandSendSetError(command, settingName, "Not a number");
+        return false;
+
+    // Stream intervals may be given by name ("10ms")
+    case tMosaicSINmea:
+        return true;
+
+    case _bool:
+    case tNSCEn:
+        if ((strcmp(value, "true") == 0) || (strcmp(value, "false") == 0) || (strcmp(value, "1") == 0) ||
+            (strcmp(value, "0") == 0))
+            return true;
+        commandSendSetError(command, settingName, "Must be true, false, 1 or 0");
+        return false;
+
+    case _float:
+    case _double:
+        if (commandParseNumber(value, &number))
+            return true;
+        commandSendSetError(command, settingName, "Not a number");
+        return false;
+
+    case _int8_t:
+        minimum = INT8_MIN;
+        maximum = INT8_MAX;
+        break;
+    case _int16_t:
+        minimum = INT16_MIN;
+        maximum = INT16_MAX;
+        break;
+    case _int:
+        minimum = INT32_MIN;
+        maximum = INT32_MAX;
+        break;
+    case _uint8_t:
+    case tCorrSPri:
+        maximum = UINT8_MAX;
+        break;
+    case _uint16_t:
+    case tNSCPort:
+        maximum = UINT16_MAX;
+        break;
+    case _uint32_t:
+        maximum = UINT32_MAX;
+        break;
+    case _uint64_t:
+    case tPerDisp:
+        maximum = (double)UINT64_MAX;
+        break;
+
+    // Enumerations
+    case tMuxConn:
+    case tSysState:
+    case tPulseEdg:
+    case tBtRadio:
+    case tCoordInp:
+    case tGnssReceiver:
+        maximum = INT32_MAX;
+        break;
+
+    case tCharArry:
+        maximumLength = rtkSettingsEntries[i].qualifier - 1;
+        break;
+    case tWiFiNet:
+        if (wifiSsid)
+            maximumLength = sizeof(settings.wifiNetworks[0].ssid) - 1;
+        else
+            maximumLength = sizeof(settings.wifiNetworks[0].password) - 1;
+        break;
+    case tNSCHost:
+    case tNSCUser:
+    case tNSCUsrPw:
+    case tNSMtPt:
+    case tNSMtPtPw:
+        maximumLength = NTRIP_SERVER_STRING_SIZE - 1;
+        break;
+    case tRegCorTp:
+        maximumLength = sizeof(settings.regionalCorrectionTopics[0]) - 1;
+        break;
+
+    case _IPString: {
+        IPAddress address;
+        if (address.fromString(value))
+            return true;
+        commandSendSetError(command, settingName, "Not an IP address");
+        return false;
+    }
+
+    case tEspNowPr: {
+        int mac[6];
+        char extra;
+        if (sscanf(value, "%X:%X:%X:%X:%X:%X%c", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5], &extra) == 6)
+            return true;
+        commandSendSetError(command, settingName, "Not a MAC address");
+        return false;
+    }
+    }
+
+    // Strings
+    if (maximumLength)
+    {
+        if (strlen(value) <= maximumLength)
+            return true;
+        commandSendSetError(command, settingName, "Too long (%d characters max)", (int)maximumLength);
+        return false;
+    }
+
+    // Integers. A whole number written as a float (ie, 5.0) is accepted, and so are true and false, which
+    // updateSettingWithValue() stores as 1 and 0.
+    if ((strcmp(value, "true") == 0) || (strcmp(value, "false") == 0))
+        return true;
+    if ((commandParseNumber(value, &number) == false) || (number != floor(number)))
+    {
+        commandSendSetError(command, settingName, "Not a whole number");
+        return false;
+    }
+    if ((number < minimum) || (number > maximum))
+    {
+        commandSendSetError(command, settingName, "Out of range (%.0f to %.0f)", minimum, maximum);
+        return false;
+    }
+    return true;
+}
+
 // Checks the string for validity and parses as necessary
 // requester is the interface the command arrived on (PRINT_ENDPOINT_SERIAL or PRINT_ENDPOINT_BLUETOOTH_COMMAND)
 // Returns the various types of command responses
 t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 {
+    bool framed = false; // True once the $ and checksum are removed
+
     // These commands are not part of the CLI and allow quick testing without validity check
     if ((strcmp(cmdBuffer, "x") == 0) || (strcmp(cmdBuffer, "exit") == 0))
     {
@@ -476,10 +711,11 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
         // Change * to , and null terminate on the first CRC character
         cmdBuffer[strlen(cmdBuffer) - 3] = ',';
         cmdBuffer[strlen(cmdBuffer) - 2] = '\0';
+        framed = true;
     }
 
     const int MAX_TOKENS = 10;
-    char valueBuffer[100];
+    char valueBuffer[12]; // Numbers only: string settings are read into a heap buffer
     t_cliResult localUpdateResult;
 
     char *tokens[MAX_TOKENS];
@@ -490,39 +726,36 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 
     tokens[tokenCount++] = &cmdBuffer[0]; // Point at first token
 
+    // The comma that replaced the * ends the last token, so it can't be escaped
+    int lastEscapable = framed ? (originalLength - 2) : (originalLength - 1);
+
+    // A backslash escapes the next character: \" is a quote and \\ is a backslash. Escaped characters
+    // don't start or end a quoted string, and don't split tokens. A backslash at the end is kept as is.
     bool inQuote = false;
     bool inEscape = false;
     for (int spot = 0; spot < originalLength; spot++)
     {
-        if (cmdBuffer[spot] == ',' && inQuote == false)
+        if (inEscape)
+            inEscape = false;
+        else if ((cmdBuffer[spot] == '\\') && (spot < lastEscapable))
+            inEscape = true;
+        else if (cmdBuffer[spot] == '\"')
+            inQuote = !inQuote;
+        else if ((cmdBuffer[spot] == ',') && (inQuote == false))
         {
+            cmdBuffer[spot] = '\0';
+
+            // A comma at the end of the string just terminates the last token
             if (spot < (originalLength - 1))
             {
-                cmdBuffer[spot++] = '\0';
-                tokens[tokenCount++] = &cmdBuffer[spot];
+                if (tokenCount == MAX_TOKENS)
+                {
+                    commandSendErrorResponse((char *)"SP", (char *)"Too many arguments");
+                    return (CLI_BAD_FORMAT);
+                }
+                tokens[tokenCount++] = &cmdBuffer[spot + 1];
             }
-            else
-            {
-                // We are at the end of the string, just terminate the last token
-                cmdBuffer[spot] = '\0';
-            }
-
-            if (inEscape == true)
-                inEscape = false;
         }
-
-        // Handle escaped quotes
-        if (cmdBuffer[spot] == '\\' && inEscape == false)
-        {
-            // Ignore next character from quote checks
-            inEscape = true;
-        }
-        else if (cmdBuffer[spot] == '\"' && inEscape == true)
-            inEscape = false;
-        else if (cmdBuffer[spot] == '\"' && inQuote == false && inEscape == false)
-            inQuote = true;
-        else if (cmdBuffer[spot] == '\"' && inQuote == true)
-            inQuote = false;
     }
 
     if (inQuote == true)
@@ -534,23 +767,27 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
     // Trim surrounding quotes from any token
     for (int x = 0; x < tokenCount; x++)
     {
-        // Remove leading "
+        // Remove leading ", then the closing quote that matches it
         if (tokens[x][0] == '"')
+        {
             tokens[x] = &tokens[x][1];
 
-        // Remove trailing "
-        if (tokens[x][strlen(tokens[x]) - 1] == '"')
-            tokens[x][strlen(tokens[x]) - 1] = '\0';
+            int length = strlen(tokens[x]);
+            if ((length > 0) && (tokens[x][length - 1] == '"'))
+                tokens[x][length - 1] = '\0';
+        }
     }
 
-    // Remove escape characters from within tokens
-    // https://stackoverflow.com/questions/53134028/remove-all-from-a-string-in-c
+    // Remove the escape characters from within tokens, keeping the escaped characters
     for (int x = 0; x < tokenCount; x++)
     {
         int k = 0;
         for (int i = 0; tokens[x][i] != '\0'; ++i)
-            if (tokens[x][i] != '\\')
-                tokens[x][k++] = tokens[x][i];
+        {
+            if ((tokens[x][i] == '\\') && (tokens[x][i + 1] != '\0'))
+                i++;
+            tokens[x][k++] = tokens[x][i];
+        }
         tokens[x][k] = '\0';
     }
 
@@ -595,6 +832,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_OK);
             }
 
+            // profileNumber is not a setting: report the active profile, as LIST and changedSettings do
+            if (strcmp(field, "profileNumber") == 0)
+            {
+                snprintf(valueBuffer, sizeof(valueBuffer), "%d", profileNumber);
+                commandSendValueResponse(tokens[0], field, valueBuffer);
+                return (CLI_OK);
+            }
+
             // gnssConfigPending is not a setting: 1 while a GNSS configuration is pending or running, else 0
             if (strcmp(field, "gnssConfigPending") == 0)
             {
@@ -604,24 +849,29 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_OK);
             }
 
-            SettingValueResponse response = getSettingValue(false, field, valueBuffer);
+            // Large enough for the longest setting, so keep it off the Bluetooth command task's stack
+            char *settingValue = (char *)rtkMalloc(COMMAND_VALUE_LENGTH, "SPGET value");
+            if (settingValue == nullptr)
+            {
+                commandSendErrorResponse(tokens[0], field, (char *)"Insufficient memory");
+                return (CLI_BAD_FORMAT);
+            }
 
+            t_cliResult result = CLI_OK;
+            // Only settings on the CLI, as for SPSET and LIST
+            SettingValueResponse response = getSettingValue(true, field, settingValue);
             if (response == SETTING_KNOWN)
-            {
-                commandSendValueResponse(tokens[0], field, valueBuffer); // Send structured response
-                return (CLI_OK);
-            }
+                commandSendValueResponse(tokens[0], field, settingValue); // Send structured response
             else if (response == SETTING_KNOWN_STRING)
-            {
                 commandSendStringResponse(tokens[0], field,
-                                          valueBuffer); // Wrap the string setting in quotes in the response, no OK
-                return (CLI_OK);
-            }
+                                          settingValue); // Wrap the string setting in quotes in the response, no OK
             else
             {
                 commandSendErrorResponse(tokens[0], field, (char *)"Unknown setting");
-                return (CLI_UNKNOWN_SETTING);
+                result = CLI_UNKNOWN_SETTING;
             }
+            rtkFree(settingValue, "SPGET value");
+            return (result);
         }
     }
     else if (strcmp(tokens[0], "SPSET") == 0)
@@ -693,6 +943,10 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 }
             }
 
+            // Reject a value that doesn't fit the type of the setting, rather than storing 0
+            if (commandValidateValue(tokens[0], field, value) == false)
+                return (CLI_BAD_FORMAT);
+
             SettingValueResponse response = updateSettingWithValue(true, field, value);
             if (response == SETTING_KNOWN)
             {
@@ -761,6 +1015,18 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
                 return (CLI_OK);
             }
+            else if (strcmp(tokens[1], "CHECKFIRMWARE") == 0)
+            {
+                // Check online for new firmware. WiFi networks should previously be set. The result follows as
+                // $SPGET,newSubsystemFirmware once the check completes.
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                commandCheckFirmwareByExecute = true;
+                otaRequestFirmwareVersionCheck = true;
+
+                // Force exit all config menus and/or command modes to allow OTA state machine to run
+                forceMenuExit = true;
+                return (CLI_EXIT);
+            }
             else if (strcmp(tokens[1], "EXIT") == 0)
             {
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
@@ -778,15 +1044,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 // Respond with a list of variables, types, and current value
 
                 // First calculate the lines in the LIST response
-                PrintEndpoint originalPrintEndpoint = printEndpoint;
-                printEndpoint = PRINT_ENDPOINT_COUNT_COMMANDS;
                 systemWriteCounts = 0;
                 printAvailableSettings();
-                printEndpoint = originalPrintEndpoint;
+                int listRows = systemWriteCounts;
+                systemWriteCounts = -1; // Done counting
 
                 // Print the list entry with the number of items in the list, including the list entry
-                char settingValue[6];                                                      // 12345
-                snprintf(settingValue, sizeof(settingValue), "%d", systemWriteCounts + 1); // Add list command
+                char settingValue[6];                                             // 12345
+                snprintf(settingValue, sizeof(settingValue), "%d", listRows + 1); // Add list command
                 commandSendExecuteListResponse("list", "int", settingValue);
 
                 // Now actually print the list
@@ -853,8 +1118,8 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 void commandSendOkResponse(const char *command)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,OK", command);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,OK", command);
     commandSendResponse(innerBuffer);
 }
 
@@ -863,9 +1128,37 @@ void commandSendOkResponse(const char *command)
 void commandSendExecuteOkResponse(const char *command, const char *settingName)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,OK", command, settingName);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,OK", command, settingName);
     commandSendResponse(innerBuffer);
+}
+
+// Send [prefix]"[value]"[suffix] with a backslash added before each quote and backslash in the value
+// The response is built on the heap: this runs in the Bluetooth command task, which has a small stack
+// Ex: "SPGET,profileName,", My "base", "" = $SPGET,profileName,"My \"base\""*FF
+void commandSendQuotedResponse(const char *prefix, const char *value, const char *suffix)
+{
+    // Worst case, every character of the value is escaped
+    size_t length = strlen(prefix) + 1 + (2 * strlen(value)) + 1 + strlen(suffix) + 1;
+
+    char *innerBuffer = (char *)rtkMalloc(length, "CLI response");
+    if (innerBuffer == nullptr)
+    {
+        commandSendErrorResponse("SP", "Insufficient memory");
+        return;
+    }
+
+    size_t bp = snprintf(innerBuffer, length, "%s\"", prefix);
+    for (size_t sp = 0; value[sp]; sp++)
+    {
+        if ((value[sp] == '\"') || (value[sp] == '\\'))
+            innerBuffer[bp++] = '\\';
+        innerBuffer[bp++] = value[sp];
+    }
+    snprintf(&innerBuffer[bp], length - bp, "\"%s", suffix);
+
+    commandSendResponse(innerBuffer);
+    rtkFree(innerBuffer, "CLI response");
 }
 
 // Given a command, send structured ERROR response
@@ -873,15 +1166,8 @@ void commandSendExecuteOkResponse(const char *command, const char *settingName)
 // Ex: $SPEXE,UPDATEFIRMWARE*77 = $SPEXE,UPDATEFIRMWARE,ERROR,No Internet*15
 void commandSendExecuteErrorResponse(const char *command, const char *settingName, const char *errorVerbose)
 {
-    if (bluetoothCommandIsConnected() == false)
-    {
-        if (settings.debugCLI)
-            systemPrintf("commandSendExecuteErrorResponse: not connected - could not send %s setting\r\n", settingName);
-        return;
-    }
-
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,ERROR,%s", command, settingName, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -890,48 +1176,18 @@ void commandSendExecuteErrorResponse(const char *command, const char *settingNam
 // Ex: SPSET,ntripClientCasterUserPW,thePassword = $SPSET,ntripClientCasterUserPW,"thePassword",OK*2F
 void commandSendStringOkResponse(char *command, char *settingName, char *valueBuffer)
 {
-    // Add escapes for any quotes in valueBuffer
-    // https://stackoverflow.com/a/26114476
-    const char *escapeChar = "\"";
-    char escapedValueBuffer[100];
-    size_t bp = 0;
-
-    for (size_t sp = 0; valueBuffer[sp]; sp++)
-    {
-        if (strchr(escapeChar, valueBuffer[sp]))
-            escapedValueBuffer[bp++] = '\\';
-        escapedValueBuffer[bp++] = valueBuffer[sp];
-    }
-    escapedValueBuffer[bp] = 0;
-
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,\"%s\",OK", command, settingName, escapedValueBuffer);
-    commandSendResponse(innerBuffer);
+    char prefix[100]; // Command and setting name
+    snprintf(prefix, sizeof(prefix), "%s,%s,", command, settingName);
+    commandSendQuotedResponse(prefix, valueBuffer, ",OK");
 }
 
 // Given a command, and a value, send response sentence with checksum and <CR><LR>
 // Ex: $SPGET,ntripClientCasterUserPW*35 = $SPSET,ntripClientCasterUserPW,"thePassword",OK*2F
 void commandSendStringResponse(char *command, char *settingName, char *valueBuffer)
 {
-    // Add escapes for any quotes in valueBuffer
-    // https://stackoverflow.com/a/26114476
-    const char *escapeChar = "\"";
-    char escapedValueBuffer[100];
-    size_t bp = 0;
-
-    for (size_t sp = 0; valueBuffer[sp]; sp++)
-    {
-        if (strchr(escapeChar, valueBuffer[sp]))
-            escapedValueBuffer[bp++] = '\\';
-        escapedValueBuffer[bp++] = valueBuffer[sp];
-    }
-    escapedValueBuffer[bp] = 0;
-
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,\"%s\"", command, settingName, escapedValueBuffer);
-    commandSendResponse(innerBuffer);
+    char prefix[100]; // Command and setting name
+    snprintf(prefix, sizeof(prefix), "%s,%s,", command, settingName);
+    commandSendQuotedResponse(prefix, valueBuffer, "");
 }
 
 // Given a command, send response sentence with OK and checksum and <CR><LR>
@@ -943,7 +1199,7 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
 
     // The LIST command first counts its rows: count this $SPLST row, nothing else ($SPCTY header,
     // multi-part writes, debug prints), so the announced total matches the rows sent
-    if (printEndpoint == PRINT_ENDPOINT_COUNT_COMMANDS)
+    if (systemWriteCounts >= 0)
     {
         systemWriteCounts++;
         return;
@@ -954,32 +1210,20 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
     if (commandIsSecretSetting(settingName) && settingValue[0])
         settingValue = "********";
 
-    // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-
-    // Put quotes around char settings
+    // Put quotes around char settings, and escape any quotes and backslashes within them
     if (strstr(settingType, "char"))
     {
-        // Add escapes for any quotes in settingValue
-        // https://stackoverflow.com/a/26114476
-        const char *escapeChar = "\"";
-        char escapedSettingValue[100];
-        size_t bp = 0;
-
-        for (size_t sp = 0; settingValue[sp]; sp++)
-        {
-            if (strchr(escapeChar, settingValue[sp]))
-                escapedSettingValue[bp++] = '\\';
-            escapedSettingValue[bp++] = settingValue[sp];
-        }
-        escapedSettingValue[bp] = 0;
-
-        sprintf(innerBuffer, "SPLST,%s,%s,\"%s\"", settingName, settingType, settingValue);
+        char prefix[100]; // Command, setting name and type
+        snprintf(prefix, sizeof(prefix), "SPLST,%s,%s,", settingName, settingType);
+        commandSendQuotedResponse(prefix, settingValue, "");
     }
     else
-        sprintf(innerBuffer, "SPLST,%s,%s,%s", settingName, settingType, settingValue);
-
-    commandSendResponse(innerBuffer);
+    {
+        // Create string between $ and * for checksum calculation
+        char innerBuffer[COMMAND_RESPONSE_LENGTH];
+        snprintf(innerBuffer, sizeof(innerBuffer), "SPLST,%s,%s,%s", settingName, settingType, settingValue);
+        commandSendResponse(innerBuffer);
+    }
 }
 
 // Given a command, and a value, send response sentence with checksum and <CR><LR>
@@ -987,8 +1231,8 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
 void commandSendValueResponse(const char *command, const char *settingName, const char *valueBuffer)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,%s", command, settingName, valueBuffer);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,%s", command, settingName, valueBuffer);
     commandSendResponse(innerBuffer);
 }
 
@@ -997,8 +1241,8 @@ void commandSendValueResponse(const char *command, const char *settingName, cons
 void commandSendValueOkResponse(const char *command, const char *settingName, const char *valueBuffer)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
-    sprintf(innerBuffer, "%s,%s,%s,OK", command, settingName, valueBuffer);
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
+    snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,%s,OK", command, settingName, valueBuffer);
     commandSendResponse(innerBuffer);
 }
 
@@ -1008,7 +1252,7 @@ void commandSendValueOkResponse(const char *command, const char *settingName, co
 void commandSendErrorResponse(const char *command, const char *settingName, const char *errorVerbose)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,%s,,ERROR,%s", command, settingName, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -1019,7 +1263,7 @@ void commandSendErrorResponse(const char *command, const char *settingName, cons
 void commandSendErrorResponse(const char *command, const char *errorVerbose)
 {
     // Create string between $ and * for checksum calculation
-    char innerBuffer[200];
+    char innerBuffer[COMMAND_RESPONSE_LENGTH];
     snprintf(innerBuffer, sizeof(innerBuffer), "%s,,,ERROR,%s", command, errorVerbose);
     commandSendResponse(innerBuffer);
 }
@@ -1028,16 +1272,29 @@ void commandSendErrorResponse(const char *command, const char *errorVerbose)
 // Ex: SPGET,elvMask,0.25 = $SPGET,elvMask,0.25*07
 void commandSendResponse(const char *innerBuffer)
 {
-    char responseBuffer[200];
+    size_t innerLength = strlen(innerBuffer);
 
     uint8_t calculatedChecksum = 0; // XOR chars between '$' and '*'
-    for (int x = 0; x < strlen(innerBuffer); x++)
+    for (int x = 0; x < innerLength; x++)
         calculatedChecksum = calculatedChecksum ^ innerBuffer[x];
 
-    sprintf(responseBuffer, "$%s*%02X\r\n", innerBuffer, calculatedChecksum);
+    // $, *FF, <CR><LF> and the zero termination. Built on the heap: this runs in the Bluetooth command task,
+    // which has a small stack, below the BLE stack's own calls.
+    size_t length = innerLength + 7;
+    char *responseBuffer = (char *)rtkMalloc(length, "CLI response");
+    if (responseBuffer == nullptr)
+    {
+        // Send the sentence in pieces instead
+        commandSendResponseUnbuffered("$", innerBuffer);
+        return;
+    }
+
+    snprintf(responseBuffer, length, "$%s*%02X\r\n", innerBuffer, calculatedChecksum);
 
     // CLI interactions may come from BLE or serial, respond to all interfaces
     commandSendAllInterfaces(responseBuffer);
+
+    rtkFree(responseBuffer, "CLI response");
 }
 
 // Given an inner buffer, send response sentence with checksum and <CR><LR>
@@ -1062,28 +1319,25 @@ void commandSendResponseUnbuffered(const char *prefix, const char *innerBuffer)
 // Pass a command string to the all interfaces
 void commandSendAllInterfaces(char *rxData)
 {
-    // Direct output to Bluetooth Command
-    PrintEndpoint originalPrintEndpoint = printEndpoint;
+    // The LIST command is counting its rows (commandSendExecuteListResponse() counts them): send nothing
+    if (systemWriteCounts >= 0)
+        return;
 
-    // Don't re-direct if we're doing a count of the print output
-    if (printEndpoint != PRINT_ENDPOINT_COUNT_COMMANDS)
-    {
-        printEndpoint = commandResponseEndpoint; // All interfaces, or only the requester for a password or key
+    // The LIST command dumps a large amount of data across the BLE link causing "esp_ble_gatts_send_ notify: rc=-1"
+    // errors
 
-        // The LIST command dumps a large amount of data across the BLE link causing "esp_ble_gatts_send_ notify: rc=-1"
-        // errors
+    // With debug=debug, 788 characters are printed locally that slow down the interface enough to avoid errors,
+    // or 68.4ms at 115200
+    // With debug=error, can we delay 70ms after every line print and avoid errors? Yes! Works
+    // well. 50ms is good, 25ms works sometimes without error, 5 is bad.
 
-        // With debug=debug, 788 characters are printed locally that slow down the interface enough to avoid errors,
-        // or 68.4ms at 115200
-        // With debug=error, can we delay 70ms after every line print and avoid errors? Yes! Works
-        // well. 50ms is good, 25ms works sometimes without error, 5 is bad.
+    if (bluetoothCommandIsConnected())
+        delay(settings.cliBlePrintDelay_ms);
 
-        if (bluetoothCommandIsConnected())
-            delay(settings.cliBlePrintDelay_ms);
-    }
-
-    systemPrint(rxData); // Send command output to BLE, SPP, and Serial
-    printEndpoint = originalPrintEndpoint;
+    // Send to all interfaces (BLE, SPP, and Serial), or only the requester for a password or key. Write to the
+    // endpoint directly: this may run in the Bluetooth command task, and changing printEndpoint would also send
+    // whatever the main loop prints meanwhile to every interface.
+    systemWriteToEndpoint(commandResponseEndpoint, (const uint8_t *)rxData, strlen(rxData));
 }
 
 // Checks structure of command and checksum
@@ -1145,8 +1399,16 @@ void commandSplitName(const char *settingName, char *truncatedName, int truncate
     else
     {
         strncpy(truncatedName, settingName, truncatedNameLen - 1);
+        truncatedName[truncatedNameLen - 1] = 0;
         suffix[0] = 0;
     }
+}
+
+// Read the array index from the suffix of a setting name (ie, the 2 of wifiNetwork_2SSID) using the sscanf
+// format. Returns true only when the index is within the setting's array of count entries.
+bool commandSuffixIndex(const char *suffix, const char *format, int count, int *index)
+{
+    return (sscanf(suffix, format, index) == 1) && (*index >= 0) && (*index < count);
 }
 
 // Using the settingName string, return the index of the setting within command array
@@ -1236,6 +1498,14 @@ bool commandCheckListForVariable(const char *settingName, const char **entry, in
             return true;
     }
     return false;
+}
+
+// Copy a value into a string setting, truncating it if needed so the setting is always zero terminated.
+// strncpy() fills the rest of the setting with zeros.
+void commandCopyString(char *setting, const char *value, size_t settingSize)
+{
+    strncpy(setting, value, settingSize - 1);
+    setting[settingSize - 1] = '\0';
 }
 
 // Given a settingName, and string value, update a given setting
@@ -1385,8 +1655,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tCharArry: {
             char *ptr = (char *)var;
-            strncpy(ptr, settingValueStr, qualifier);
-            // strncpy pads with zeros. No need to add them here for ntpReferenceId
+            commandCopyString(ptr, settingValueStr, qualifier); // Pads with zeros, as ntpReferenceId needs
             knownSetting = true;
 
             settingIsString = true;
@@ -1402,7 +1671,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tEspNowPr: {
             int suffixNum;
-            if (sscanf(suffix, "%d", &suffixNum) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
             {
                 int mac[6];
                 if (sscanf(settingValueStr, "%X:%X:%X:%X:%X:%X", &mac[0], &mac[1], &mac[2], &mac[3], &mac[4],
@@ -1421,20 +1690,20 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
             if (strstr(suffix, "SSID") != nullptr)
             {
-                if (sscanf(suffix, "%dSSID", &network) == 1)
+                if (commandSuffixIndex(suffix, "%dSSID", qualifier, &network))
                 {
-                    strncpy(settings.wifiNetworks[network].ssid, settingValueStr,
-                            sizeof(settings.wifiNetworks[0].ssid));
+                    commandCopyString(settings.wifiNetworks[network].ssid, settingValueStr,
+                                      sizeof(settings.wifiNetworks[0].ssid));
                     knownSetting = true;
                     settingIsString = true;
                 }
             }
             else if (strstr(suffix, "Password") != nullptr)
             {
-                if (sscanf(suffix, "%dPassword", &network) == 1)
+                if (commandSuffixIndex(suffix, "%dPassword", qualifier, &network))
                 {
-                    strncpy(settings.wifiNetworks[network].password, settingValueStr,
-                            sizeof(settings.wifiNetworks[0].password));
+                    commandCopyString(settings.wifiNetworks[network].password, settingValueStr,
+                                      sizeof(settings.wifiNetworks[0].password));
                     knownSetting = true;
                     settingIsString = true;
                 }
@@ -1443,7 +1712,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCEn: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 settings.ntripServer_CasterEnabled[server] = (bool)settingValue;
                 knownSetting = true;
@@ -1452,10 +1721,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCHost: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
-                strncpy(&settings.ntripServer_CasterHost[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterHost[server]));
+                commandCopyString(&settings.ntripServer_CasterHost[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterHost[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1463,7 +1732,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCPort: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
                 settings.ntripServer_CasterPort[server] = settingValue;
                 knownSetting = true;
@@ -1472,10 +1741,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCUser: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
-                strncpy(&settings.ntripServer_CasterUser[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterUser[server]));
+                commandCopyString(&settings.ntripServer_CasterUser[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterUser[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1483,10 +1752,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSCUsrPw: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
-                strncpy(&settings.ntripServer_CasterUserPW[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_CasterUserPW[server]));
+                commandCopyString(&settings.ntripServer_CasterUserPW[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_CasterUserPW[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1494,10 +1763,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSMtPt: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
-                strncpy(&settings.ntripServer_MountPoint[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_MountPoint[server]));
+                commandCopyString(&settings.ntripServer_MountPoint[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_MountPoint[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1505,10 +1774,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tNSMtPtPw: {
             int server;
-            if (sscanf(suffix, "%d", &server) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &server))
             {
-                strncpy(&settings.ntripServer_MountPointPW[server][0], settingValueStr,
-                        sizeof(settings.ntripServer_MountPointPW[server]));
+                commandCopyString(&settings.ntripServer_MountPointPW[server][0], settingValueStr,
+                                  sizeof(settings.ntripServer_MountPointPW[server]));
                 knownSetting = true;
                 settingIsString = true;
             }
@@ -1529,10 +1798,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         break;
         case tRegCorTp: {
             int region;
-            if (sscanf(suffix, "%d", &region) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &region))
             {
-                strncpy(&settings.regionalCorrectionTopics[region][0], settingValueStr,
-                        sizeof(settings.regionalCorrectionTopics[0]));
+                commandCopyString(&settings.regionalCorrectionTopics[region][0], settingValueStr,
+                                  sizeof(settings.regionalCorrectionTopics[0]));
                 knownSetting = true;
             }
         }
@@ -1541,7 +1810,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 #ifdef COMPILE_MOSAICX5
         case tMosaicSINmea: {
             int stream;
-            if (sscanf(suffix, "%d", &stream) == 1)
+            if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
             {
                 double settingValue_d;
                 int x;
@@ -1978,8 +2247,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
     // Update the profile name of the currently selected profile number.
     else if (strcmp(settingName, "profileNameSelected") == 0)
     {
-        strncpy(settings.profileName, settingValueStr,
-                sizeof(settings.profileName)); // Copy the new profile name into the settings.profileName
+        commandCopyString(settings.profileName, settingValueStr,
+                          sizeof(settings.profileName)); // Copy the new profile name into the settings.profileName
 
         setProfileName(profileNumber); // Copy the current settings.profileName into the array of profile
                                        // names at location profileNumber
@@ -2002,7 +2271,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         int profileNumber = settingName[7] - '0';
         if (profileNumber >= 0 && profileNumber < MAX_PROFILE_COUNT)
         {
-            strncpy(profileNames[profileNumber], settingValueStr, sizeof(profileNames[0]));
+            commandCopyString(profileNames[profileNumber], settingValueStr, sizeof(profileNames[0]));
             knownSetting = true;
         }
     }
@@ -2115,6 +2384,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             "bluetoothId",           "deviceId",       "deviceName",
             "gnssModuleInfo",        "list",           "espFirmwareVersion",
             "espNewFirmwareVersion", "tiltState",      "loggingState",
+            "profileNumber",
         };
         const int tableEntries = sizeof(table) / sizeof(table[0]);
 
@@ -2156,11 +2426,19 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
             if (rtkIndex >= numRtkSettingsEntries)
                 systemPrintf("updateSettingWithValue: Unknown '%s': %0.3lf\r\n", settingName, settingValue);
-            else
+
+            // An array setting gets here only when the index in its name is out of range (commandSuffixIndex)
+            else if (rtkSettingsEntries[rtkIndex].useSuffix)
+                systemPrintf("updateSettingWithValue: Index out of range '%s'\r\n", settingName);
+
+            // Web Config sends every field, including ones this platform doesn't use: accept them without
+            // storing. The CLI reports them as unknown, as LIST doesn't show them, rather than answering OK
+            // without making the change.
+            else if (inCommands == false)
             {
                 // Display the warning
                 if (settings.debugWebServer == true)
-                    systemPrintf("Warning: InCommands is false for '%s': %0.3lf\r\n", settingName, settingValue);
+                    systemPrintf("Warning: '%s' not stored: %0.3lf\r\n", settingName, settingValue);
                 knownSetting = true;
             }
         }
@@ -2173,7 +2451,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
     // allow it, but throw a warning.
     // This is often caused by the Web Config page reporting all cells including
     // those that are hidden because of platform limitations
-    if (knownSetting == false && rtkSettingsEntries[i].inWebConfig && (settingAvailableOnPlatform(i) == false))
+    if (knownSetting == false && (i >= 0) && rtkSettingsEntries[i].inWebConfig && (settingAvailableOnPlatform(i) == false))
     {
         if (settings.debugWebServer == true)
             systemPrintf("Setting '%s' received but not supported on this platform\r\n", settingName);
@@ -3205,7 +3483,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
 
             case tEspNowPr: {
                 int suffixNum;
-                if (sscanf(suffix, "%d", &suffixNum) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
                 {
                     char peer[18];
                     snprintf(peer, sizeof(peer), "%X:%X:%X:%X:%X:%X", settings.espnowPeers[suffixNum][0],
@@ -3223,7 +3501,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
 
                 if (strstr(suffix, "SSID") != nullptr)
                 {
-                    if (sscanf(suffix, "%dSSID", &network) == 1)
+                    if (commandSuffixIndex(suffix, "%dSSID", qualifier, &network))
                     {
                         writeToString(settingValueStr, settings.wifiNetworks[network].ssid);
                         knownSetting = true;
@@ -3232,7 +3510,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
                 }
                 else if (strstr(suffix, "Password") != nullptr)
                 {
-                    if (sscanf(suffix, "%dPassword", &network) == 1)
+                    if (commandSuffixIndex(suffix, "%dPassword", qualifier, &network))
                     {
                         writeToString(settingValueStr, settings.wifiNetworks[network].password);
                         knownSetting = true;
@@ -3243,7 +3521,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCEn: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterEnabled[server]);
                     knownSetting = true;
@@ -3252,7 +3530,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCHost: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterHost[server]);
                     knownSetting = true;
@@ -3262,7 +3540,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCPort: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterPort[server]);
                     knownSetting = true;
@@ -3271,7 +3549,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCUser: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterUser[server]);
                     knownSetting = true;
@@ -3281,7 +3559,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSCUsrPw: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_CasterUserPW[server]);
                     knownSetting = true;
@@ -3291,7 +3569,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSMtPt: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_MountPoint[server]);
                     knownSetting = true;
@@ -3301,7 +3579,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tNSMtPtPw: {
                 int server;
-                if (sscanf(suffix, "%d", &server) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &server))
                 {
                     writeToString(settingValueStr, settings.ntripServer_MountPointPW[server]);
                     knownSetting = true;
@@ -3323,7 +3601,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             break;
             case tRegCorTp: {
                 int region;
-                if (sscanf(suffix, "%d", &region) == 1)
+                if (commandSuffixIndex(suffix, "%d", qualifier, &region))
                 {
                     writeToString(settingValueStr, settings.regionalCorrectionTopics[region]);
                     knownSetting = true;
@@ -3388,11 +3666,13 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
     }
     else if (strcmp(settingName, "espNewFirmwareVersion") == 0)
     {
+        // DEPRECATED for apps: a GET should only read. Use $SPEXE,CHECKFIRMWARE instead. Kept for existing clients.
         // otaUpdate() is synchronous and called from loop() so we respond here with OK, then go check the firmware
         // version
         writeToString(settingValueStr, (char *)"OK");
         knownSetting = true;
 
+        commandCheckFirmwareByExecute = false;
         otaRequestFirmwareVersionCheck = true;
 
         // Force exit all config menus and/or command modes to allow OTA state machine to run
@@ -3498,8 +3778,12 @@ void commandList(bool inCommands, int i)
     int qualifier;
     char settingName[100];
     char settingType[100];
-    char settingValue[250]; //csvUrl is 192 bytes
     RTK_Settings_Types type;
+
+    // Large enough for the longest setting, so keep it off the Bluetooth command task's stack
+    char *settingValue = (char *)rtkMalloc(COMMAND_VALUE_LENGTH, "LIST value");
+    if (settingValue == nullptr)
+        return;
 
     // Handle the GNSS specific types
     qualifier = rtkSettingsEntries[i].qualifier;
@@ -3782,6 +4066,8 @@ void commandList(bool inCommands, int i)
         break;
         }
     }
+
+    rtkFree(settingValue, "LIST value");
 }
 
 const char *commandGetName(int stringIndex, int rtkIndex)

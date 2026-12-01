@@ -1170,12 +1170,104 @@ bool readAnalogPinAsDigital(int pin)
 }
 
 //----------------------------------------
+// Facet FP: GPIO36 is CHARGE_STATUS_OUT, the MP2672A charger's STAT output (through level
+// shifter U12), the same net that drives the red charge LED on the front panel. It is not a
+// USB detect. STAT is low while charging and high when charging is done, disabled or there is
+// no input power. It toggles about once a second when the charger has stopped on a fault
+// (NTC out of range, safety timer expired, no battery, input or thermal fault).
+// Sample it every 50 ms and count edges over 4 s to tell a steady level from the fault blink.
+//----------------------------------------
+#define CHARGER_STAT_UNKNOWN 0
+#define CHARGER_STAT_LOW 1      // Charging
+#define CHARGER_STAT_HIGH 2     // Charge done, disabled, or no input power
+#define CHARGER_STAT_TOGGLING 3 // Charger stopped on a fault
+
+#define CHARGER_STAT_SAMPLE_MS 50
+#define CHARGER_STAT_WINDOW_MS 4000
+#define CHARGER_STAT_FAULT_EDGES 4 // A 1 Hz blink gives about 8 edges per window
+
+static uint8_t chargerStatState = CHARGER_STAT_UNKNOWN;
+
+bool chargerStatPresent()
+{
+    return ((productVariant == RTK_FACET_FP) && (pin_powerAdapterDetect != PIN_UNDEFINED));
+}
+
+const char *chargerStatName()
+{
+    switch (chargerStatState)
+    {
+    case CHARGER_STAT_LOW:
+        return "Charging";
+    case CHARGER_STAT_HIGH:
+        return "Not charging";
+    case CHARGER_STAT_TOGGLING:
+        return "Fault (toggling)";
+    }
+    return "Unknown";
+}
+
+void chargerStatUpdate()
+{
+    static unsigned long lastSample;
+    static unsigned long windowStart;
+    static bool lastLevel;
+    static uint8_t samples;
+    static uint8_t lowSamples;
+    static uint8_t edges;
+
+    if (chargerStatPresent() == false)
+        return;
+
+    if ((millis() - lastSample) < CHARGER_STAT_SAMPLE_MS)
+        return;
+    lastSample = millis();
+
+    bool level = readAnalogPinAsDigital(pin_powerAdapterDetect);
+    if (samples == 0)
+        windowStart = millis();
+    else if (level != lastLevel)
+        edges++;
+    lastLevel = level;
+    samples++;
+    if (level == LOW)
+        lowSamples++;
+
+    if ((millis() - windowStart) < CHARGER_STAT_WINDOW_MS)
+        return;
+
+    uint8_t newState;
+    if (edges >= CHARGER_STAT_FAULT_EDGES)
+        newState = CHARGER_STAT_TOGGLING;
+    else if (lowSamples > (samples / 2))
+        newState = CHARGER_STAT_LOW;
+    else
+        newState = CHARGER_STAT_HIGH;
+
+    if (newState != chargerStatState)
+    {
+        if (newState == CHARGER_STAT_TOGGLING)
+            systemPrintf("Charger fault: STAT (GPIO %d) toggled %d times in %d s\r\n", pin_powerAdapterDetect, edges,
+                         CHARGER_STAT_WINDOW_MS / 1000);
+        else if (chargerStatState == CHARGER_STAT_TOGGLING)
+            systemPrintf("Charger fault cleared, STAT: %s\r\n", (newState == CHARGER_STAT_LOW) ? "Charging" : "Not charging");
+        chargerStatState = newState;
+    }
+
+    samples = 0;
+    lowSamples = 0;
+    edges = 0;
+}
+
+//----------------------------------------
 // Update battery levels every 5 seconds
 // Update battery charger as needed
 // Output serial message if enabled
 //----------------------------------------
 void updateBattery()
 {
+    chargerStatUpdate();
+
     if (online.batteryFuelGauge == true)
     {
         static unsigned long lastBatteryFuelGaugeUpdate = 0;
@@ -2039,6 +2131,11 @@ const char *getHpaUnits(double hpa, char *buffer, int length, int decimals, bool
 //----------------------------------------
 bool isUsbAttached()
 {
+    // Facet FP: the charger only drives STAT low or toggling when it has input power. A steady
+    // high is ambiguous (charge done on USB, or no USB), so it reads as not attached.
+    if (chargerStatPresent() && (chargerStatState != CHARGER_STAT_UNKNOWN))
+        return ((chargerStatState == CHARGER_STAT_LOW) || (chargerStatState == CHARGER_STAT_TOGGLING));
+
     if (pin_powerAdapterDetect != PIN_UNDEFINED)
     {
         // Pin goes low when wall adapter is detected
@@ -3041,8 +3138,10 @@ void systemDisplayConfiguration()
         systemPrintf("Bluetooth Status LED: %d, %s\r\n", pin_bluetoothStatusLED,
                      digitalRead(pin_bluetoothStatusLED) ? "On" : "Off");
 
-    // Display USB power detect
-    if (pin_powerAdapterDetect != PIN_UNDEFINED)
+    // Display USB power detect, or the charger STAT on the Facet FP
+    if (chargerStatPresent())
+        systemPrintf("Charger STAT: %d, %s\r\n", pin_powerAdapterDetect, chargerStatName());
+    else if (pin_powerAdapterDetect != PIN_UNDEFINED)
         systemPrintf("USB power detect: %d, %s\r\n", pin_powerAdapterDetect,
                      digitalRead(pin_powerAdapterDetect) ? "USB Power" : "Disconnected");
 

@@ -3802,7 +3802,7 @@ bool mosaicGetSettingValue(RTK_Settings_Types type, const char *suffix, int sett
     break;
     case tMosaicSINmea: {
         int stream;
-        if (sscanf(suffix, "%d", &stream) == 1)
+        if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
         {
             writeToString(settingValueStr, settings.mosaicStreamIntervalsNMEA[stream]);
             return true;
@@ -4537,7 +4537,7 @@ bool mosaicNewSettingValue(struct Settings *tempSettings, RTK_Settings_Types typ
     break;
     case tMosaicSINmea: {
         int stream;
-        if (sscanf(suffix, "%d", &stream) == 1)
+        if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
         {
             tempSettings->mosaicStreamIntervalsNMEA[stream] = d;
             return true;

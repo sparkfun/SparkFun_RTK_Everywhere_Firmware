@@ -1752,8 +1752,7 @@ void otaStateWaitForNetwork(bool connected)
                 commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE",
                                                 (char *)"No Internet");
             else if (otaRequestFirmwareVersionCheck)
-                commandSendErrorResponse((char *)"SPGET", (char *)"espNewFirmwareVersion",
-                                         (char *)"No Internet");
+                commandSendFirmwareCheckError("No Internet");
         }
         otaUpdateStop(false);
     }

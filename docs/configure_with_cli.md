@@ -35,6 +35,8 @@ Each command or response sentence begins with the talker id $SP.
 
 The commands end with a * followed by a two hex character checksum, and then a <CR><LF> line terminator. The checksum is in accordance with the NMEA-0183 standard.
 
+Over USB, a command must be shorter than 200 characters. A longer command is not processed, and the receiver responds with `$SP,,,ERROR,Command too long*FF`.
+
 ## Checking For an Active Command Interface
 
 The client can check whether the command interface is active by sending the following command.
@@ -60,6 +62,8 @@ The receiver responds with
 If there was an error in getting the setting value, such as the setting name being unavailable, the receiver responds with the following error message.
 
 	$SPGET,[setting name],,ERROR,[Verbose error description]*FF<CR><LF>
+
+Settings that `$SPEXE,LIST` does not report, such as the debug options, are not available over the command interface: `$SPGET` and `$SPSET` of one of them are answered with `Unknown setting`. The status values described below (for example `changedSettings` and `setState`) can still be read.
 
 !!! example
 	For example, to get the elevation mask:
@@ -193,6 +197,16 @@ If there was an error in setting the value, such as the setting name being unkno
 
 	$SPSET,[setting name],[optional: current value],ERROR,[Verbose error description]*FF<CR><LF>
 
+The new value must fit the type of the setting, or the setting is left unchanged and an error is returned:
+
+| Setting type | Accepted values | Error |
+|---|---|---|
+| bool | `true`, `false`, `1` or `0` | `Must be true, false, 1 or 0` |
+| float, double | A number. `nan` and `inf` are refused | `Not a number` |
+| Integer types (int, uint8_t, ...) | A whole number within the range of the type, or `true` / `false` | `Not a whole number`, `Out of range (0 to 255)` |
+| char[n] | Up to n - 1 characters | `Too long (49 characters max)` |
+| IPAddress | An IPv4 address | `Not an IP address` |
+
 !!! example
 	For example, to set the elevation mask:
 
@@ -251,6 +265,18 @@ Receive:
 	$SPSET,ntripClientCasterUserPW,"a55G\"e,e#",OK*72
 
 *ntripClientCasterUserPW* set to: `a55G"e,e#`
+
+A backslash escapes the character after it, so a backslash within a string is sent as two backslashes. Responses escape backslashes the same way:
+
+Send:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash"*63
+
+Receive:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash",OK*4B
+
+*ntripClientCasterUserPW* set to: `back\slash`
 
 ## Local Firmware Update
 
@@ -357,6 +383,7 @@ The following actions shall be implemented.
 - **`EXIT`**: Exits the command interface
 - **`REBOOT`**: Restarts the receiver firmware without applying settings.
 - **`LIST`**: List all firmware configuration fields.
+- **`CHECKFIRMWARE`**: Checks online for new firmware. WiFi networks must already be set. The receiver replies `OK` and exits the command interface. The result follows once the check completes: `$SPGET,newSubsystemFirmware,"CURRENT"` when everything is up to date, the subsystems with new firmware otherwise, or `$SPEXE,CHECKFIRMWARE,ERROR,No Internet`. `$SPGET,espNewFirmwareVersion` starts the same check, but is deprecated: a GET should only read a value.
 
 ## LIST Action
 

@@ -1,0 +1,475 @@
+######################################################################################
+#
+# tests_network.py
+#
+# Network tests over WiFi. They need an access point with internet access in
+# hwtest_config.json (wifi_ssid, wifi_password) and --have wifi. The NTRIP client test
+# uses the caster in the unit's settings unless hwtest_config.json names one.
+#
+# The NTRIP server, TCP/UDP and Web Config tests also need this computer to reach the
+# unit over the network (the same LAN as the access point). The computer runs a small
+# local caster and opens TCP/UDP sockets, so its firewall must let Python accept
+# connections and UDP broadcasts.
+#
+######################################################################################
+
+import re
+import socket
+import threading
+import time
+import urllib.request
+
+from testlib import test
+from tests_quick import BASE_FIXED_STEADY, ROVER_STEADY, wait_state
+
+UPTIME_PATTERN = re.compile(r"^NTRIP Client (.+?) - .*Uptime: (\d+) (\d+):(\d+):(\d+)\.(\d+)")
+
+
+def wifi_ready(ctx):
+    """Make sure the unit knows the configured WiFi network. Uses slot 0 when no slot has it."""
+    dev = ctx.dev
+    ssid = ctx.config.get("wifi_ssid")
+    ctx.require(bool(ssid), "wifi_ssid set in hwtest_config.json")
+    for slot in range(4):
+        if dev.get(f"wifiNetwork_{slot}SSID") == ssid:
+            return
+    ctx.set_temp("wifiNetwork_0SSID", f'"{ssid}"')
+    ctx.set_temp("wifiNetwork_0Password", f'"{ctx.config.get("wifi_password", "")}"')
+    dev.exe("SAVE")
+
+
+def system_status(dev):
+    """Lines of the System menu's status display (menu s), then back out of the menus."""
+    dev.exit_cli()
+    dev.enter_menu()
+    since = dev.mark()
+    dev.write("s\r")
+    idx, _ = dev.wait_for(r"^Menu: System", 10.0, since)
+    dev.wait_for(r"^x\) Exit", 5.0, idx)
+    lines = dev.lines_since(since)
+    dev.write("x\r")
+    dev.wait_for(r"^Menu: Main", 5.0, idx)
+    dev.in_menu = True
+    dev.exit_cli()
+    return lines
+
+
+def ntrip_uptime_seconds(lines):
+    for line in lines:
+        m = UPTIME_PATTERN.match(line.strip())
+        if m:
+            days, hours, minutes, seconds = (int(m.group(i)) for i in range(2, 6))
+            return m.group(1), ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+    return None, None
+
+
+@test("Q-FW-01", "SPEXE,CHECKFIRMWARE reports the firmware check", needs="wifi", timeout_s=180)
+def check_firmware(ctx):
+    dev = ctx.dev
+    wifi_ready(ctx)
+    since = dev.mark()
+    r = dev.exe("CHECKFIRMWARE")
+    ctx.check(r.raw.startswith("$SPEXE,CHECKFIRMWARE,OK"), f"CHECKFIRMWARE answers OK ({r.raw})")
+    # The command leaves the menus so the OTA state machine can run
+    dev.in_cli = dev.in_menu = False
+    # The result, or an error such as No Internet (CHECKFIRMWARE) or No Server (newSubsystemFirmware). Over USB
+    # a network that doesn't come up is only printed (the No Internet reply goes to a BLE client).
+    idx, m = dev.wait_for(r"^\$(SPGET,newSubsystemFirmware|SPEXE,CHECKFIRMWARE),(?!OK\*)(.*)\*[0-9A-F]{2}$"
+                          r"|^Firmware update failed to connect to the network", 120.0, since, raise_on_timeout=False)
+    ctx.require(idx is not None, "firmware check answers within 120 s")
+    ctx.require(m.group(0).startswith("$"), f"WiFi connects for the check ({m.group(0)})")
+    ctx.metric("result", m.group(0))
+    ctx.metric("check_s", round(dev.lines[idx].t - dev.lines[since].t, 1))
+    ctx.check("ERROR" not in m.group(2), f"firmware check succeeds ({m.group(0)})")
+
+
+def start_ntrip_client(ctx):
+    """Point the NTRIP client at the configured caster, enable it in rover and wait for the connection.
+    Returns the log index of the connection line."""
+    dev = ctx.dev
+    # rtk2go sandboxes or bans a client without a valid email as its user name, so don't connect without one
+    host = ctx.config.get("caster_host") or dev.get("ntripClientCasterHost")
+    if "rtk2go" in host.lower() and "@" not in ctx.config.get("caster_user", ""):
+        ctx.skip("rtk2go needs a valid email: set caster_user in hwtest_config.json")
+    wifi_ready(ctx)
+    for key, setting in (("caster_host", "ntripClientCasterHost"), ("caster_port", "ntripClientCasterPort"),
+                         ("caster_mountpoint", "ntripClientMountPoint"), ("caster_user", "ntripClientCasterUser")):
+        if ctx.config.get(key):
+            value = ctx.config[key]
+            ctx.set_temp(setting, value if isinstance(value, int) else f'"{value}"')
+    if dev.get("setState") != "0":
+        dev.set_state(0)
+    since = dev.mark()
+    ctx.set_temp("enableNtripClient", 1)
+    dev.exe("SAVE")
+    dev.exit_cli()
+
+    idx, m = dev.wait_for(r"^NTRIP Client connected to (.+)", 120.0, since, raise_on_timeout=False)
+    ctx.require(idx is not None, "NTRIP client reaches the caster within 120 s")
+    ctx.metric("connect_s", round(dev.lines[idx].t - dev.lines[since].t, 1))
+    # rtk2go answers a missing or bad email user name with a sandbox or banned error
+    ctx.require("responded with" not in m.group(1), f"caster accepts the client: {m.group(0)}")
+    return idx
+
+
+@test("Q-NTRIPC-01", "NTRIP client connects over WiFi and receives RTCM", needs="wifi", timeout_s=240)
+def ntrip_client(ctx):
+    dev = ctx.dev
+    idx = start_ntrip_client(ctx)
+
+    # The uptime counts up only while RTCM keeps arriving
+    time.sleep(5)
+    first = system_status(dev)
+    wifi = [l.strip() for l in first if l.strip().startswith("WiFi Station")]
+    ctx.note("; ".join(wifi))
+    state1, up1 = ntrip_uptime_seconds(first)
+    time.sleep(20)
+    state2, up2 = ntrip_uptime_seconds(system_status(dev))
+    ctx.metric("ntrip_uptime_s", [up1, up2])
+    ctx.check(up1 is not None and up2 is not None and up2 >= up1 + 15,
+              f"RTCM keeps arriving: uptime {up1} -> {up2} s over 20 s ({state1} / {state2})")
+    failed = [l for l in dev.lines_since(idx) if "NTRIP Client connection" in l and "failed" in l]
+    ctx.check(not failed, "no NTRIP client connection failures")
+
+
+# =====================================================================================
+# Helpers for tests that reach the unit over the LAN
+# =====================================================================================
+
+STATION_ONLINE = r"^WiFi: Station online \((.*): ([0-9.]+)\)"
+# F-025 (firmware before the fix) could report 0.0.0.0 first: the real address follows
+STATION_ONLINE_IP = r"^WiFi: Station online \((.*): ((?!0\.0\.0\.0\))[0-9.]+)\)"
+NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}),[^*]*\*([0-9A-F]{2})$")
+
+
+def nmea_ok(line):
+    m = NMEA_SENTENCE.match(line)
+    if not m:
+        return False
+    cs = 0
+    for c in line[1:line.index("*")]:
+        cs ^= ord(c)
+    return cs == int(m.group(2), 16)
+
+
+def wait_station_ip(ctx, since, timeout=90.0):
+    """The unit's WiFi station IP: the online line after 'since', else the last one before it while WiFi
+    is still up."""
+    dev = ctx.dev
+    idx, m = dev.wait_for(STATION_ONLINE_IP, timeout, since, raise_on_timeout=False)
+    if idx is None:
+        for line in reversed(dev.lines[:since]):
+            if "Station offline" in line.text or "lost IPv" in line.text:
+                break
+            m = re.match(STATION_ONLINE_IP, line.text)
+            if m:
+                break
+    ctx.require(m is not None, f"WiFi station online within {timeout:.0f} s")
+    ctx.metric("unit_ip", m.group(2))
+    return m.group(2)
+
+
+def local_ip_for(unit_ip):
+    """This computer's address on the route to the unit."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((unit_ip, 9))
+        return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+def start_station(ctx):
+    """Bring the WiFi station up in rover, with the TCP server as its consumer. Returns the log mark from
+    before the start."""
+    dev = ctx.dev
+    wifi_ready(ctx)
+    since = dev.mark()
+    if dev.get("setState") != "0":
+        dev.set_state(0)
+    ctx.set_temp("tcpOverWiFiStation", 1)
+    ctx.set_temp("enableTcpServer", 1)
+    dev.exe("SAVE")
+    dev.exit_cli()
+    return since
+
+
+def return_to_rover(ctx):
+    dev = ctx.dev
+    if dev.get("setState") != "0":
+        since = dev.mark()
+        dev.set_state(0)
+        wait_state(ctx, ROVER_STEADY, 90, since)
+
+
+def crc24q(data):
+    crc = 0
+    for byte in data:
+        crc ^= byte << 16
+        for _ in range(8):
+            crc <<= 1
+            if crc & 0x1000000:
+                crc ^= 0x1864CFB
+    return crc & 0xFFFFFF
+
+
+class LocalCaster:
+    """A minimal NTRIP caster for one NTRIP server (base): accepts the SOURCE or POST request, answers
+    OK and counts the RTCM3 frames that follow."""
+
+    def __init__(self, port):
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind(("", port))
+        self.sock.listen(1)
+        self.sock.settimeout(1.0)
+        self.request = ""
+        self.bytes = 0
+        self.frames = 0
+        self.bad_frames = 0
+        self.stop = False
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        while not self.stop:
+            try:
+                conn, _ = self.sock.accept()
+            except socket.timeout:
+                continue
+            conn.settimeout(1.0)
+            head = b""
+            while b"\r\n\r\n" not in head and not self.stop:
+                try:
+                    chunk = conn.recv(1024)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    break
+                head += chunk
+            header, _, buf = head.partition(b"\r\n\r\n")
+            self.request = header.decode(errors="replace")
+            first = self.request.split("\r\n")[0]
+            # NTRIP rev1 (SOURCE) gets ICY 200 OK, rev2 (POST) gets HTTP 200
+            conn.sendall(b"ICY 200 OK\r\n\r\n" if first.startswith("SOURCE") else
+                         b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")
+            while not self.stop:
+                try:
+                    chunk = conn.recv(4096)
+                except socket.timeout:
+                    continue
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                self.bytes += len(chunk)
+                buf = self._frames(buf + chunk)
+            conn.close()
+
+    def _frames(self, buf):
+        """Count RTCM3 frames: 0xD3, 6 bits zero, 10 bit length, payload, 3 byte CRC."""
+        while True:
+            start = buf.find(b"\xd3")
+            if start < 0:
+                return b""
+            buf = buf[start:]
+            if len(buf) < 3:
+                return buf
+            length = ((buf[1] & 0x03) << 8) | buf[2]
+            if len(buf) < length + 6:
+                return buf
+            if crc24q(buf[:length + 3]) == int.from_bytes(buf[length + 3:length + 6], "big"):
+                self.frames += 1
+                buf = buf[length + 6:]
+            else:
+                self.bad_frames += 1
+                buf = buf[1:]
+
+    def close(self):
+        self.stop = True
+        self.thread.join(3)
+        self.sock.close()
+
+
+# =====================================================================================
+# Tests that reach the unit over the LAN
+# =====================================================================================
+
+
+@test("Q-NTRIPS-01", "Fixed base pushes RTCM to a caster (a local one on this computer)", needs="wifi",
+      timeout_s=360)
+def ntrip_server(ctx):
+    dev = ctx.dev
+    port = int(ctx.config.get("local_caster_port", 2102))
+    mount = "hwtest"
+    # Bring WiFi up first, to learn this computer's address on the unit's network
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    host = local_ip_for(unit_ip)
+    caster = LocalCaster(port)
+    try:
+        ctx.note(f"local caster {host}:{port}/{mount}, unit {unit_ip}")
+        ctx.set_temp("ntripServerCasterHost_0", f'"{host}"')
+        ctx.set_temp("ntripServerCasterPort_0", port)
+        ctx.set_temp("ntripServerMountPoint_0", f'"{mount}"')
+        ctx.set_temp("ntripServerMountPointPW_0", '"hwtest"')
+        ctx.set_temp("ntripServerCasterUser_0", '""')
+        ctx.set_temp("ntripServerCasterEnabled_0", 1)
+        ctx.set_temp("enableNtripServer", 1)
+        ctx.set_temp("fixedBase", 1)
+        dev.exe("SAVE")
+        since = dev.mark()
+        dev.set_state(1)
+        ctx.check(wait_state(ctx, BASE_FIXED_STEADY, 120, since) is not None, "fixed base transmitting")
+        idx, m = dev.wait_for(r"^NTRIP Server 0 connected to (.*)", 120, since, raise_on_timeout=False)
+        if idx is None and any("NTRIP Server 0 connection to NTRIP caster" in l and "failed" in l
+                               for l in dev.lines_since(since)):
+            ctx.note(f"the unit could not open a connection to {host}:{port}: this computer's firewall, or a "
+                     "network that doesn't route from the unit to this computer")
+        ctx.require(idx is not None, "NTRIP server 0 connects to the local caster within 120 s")
+        ctx.check("responded with" not in m.group(1), f"caster accepts the server: {m.group(0)}")
+        ctx.note(f"request: {caster.request.splitlines()[0] if caster.request else '(none)'}")
+        ctx.check(mount in caster.request, f"request names the mount point {mount}")
+        frames0, t0 = caster.frames, time.time()
+        time.sleep(20)
+        rate = (caster.frames - frames0) / (time.time() - t0)
+        ctx.metric("rtcm_frames_per_s", round(rate, 2))
+        ctx.metric("rtcm_bytes", caster.bytes)
+        ctx.check(rate >= 0.5, f"RTCM keeps arriving: {rate:.1f} frames/s over 20 s")
+        ctx.check(caster.bad_frames == 0, f"no RTCM CRC errors ({caster.bad_frames})")
+    finally:
+        caster.close()
+        return_to_rover(ctx)
+
+
+@test("Q-TCP-01", "TCP server and UDP broadcast send NMEA over WiFi", needs="wifi", timeout_s=240)
+def tcp_udp_nmea(ctx):
+    dev = ctx.dev
+    tcp_port = int(dev.get("tcpServerPort"))
+    udp_port = int(dev.get("udpServerPort"))
+    ctx.set_temp("udpOverWiFiStation", 1)
+    ctx.set_temp("enableUdpServer", 1)
+    since = start_station(ctx)
+    unit_ip = wait_station_ip(ctx, since)
+    idx, m = dev.wait_for(r"online, IP address ([0-9.]+):(\d+)", 60, since, raise_on_timeout=False)
+    ctx.check(idx is not None, f"TCP server reports online ({m.group(0) if m else 'no line'})")
+
+    # TCP: connect and read for 10 s
+    raw, first = b"", None
+    try:
+        conn = socket.create_connection((unit_ip, tcp_port), timeout=10)
+    except OSError as e:
+        conn = None
+        ctx.require(False, f"TCP: connect to {unit_ip}:{tcp_port} ({e!r}); possible F-018, see the FreeHeap lines")
+    with conn as s:
+        s.settimeout(1.0)
+        t0 = time.time()
+        end = t0 + 10
+        while time.time() < end:
+            try:
+                chunk = s.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            if first is None:
+                first = time.time() - t0
+            raw += chunk
+        tcp_s = time.time() - t0
+    good = [l for l in raw.decode(errors="replace").splitlines() if nmea_ok(l)]
+    tcp_rate = len(good) / tcp_s
+    ctx.metric("tcp_bytes", len(raw))
+    ctx.metric("tcp_nmea", len(good))
+    ctx.metric("tcp_nmea_per_s", round(tcp_rate, 1))
+    ctx.metric("tcp_first_data_s", round(first, 1) if first is not None else None)
+    ctx.check(len(good) >= 10, f"TCP: {len(good)} good NMEA sentences in {tcp_s:.0f} s "
+              f"({tcp_rate:.1f}/s, {len(raw)} bytes, first data after {first if first is None else round(first, 1)} s)")
+    ctx.check(any(l[3:6] == "GGA" for l in good), "TCP: GGA present")
+
+    # UDP: listen for the broadcast for 10 s
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    u.bind(("", udp_port))
+    u.settimeout(1.0)
+    data, senders = b"", set()
+    t0 = time.time()
+    end = t0 + 10
+    try:
+        while time.time() < end:
+            try:
+                chunk, addr = u.recvfrom(4096)
+            except socket.timeout:
+                continue
+            data += chunk
+            senders.add(addr[0])
+    finally:
+        u.close()
+    udp_s = time.time() - t0
+    good = [l for l in data.decode(errors="replace").splitlines() if nmea_ok(l)]
+    udp_rate = len(good) / udp_s
+    ctx.metric("udp_nmea", len(good))
+    ctx.metric("udp_nmea_per_s", round(udp_rate, 1))
+    ctx.check(unit_ip in senders, f"UDP: broadcast received from the unit ({sorted(senders)})")
+    ctx.check(len(good) >= 10, f"UDP: {len(good)} good NMEA sentences in {udp_s:.0f} s ({udp_rate:.1f}/s)")
+
+    # Both carry the same NMEA stream, so TCP well below UDP means TCP is losing or delaying data
+    if udp_rate > 0 and tcp_rate < udp_rate / 2:
+        ctx.note(f"TCP rate {tcp_rate:.1f}/s is under half the UDP rate {udp_rate:.1f}/s")
+
+
+@test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)
+def web_config(ctx):
+    dev = ctx.dev
+    # Bring the station up first: Web Config then serves on the station as well as on its soft AP, and this
+    # computer can reach it. This also works on firmware where wifiConfigOverAP isn't on the CLI (F-024).
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    since = dev.mark()
+    try:
+        dev.set_state(5)
+        ctx.check(wait_state(ctx, r"--> STATE_WEB_CONFIG\b", 60, since) is not None, "reached STATE_WEB_CONFIG")
+        url = f"http://{unit_ip}/"
+        page, status, t0 = b"", None, time.time()
+        for _ in range(15):  # the web server starts a moment after the state change
+            try:
+                with urllib.request.urlopen(url, timeout=10) as r:
+                    status, page = r.status, r.read()
+                break
+            except OSError:
+                time.sleep(2)
+        ctx.metric("page_bytes", len(page))
+        ctx.metric("load_s", round(time.time() - t0, 1))
+        ctx.require(status == 200, f"GET {url} answers 200 ({status})")
+        ctx.check(len(page) > 1000, f"page has content ({len(page)} bytes)")
+    finally:
+        # Leaving Web Config reboots the unit to restart Bluetooth
+        if dev.get("setState") == "5":
+            mark = dev.mark()
+            dev.set_state(0)
+            ctx.expected_reboots += 1
+            dev.wait_for_boot(mark, 60)
+            time.sleep(3)
+        return_to_rover(ctx)
+
+
+@test("Q-RTCM-01", "RTK fix from corrections (from the NTRIP client with --have wifi)", needs="rtcm",
+      timeout_s=480)
+def rtk_fix(ctx):
+    dev = ctx.dev
+    # The rover accuracy line ends with the fix type every 2 s. It's on by default; builds that have it on the
+    # CLI get it turned on by the runner.
+    since = dev.mark()
+    if "wifi" in ctx.args.have:
+        start_ntrip_client(ctx)
+    elif dev.get("setState") != "0":
+        dev.set_state(0)
+    dev.exit_cli()
+    idx, _ = dev.wait_for(r"GNSS State: RTK Fix", 300, since, raise_on_timeout=False)
+    states = sorted({l.split("GNSS State: ")[1] for l in dev.lines_since(since) if "GNSS State: " in l})
+    ctx.note(f"fix states seen: {states}")
+    ctx.require(idx is not None, "RTK Fix within 300 s")
+    ctx.metric("to_fix_s", round(dev.lines[idx].t - dev.lines[since].t, 1))
+    m = re.search(r"Rover Accuracy \((\w+)\): ([0-9.]+)", dev.lines[idx].text)
+    if m:
+        ctx.metric("hpa", f"{m.group(2)} {m.group(1)}")
+    time.sleep(10)
+    later = [l.split("GNSS State: ")[1] for l in dev.lines_since(idx) if "GNSS State: " in l]
+    ctx.check(later and all(s.startswith("RTK") for s in later), f"stays in RTK for 10 s ({later})")

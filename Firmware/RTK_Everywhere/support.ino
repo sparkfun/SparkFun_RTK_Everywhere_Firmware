@@ -38,11 +38,19 @@ int systemRead()
     return (Serial.read());
 }
 
-// Output a buffer of the specified length to the specified endpoint
+// Output a buffer of the specified length to the current print endpoint
 void systemWrite(const uint8_t *buffer, uint16_t length)
 {
+    systemWriteToEndpoint(printEndpoint, buffer, length);
+}
+
+// Output a buffer of the specified length to the given endpoint. Code running outside the main loop (the
+// Bluetooth command task) uses this rather than changing printEndpoint, which would also redirect whatever
+// the main loop prints at the same time.
+void systemWriteToEndpoint(PrintEndpoint endpoint, const uint8_t *buffer, uint16_t length)
+{
     // Output to only USB serial
-    if (printEndpoint == PRINT_ENDPOINT_SERIAL)
+    if (endpoint == PRINT_ENDPOINT_SERIAL)
     {
         // Suppress output to USB serial if we are forwarding GNSS data to it
         if (forwardGnssDataToUsbSerial == false)
@@ -53,25 +61,25 @@ void systemWrite(const uint8_t *buffer, uint16_t length)
     }
 
     // Output to only TCP server
-    else if (printEndpoint == PRINT_ENDPOINT_TCP_SERVER)
+    else if (endpoint == PRINT_ENDPOINT_TCP_SERVER)
     {
         tcpServerWrite(buffer, length);
     }
 
     // Output to only Bluetooth
-    else if (printEndpoint == PRINT_ENDPOINT_BLUETOOTH)
+    else if (endpoint == PRINT_ENDPOINT_BLUETOOTH)
     {
         bluetoothWrite(buffer, length);
     }
 
     // Output to only BLE Command interface
-    else if (printEndpoint == PRINT_ENDPOINT_BLUETOOTH_COMMAND)
+    else if (endpoint == PRINT_ENDPOINT_BLUETOOTH_COMMAND)
     {
         bluetoothCommandWrite(buffer, length);
     }
 
     // Output data to all endpoints
-    else if (printEndpoint == PRINT_ENDPOINT_ALL)
+    else if (endpoint == PRINT_ENDPOINT_ALL)
     {
         if (forwardGnssDataToUsbSerial == false)
         {
@@ -84,15 +92,9 @@ void systemWrite(const uint8_t *buffer, uint16_t length)
         tcpServerWrite(buffer, length);
     }
 
-    // The LIST command is counting its rows: commandSendExecuteListResponse() counts each $SPLST row,
-    // so discard everything else written during the count
-    else if (printEndpoint == PRINT_ENDPOINT_COUNT_COMMANDS)
-    {
-    }
-
     else
     {
-        systemPrintf("Unhandled write endpoint: %d\r\n", printEndpoint);
+        Serial.printf("Unhandled write endpoint: %d\r\n", endpoint);
         Serial.write(buffer, length);
     }
 }
@@ -327,7 +329,16 @@ InputResponse getUserInputString(char *userString, uint16_t stringSize)
 
 InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho)
 {
-    clearBuffer();
+    return getUserInputString(userString, stringSize, localEcho, true); // Discard any earlier input
+}
+
+// clearInput: discard anything already received before reading. Command mode passes false, because a
+// client may send its next command as soon as it sees the previous reply, and that command must not be
+// thrown away. A <LF> left over from <CR><LF> then comes back as INPUT_RESPONSE_EMPTY.
+InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho, bool clearInput)
+{
+    if (clearInput)
+        clearBuffer();
 
     long startTime = millis();
     uint8_t spot = 0;

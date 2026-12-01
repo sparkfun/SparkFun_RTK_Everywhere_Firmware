@@ -42,6 +42,62 @@ IM19 * tiltSensor;
 uint32_t tiltCrc;
 float previousGGAUndulation = -9999.9999;
 
+// Tilt-compensated position shared with the GNSS read task.
+// tiltUpdate() runs in loop() and owns tiltSensor: it parses new IM19 data, and tiltStop() deletes the object.
+// nmeaApplyCompensation() runs in gnssReadTask. If that task called tiltSensor directly it could read the
+// object after loop() had deleted it (tilt exited by a button press), or while update() was rewriting it.
+// Instead, loop() copies the position here and the GNSS task only reads this copy, both under tiltPositionLock.
+struct TiltPosition
+{
+    bool valid; // True only while tilt is correcting
+    double latitude;
+    double longitude;
+    double altitude; // Height above ellipsoid
+};
+static TiltPosition tiltPosition = {false, 0, 0, 0};
+static portMUX_TYPE tiltPositionLock = portMUX_INITIALIZER_UNLOCKED;
+
+// Copy the latest IM19 position for use by the GNSS read task. Call only from the task that owns tiltSensor.
+static void tiltPositionUpdate()
+{
+    if (tiltSensor == nullptr)
+        return;
+
+    // Read the sensor outside the lock so the critical section stays short
+    double latitude = tiltSensor->getNaviLatitude();
+    double longitude = tiltSensor->getNaviLongitude();
+    double altitude = tiltSensor->getNaviAltitude();
+
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltPosition.latitude = latitude;
+    tiltPosition.longitude = longitude;
+    tiltPosition.altitude = altitude;
+    tiltPosition.valid = true;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Stop the GNSS read task from applying tilt compensation
+static void tiltPositionInvalidate()
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltPosition.valid = false;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Get a consistent copy of the tilt-compensated position. Returns false if tilt is not correcting.
+// Takes plain doubles: Arduino generates prototypes ahead of the TiltPosition declaration.
+static bool tiltPositionGet(double *latitude, double *longitude, double *altitude)
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    TiltPosition position = tiltPosition;
+    portEXIT_CRITICAL(&tiltPositionLock);
+
+    *latitude = position.latitude;
+    *longitude = position.longitude;
+    *altitude = position.altitude;
+    return position.valid;
+}
+
 // Tilt compensation sensor state machine
 void tiltUpdate()
 {
@@ -125,6 +181,7 @@ void tiltUpdate()
 
                 lastTiltBeepMs = millis();
 
+                tiltPositionUpdate(); // Have a position ready before NMEA compensation begins
                 tiltState = TILT_CORRECTING;
             }
         }
@@ -152,6 +209,7 @@ void tiltUpdate()
 
                 lastTiltBeepMs = millis();
 
+                tiltPositionUpdate(); // Have a position ready before NMEA compensation begins
                 tiltState = TILT_CORRECTING;
             }
         }
@@ -160,6 +218,7 @@ void tiltUpdate()
     case TILT_CORRECTING:
         // Check to see if we've stopped correcting
         tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltPositionUpdate(); // Publish the latest position to the GNSS read task
 
         // Check IMU state at 1Hz
         if ((millis() - lastTiltCheck) > 1000)
@@ -172,6 +231,7 @@ void tiltUpdate()
             // Check to see if tilt compensation is active
             if (tiltSensor->isCorrecting() == false)
             {
+                tiltPositionInvalidate();
                 tiltState = TILT_STARTED;
 
                 // Beep to indicating tilt went offline
@@ -448,6 +508,9 @@ bool tiltGetVersion(int &major, int &minor, int &patch, int &revision, int &rele
 // Stops serial inteface. Marks tilt offline.
 void tiltStop()
 {
+    // The GNSS read task must stop using the tilt position before the sensor goes away
+    tiltPositionInvalidate();
+
     // Free the resources
     if (tiltSensor != nullptr)
     {
@@ -611,6 +674,14 @@ void applyCompensationCommon(char *nmeaSentence, int sentenceLength, const char 
     uint8_t undulationStop = 0;
     uint8_t checksumStart = 0;
 
+    // Take one copy of the tilt position and use it for the whole sentence. This runs in the GNSS read
+    // task, so it must never touch tiltSensor: loop() may delete it at any time. Using a single copy also
+    // keeps lat, lon and alt from different IM19 updates out of the same sentence.
+    double tiltLatitude;
+    double tiltLongitude;
+    double tiltAltitude;
+    bool tiltCorrecting = tiltPositionGet(&tiltLatitude, &tiltLongitude, &tiltAltitude);
+
     if (settings.enableImuCompensationDebug == true && !inMainMenu)
         systemPrintf("Original %s:\r\n%s\r\n", nmeaType, nmeaSentence);
 
@@ -725,14 +796,14 @@ void applyCompensationCommon(char *nmeaSentence, int sentenceLength, const char 
 
     char coordinateStringDDMM[strlen("10511.12345678") + 1] = {0}; // UM980 outputs 8 decimals in GGA sentence
 
-    if (tiltIsCorrecting() == true)
+    if (tiltCorrecting == true)
     {
         // Add start of message up to latitudeStart
         strncat(newSentence, nmeaSentence, latitudeStart);
 
         // Convert tilt-compensated latitude to DDMM
         // This will add 8 decimal places - which may need to be adjusted to match GNSS
-        coordinateConvertInput(abs(tiltSensor->getNaviLatitude()), COORDINATE_INPUT_TYPE_DDMM, coordinateStringDDMM,
+        coordinateConvertInput(abs(tiltLatitude), COORDINATE_INPUT_TYPE_DDMM, coordinateStringDDMM,
                                sizeof(coordinateStringDDMM));
 
         // Check if latitude length has changed
@@ -762,7 +833,7 @@ void applyCompensationCommon(char *nmeaSentence, int sentenceLength, const char 
 
         // Convert tilt-compensated longitude to DDDMM
         // This will add 8 decimal places - which may need to be adjusted to match GNSS
-        coordinateConvertInput(abs(tiltSensor->getNaviLongitude()), COORDINATE_INPUT_TYPE_DDDMM, coordinateStringDDMM,
+        coordinateConvertInput(abs(tiltLongitude), COORDINATE_INPUT_TYPE_DDDMM, coordinateStringDDMM,
                                sizeof(coordinateStringDDMM));
 
         // Check if longitude length has changed
@@ -828,18 +899,18 @@ void applyCompensationCommon(char *nmeaSentence, int sentenceLength, const char 
 
     // Calculate newAltitude based on tilt mode and outputTipAltitude setting
     float newAltitude = 0;
-    if (tiltIsCorrecting() == true)
+    if (tiltCorrecting == true)
     {
         // If tilt is active and outputTipAltitude is disabled, then subtract undulation from IMU altitude
         // and add pole+ARP. I.e. output altitude as if the pole were vertical.
         if (settings.outputTipAltitude == false)
         {
-            newAltitude = tiltSensor->getNaviAltitude() - undulation +
+            newAltitude = tiltAltitude - undulation +
                           ((settings.antennaHeight_mm + settings.antennaPhaseCenter_mm) / 1000.0);
 
             if (settings.enableImuCompensationDebug == true && !inMainMenu)
                 systemPrintf("Navi altitude (%.4f) - undulation (%.4f) + pole length (%.4f) + APC (%.4f) = %.4f\r\n",
-                             tiltSensor->getNaviAltitude(),
+                             tiltAltitude,
                              undulation,
                              settings.antennaHeight_mm / 1000.0,
                              settings.antennaPhaseCenter_mm / 1000.0,
@@ -848,11 +919,11 @@ void applyCompensationCommon(char *nmeaSentence, int sentenceLength, const char 
         // If tilt is active and outputTipAltitude is enabled, then subtract undulation from IMU altitude
         else if (settings.outputTipAltitude == true)
         {
-            newAltitude = tiltSensor->getNaviAltitude() - undulation;
+            newAltitude = tiltAltitude - undulation;
 
             if (settings.enableImuCompensationDebug == true && !inMainMenu)
                 systemPrintf("Navi altitude (%.4f) - undulation (%.4f) = %.4f\r\n",
-                             tiltSensor->getNaviAltitude(),
+                             tiltAltitude,
                              undulation,
                              newAltitude);
         }

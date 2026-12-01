@@ -83,8 +83,10 @@ void bluetoothUpdate()
             // Provide audible feedback when a Bluetooth connection is disconnected
             beepMultiple(3, 100, 50);
 
+            // Leave the menus only when they are running over Bluetooth (SPP). A USB user stays in theirs.
+            if (btPrintEcho)
+                forceMenuExit = true;
             btPrintEcho = false;
-            forceMenuExit = true; // Force exit all config menus and/or command modes
             printEndpoint = PRINT_ENDPOINT_SERIAL;
             readEndpoint = PRINT_ENDPOINT_SERIAL;
             sppAccessoryMode = false;
