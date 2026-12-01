@@ -19,6 +19,15 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **TX2 (2026-11-30, sparkfun-iot):** the same check succeeded twice with WiFi and BT on (Q-FW-01 pass). The heap low point during the TCP/UDP and NTRIP server tests reached 11 KB (FreeHeap 19 KB), so the margin is very thin on the TX2 too.
 - **TX2 (2026-12-01, Q-TCP-01 five times):** four runs passed at about 51 NMEA sentences/s over TCP and UDP. In one run the TCP connect from the PC timed out although the server reported online. In that run FreeHeap fell to 8.6 KB and the low point to 5.9 KB, the lowest of the five runs (the others had 11.5-17.5 KB free at their lowest). Likely the same internal RAM shortage, here hitting a new TCP connection.
+- **Where the internal RAM goes (TX2, 2026-12-01, temporary diagnostic build that printed internal heap and every task's stack headroom):**
+  - Rover with BT (SPP+BLE): 79 KB internal free. WiFi station with the TCP server streaming: 15-19 KB free, low point 10 KB, largest free block 14 KB. After WiFi stops: 47 KB free (largest block 18 KB), so WiFi keeps about 32 KB once started.
+  - TLS is not the consumer: the patched mbedtls already allocates from PSRAM (`RTK_CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC`), and `psramMallocLevel` (40) sends other mallocs to PSRAM. What remains internal is the WiFi driver and lwIP buffers, the Bluetooth stack, and task stacks.
+  - Task stacks are all internal. This core build can't put them in PSRAM: `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` is off, and `xPortcheckValidStackMem` accepts internal memory only.
+  - Unused stack (bytes free of size): BTC_TASK 6820/8192, BTU_TASK 6492/8192, gnssRead 6292/8000, loopTask 3412/8192, spp_tx 3504/4096, handleGNSSData 2512/4000, btRead 2348/3000, BluetoothCommandTask 3080/4000, mdns 2316/4096. Measured without BLE traffic since boot, so the BTC_TASK and BluetoothCommandTask figures need a BLE run too.
+- **Proposed fix (not applied yet), in three steps:**
+  1. Trim the firmware's oversized task stacks: about 7 KB, no core change.
+  2. Rebuild libbt with smaller BTC/BTU stacks and `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST`: about 8 KB or more.
+  3. Build the WiFi and lwIP libraries with `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`: this should recover most of the 30 KB that streaming takes.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
