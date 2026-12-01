@@ -858,7 +858,8 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
             }
 
             t_cliResult result = CLI_OK;
-            SettingValueResponse response = getSettingValue(false, field, settingValue);
+            // Only settings on the CLI, as for SPSET and LIST
+            SettingValueResponse response = getSettingValue(true, field, settingValue);
             if (response == SETTING_KNOWN)
                 commandSendValueResponse(tokens[0], field, settingValue); // Send structured response
             else if (response == SETTING_KNOWN_STRING)
