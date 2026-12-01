@@ -2429,11 +2429,15 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             // An array setting gets here only when the index in its name is out of range (commandSuffixIndex)
             else if (rtkSettingsEntries[rtkIndex].useSuffix)
                 systemPrintf("updateSettingWithValue: Index out of range '%s'\r\n", settingName);
-            else
+
+            // Web Config sends every field, including ones this platform doesn't use: accept them without
+            // storing. The CLI reports them as unknown, as LIST doesn't show them, rather than answering OK
+            // without making the change.
+            else if (inCommands == false)
             {
                 // Display the warning
                 if (settings.debugWebServer == true)
-                    systemPrintf("Warning: InCommands is false for '%s': %0.3lf\r\n", settingName, settingValue);
+                    systemPrintf("Warning: '%s' not stored: %0.3lf\r\n", settingName, settingValue);
                 knownSetting = true;
             }
         }
@@ -2446,7 +2450,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
     // allow it, but throw a warning.
     // This is often caused by the Web Config page reporting all cells including
     // those that are hidden because of platform limitations
-    if (knownSetting == false && rtkSettingsEntries[i].inWebConfig && (settingAvailableOnPlatform(i) == false))
+    if (knownSetting == false && (i >= 0) && rtkSettingsEntries[i].inWebConfig && (settingAvailableOnPlatform(i) == false))
     {
         if (settings.debugWebServer == true)
             systemPrintf("Setting '%s' received but not supported on this platform\r\n", settingName);
