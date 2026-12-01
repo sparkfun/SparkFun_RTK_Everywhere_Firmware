@@ -29,7 +29,6 @@ PASS, FAIL, SKIP, ERROR = "PASS", "FAIL", "SKIP", "ERROR"
 # results). --probe-known triggers them anyway, to check whether a fix works.
 # Details: FINDINGS.md
 KNOWN_ISSUES = {
-    "F-001": "SPGET of a char setting longer than 99 bytes (csvUrl) overflows valueBuffer[100] and crashes",
     "F-002": "SPEXE with an unknown command sends no reply over USB (only when BLE is connected)",
     "F-003": "After a panic the unit hangs instead of rebooting",
 }

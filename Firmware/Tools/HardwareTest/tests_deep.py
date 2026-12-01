@@ -88,9 +88,6 @@ def settings_fuzz(ctx):
         if name in skip or name in read_only or val == "********" or name.startswith("wifiNetwork") \
                 or "Password" in name or "PW" in name:
             continue
-        m_len = typ.startswith("char[") and int(typ[5:-1])
-        if m_len and m_len >= 100:
-            continue  # F-001: GET of a long string crashes
         if typ == "bool":
             probes = ["2", "-1", "true", "x"]
         elif typ.startswith("char["):

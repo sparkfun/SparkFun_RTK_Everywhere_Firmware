@@ -237,23 +237,12 @@ def cli_get_matches_list(ctx):
     dev = ctx.dev
     s = dev.list_settings()  # fresh: earlier tests may have changed values
     mismatch, errors = [], []
-    long_strings_reported = False
     for name, (typ, val) in s.items():
         if val == "********":
             continue
         if name in SIDE_EFFECT_GETS:
             ctx.note(f"not reading {name}: {SIDE_EFFECT_GETS[name]}")
             continue
-        # F-001: SPGET copies into a 100-byte buffer; longer strings smash the stack
-        m = re.match(r"char\[(\d+)\]", typ)
-        if m and int(m.group(1)) >= 100:
-            if not long_strings_reported and ctx.known("F-001"):
-                long_strings_reported = True
-                ctx.note(f"not reading {name} ({typ}): F-001")
-                continue
-            if long_strings_reported:
-                ctx.note(f"not reading {name} ({typ}): F-001")
-                continue
         try:
             got = dev.get(name)
         except DeviceCrashed:

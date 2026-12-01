@@ -24,10 +24,11 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   - TLS is not the consumer: the patched mbedtls already allocates from PSRAM (`RTK_CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC`), and `psramMallocLevel` (40) sends other mallocs to PSRAM. What remains internal is the WiFi driver and lwIP buffers, the Bluetooth stack, and task stacks.
   - Task stacks are all internal. This core build can't put them in PSRAM: `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY` is off, and `xPortcheckValidStackMem` accepts internal memory only.
   - Unused stack (bytes free of size): BTC_TASK 6820/8192, BTU_TASK 6492/8192, gnssRead 6292/8000, loopTask 3412/8192, spp_tx 3504/4096, handleGNSSData 2512/4000, btRead 2348/3000, BluetoothCommandTask 3080/4000, mdns 2316/4096. Measured without BLE traffic since boot, so the BTC_TASK and BluetoothCommandTask figures need a BLE run too.
-- **Proposed fix (not applied yet), in three steps:**
-  1. Trim the firmware's oversized task stacks: about 7 KB, no core change.
-  2. Rebuild libbt with smaller BTC/BTU stacks and `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST`: about 8 KB or more.
-  3. Build the WiFi and lwIP libraries with `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`: this should recover most of the 30 KB that streaming takes.
+- **Fix, in progress (2026-12-01):**
+  1. Firmware task stacks: gnssRead 8000 to 5120 (lowest unused 3328 bytes over a quick suite with task reports printing) and spp_tx 4096 to 3072. btRead stays at 3000: at 2048 only 344 bytes were left while it prints a task report.
+  2. libbt rebuilt (SparkFun_RTK_Arduino_Lib_Builder, `CONFIG_BT_BTC_TASK_STACK_SIZE=4096`, `CONFIG_BT_BTU_TASK_STACK_SIZE=4096`, from 8192). The rebuild reproduces the shipped libraries: the four mbedtls libraries come out byte-identical and libbt has the same symbols. Lowest unused after the BLE CLI and stream tests: BTC 1856, BTU 1500 bytes. Both stay above the IDF defaults (3072, 4096).
+  3. Not done, as it would gain nothing: without `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` the WiFi adapter's `wifi_malloc()` and lwIP's `mem_clib_malloc` call `malloc()`, which `psramMallocLevel` (40) already sends to PSRAM. The WiFi DMA buffers use `*_internal` allocators either way. `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST` is the same: `osi_malloc()` calls `malloc()` without it.
+- **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP over Bluetooth Classic is still to test.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
@@ -78,6 +79,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
 | F-024 | 48923f28 | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
 | F-025 | be85273b | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
+| F-026 | 3fde52ca | TX2 and Postcard: an image that boot-looped boots with the fix | A build that left 200-odd bytes of IRAM free panicked in `heap_caps_init()` on every boot |
 
 ### Fixes (2026-11-28)
 
@@ -287,3 +289,10 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Fix (be85273b, no RAM):** after the wait loop, store the address the loop already holds (`_staIpAddress = ipAddress;` before `_staHasIp = true;`), so `_staIpType` and the online line use the real address. The GOT_IP handler still updates it later.
 - **Verified (TX2):** 6 WiFi starts in a row all printed the real address. The race was rare before the fix, so this shows no regression rather than proving the race gone; the fix is direct.
 - **Harness:** `wait_station_ip()` skips a `Station online` line with 0.0.0.0 and keeps waiting, for firmware before the fix.
+
+### F-026: a small IRAM tail stops the unit booting
+
+- **Seen:** a test build that added about 230 bytes of IRAM (a diagnostic using `xTaskGetHandle()`, which FreeRTOS keeps in IRAM) panicked about 1 s after every reset, on the TX2 and the Postcard: `LoadProhibited` in `printf` from `tlsf_add_pool` / `multi_heap_register` / `heap_caps_init`, before the firmware runs. The same code without the extra IRAM booted.
+- **Cause:** at boot the IDF turns the IRAM left after the code (`_iram_end` to 0x400A0000) into a heap. HEAD leaves 444 bytes, the failing build 212. A region larger than a `heap_t` but too small for the TLSF control structure makes `tlsf_add_pool()` print an error before the console exists, which faults. So any change that adds roughly 230-440 bytes of IRAM bricks every unit on boot, with no build error.
+- **Fix (3fde52ca, no DRAM):** `IramTail.c` reserves `_iram_end` to the end of the IRAM-only region with `SOC_RESERVE_MEMORY_REGION`, so the tail never becomes a heap. Cost: at most the tail itself (444 bytes today), in memory that only allows 32-bit accesses.
+- **Verified:** the image that boot-looped boots on both units with the fix, and passes the quick suite.
