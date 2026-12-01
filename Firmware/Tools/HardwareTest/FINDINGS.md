@@ -11,7 +11,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-| F-024 | Confirmed | 2026-11-30 Q-WEB-01 | TX2 d99.99-Nov 30 2026 | `$SPSET` of a setting not exposed to the CLI (`wifiConfigOverAP`, the debug flags) answers OK but changes nothing |
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -20,15 +19,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - The build's core libraries match the repo's patched mbedtls and libbt (checked by hash), so this is not an unpatched core.
 - **TX2 (2026-11-30, sparkfun-iot):** the same check succeeded twice with WiFi and BT on (Q-FW-01 pass). The heap low point during the TCP/UDP and NTRIP server tests reached 11 KB (FreeHeap 19 KB), so the margin is very thin on the TX2 too.
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
-
-### F-024: SET of a setting not exposed to the CLI answers OK and does nothing
-
-- **Seen:** `$SPSET,wifiConfigOverAP,0` answered `$SPSET,wifiConfigOverAP,0,OK`, and `$SPGET,wifiConfigOverAP` still read `true`; Web Config then started its soft AP. The same happens for `debugWifiState`, `debugWebServer`, `debugNtripServerState` and the other entries with `inCommands` 0.
-- **Cause:** `updateSettingWithValue()` (menuCommands.ino, the "Last catch" block) treats a name found in `rtkSettingsEntries` with `inCommands` false as known, so Web Config can send every field. It doesn't store the value on that path, and the CLI caller (`inCommands` true) gets SETTING_KNOWN and replies OK.
-- **Also:** the block after it reads `rtkSettingsEntries[i]` when the lookup failed and `i` is negative (out of bounds).
-- **Effect:** an app (or the test harness) believes the change was made. GET and SET disagree: GET of these settings works.
-- **Proposed fix (no RAM):** in the "Last catch" block, only treat the name as known when `inCommands` is false (the Web Config path). The CLI then answers `Unknown setting`, matching what LIST shows. Guard the platform check with `i >= 0`. Separately, decide whether `wifiConfigOverAP` should be on the CLI (`inCommands` 1): an app can't choose AP or station for Web Config today. Not applied: an app that writes whole settings screens could now see errors for these names. Awaiting a decision.
-- **Harness:** Q-WEB-01 brings the WiFi station up before entering Web Config, so the page is reachable over the station without changing `wifiConfigOverAP`. Debug flags are set through the menus (`set_debug_software()`).
 
 ## Watching
 
@@ -76,6 +66,8 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-021 | 9bb1e0fb | TX2 d99.99-Nov 30 2026: USB command mode kept through 4 of 4 BLE disconnects | A Bluetooth client disconnecting forced the USB menu and command mode to exit too |
 | F-022 | 894b9c44 (with F-023) | TX2: 4 of 4 LISTs over BLE complete from the Windows desktop | LIST over BLE lost part of the `$SPCTY` JSON and 13 rows, from one Windows desktop only |
 | F-023 | 894b9c44 | TX2 d99.99-Nov 30 2026: ble_test.py 15/15 twice, no status lines in BLE replies | Status output from the main loop (the battery line) went out on the BLE command channel, sometimes in the middle of a reply |
+| F-024 | 48923f28 | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
+| F-025 | be85273b | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
 
 ### Fixes (2026-11-28)
 
@@ -266,3 +258,22 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Effect:** an app parsing command replies can get unrelated text in the middle of a reply.
 - **Fix (894b9c44, no RAM; globals 8 bytes smaller):** `commandSendAllInterfaces()` writes to `commandResponseEndpoint` through the new `systemWriteToEndpoint()` and no longer touches `printEndpoint`. The LIST row count no longer switches `printEndpoint` to `PRINT_ENDPOINT_COUNT_COMMANDS` (removed), which also swallowed main-loop output during the count: `systemWriteCounts` is -1 when not counting, and responses aren't sent while counting.
 - **Verified (TX2):** 2 LISTs over BLE carried no status lines. ble_test.py 15/15 twice (1108 bytes of BT stack free). Quick suite 12/12, with LIST's announced count matching.
+
+### F-024: SET of a setting not exposed to the CLI answers OK and does nothing
+
+- **Seen:** `$SPSET,wifiConfigOverAP,0` answered `$SPSET,wifiConfigOverAP,0,OK`, and `$SPGET,wifiConfigOverAP` still read `true`; Web Config then started its soft AP. The same happens for `debugWifiState`, `debugWebServer`, `debugNtripServerState` and the other entries with `inCommands` 0.
+- **Cause:** `updateSettingWithValue()` (menuCommands.ino, the "Last catch" block) treats a name found in `rtkSettingsEntries` with `inCommands` false as known, so Web Config can send every field. It doesn't store the value on that path, and the CLI caller (`inCommands` true) gets SETTING_KNOWN and replies OK.
+- **Also:** the block after it reads `rtkSettingsEntries[i]` when the lookup failed and `i` is negative (out of bounds).
+- **Effect:** an app (or the test harness) believes the change was made. GET and SET disagree: GET of these settings works.
+- **Fix (48923f28, no RAM; globals unchanged):** in the "Last catch" block, only treat the name as known when `inCommands` is false (the Web Config path). The CLI then answers `Unknown setting`, matching what LIST shows. Guard the platform check with `i >= 0`. `wifiConfigOverAP` is now on the CLI as well as Web Config (`inCommands` 1). Web Config is unaffected: it calls `updateSettingWithValue(false, ...)`, whose lookup already finds every entry, so it never reached this block for a hidden setting. The block still accepts platform-unavailable fields from Web Config.
+- **Verified (TX2):** `$SPSET,debugWifiState,1` now answers `ERROR,Unknown setting`. `wifiConfigOverAP` reads, sets (`false`/`true`) and is in LIST. Quick suite with WiFi: all CLI, settings and network tests pass (Q-WEB-01 included). The fix exposed one harness SET of a hidden setting (`enablePrintRoverAccuracy` in Q-RTCM-01), now removed.
+- **Harness:** Q-WEB-01 brings the WiFi station up before entering Web Config, so the page is reachable over the station without changing `wifiConfigOverAP`. Debug flags are set through the menus (`set_debug_software()`).
+
+### F-025: WiFi station reported online with IP 0.0.0.0
+
+- **Seen:** Postcard, Q-NTRIPS-01, network sparkfun-iot: `WiFi: Station online (sparkfun-iot: 0.0.0.0)`. A later start printed the real address (10.10.10.176) 19 s afterwards. `wait_station_ip()` took the 0.0.0.0 line, and `socket.connect()` failed with WinError 10049, so the test reported an ERROR. On a rerun the first line had the real IP and the test passed. Logs: results/20261130_165241_Postcard_C0CDD60F78C205_d99.99-Nov_30_2026.
+- **Cause:** in `RTK_WIFI::stopStart()` (WiFi.ino, "Connect to the remote AP", about line 3076), the loop waits until `WiFi.STA.localIP()` is non-zero, but never stores that address. `_staIpAddress` is set only by the `ARDUINO_EVENT_WIFI_STA_GOT_IP` handler (about line 2250), which runs on the Arduino event task and may not have run yet. Then `_staIpType` is computed from 0.0.0.0, the "Station online" line prints 0.0.0.0, and `stationIpAddress()` returns 0.0.0.0 until the event arrives.
+- **Effect:** the console (and anything that reads `stationIpAddress()` straight after the station comes online, such as the display or network status) can show 0.0.0.0 briefly. The race is timing dependent.
+- **Fix (be85273b, no RAM):** after the wait loop, store the address the loop already holds (`_staIpAddress = ipAddress;` before `_staHasIp = true;`), so `_staIpType` and the online line use the real address. The GOT_IP handler still updates it later.
+- **Verified (TX2):** 6 WiFi starts in a row all printed the real address. The race was rare before the fix, so this shows no regression rather than proving the race gone; the fix is direct.
+- **Harness:** `wait_station_ip()` skips a `Station online` line with 0.0.0.0 and keeps waiting, for firmware before the fix.
