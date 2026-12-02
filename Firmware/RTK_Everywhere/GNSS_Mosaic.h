@@ -602,6 +602,11 @@ protected:
     // These globals are updated regularly via the SBF parser
     double _clkBias_ms;             // PVTGeodetic RxClkBias (will be sawtooth unless clock steering is enabled)
     bool _determiningFixedPosition; // PVTGeodetic Mode Bit 6
+    bool _surveyInAveraging = false; // Survey-in: averaging the PVTGeodetic positions
+    double _surveyInSumX = 0;        // Survey-in: sums of the ECEF positions
+    double _surveyInSumY = 0;
+    double _surveyInSumZ = 0;
+    int _surveyInSamples = 0;
     bool _antennaIsOpen;            // ReceiverStatus RxState Bit 1 ACTIVEANTENNA indicates antenna current draw
     bool _antennaIsShorted;         // ReceiverStatus RxError Bit 5 ANTENNA indicates antenna overcurrent
 

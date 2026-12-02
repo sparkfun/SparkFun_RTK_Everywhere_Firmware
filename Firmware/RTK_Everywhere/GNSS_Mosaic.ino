@@ -683,6 +683,8 @@ bool GNSS_MOSAIC::configureOnce()
 //----------------------------------------
 bool GNSS_MOSAIC::configureRover()
 {
+    _surveyInAveraging = false; // Leaving survey-in
+
     if (gnssInRoverMode())
         return (true); // No changes needed
 
@@ -819,6 +821,8 @@ uint16_t GNSS_MOSAIC::fileBufferExtractData(uint8_t *fileBuffer, int fileBytesTo
 //----------------------------------------
 bool GNSS_MOSAIC::fixedBaseStart()
 {
+    _surveyInAveraging = false; // Leaving survey-in
+
     // If we are already in the appropriate base mode, using the current coordinates, no changes needed
     // 0 - Unknown, 1 - Rover, 2 - Base Survey In, 3 - Base Fixed Geodetic, 4 - Base Fixed Cartesian
     int currentMode = getMode();
@@ -1516,9 +1520,33 @@ bool GNSS_MOSAIC::isRTKFloat()
 //----------------------------------------
 bool GNSS_MOSAIC::isSurveyInComplete()
 {
-    // PVTGeodetic Mode Bit 6 is set if the user has entered the command
-    // "setPVTMode, Static, , auto" and the receiver is still in the process of determining its fixed position.
-    return (!_determiningFixedPosition);
+    if (_surveyInAveraging == false)
+        return (true); // Not averaging: nothing left to wait for
+
+    // Wait for the observation time and the accuracy, as the other receivers do
+    if ((getSurveyInObservationTime() < settings.observationSeconds) || (_surveyInSamples == 0))
+        return (false);
+    if ((_horizontalAccuracy <= 0.0) || (_horizontalAccuracy > settings.observationPositionAccuracy))
+        return (false);
+
+    // Use the mean position as the static base position. The receiver's own "auto" static mode
+    // (spm,Static,,auto) fixes its position within a second, so it can't be used to average.
+    double x = _surveyInSumX / _surveyInSamples;
+    double y = _surveyInSumY / _surveyInSamples;
+    double z = _surveyInSumZ / _surveyInSamples;
+    char pos[100];
+    snprintf(pos, sizeof(pos), "sspc,Cartesian1,%.4f,%.4f,%.4f,WGS84\n\r", x, y, z);
+    bool response = sendWithResponse(pos, "StaticPosCartesian");
+    response &= sendWithResponse("spm,Static,,Cartesian1\n\r", "PVTMode");
+    if (response == false)
+    {
+        systemPrintln("Survey-in: failed to set the base position, retrying");
+        return (false);
+    }
+
+    systemPrintf("Survey-in: mean of %d positions: %.4f, %.4f, %.4f (ECEF)\r\n", _surveyInSamples, x, y, z);
+    _surveyInAveraging = false;
+    return (true);
 }
 
 //----------------------------------------
@@ -2739,6 +2767,17 @@ void GNSS_MOSAIC::storeBlock4007(SEMP_PARSE_STATE *parse)
     _fixType = sempSbfGetU1(parse, 14) & 0x0F;
     _determiningFixedPosition = (sempSbfGetU1(parse, 14) >> 6) & 0x01;
     _clkBias_ms = sempSbfGetF8(parse, 60);
+
+    // Survey-in: average the rover positions. Mode 0 is no PVT, mode 3 is a fixed (static) position.
+    if (_surveyInAveraging && (_fixType != 0) && (_fixType != 3))
+    {
+        double x, y, z;
+        geodeticToEcef(_latitude, _longitude, _altitude, &x, &y, &z);
+        _surveyInSumX += x;
+        _surveyInSumY += y;
+        _surveyInSumZ += z;
+        _surveyInSamples++;
+    }
     _pvtArrivalMillis = millis();
     _pvtUpdated = true;
 }
@@ -2941,21 +2980,25 @@ bool GNSS_MOSAIC::surveyInReset()
 //----------------------------------------
 bool GNSS_MOSAIC::surveyInStart()
 {
-    _determiningFixedPosition = true; // Ensure flag is set initially
+    // The receiver computes a position every epoch in rover mode (with the static dynamic model set by
+    // configureBase()). storeBlock4007() averages those positions and isSurveyInComplete() sets the mean as
+    // the base position.
+    if (gnssInRoverMode() == false)
+    {
+        if (sendWithResponse("spm,Rover,all,auto\n\r", "PVTMode") == false)
+        {
+            systemPrintln("Survey start failed");
+            return (false);
+        }
+    }
 
+    _surveyInSumX = 0;
+    _surveyInSumY = 0;
+    _surveyInSumZ = 0;
+    _surveyInSamples = 0;
+    _surveyInAveraging = true;
     _autoBaseStartTimer = millis(); // Stamp when averaging began
-
-    // If we are already in the appropriate base mode, no changes needed
-    if (gnssInBaseSurveyInMode())
-        return (true); // No changes needed
-
-    // Start a Self-optimizing Base Station
-    bool response = sendWithResponse("spm,Static,,auto\n\r", "PVTMode");
-
-    if (response == false)
-        systemPrintln("Survey start failed");
-
-    return (response);
+    return (true);
 }
 
 //----------------------------------------
