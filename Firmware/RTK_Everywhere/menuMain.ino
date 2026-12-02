@@ -159,7 +159,11 @@ void menuMain()
             break; // Exit config menu
         }
         else if (incoming == '+')
+        {
             menuCommands();
+            if (forceMenuExit) // $SPEXE,EXIT, a Bluetooth disconnect, etc.
+                break;
+        }
         else if (incoming == 'x')
             break;
         else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_EMPTY)

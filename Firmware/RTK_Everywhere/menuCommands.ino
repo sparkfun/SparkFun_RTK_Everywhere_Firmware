@@ -471,10 +471,16 @@ void menuCommands()
         if (response != INPUT_RESPONSE_VALID)
             continue;
 
+        // $SPEXE,EXIT comes from a program: leave the menus too, so the main loop applies the changes, as
+        // the CLI documentation says. Typing exit (or x) returns to the main menu.
+        bool executeExit = (strncmp(cmdBuffer, "$SPEXE,EXIT", strlen("$SPEXE,EXIT")) == 0);
+
         // Process this input and exit mode if command dictates
         if (processCommand(cmdBuffer, PRINT_ENDPOINT_SERIAL) == CLI_EXIT)
         {
             systemPrintln("Exiting command mode");
+            if (executeExit)
+                forceMenuExit = true; // Leave the main menu as well
             break; // Exit while(1) loop
         }
         else

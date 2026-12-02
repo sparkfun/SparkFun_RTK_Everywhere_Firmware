@@ -27,7 +27,7 @@ Entering Command line mode
 </figcaption>
 </figure>
 
-For advanced applications, the RTK device can be queried and configured using a command line interface (CLI). This mode can be entered from the main serial menu using '**+**' or over Bluetooth by sending 10 dashes ('**----------**'). To exit CLI, type `exit` or use the `$SPEXE,EXIT*77` command.
+For advanced applications, the RTK device can be queried and configured using a command line interface (CLI). This mode can be entered from the main serial menu using '**+**' or over Bluetooth by sending 10 dashes ('**----------**'). To exit CLI, type `exit` to return to the main serial menu, or use the `$SPEXE,EXIT*77` command, which also leaves the serial menu so the receiver carries on (and applies any changes) without further input.
 
 The commands and their responses are implemented as an extension to the standard NMEA format. This allows the use of the same parser to parse NMEA sentences and the SparkFun commands/replies.
 
@@ -380,7 +380,7 @@ The following actions shall be implemented.
 
 - **`APPLY`**: applies the currently stored settings to the GNSS receiver now. Without `APPLY`, changes are applied once the Bluetooth command interface has been idle for 60 seconds, so that a burst of `$SPSET` commands causes only one reconfiguration. Over USB, the changes are applied when the command interface is exited. Use `$SPGET,gnssConfigPending` to learn when the configuration is complete.
 - **`SAVE`**: Saves current settings to NVM
-- **`EXIT`**: Exits the command interface
+- **`EXIT`**: Exits the command interface. Over USB this also leaves the serial menu.
 - **`REBOOT`**: Restarts the receiver firmware without applying settings.
 - **`LIST`**: List all firmware configuration fields.
 - **`CHECKFIRMWARE`**: Checks online for new firmware. WiFi networks must already be set. The receiver replies `OK` and exits the command interface. The result follows once the check completes: `$SPGET,newSubsystemFirmware,"CURRENT"` when everything is up to date, the subsystems with new firmware otherwise, or `$SPEXE,CHECKFIRMWARE,ERROR,No Internet`. `$SPGET,espNewFirmwareVersion` starts the same check, but is deprecated: a GET should only read a value.
