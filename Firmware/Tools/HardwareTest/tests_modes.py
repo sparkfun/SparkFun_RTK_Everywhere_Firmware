@@ -601,3 +601,137 @@ def station_caster(ctx):
     ctx.check(1005 in st.types() or 1006 in st.types(), "1005/1006 present")
     ctx.check(st.bad_rtcm == 0, f"no RTCM CRC errors ({st.bad_rtcm})")
     to_rover(ctx)
+
+
+# =====================================================================================
+# More base and survey-in tests
+# =====================================================================================
+
+MOSAIC_1005 = "messageIntervalRTCMBase_RTCM1005|6"
+MOSAIC_1005_ON = "messageEnabledRTCMBase_RTCM1005"
+
+
+def count_type(stream, msg_type):
+    return sum(1 for t, _ in stream.rtcm if t == msg_type)
+
+
+@test("M-BASE-03", "Base RTCM intervals follow the settings (mosaic-X5)", suite="modes", needs="sky",
+      requires=lambda caps: None if MOSAIC_1005 in caps["settings"] else "no mosaic RTCM interval settings",
+      timeout_s=400)
+def base_rtcm_intervals(ctx):
+    dev = ctx.dev
+    if not getattr(ctx.args, "spp", None):
+        ctx.skip("needs --spp to read the RTCM")
+    save_fixed_coordinates(ctx)
+    ctx.set_temp("fixedBaseCoordinateType", 0)
+    ctx.set_temp(MOSAIC_1005_ON, 1)
+    ctx.set_temp(MOSAIC_1005, 1)
+    to_rover(ctx)
+    since = dev.mark()
+    dev.set_state(4)
+    ctx.require(wait_state(ctx, BASE_FIXED_STEADY, 180, since) is not None, "fixed base via base assist")
+    time.sleep(3)
+    s = spp_read(ctx, 20)
+    n1 = count_type(s, 1005)
+    ctx.metric("rtcm1005_per_20s_at_1s", n1)
+    ctx.check(17 <= n1 <= 23, f"1005 every 1 s: {n1} in 20 s")
+
+    dev.set(MOSAIC_1005, 5)
+    dev.exe("APPLY")
+    dev.exit_cli()
+    ctx.check(dev.wait_config_done(90) is not None, "configuration completes")
+    time.sleep(3)
+    s = spp_read(ctx, 20)
+    n5 = count_type(s, 1005)
+    ctx.metric("rtcm1005_per_20s_at_5s", n5)
+    ctx.check(3 <= n5 <= 5, f"1005 every 5 s after the change: {n5} in 20 s")
+    ctx.check(dev.get("setState") == "1", "still a base")
+    to_rover(ctx)
+
+
+@test("M-SURV-07", "Survey-in: an RTCM interval changed in the middle applies once transmitting", suite="modes",
+      needs="sky", requires=lambda caps: None if MOSAIC_1005 in caps["settings"] else "no mosaic RTCM interval settings",
+      timeout_s=500)
+def survey_change_rtcm(ctx):
+    dev = ctx.dev
+    if not getattr(ctx.args, "spp", None):
+        ctx.skip("needs --spp to read the RTCM")
+    ctx.set_temp(MOSAIC_1005_ON, 1)
+    ctx.set_temp(MOSAIC_1005, 1)
+    to_rover(ctx)
+    since = start_survey(ctx)
+    ctx.require(since is not None, "survey-in running")
+    time.sleep(10)
+    dev.set(MOSAIC_1005, 5)
+    dev.exe("APPLY")
+    dev.exit_cli()
+    t = wait_state(ctx, SURVEY_DONE, OBSERVATION_S + 240, since)
+    ctx.require(t is not None, "survey-in completes")
+    time.sleep(5)
+    s = spp_read(ctx, 20)
+    n = count_type(s, 1005)
+    ctx.metric("rtcm1005_per_20s", n)
+    ctx.check(3 <= n <= 5, f"1005 every 5 s: {n} in 20 s")
+    to_rover(ctx)
+
+
+@test("M-SURV-08", "Survey-in: an accuracy target not reached keeps the survey going; relaxing it completes it",
+      suite="modes", needs="sky", timeout_s=500)
+def survey_accuracy_gate(ctx):
+    dev = ctx.dev
+    ctx.set_temp("observationPositionAccuracy", "0.01")  # Tighter than a standalone fix reaches
+    to_rover(ctx)
+    since = start_survey(ctx)
+    ctx.require(since is not None, "survey-in running")
+    time.sleep(OBSERVATION_S + 30)
+    done = [l for l in dev.lines_since(since) if re.search(r"Base survey complete|--> STATE_BASE_TEMP_TRANSMITTING", l)]
+    ctx.check(not done, "not complete while the accuracy is above the target")
+    progress = survey_progress(ctx, since)
+    ctx.check(max(progress or [0]) >= OBSERVATION_S, f"observation time keeps counting ({max(progress or [0])} s)")
+    mark = dev.mark()
+    dev.set("observationPositionAccuracy", "5.0")
+    dev.exit_cli()
+    t = wait_state(ctx, SURVEY_DONE, 60, mark)
+    ctx.check(t is not None, f"completes once the target is relaxed ({t:.0f} s)" if t is not None
+              else "completes once the target is relaxed")
+    to_rover(ctx)
+
+
+@test("M-SURV-09", "Survey-in: the NTRIP server waits for the survey, then pushes RTCM", suite="modes",
+      needs="wifi", timeout_s=600)
+def survey_ntrip_server(ctx):
+    from tests_network import LocalCaster, local_ip_for
+    dev = ctx.dev
+    if "sky" not in ctx.args.have:
+        ctx.skip("needs sky")
+    port = int(ctx.config.get("local_caster_port", 2102))
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    host = local_ip_for(unit_ip)
+    caster = LocalCaster(port)
+    try:
+        ctx.set_temp("ntripServerCasterHost_0", f'"{host}"')
+        ctx.set_temp("ntripServerCasterPort_0", port)
+        ctx.set_temp("ntripServerMountPoint_0", '"hwtest"')
+        ctx.set_temp("ntripServerMountPointPW_0", '"hwtest"')
+        ctx.set_temp("ntripServerCasterUser_0", '""')
+        ctx.set_temp("ntripServerCasterEnabled_0", 1)
+        ctx.set_temp("enableNtripServer", 1)
+        dev.exe("SAVE")
+        since = start_survey(ctx)
+        ctx.require(since is not None, "survey-in running")
+        t = wait_state(ctx, SURVEY_DONE, OBSERVATION_S + 240, since)
+        ctx.require(t is not None, "survey-in completes")
+        lines = dev.lines_since(since)
+        done_at = next(i for i, l in enumerate(lines) if "--> STATE_BASE_TEMP_TRANSMITTING" in l)
+        early = [l for l in lines[:done_at] if re.search(r"NTRIP Server 0 (start|connected)", l)]
+        ctx.check(not early, f"NTRIP server doesn't start during the survey ({early[:1]})")
+        idx, m = dev.wait_for(r"^NTRIP Server 0 connected to (.*)", 120, since, raise_on_timeout=False)
+        ctx.check(idx is not None, "NTRIP server connects after the survey")
+        frames0 = caster.frames
+        time.sleep(15)
+        ctx.metric("rtcm_frames_15s", caster.frames - frames0)
+        ctx.check(caster.frames - frames0 >= 10, f"RTCM reaches the caster ({caster.frames - frames0} frames in 15 s)")
+        ctx.check(caster.bad_frames == 0, f"no RTCM CRC errors ({caster.bad_frames})")
+    finally:
+        caster.close()
+        return_to_rover(ctx)
