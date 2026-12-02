@@ -3535,7 +3535,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
                 if (commandSuffixIndex(suffix, "%d", qualifier, &suffixNum))
                 {
                     char peer[18];
-                    snprintf(peer, sizeof(peer), "%X:%X:%X:%X:%X:%X", settings.espnowPeers[suffixNum][0],
+                    snprintf(peer, sizeof(peer), "%02X:%02X:%02X:%02X:%02X:%02X", settings.espnowPeers[suffixNum][0],
                              settings.espnowPeers[suffixNum][1], settings.espnowPeers[suffixNum][2],
                              settings.espnowPeers[suffixNum][3], settings.espnowPeers[suffixNum][4],
                              settings.espnowPeers[suffixNum][5]);
