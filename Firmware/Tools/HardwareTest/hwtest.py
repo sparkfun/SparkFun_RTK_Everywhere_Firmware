@@ -32,6 +32,7 @@ import tests_quick  # noqa: F401  (registers tests)
 import tests_deep  # noqa: F401
 import tests_network  # noqa: F401
 import tests_hardware  # noqa: F401
+import tests_modes  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -134,12 +135,14 @@ def main():
     ap = argparse.ArgumentParser(description="RTK Everywhere hardware tests")
     ap.add_argument("--port", help="USB serial port of the unit (ie, COM24)")
     ap.add_argument("--baud", type=int, default=115200)
-    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "all"])
+    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "all"])
     ap.add_argument("--only", action="append", default=[], help="run tests whose ID starts with this (repeatable)")
     ap.add_argument("--skip", action="append", default=[], help="skip tests whose ID starts with this")
     ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi", "ethernet"],
                     help="what this bench has besides USB: sky (antenna with sky view), rtcm (corrections), wifi, "
                          "ethernet (a cable to a network this computer can reach)")
+    ap.add_argument("--spp", help="outgoing Bluetooth SPP port of the paired unit (ie, COM55): the mode tests "
+                    "also check what the unit sends over Bluetooth")
     ap.add_argument("--allow-destructive", action="store_true", help="allow tests that factory reset the unit")
     ap.add_argument("--probe-known", action="store_true",
                     help="trigger known firmware bugs (FINDINGS.md) instead of only reporting them")

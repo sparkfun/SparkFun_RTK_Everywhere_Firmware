@@ -376,7 +376,8 @@ class RtkDevice:
         self.enter_menu()
         since = self.mark()
         self.write("+\r")
-        self.wait_for(r"COMMAND MODE", 5.0, since)
+        # The main loop can pause for about 4 s after a Bluetooth SPP client disconnects (FINDINGS.md F-031)
+        self.wait_for(r"COMMAND MODE", 10.0, since)
         self.in_cli = True
         time.sleep(0.05)
 

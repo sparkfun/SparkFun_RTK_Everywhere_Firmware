@@ -485,5 +485,11 @@ def heap_health(ctx):
     largest_min = min(h[3] for h in heap)
     ctx.metric("heap_lowest_point", lowest)
     ctx.metric("free_heap_first_last", [heap[0][1], heap[-1][1]])
-    ctx.check(lowest > 40000, f"heap low point {lowest} > 40000 bytes")
+    # Once started, the WiFi driver (also used by ESP-NOW) keeps about 35 KB of internal RAM, and its buffers
+    # take more while data flows (FINDINGS.md F-018)
+    radio = any(re.search(r"ESP-NOW online|WiFi: Station online|Soft AP\w* online", l) for l in ctx.dev.lines_since(0))
+    limit = 20000 if radio else 40000
+    ctx.metric("heap_limit", limit)
+    ctx.check(lowest > limit, f"heap low point {lowest} > {limit} bytes"
+              + (" (WiFi or ESP-NOW was running)" if radio else ""))
     ctx.check(largest_min > 20000, f"largest free block never below 20000 ({largest_min})")
