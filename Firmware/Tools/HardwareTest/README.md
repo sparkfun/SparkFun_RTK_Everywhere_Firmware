@@ -20,7 +20,11 @@ python hwtest.py --port COM24                   # quick suite, bench-only tests 
 python hwtest.py --port COM24 --have sky        # also tests that need a GNSS fix
 python hwtest.py --port COM24 --suite deep      # the deep suite (long)
 python hwtest.py --port COM24 --suite modes --have sky --spp COM12   # rover, base, caster and survey-in
+python hwtest.py --port COM24 --suite config --have sky --spp COM12 --mosaic-usb COM54   # coordinates, GNSS settings, limits
+python hwtest.py --port COM24 --suite radio --have sky --mosaic-usb COM54   # ESP-NOW and LoRa, one unit
+python hwtest.py --port COM24 --suite update --have wifi --firmware RTK_Everywhere.ino.bin   # OTA update, local server
 python hwtest.py --port COM24 --only Q-MODE     # tests whose ID starts with Q-MODE
+node webconfig_coordinates_test.js              # Web Config coordinate formats (no unit needed)
 python hwtest.py --port COM24 --echo            # also print the serial log live
 ```
 
@@ -36,6 +40,12 @@ python hwtest.py --port COM24 --echo            # also print the serial log live
 Tests whose needs aren't met are skipped.
 
 `--spp` lets the mode tests read what the unit sends over Bluetooth: NMEA in rover, RTCM in base (including a check of the 1005 position). Give the outgoing COM port Windows created when the unit was paired (`COM12`), or `bt:<MAC>` (`bt:AA:BB:CC:DD:EE:FF`) to open an RFCOMM socket directly. The socket also works when the paired COM port has gone stale (`Element not found`), which happened after a firmware update changed the unit's name.
+
+`--mosaic-usb` (Facet mosaic and Facet FP) is one of the mosaic-X5's own USB serial ports (`Septentrio Virtual USB COM Port`). The config and radio tests send it read-only `get` commands to check that a setting reached the receiver: elevation and signal masks, tracked constellations, the NMEA streams on COM2.
+
+`--firmware` is an ESP32 image of the firmware already on the unit. The update tests serve it from this computer, with `csvUrl` pointed at a local firmware list that offers only that image as version 100.0, then install it. Nothing else is listed, so the GNSS, LoRa and IMU firmware are never touched; GitHub's list would update the mosaic-X5.
+
+The radio tests check what one unit can show: the peer list, pairing timing out, RTCM going out over ESP-NOW, the LoRa radio configured to receive or transmit. Checking that corrections arrive needs a second unit: any RTK unit for ESP-NOW, a Torch or a second Facet FP for LoRa.
 
 With `wifi`, the NTRIP server, TCP/UDP and Web Config tests also connect from this computer to the unit, so this computer must be on the access point's LAN. They run a local caster (port `local_caster_port`, default 2102) and listen for the UDP broadcast, so the firewall must let Python accept connections. With `rtcm` and `wifi` together, the RTK fix test uses the NTRIP client for its corrections.
 
@@ -71,6 +81,10 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `tests_deep.py` | Deep suite |
 | `tests_modes.py` | Modes suite: rover, base, base caster, transitions, changes during a survey-in |
 | `tests_network.py` | Network tests (WiFi) |
+| `tests_config.py` | Config suite: fixed base coordinates in every format, elevation and signal masks, constellations, setting limits |
+| `tests_radio.py` | Radio suite: ESP-NOW and LoRa with one unit |
+| `tests_update.py` | Update suite: firmware check and OTA update against a local server |
+| `webconfig_coordinates_test.js` | Web Config coordinate formats, run with node against `main.js` |
 | `tests_hardware.py` | Tilt, LoRa, display, Ethernet and battery tests |
 | `hwtest_config.json` | Local Wi-Fi and caster details (not committed) |
 
