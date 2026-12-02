@@ -11,7 +11,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-| F-031 | Confirmed | 2026-12-01 M-TRANS-01 | FPM d99.99-Dec 1 2026 | The main loop pauses for 3-4 s each time an SPP client disconnects |
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -43,14 +42,6 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
-
-### F-031: the main loop pauses after an SPP client disconnects
-
-- **Seen (FPM, M-TRANS-01):** after each `BT client disconnected` the once-a-second heap report stops for 2.9-3.7 s (5 of 5 disconnects). A harness `+` sent in that window got `COMMAND MODE` only after about 5 s, which once timed out the harness.
-- **Not the cause:** `bluetoothUpdate()` only changes state and starts a non-blocking beep; `BluetoothSerial::connected()` doesn't wait (timeout 0).
-- **Suspect:** the GNSS data task (core 1, priority 1, the same as `loop()`) writing to the closed link: `_spp_queue_packet()` waits up to 1 s per packet for queue space, and the spp_tx task waits up to 1 s for congestion and 1 s for each send to complete until the close event arrives.
-- **Next:** a build that times `loop()` and logs the SPP queue waits around a disconnect.
-- **Harness:** some of the command mode timeouts first put down to this were F-034 and the main menu's input clearing (it discards input that arrives while it finishes printing). `enter_cli()` now waits 150 ms after the menu and resends `+` up to three times.
 
 ### F-003: a panic leaves the unit hung (watching)
 
@@ -99,6 +90,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-032 | 42fcf592 | FPM: M-BASE-01 and M-SURV-01 to 06 pass; survey took 102 s with observationSeconds 60 | The mosaic-X5 survey-in finished within a second and ignored observationSeconds and observationPositionAccuracy |
 | F-033 | fc63d3e3 | FPM: M-CAST-02 source table check | The NTRIP caster's source table had no ENDSOURCETABLE line |
 | F-034 | 1337f19b | FPM: Q-TCP-02 (failed before the fix), M-CAST-02 and M-TRANS-01 | A TCP server or NTRIP caster client disconnecting forced the USB menu and command mode to exit |
+| F-031 | Closed: not a bug | FPM: loop timing build, 3 SPP connects and disconnects, no step over 300 ms | Suspected main loop pause after an SPP disconnect |
 
 ### Fixes (2026-11-28)
 
@@ -352,3 +344,9 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** `tcpServerStopClient()` set `forceMenuExit` and reset the print and read endpoints for every client. The TCP server runs while the menus wait for input (`waitingForMenuInput()`), so any disconnect ended the USB session. The same problem as F-021 for Bluetooth.
 - **Fix (1337f19b, no RAM):** do that only when the client leaving is the one in TCP serial echo mode (`tcpServerRemoteClientIndex`).
 - **Verified (FPM):** Q-TCP-02 (three TCP connects and disconnects while USB command mode is open) failed before the fix and passes after it; M-CAST-02 and M-TRANS-01 pass.
+
+### F-031 (closed): suspected main loop pause after an SPP disconnect
+
+- **Seen (FPM, M-TRANS-01):** the heap report stopped for 3-4 s after `BT client disconnected`, and the harness's `+` once went unanswered for about 9 s.
+- **Not a bug:** a build that timed every `loop()` step (`DMW_l`, `DMW_w`, `DMW_n` markers, report over 300 ms) showed no slow step around 3 SPP connects and disconnects. The heap report prints only from `loop()`, so it stops while the harness has the menu open. The unanswered `+` was the main menu discarding input that arrives as it finishes printing (`clearBuffer()`), and the other command mode timeouts were F-034. `enter_cli()` now waits 150 ms after the menu and resends `+`.
+- **Seen in passing:** at boot `updateLora` takes 2.4 s (the LoRa version check) and the first `stateUpdate` 1.2 s.

@@ -382,8 +382,8 @@ class RtkDevice:
                 self.in_cli = True
                 time.sleep(0.05)
                 return
-            # The menu discards input that arrives while it finishes printing (clearBuffer()), and the main loop
-            # can pause after a Bluetooth disconnect (FINDINGS.md F-031): open the menu again and resend
+            # The menu discards input that arrives while it finishes printing (clearBuffer()), or may have been
+            # closed (FINDINGS.md F-034): open the menu again and resend
             self.in_menu = False
         raise DeviceTimeout("Could not enter command mode")
 
