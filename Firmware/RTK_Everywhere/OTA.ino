@@ -1359,7 +1359,7 @@ bool otaMenuProcessInput(OTA_SUBSYSTEM_MASK platformDevices,
             strcpy(settings.csvUrl, OTA_FIRMWARE_CSV_URL);
     }
 
-    else if (networkHasInternet() && (incoming == 'T'))
+    else if (developerOptions && networkHasInternet() && (incoming == 'T'))
     {
         uint8_t * buffer;
         const size_t bufferBytes = 16384;
