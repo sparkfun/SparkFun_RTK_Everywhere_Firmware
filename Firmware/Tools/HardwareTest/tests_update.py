@@ -202,6 +202,11 @@ def update_install(ctx):
         dev.exe("UPDATEFIRMWARE", timeout=10)
         dev.in_cli = dev.in_menu = False
         idx, _ = dev.wait_for(r"rst:0x|ets [A-Z][a-z]{2} ", 400, since, raise_on_timeout=False)
+        # Before installing, the CLI is told what will be installed: subsystem, current > new version
+        inst = [l for l in dev.lines_since(since) if l.startswith("$SPEXE,UPDATEFIRMWARE,INSTALLING")]
+        ctx.metric("installing_reply", inst[0] if inst else None)
+        ctx.check(inst and re.search(r'"S:[^>"]+>100\.0[^"]*;"', inst[0]),
+                  f"UPDATEFIRMWARE reports what it installs ({inst[0] if inst else 'no INSTALLING reply'})")
         sent = sum(n for p, n in server.requests if p.startswith("/firmware.bin"))
         ctx.metric("image_bytes_sent", sent)
         ctx.require(idx is not None, "the unit restarts after the update")
@@ -213,3 +218,45 @@ def update_install(ctx):
         ctx.check(dev.get("observationSeconds") == sentinel, "settings kept over the update")
     finally:
         server.close()
+
+
+@test("U-FW-05", "Changing the release candidate choice makes the next update check again", suite="update",
+      needs="wifi", timeout_s=300)
+def rc_change_rechecks(ctx):
+    dev = ctx.dev
+    path = firmware_path(ctx)
+    server = FirmwareServer(path)
+    rc_set = False
+    try:
+        host = prepare(ctx)
+        server.offer(host)
+        ctx.set_temp("csvUrl", f'"http://{host}:{server.port}/variants.csv"')
+        since = dev.mark()
+        dev.exe("CHECKFIRMWARE")
+        dev.in_cli = dev.in_menu = False
+        idx, m = dev.wait_for(FIRMWARE_REPLY, 90, since, raise_on_timeout=False)
+        ctx.require(idx is not None and "ERROR" not in m.group(0), "the check finds the update")
+        # Web Config's 'Allow Beta Firmware' (session only)
+        r = dev.try_set("enableRCFirmware", 1)
+        if r.is_error:
+            ctx.skip(f"enableRCFirmware not settable over the CLI ({r.raw})")
+        rc_set = True
+        # Take the server away: an update that checks again fails with No Server instead of installing
+        server.close()
+        server = None
+        since = dev.mark()
+        dev.exe("UPDATEFIRMWARE", timeout=10)
+        dev.in_cli = dev.in_menu = False
+        idx, m = dev.wait_for(r"^\$SPEXE,UPDATEFIRMWARE,(ERROR|INSTALLING).*|rst:0x", 120, since,
+                              raise_on_timeout=False)
+        ctx.metric("reply", m.group(0) if m else None)
+        ctx.check(m is not None and "ERROR" in m.group(0),
+                  f"the update checks again and finds no server ({m.group(0) if m else 'no reply'})")
+        ctx.check(not any("is in bootloader mode" in l for l in dev.lines_since(since)),
+                  "nothing from the earlier check is installed")
+    finally:
+        if rc_set:
+            dev.try_set("enableRCFirmware", 0)
+            dev.exit_cli()
+        if server:
+            server.close()
