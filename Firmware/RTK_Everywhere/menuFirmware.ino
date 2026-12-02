@@ -793,6 +793,11 @@ bool otaEsp32StreamFirmware(const char * subsystem,
         success = true;
     } while (0);
 
+    // Release the update after a failure. Otherwise Update stays in progress and every later
+    // Update.begin() fails ("failed to enter bootloader mode") until the next reboot.
+    if ((success == false) && Update.isRunning())
+        Update.abort();
+
     // Display the number of bytes remaining
     if (remainingBytes && settings.debugFirmwareUpdate)
         systemPrintf("remainingBytes: %d\r\n", remainingBytes);
