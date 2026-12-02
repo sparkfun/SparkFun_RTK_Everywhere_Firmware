@@ -3513,7 +3513,7 @@ bool mosaicCommandList(RTK_Settings_Types type, int settingsIndex, bool inComman
             snprintf(settingName, settingNameSize, "%s%d", rtkSettingsEntries[settingsIndex].name, x);
 
             getSettingValue(inCommands, settingName, settingValue);
-            commandSendExecuteListResponse(settingName, "tMosaicSINmea", mosaicMsgRates[atoi(settingValue)].humanName);
+            commandSendExecuteListResponse(settingName, "tMosaicSINmea", settingValue);
         }
     }
     break;
@@ -3804,7 +3804,12 @@ bool mosaicGetSettingValue(RTK_Settings_Types type, const char *suffix, int sett
         int stream;
         if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
         {
-            writeToString(settingValueStr, settings.mosaicStreamIntervalsNMEA[stream]);
+            // The interval name ("500ms"), as LIST shows it. SET accepts the name or the index.
+            uint8_t interval = settings.mosaicStreamIntervalsNMEA[stream];
+            if (interval < MAX_MOSAIC_MSG_RATES)
+                writeToString(settingValueStr, (char *)mosaicMsgRates[interval].humanName);
+            else
+                writeToString(settingValueStr, interval);
             return true;
         }
     }
