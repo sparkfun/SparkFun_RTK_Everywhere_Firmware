@@ -22,6 +22,7 @@ python hwtest.py --port COM24 --suite deep      # the deep suite (long)
 python hwtest.py --port COM24 --suite modes --have sky --spp COM12   # rover, base, caster and survey-in
 python hwtest.py --port COM24 --suite config --have sky --spp COM12 --mosaic-usb COM54   # coordinates, GNSS settings, limits
 python hwtest.py --port COM24 --suite radio --have sky --mosaic-usb COM54   # ESP-NOW and LoRa, one unit
+python hwtest.py --port COM24 --suite radio --have sky --peer COM6 --only R-ESPNOW-1 --only R-LORA-1   # two units
 python hwtest.py --port COM24 --suite update --have wifi --firmware RTK_Everywhere.ino.bin   # OTA update, local server
 python hwtest.py --port COM24 --only Q-MODE     # tests whose ID starts with Q-MODE
 node webconfig_coordinates_test.js              # Web Config coordinate formats (no unit needed)
@@ -46,6 +47,8 @@ Tests whose needs aren't met are skipped.
 `--firmware` is an ESP32 image of the firmware already on the unit. The update tests serve it from this computer, with `csvUrl` pointed at a local firmware list that offers only that image as version 100.0, then install it. Nothing else is listed, so the GNSS, LoRa and IMU firmware are never touched; GitHub's list would update the mosaic-X5.
 
 The radio tests check what one unit can show: the peer list, pairing timing out, RTCM going out over ESP-NOW, the LoRa radio configured to receive or transmit. Checking that corrections arrive needs a second unit: any RTK unit for ESP-NOW, a Torch or a second Facet FP for LoRa.
+
+`--peer` is the USB port of that second unit's ESP32. R-ESPNOW-10 pairs the two units. R-ESPNOW-11/12 and R-LORA-10/11 make each unit a fixed base in turn and check that the other receives the corrections and reaches RTK. Both units need a GNSS antenna with sky view: a unit without a fix can't start a base, and on the Facet FP LoRa reception shows only as RTK, because the radio feeds the GNSS directly. Without a fix the ESP-NOW tests still check that the RTCM arrives, and the LoRa tests skip. Each unit's peer list and settings are restored afterwards. The second unit's log is `serial_peer.log` in the results folder.
 
 With `wifi`, the NTRIP server, TCP/UDP and Web Config tests also connect from this computer to the unit, so this computer must be on the access point's LAN. They run a local caster (port `local_caster_port`, default 2102) and listen for the UDP broadcast, so the firewall must let Python accept connections. With `rtcm` and `wifi` together, the RTK fix test uses the NTRIP client for its corrections.
 
@@ -82,8 +85,9 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `tests_modes.py` | Modes suite: rover, base, base caster, transitions, changes during a survey-in |
 | `tests_network.py` | Network tests (WiFi) |
 | `tests_config.py` | Config suite: fixed base coordinates in every format, elevation and signal masks, constellations, setting limits |
-| `tests_radio.py` | Radio suite: ESP-NOW and LoRa with one unit |
+| `tests_radio.py` | Radio suite: ESP-NOW and LoRa, with one unit or two (`--peer`) |
 | `tests_update.py` | Update suite: firmware check and OTA update against a local server |
+| `mosaic_watch.py` | Watches a mosaic-X5 unit for No Fix or SIV 0 and reads the receiver directly when it happens (F-047) |
 | `webconfig_coordinates_test.js` | Web Config coordinate formats, run with node against `main.js` |
 | `tests_hardware.py` | Tilt, LoRa, display, Ethernet and battery tests |
 | `hwtest_config.json` | Local Wi-Fi and caster details (not committed) |

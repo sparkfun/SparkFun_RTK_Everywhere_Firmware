@@ -40,7 +40,8 @@ import tests_update  # noqa: F401
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # needs -> what --have must include
-NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"}}
+NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"},
+               "peer": {"peer"}, "sky_peer": {"sky", "peer"}}
 
 # Product name (from the boot banner and deviceName prefix) -> GNSS receivers allowed
 EXPECTED_GNSS = {
@@ -109,8 +110,10 @@ def discover(dev) -> dict:
 def capability_reason(t, caps, args):
     have = set(args.have)
     missing = NEEDS_ORDER.get(t.needs, {t.needs}) - have
+    if missing == {"peer"}:
+        return "needs a second unit (use --peer)"
     if missing:
-        return f"needs {', '.join(sorted(missing))} (use --have)"
+        return f"needs {', '.join(sorted(missing - {'peer'}))} (use --have)"
     if t.destructive and not args.allow_destructive:
         return "destructive (wipes settings): use --allow-destructive"
     if t.requires:
@@ -150,6 +153,8 @@ def main():
                     "tests read GNSS settings back from the receiver")
     ap.add_argument("--firmware", help="an ESP32 .bin of the firmware on the unit: the update tests serve it "
                     "from this computer and install it")
+    ap.add_argument("--peer", help="USB serial port of a second unit (ie, COM6): the radio tests pair the two "
+                    "and send corrections between them over ESP-NOW and LoRa")
     ap.add_argument("--allow-destructive", action="store_true", help="allow tests that factory reset the unit")
     ap.add_argument("--probe-known", action="store_true",
                     help="trigger known firmware bugs (FINDINGS.md) instead of only reporting them")
@@ -198,6 +203,27 @@ def main():
     os.makedirs(run_dir, exist_ok=True)
 
     ctx = Ctx(dev, caps, config, args)
+
+    peer_dev = peer_log = peer_restore = None
+    if args.peer:
+        args.have.append("peer")
+        peer_log_path = os.path.join(args.results, f"_current_serial_{safe_name(args.peer)}.log")
+        peer_log = open(peer_log_path, "w", encoding="utf-8")
+        peer_dev = RtkDevice(args.peer, args.baud, log_file=peer_log)
+        time.sleep(0.5)
+        print(f"Discovering second unit on {args.peer} ...")
+        peer_caps = discover(peer_dev)
+        print(f"  {peer_caps['menu_header']}  ({peer_caps['gnssModuleInfo']})")
+        ctx.peer = Ctx(peer_dev, peer_caps, config, args)
+        peer_restore = {}
+        for name in ("enablePrintStates", "enablePrintRoverAccuracy"):
+            if name in peer_caps["settings"]:
+                value = peer_dev.get(name)
+                peer_restore[name] = value
+                if value != "true":
+                    peer_dev.set(name, 1)
+        peer_dev.exe("SAVE")
+        peer_dev.exit_cli()
 
     # Run-wide setup: the tests read state changes and heap reports from the log
     run_restore = {}
@@ -280,6 +306,21 @@ def main():
     dev.close()
     log_file.close()
     move_log(tmp_log_path, os.path.join(run_dir, "serial.log"))
+    if peer_dev:
+        try:
+            for name, value in peer_restore.items():
+                if value != "true":
+                    peer_dev.set(name, 0)
+            if peer_dev.get("setState") != ctx.peer.caps["state"] and ctx.peer.caps["state"] in ("0", "1"):
+                peer_dev.set_state(int(ctx.peer.caps["state"]))
+            else:
+                peer_dev.exe("SAVE")
+            peer_dev.exit_cli()
+        except Exception as e:
+            print(f"Peer teardown warning: {e}")
+        peer_dev.close()
+        peer_log.close()
+        move_log(peer_log_path, os.path.join(run_dir, "serial_peer.log"))
 
     write_results(run_dir, args.results, caps, results)
     counts = {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, ERROR, SKIP)}

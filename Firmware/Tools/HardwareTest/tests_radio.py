@@ -5,8 +5,9 @@
 # ESP-NOW and LoRa with one unit: what can be checked without a second radio.
 # Suite "radio": python hwtest.py --suite radio --have sky --mosaic-usb COM54 ...
 #
-# A second unit is needed to check that corrections arrive over either radio; these tests
-# check the sending side, pairing, the peer list and the configuration.
+# With one unit these check the sending side, pairing, the peer list and the configuration.
+# With a second unit (--peer COM6, and --have sky with both on antennas) the R-*-1x tests pair
+# the two and send corrections from one to the other over ESP-NOW and LoRa, both ways.
 #
 ######################################################################################
 
@@ -249,3 +250,260 @@ def lora_base(ctx):
     to_rover(ctx)
     idx, m = dev.wait_for(r"LoRa radio (configured for receiving|failed.*)", 60, since, raise_on_timeout=False)
     ctx.check(idx is not None and "receiving" in m.group(1), f"back to rover: {m.group(0) if m else 'no line'}")
+
+
+# =====================================================================================
+# Two units (--peer): pairing, and corrections from one unit to the other
+# =====================================================================================
+
+RTK_STATE = r"GNSS State: (RTK Float|RTK Fix)"
+NOT_RTK_STATE = r"GNSS State: (3D Fix|DGPS Fix|No Fix|PPP Converging|PPP Converged)"
+
+
+def espnow_mac(caps):
+    """ESP-NOW uses the Wi-Fi station MAC: the Bluetooth MAC (the start of deviceId) minus 2."""
+    bt = int(caps["deviceId"][:12], 16)
+    mac = f"{bt - 2:012X}"
+    return ":".join(mac[i:i + 2] for i in range(0, 12, 2))
+
+
+def set_peers(c, macs, enable_espnow):
+    """Replace a unit's ESP-NOW peer list (save_peers() first; restore_peers() puts it back)."""
+    dev = c.dev
+    for i in range(ESPNOW_MAX_PEERS):
+        dev.set(f"espnowPeer_{i}", f'"{macs[i] if i < len(macs) else ZERO_MAC}"')
+    dev.set("espnowPeerCount", len(macs))
+    dev.set("enableEspNow", 1 if enable_espnow else 0)
+    dev.exe("SAVE")
+
+
+def corrections_off(c):
+    """Turn off the other correction sources a rover could use, for this test only."""
+    names = c.dev.list_settings()
+    for name in ("enableNtripClient", "enablePointPerfectCorrections"):
+        if name in names:
+            c.set_temp(name, 0)
+    c.dev.exe("SAVE")
+    c.dev.exit_cli()
+
+
+def wait_not_rtk(c, timeout=150):
+    """After a previous test's base stops, wait until the rover has dropped RTK."""
+    idx, _ = c.dev.wait_for(NOT_RTK_STATE, timeout, c.dev.mark(), raise_on_timeout=False)
+    return idx is not None
+
+
+def start_fixed_base(c):
+    """Base assist: a fixed base at the unit's current position. Returns the log mark, or None."""
+    save_fixed_coordinates(c)
+    to_rover(c)
+    since = c.dev.mark()
+    c.dev.set_state(4)
+    t = wait_state(c, BASE_FIXED_STEADY, 180, since)
+    return since if t is not None else None
+
+
+def rover_rtk(ctx, rover, since, timeout, label):
+    """Wait for the rover to report RTK Float or Fix. Returns the seconds it took, or None."""
+    idx, m = rover.dev.wait_for(RTK_STATE, timeout, since, raise_on_timeout=False)
+    if idx is None:
+        ctx.check(False, f"{label}: rover reaches RTK Float or Fix within {timeout} s")
+        return None
+    t = rover.dev.lines[idx].t - rover.dev.lines[since].t
+    ctx.check(True, f"{label}: rover reaches {m.group(1)} in {t:.0f} s")
+    ctx.metric(f"{label}_rtk_s", round(t))
+    fixed, _ = rover.dev.wait_for(r"GNSS State: RTK Fix", max(10, timeout - t), since, raise_on_timeout=False)
+    ctx.metric(f"{label}_rtk_fix", fixed is not None)
+    return t
+
+
+def reboot_both(a, b):
+    """Reboot both units, then wait until both answer and have finished configuring the GNSS (an LG290P
+    with no satellites can keep the menu from answering for half a minute after boot)."""
+    a.expected_reboots += 1
+    b.expected_reboots += 1
+    a.dev.reboot()
+    b.dev.reboot()
+    for c in (a, b):
+        try:
+            c.dev.wait_config_done(90)
+        except Exception as e:
+            c.note(f"{c.caps['deviceName']}: {e}")
+
+
+def has_fix(c, timeout=90):
+    """True once the unit reports a position (the radio tests need it to start a base or reach RTK)."""
+    idx, _ = c.dev.wait_for(r"GNSS State: (3D Fix|DGPS Fix|RTK Float|RTK Fix|PPP Converging|PPP Converged)", timeout, c.dev.mark(),
+                            raise_on_timeout=False)
+    return idx is not None
+
+
+@test("R-ESPNOW-10", "Two units pair over ESP-NOW: each records the other's radio MAC", suite="radio",
+      needs="peer", timeout_s=400)
+def espnow_pair_two(ctx):
+    a, b = ctx, ctx.peer
+    saved_a, saved_b = save_peers(a), save_peers(b)
+    mac_a, mac_b = espnow_mac(a.caps), espnow_mac(b.caps)
+    ctx.note(f"radio MACs: {a.caps['deviceName']} {mac_a}, {b.caps['deviceName']} {mac_b}")
+    try:
+        set_peers(a, [], True)
+        set_peers(b, [], True)
+        reboot_both(a, b)
+        a.dev.enter_cli()
+        b.dev.enter_cli()
+        since_a, since_b = a.dev.mark(), b.dev.mark()
+        ra = a.dev.command("SPEXE,PAIR")
+        rb = b.dev.command("SPEXE,PAIR")
+        a.dev.in_cli = a.dev.in_menu = b.dev.in_cli = b.dev.in_menu = False
+        ctx.check(ra.is_ok and rb.is_ok, f"SPEXE,PAIR answers OK on both ({ra.raw} / {rb.raw})")
+        ia, _ = a.dev.wait_for(r"Pairing complete", 45, since_a, raise_on_timeout=False)
+        ib, _ = b.dev.wait_for(r"Pairing complete", 15, since_b, raise_on_timeout=False)
+        ctx.check(ia is not None, f"{a.caps['deviceName']} reports pairing complete")
+        ctx.check(ib is not None, f"{b.caps['deviceName']} reports pairing complete")
+        for c, since, other in ((a, since_a, mac_b), (b, since_b, mac_a)):
+            ok = [l for l in c.dev.lines_since(since) if re.search(r'UPDATEPAIR,"?SUCCESS"?,OK', l)]
+            ctx.check(ok, f"{c.caps['deviceName']}: $SPEXE,UPDATEPAIR,SUCCESS sent to the CLI")
+            count = c.dev.get("espnowPeerCount")
+            peer0 = c.dev.get("espnowPeer_0").upper()
+            ctx.check(count == "1", f"{c.caps['deviceName']}: one paired radio ({count})")
+            ctx.check(peer0 == other, f"{c.caps['deviceName']}: paired with {other} ({peer0})")
+            c.dev.exit_cli()
+        # Pairing again with the same radio does not add it twice
+        a.dev.enter_cli()
+        b.dev.enter_cli()
+        since_a, since_b = a.dev.mark(), b.dev.mark()
+        a.dev.command("SPEXE,PAIR")
+        b.dev.command("SPEXE,PAIR")
+        a.dev.in_cli = a.dev.in_menu = b.dev.in_cli = b.dev.in_menu = False
+        a.dev.wait_for(r"Pairing complete|pairing timed out", 45, since_a, raise_on_timeout=False)
+        b.dev.wait_for(r"Pairing complete|pairing timed out", 15, since_b, raise_on_timeout=False)
+        counts = (a.dev.get("espnowPeerCount"), b.dev.get("espnowPeerCount"))
+        ctx.check(counts == ("1", "1"), f"pairing again keeps one paired radio on each ({counts})")
+        a.dev.exit_cli()
+        b.dev.exit_cli()
+    finally:
+        restore_peers(a, saved_a)
+        restore_peers(b, saved_b)
+        reboot_both(a, b)
+
+
+def espnow_corrections(ctx, base, rover):
+    saved_base, saved_rover = save_peers(base), save_peers(rover)
+    debug_was = with_debug(rover, 15, "Print ESP-NOW Debugging")
+    try:
+        for c in (base, rover):
+            if "enableLora" in c.caps["settings"]:
+                c.set_temp("enableLora", 0)
+        corrections_off(rover)
+        set_peers(base, [espnow_mac(rover.caps)], True)
+        set_peers(rover, [espnow_mac(base.caps)], True)
+        reboot_both(base, rover)
+        if not has_fix(base):
+            ctx.skip(f"{base.caps['deviceName']} has no fix, so it can't start a base (no GNSS antenna or sky?)")
+        to_rover(rover)
+        rover_fix = has_fix(rover)
+        if rover_fix:
+            ctx.check(wait_not_rtk(rover), "rover starts without RTK")
+        since_base = start_fixed_base(base)
+        ctx.require(since_base is not None, f"{base.caps['deviceName']} fixed base transmitting")
+        since = rover.dev.mark()
+        if rover_fix:
+            rover_rtk(ctx, rover, since, 240, "espnow")
+        else:
+            ctx.note(f"{rover.caps['deviceName']} has no fix: RTK not checked, only that the RTCM arrives")
+            time.sleep(30)
+        lines = rover.dev.lines_since(since)
+        rx = [(int(m.group(1)), int(m.group(2))) for l in lines
+              for m in [re.search(r"ESPNOW received (\d+) RTCM bytes, pushed to GNSS, RSSI: (-?\d+)", l)] if m]
+        refused = [l for l in lines if "NOT pushed due to priority" in l]
+        ctx.metric("espnow_rx_packets", len(rx))
+        ctx.metric("espnow_rx_bytes", sum(n for n, _ in rx))
+        if rx:
+            ctx.metric("espnow_rssi_median", sorted(r for _, r in rx)[len(rx) // 2])
+        ctx.check(len(rx) >= 10, f"rover receives RTCM over ESP-NOW and pushes it to the GNSS ({len(rx)} packets)")
+        ctx.check(not refused, f"no ESP-NOW RTCM refused for priority ({refused[:1]})")
+        to_rover(base)
+    finally:
+        restore_debug(rover, 15, "Print ESP-NOW Debugging", debug_was)
+        restore_peers(base, saved_base)
+        restore_peers(rover, saved_rover)
+        reboot_both(base, rover)
+
+
+@test("R-ESPNOW-11", "ESP-NOW corrections: this unit as fixed base, the second unit reaches RTK", suite="radio",
+      needs="sky_peer", timeout_s=900)
+def espnow_to_peer(ctx):
+    espnow_corrections(ctx, ctx, ctx.peer)
+
+
+@test("R-ESPNOW-12", "ESP-NOW corrections: the second unit as fixed base, this unit reaches RTK", suite="radio",
+      needs="sky_peer", timeout_s=900)
+def espnow_from_peer(ctx):
+    espnow_corrections(ctx, ctx.peer, ctx)
+
+
+def lora_corrections(ctx, base, rover):
+    for c in (base, rover):
+        if "enableLora" not in c.caps["settings"]:
+            ctx.skip(f"{c.caps['deviceName']} has no LoRa radio")
+    debug_was = with_debug(base, 16, "Print LoRa Debugging")
+    gnss_debug_was = None
+    try:
+        for c in (base, rover):
+            c.set_temp("enableEspNow", 0)
+            c.set_temp("enableLora", 1)
+            c.dev.exe("SAVE")
+            c.dev.exit_cli()
+        corrections_off(rover)
+        if rover.caps["gnss"] == "mosaic-X5":
+            # COM2 byte count in the SBF health line
+            gnss_debug_was = with_debug(rover, 9, "Print GNSS Debugging")
+        if not has_fix(base):
+            ctx.skip(f"{base.caps['deviceName']} has no fix, so it can't start a base (no GNSS antenna or sky?)")
+        to_rover(rover)
+        if not has_fix(rover):
+            ctx.skip(f"{rover.caps['deviceName']} has no fix: LoRa reception on the Facet FP shows only as RTK "
+                     "(the radio feeds the GNSS directly)")
+        ctx.check(wait_not_rtk(rover), "rover starts without RTK")
+        since_base = start_fixed_base(base)
+        ctx.require(since_base is not None, f"{base.caps['deviceName']} fixed base transmitting")
+        idx, m = base.dev.wait_for(r"LoRa radio (configured for transmitting|failed.*)", 60, since_base,
+                                   raise_on_timeout=False)
+        ctx.check(idx is not None and "transmitting" in m.group(1),
+                  f"base radio: {m.group(0) if m else 'no LoRa configure line'}")
+        since = rover.dev.mark()
+        tx_since = base.dev.mark()
+        t = rover_rtk(ctx, rover, since, 300, "lora")
+        # On the Facet FP the GNSS feeds the base radio directly: the ESP32 reports what it "should have" sent
+        tx = [int(m.group(1)) for l in base.dev.lines_since(tx_since)
+              for m in [re.search(r"LoRa (?:should have )?transmitted (\d+) RTCM bytes", l)] if m]
+        ctx.metric("lora_tx_bytes", sum(tx))
+        ctx.check(sum(tx) > 0, f"base sends RTCM over LoRa ({sum(tx)} bytes)")
+        # The radio also feeds the rover's GNSS directly. A mosaic-X5 rover reports its COM2 byte count
+        # (debugGnss): it shows whether anything arrived even without RTK.
+        rx = [int(m.group(1)) for l in rover.dev.lines_since(since)
+              for m in [re.search(r"COM2 received (\d+) bytes", l)] if m]
+        if len(rx) >= 2:
+            ctx.metric("lora_rover_com2_bytes", rx[-1] - rx[0])
+            ctx.check(rx[-1] > rx[0], f"rover GNSS receives bytes from the LoRa radio ({rx[-1] - rx[0]} bytes)")
+        # Stopping the base shows the RTK came from it.
+        to_rover(base)
+        if t is not None:
+            idx, _ = rover.dev.wait_for(NOT_RTK_STATE, 150, rover.dev.mark(), raise_on_timeout=False)
+            ctx.check(idx is not None, "rover drops RTK once the base stops (the corrections came over LoRa)")
+    finally:
+        restore_debug(base, 16, "Print LoRa Debugging", debug_was)
+        if gnss_debug_was is not None:
+            restore_debug(rover, 9, "Print GNSS Debugging", gnss_debug_was)
+
+
+@test("R-LORA-10", "LoRa corrections: this unit as fixed base, the second unit reaches RTK", suite="radio",
+      needs="sky_peer", timeout_s=900)
+def lora_to_peer(ctx):
+    lora_corrections(ctx, ctx, ctx.peer)
+
+
+@test("R-LORA-11", "LoRa corrections: the second unit as fixed base, this unit reaches RTK", suite="radio",
+      needs="sky_peer", timeout_s=900)
+def lora_from_peer(ctx):
+    lora_corrections(ctx, ctx.peer, ctx)

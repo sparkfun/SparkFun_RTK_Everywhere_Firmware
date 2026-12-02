@@ -83,6 +83,7 @@ class Ctx:
         self.args = args
         self._result = None
         self.restore = {}  # setting -> original value, restored after the test
+        self.peer = None  # Ctx of a second unit (--peer), sharing this test's result
 
     # --- result helpers -------------------------------------------------------
     def check(self, condition, message):
@@ -150,6 +151,12 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
     reboots_before = len(dev.events.reboots)
     panics_before = len(dev.events.panics)
     ctx.expected_reboots = 0
+    peer = ctx.peer
+    if peer:
+        peer._result = res
+        peer.expected_reboots = 0
+        peer_reboots_before = len(peer.dev.events.reboots)
+        peer_panics_before = len(peer.dev.events.panics)
     try:
         t.func(ctx)
     except Skip as e:
@@ -171,6 +178,12 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
             dev.exit_cli()
         except Exception:
             pass
+        if peer:
+            try:
+                peer.restore_settings()
+                peer.dev.exit_cli()
+            except Exception as e:
+                res.details.append(f"peer restore failed: {e}")
 
     # Crashes and reboots the test didn't ask for fail any test
     new_panics = dev.events.panics[panics_before:]
@@ -179,6 +192,15 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
     unexpected = len(dev.events.reboots) - reboots_before - ctx.expected_reboots
     if unexpected > 0:
         res.checks_failed.append(f"{unexpected} unexpected reboot(s)")
+    if peer:
+        peer_panics = peer.dev.events.panics[peer_panics_before:]
+        if peer_panics:
+            res.checks_failed.append("peer panic: " + peer_panics[0].text)
+        unexpected = len(peer.dev.events.reboots) - peer_reboots_before - peer.expected_reboots
+        if unexpected > 0:
+            res.checks_failed.append(f"peer: {unexpected} unexpected reboot(s)")
+        if peer_panics or unexpected > 0:
+            recover(peer.dev, res)
 
     # After a crash, make sure the unit answers before the next test (F-003: it may hang)
     if new_panics or unexpected > 0 or res.status == ERROR:
