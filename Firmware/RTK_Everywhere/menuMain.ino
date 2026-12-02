@@ -639,6 +639,8 @@ void menuRadio()
 #ifdef COMPILE_ESPNOW
             if (esp_now_is_peer_exist(peer1) == true)
                 log_d("Peer already exists");
+            else if (settings.espnowPeerCount >= ESPNOW_MAX_PEERS)
+                systemPrintf("%d radios are already paired\r\n", ESPNOW_MAX_PEERS);
             else
             {
                 // Add new peer to system
@@ -647,7 +649,6 @@ void menuRadio()
                 // Record this MAC to peer list
                 memcpy(settings.espnowPeers[settings.espnowPeerCount], peer1, 6);
                 settings.espnowPeerCount++;
-                settings.espnowPeerCount %= ESPNOW_MAX_PEERS;
                 recordSystemSettings();
             }
 
