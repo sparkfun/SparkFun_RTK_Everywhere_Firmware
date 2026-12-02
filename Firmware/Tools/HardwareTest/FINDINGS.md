@@ -11,6 +11,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
+| F-031 | Confirmed | 2026-12-01 M-TRANS-01 | FPM d99.99-Dec 1 2026 | The main loop pauses for 3-4 s each time an SPP client disconnects |
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -30,7 +31,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   3. Not done, as it would gain nothing: without `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` the WiFi adapter's `wifi_malloc()` and lwIP's `mem_clib_malloc` call `malloc()`, which `psramMallocLevel` (40) already sends to PSRAM. The WiFi DMA buffers use `*_internal` allocators either way. `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST` is the same: `osi_malloc()` calls `malloc()` without it.
 - **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP with RTCM 3 of 3 (RTK fixed each time); lowest unused BTC 2492, BTU 2388, spp_tx 2152 bytes.
 - **Committed:** f8ab8de2 (stacks), 6d8bf1bc (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
-- **Still to check:** gnssRead at 5120 was measured on the LG290P only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
+- **FPM (mosaic-X5, 2026-12-01):** gnssRead lowest unused 3232 of 5120 bytes over the quick and modes suites, so 5120 holds on the mosaic too. `sys_evt` (the IDF system event task, 2048 bytes) got down to 612 bytes unused. With ESP-NOW on (one peer) the WiFi driver is always running: rover 35 KB internal free, and the low point reached 10 KB with an SPP client connected and WiFi tests running.
+- **Still to check:** gnssRead at 5120 was measured on the LG290P and mosaic-X5 only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
@@ -41,6 +43,13 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
+
+### F-031: the main loop pauses after an SPP client disconnects
+
+- **Seen (FPM, M-TRANS-01):** after each `BT client disconnected` the once-a-second heap report stops for 2.9-3.7 s (5 of 5 disconnects). A harness `+` sent in that window got `COMMAND MODE` only after about 5 s, which once timed out the harness.
+- **Not the cause:** `bluetoothUpdate()` only changes state and starts a non-blocking beep; `BluetoothSerial::connected()` doesn't wait (timeout 0).
+- **Suspect:** the GNSS data task (core 1, priority 1, the same as `loop()`) writing to the closed link: `_spp_queue_packet()` waits up to 1 s per packet for queue space, and the spp_tx task waits up to 1 s for congestion and 1 s for each send to complete until the close event arrives.
+- **Next:** a build that times `loop()` and logs the SPP queue waits around a disconnect. The harness now gives command mode 10 s to start.
 
 ### F-003: a panic leaves the unit hung (watching)
 
@@ -83,6 +92,11 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-024 | e86f0edd | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
 | F-025 | 8b57edb5 | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
 | F-026 | 37c30817 | TX2 and Postcard: an image that boot-looped boots with the fix | A build that left 200-odd bytes of IRAM free panicked in `heap_caps_init()` on every boot |
+| F-028 | 94ca31b0 | FPM: boot 1 clears it, boot 2 detects no sensor, boot 3 clean and named FPM | A Facet FP that once detected a tilt sensor tried it at every boot (`Tilt sensor failed to configure`) and kept the -T name |
+| F-029 | 4a8e697a | FPM: Q-CLI-03 GET equals LIST; SET by name and index | `$SPGET,streamIntervalNMEA_0` returned an index (6) where LIST showed 500ms |
+| F-030 | 7db8d090 | FPM: system status shows the L-Band and Bluetooth lines apart | The L-Band status line had its line break in the middle, so the Bluetooth status ran on from it |
+| F-032 | 42fcf592 | FPM: M-BASE-01 and M-SURV-01 to 06 pass; survey took 102 s with observationSeconds 60 | The mosaic-X5 survey-in finished within a second and ignored observationSeconds and observationPositionAccuracy |
+| F-033 | fc63d3e3 | FPM: M-CAST-02 source table check | The NTRIP caster's source table had no ENDSOURCETABLE line |
 
 ### Fixes (2026-11-28)
 
@@ -299,3 +313,33 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** at boot the IDF turns the IRAM left after the code (`_iram_end` to 0x400A0000) into a heap. HEAD leaves 444 bytes, the failing build 212. A region larger than a `heap_t` but too small for the TLSF control structure makes `tlsf_add_pool()` print an error before the console exists, which faults. So any change that adds roughly 230-440 bytes of IRAM bricks every unit on boot, with no build error.
 - **Fix (37c30817, no DRAM):** `IramTail.c` reserves `_iram_end` to the end of the IRAM-only region with `SOC_RESERVE_MEMORY_REGION`, so the tail never becomes a heap. Cost: at most the tail itself (444 bytes today), in memory that only allows 32-bit accesses.
 - **Verified:** the image that boot-looped boots on both units with the fix, and passes the quick suite.
+
+### F-028: a stale tilt detection on the Facet FP
+
+- **Seen (FPM, no tilt module):** `Tilt sensor failed to configure after multiple attempts.` at every boot (Q-BOOT-01), `tiltState` 1 (disabled), Q-TILT-01 failed, and the unit called itself FPM-T. `settings.detectedTilt` had been saved as true, and `tiltDetect()` skips the test whenever it is set.
+- **Fix (94ca31b0, no RAM):** when a sensor found by autodetection fails to start, clear `detectedTilt` and `testedTilt` so the next boot runs the autodetection again. A unit with a working sensor detects it again; one without stays quiet.
+- **Verified (FPM):** boot 1 prints the failure and `Tilt autodetection will run again at the next boot`, boot 2 `Tilt sensor not detected` and the name FPM-9EDE06, boot 3 no tilt lines and `tiltState` 0.
+
+### F-029: GET and LIST disagree on mosaic NMEA stream intervals
+
+- **Seen (FPM, Q-CLI-03):** `streamIntervalNMEA_0` LIST `500ms`, GET `6`; `_1` LIST `1s`, GET `7`.
+- **Fix (4a8e697a, no RAM):** GET returns the interval name as LIST does (the LIST code converted GET's index with `atoi()`). SET accepts the name or the index.
+
+### F-030: the L-Band status line breaks in the middle
+
+- **Seen (FPM, system status):** `mosaic-X5 L-Band: Offline - ` then `No Keys / Corrections Received FailedBluetooth SPP and Low Energy ...`.
+- **Fix (7db8d090):** the line break moved to the end of the line.
+
+### F-032: the mosaic-X5 survey-in completes at once
+
+- **Seen (FPM, M-BASE-01, M-SURV-05):** `Observation Time: 1` then `Base survey complete!` straight after the survey started, whatever observationSeconds was.
+- **Cause:** survey-in used the receiver's auto static mode (`spm,Static,,auto`). The PVTGeodetic mode went to 3 (fixed position) within one 500 ms report and Mode bit 6 (determining) was never seen, so the base position came from a single epoch (0.4-1 m with SBAS here), and observationSeconds and observationPositionAccuracy were ignored.
+- **Fix (42fcf592, 32 bytes in the GNSS object, which is in PSRAM):** keep the receiver in rover mode (static dynamics) during the survey, average the PVTGeodetic positions in ECEF, and once the observation time and accuracy are reached set the mean with `sspc,Cartesian1` and `spm,Static,,Cartesian1`. Leaving the survey (rover, fixed base) stops the averaging.
+- **Verified (FPM):** M-BASE-01 survey 102 s with observationSeconds 60; M-SURV-01 to 06 pass (abort to rover, restart, switch to fixed, a GNSS change in the middle, a reboot in the middle). Changing observationSeconds during the survey now takes effect (completed at 119 s after a change to 120 s).
+- **Behavior change:** a mosaic survey-in now takes observationSeconds instead of about a second.
+
+### F-033: the NTRIP caster's source table has no ENDSOURCETABLE
+
+- **Seen (code, checked by M-CAST-02):** the source table body was a single STR line without the NTRIP 1.0 `ENDSOURCETABLE` terminator, which some clients wait for. The Content-Length was a hand-counted constant.
+- **Fix (fc63d3e3, 128 bytes of stack while answering):** add the terminator and compute the Content-Length.
+- **Verified (FPM, M-CAST-02):** the source table ends with ENDSOURCETABLE, the Content-Length matches, and the mount point sends RTCM.

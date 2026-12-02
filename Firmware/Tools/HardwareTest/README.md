@@ -19,6 +19,7 @@ python hwtest.py --list                         # list the tests
 python hwtest.py --port COM24                   # quick suite, bench-only tests (~10 min)
 python hwtest.py --port COM24 --have sky        # also tests that need a GNSS fix
 python hwtest.py --port COM24 --suite deep      # the deep suite (long)
+python hwtest.py --port COM24 --suite modes --have sky --spp COM12   # rover, base, caster and survey-in
 python hwtest.py --port COM24 --only Q-MODE     # tests whose ID starts with Q-MODE
 python hwtest.py --port COM24 --echo            # also print the serial log live
 ```
@@ -33,6 +34,8 @@ python hwtest.py --port COM24 --echo            # also print the serial log live
 | `ethernet` | An Ethernet cable to a DHCP network this computer can reach (EVK) |
 
 Tests whose needs aren't met are skipped.
+
+`--spp` lets the mode tests read what the unit sends over Bluetooth: NMEA in rover, RTCM in base (including a check of the 1005 position). Give the outgoing COM port Windows created when the unit was paired (`COM12`), or `bt:<MAC>` (`bt:AA:BB:CC:DD:EE:FF`) to open an RFCOMM socket directly. The socket also works when the paired COM port has gone stale (`Element not found`), which happened after a firmware update changed the unit's name.
 
 With `wifi`, the NTRIP server, TCP/UDP and Web Config tests also connect from this computer to the unit, so this computer must be on the access point's LAN. They run a local caster (port `local_caster_port`, default 2102) and listen for the UDP broadcast, so the firewall must let Python accept connections. With `rtcm` and `wifi` together, the RTK fix test uses the NTRIP client for its corrections.
 
@@ -66,6 +69,9 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `testlib.py` | Test registry, checks, restoring settings, known issues, crash recovery |
 | `tests_quick.py` | Quick suite |
 | `tests_deep.py` | Deep suite |
+| `tests_modes.py` | Modes suite: rover, base, base caster, transitions, changes during a survey-in |
+| `tests_network.py` | Network tests (WiFi) |
+| `tests_hardware.py` | Tilt, LoRa, display, Ethernet and battery tests |
 | `hwtest_config.json` | Local Wi-Fi and caster details (not committed) |
 
 ## Writing a test
