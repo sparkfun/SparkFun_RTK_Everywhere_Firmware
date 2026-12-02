@@ -287,6 +287,33 @@ ROUNDTRIP = [
 ]
 
 
+@test("Q-CLI-04", "$SPEXE,EXIT over USB leaves the menus, so the change applies without another key")
+def cli_exit_applies(ctx):
+    """F-035: after $SPEXE,EXIT the unit sat in the main menu, with the main loop stopped, until a further x."""
+    dev = ctx.dev
+    start = dev.get("setState")
+    if start != "0":
+        dev.set_state(0)
+        ctx.require(wait_state(ctx, ROVER_STEADY, 90, dev.mark()) is not None or dev.get("setState") == "0", "rover")
+    ctx.set_temp("fixedBase", 1)
+    dev.command("SPSET,setState,1")
+    since = dev.mark()
+    # Exit the way a program would: only the EXIT command, no menu key afterwards
+    dev.write(frame("SPEXE,EXIT") + "\r")
+    dev.in_cli = dev.in_menu = False
+    t = wait_state(ctx, r"--> STATE_BASE_NOT_STARTED\b", 15, since)
+    menu = [l for l in dev.lines_since(since) if l.startswith("Menu: Main")]
+    ctx.check(t is not None, f"the mode change starts without a menu key ({t:.1f} s)" if t is not None
+              else "the mode change starts without a menu key (waited 15 s)")
+    ctx.check(not menu, "the main menu isn't shown again after EXIT")
+    if t is None:
+        dev.in_menu = True  # Still in the menu: let exit_cli() leave it
+        dev.exit_cli()
+    since = dev.mark()
+    dev.set_state(0)
+    wait_state(ctx, ROVER_STEADY, 120, since)
+
+
 @test("Q-SET-01", "Settings round trip and persist across a reboot")
 def settings_roundtrip(ctx):
     dev = ctx.dev
