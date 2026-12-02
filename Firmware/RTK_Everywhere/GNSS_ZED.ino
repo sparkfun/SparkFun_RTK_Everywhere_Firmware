@@ -626,6 +626,10 @@ bool GNSS_ZED::configureNtpMode()
 //----------------------------------------
 bool GNSS_ZED::configureRover()
 {
+    // Always confirm the measurement rate: setRate() reads the receiver and writes only if it differs. A receiver
+    // already in rover mode can still hold the 1Hz base rate (ie, saved to flash by an earlier base).
+    gnssConfigure(GNSS_CONFIG_FIX_RATE);
+
     if (gnssInRoverMode())
     {
         if (settings.debugGnssConfig)
@@ -2550,6 +2554,22 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
     measRate = secondsBetweenSolutions * 1000.0 / navRate; // Adjust measurement rate to match actual navRate
 
     // systemPrintf("measurementRate / navRate: %d / %d\r\n", measRate, navRate);
+
+    // Read, then write only if the receiver differs. Base mode writes 1Hz to all layers (including flash), so a
+    // rover can find the receiver still at 1Hz.
+    uint16_t currentMeasRate = _zed->getVal16(UBLOX_CFG_RATE_MEAS);
+    uint16_t currentNavRate = _zed->getVal16(UBLOX_CFG_RATE_NAV);
+    if ((currentMeasRate == measRate) && (currentNavRate == navRate))
+    {
+        if (settings.debugGnssConfig)
+            systemPrintf("setRate: receiver already at %d ms (nav rate %d)\r\n", measRate, navRate);
+        if (baseOverride == false)
+            settings.measurementRateMs = secondsBetweenSolutions * 1000;
+        return (true);
+    }
+    if (baseOverride == false)
+        systemPrintf("GNSS measurement rate was %d ms (nav rate %d), setting %d ms (nav rate %d)\r\n",
+                     currentMeasRate, currentNavRate, measRate, navRate);
 
     bool response = true;
     response &= _zed->newCfgValset(VAL_LAYER_ALL);

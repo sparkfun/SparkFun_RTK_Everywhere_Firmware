@@ -316,6 +316,9 @@ bool GNSS_LG290P::configureBase()
 //----------------------------------------
 bool GNSS_LG290P::configureRover()
 {
+    // Always confirm the measurement rate: setRate() reads the fix interval and writes only if it differs
+    gnssConfigure(GNSS_CONFIG_FIX_RATE);
+
     if (gnssInRoverMode()) // 0 - Unknown, 1 - Rover, 2 - Base
     {
         if (settings.debugGnssConfig)
@@ -2856,8 +2859,7 @@ bool GNSS_LG290P::setRate(double secondsBetweenSolutions)
     {
         if (fixInterval != msBetweenSolutions)
         {
-            if (settings.debugGnss || settings.debugCorrections)
-                systemPrintf("Modifying fix interval to %d\r\n", msBetweenSolutions);
+            systemPrintf("GNSS measurement rate was %d ms, setting %d ms\r\n", fixInterval, msBetweenSolutions);
 
             // Set the fix interval
             response &= _lg290p->setFixInterval(msBetweenSolutions, false); // resetAfter = false
@@ -2865,12 +2867,14 @@ bool GNSS_LG290P::setRate(double secondsBetweenSolutions)
             if (response == true)
                 gnssConfigure(GNSS_CONFIG_RESET); // Reboot receiver to apply changes
         }
+        else if (settings.debugGnssConfig)
+            systemPrintf("setRate: receiver already at %d ms\r\n", msBetweenSolutions);
     }
+    else
+        systemPrintln("setRate: could not read the fix interval");
 
     if (response == false)
         systemPrintln("Failed to set measurement rate");
-    else
-        systemPrintln("Successfully set measurement rate");
 
     return (response);
 }
