@@ -920,6 +920,8 @@ int16_t *commandIndex;
 
 unsigned long loraLastIncomingSerial; // Last time a user sent a serial command. Used in LoRa timeouts.
 char loraFirmwareVersionStr[25] = {'\0'};
+// Two decimal digits each for minor and patch: 3.0.1 is 30001, 3.10.2 is 31002
+#define LORA_VERSION(major, minor, patch) (((major) * 10000) + ((minor) * 100) + (patch))
 int loraFirmwareVersionInt = 0;
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
