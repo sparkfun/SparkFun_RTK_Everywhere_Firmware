@@ -518,6 +518,33 @@ void commandSendSetError(const char *command, const char *settingName, const cha
     rtkFree(errorText, "SPSET error");
 }
 
+// Settings whose valid range is narrower than their type: the limits the serial menus use. Without these an
+// SPSET could store a value the menus would refuse, such as a negative survey-in accuracy or a LoRa frequency
+// outside the band.
+typedef struct
+{
+    const char *name;
+    double minimum;
+    double maximum;
+} CommandSettingRange;
+
+static const CommandSettingRange commandSettingRanges[] = {
+    {"antennaHeight", -15000, 15000},                                   // mm
+    {"antennaPhaseCenter", -200.0, 200.0},                              // mm
+    {"autoFirmwareCheckMinutes", 1, 999999},                            //
+    {"correctionsSourcesLifetime", 5, 120},                             // Seconds
+    {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
+    {"loraCoordinationFrequency", 903.0, 927.0},                        // MHz
+    {"loraTransmitGain", 0, 13},                                        // dB
+    {"minCN0", 0, 60},                                                  // dBHz
+    {"minElev", 0, 90},                                                 // Degrees
+    {"observationPositionAccuracy", 1.0, maxObservationPositionAccuracy}, // Meters
+    {"observationSeconds", 60, 60 * 10},                                //
+    {"pplFixTimeoutS", 0, 3600},                                        //
+    {"shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7},                 //
+    {"surveyInStartingAccuracy", 0.1, maxSurveyInStartingAccuracy},     // Meters
+};
+
 // Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise sends the
 // error response. Settings outside the settings table, and text valued GNSS settings, are checked where they
 // are handled. Web Config and the settings files don't use this.
@@ -541,6 +568,20 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
     rtkFree(names, "SPSET names");
     if (i < 0)
         return true;
+
+    for (int x = 0; x < sizeof(commandSettingRanges) / sizeof(commandSettingRanges[0]); x++)
+    {
+        if (strcmp(settingName, commandSettingRanges[x].name) != 0)
+            continue;
+        if ((commandParseNumber(value, &number) == false) || (number < commandSettingRanges[x].minimum) ||
+            (number > commandSettingRanges[x].maximum))
+        {
+            commandSendSetError(command, settingName, "Out of range (%g to %g)", commandSettingRanges[x].minimum,
+                                commandSettingRanges[x].maximum);
+            return false;
+        }
+        break; // In range: the type checks below still apply
+    }
 
     switch (rtkSettingsEntries[i].type)
     {
