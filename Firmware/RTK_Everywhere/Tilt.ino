@@ -133,6 +133,16 @@ void tiltUpdate()
                 systemPrintln("Tilt sensor failed to configure after multiple attempts.");
                 tiltFailedBegin = true;
                 tiltState = TILT_DISABLED;
+
+                // A sensor found once by autodetection (Facet FP) is otherwise assumed present at every boot,
+                // and the product name keeps its -T. Run the autodetection again at the next boot instead.
+                if (settings.detectedTilt == true)
+                {
+                    systemPrintln("Tilt autodetection will run again at the next boot");
+                    settings.detectedTilt = false;
+                    settings.testedTilt = false;
+                    recordSystemSettings();
+                }
             }
         }
 
