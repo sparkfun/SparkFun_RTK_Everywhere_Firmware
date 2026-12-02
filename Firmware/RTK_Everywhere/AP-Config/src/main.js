@@ -22,6 +22,7 @@ var fixedLat = 0;
 var fixedLong = 0;
 var platformPrefix = "";
 var facetFPGNSS = "";
+var tiltOnline = false; // A tilt sensor is online: with tilt compensation the rate must stay at 5Hz or faster
 var geodeticLat = 40.01;
 var geodeticLon = -105.19;
 var geodeticAlt = 1500.1;
@@ -1036,6 +1037,9 @@ function parseIncoming(msg) {
         else if (id.includes("hasTilt")) {
             show("tiltConfig");
         }
+        else if (id.includes("tiltOnline")) {
+            tiltOnline = true;
+        }
 
         // PointPerfect configuration has been removed from the Web Config interface. It will be restored if u-blox offers
         // the global corrections network.
@@ -1365,6 +1369,12 @@ function validateFields() {
 
     //GNSS Config
     checkElementValue("measurementRateHz", 0.00012, 10, "Must be between 0.00012 and 10Hz", "collapseGNSSConfig");
+    if (tiltOnline && ge("enableTiltCompensation").checked && (ge("measurementRateHz").value < 5)) {
+        ge("measurementRateHzError").innerHTML = 'Error: Tilt compensation needs a measurement rate of 5Hz or faster. Disable tilt compensation to use a slower rate.';
+        ge("collapseGNSSConfig").classList.add('show');
+        errorCount++;
+        erroredFields.push("measurementRateHz");
+    }
     checkConstellations();
 
     checkElementValue("minElev", 0, 90, "Must be between 0 and 90", "collapseGNSSConfig");

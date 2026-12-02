@@ -555,6 +555,23 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
     double maximum = 0;
     size_t maximumLength = 0;
 
+    // With tilt compensation, the GNSS measurement rate must stay at 5Hz or faster
+    double rateMs = -1;
+    if (commandParseNumber(value, &number) && (number > 0))
+    {
+        if (strcmp(settingName, "measurementRateMs") == 0)
+            rateMs = number;
+        else if (strcmp(settingName, "measurementRateHz") == 0)
+            rateMs = 1000.0 / number;
+        else if (strcmp(settingName, "measurementRateSec") == 0)
+            rateMs = number * 1000.0;
+    }
+    if ((rateMs > 0) && (gnssMeasurementRateAllowed(rateMs) == false))
+    {
+        commandSendErrorResponse(command, settingName, TILT_MEASUREMENT_RATE_ERROR);
+        return false;
+    }
+
     // The lookup needs space for the name split at its suffix. Use PSRAM to keep it off the stack.
     const int nameLength = 51;
     char *names = (char *)rtkMalloc(2 * nameLength, "SPSET names");
@@ -2663,6 +2680,10 @@ void createSettingsString(char *newSettings)
     // We can't depend on enableTiltCompensation setting because all FP platforms transmit it.
     if (variantHousingProperties->tiltPossible == true)
         stringRecord(newSettings, "hasTilt", "1");
+
+    // A tilt sensor is online: with tilt compensation enabled the measurement rate must stay at 5Hz or faster
+    if (present.imu_im19 == true)
+        stringRecord(newSettings, "tiltOnline", "1");
 
     char apDeviceBTID[30];
     snprintf(apDeviceBTID, sizeof(apDeviceBTID), "Device Bluetooth ID: %s", serialNumber);

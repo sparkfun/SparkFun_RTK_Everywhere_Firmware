@@ -408,6 +408,14 @@ void gnssUpdate()
 
         if (gnssConfigureRequested(GNSS_CONFIG_FIX_RATE))
         {
+            // Backstop for the interfaces: never apply a rate that breaks tilt compensation (ie, a Web Config
+            // save that turned tilt compensation back on, or a rate set before tilt was enabled)
+            if (gnssMeasurementRateAllowed(settings.measurementRateMs) == false)
+            {
+                systemPrintf("%s. Using 5Hz.\r\n", TILT_MEASUREMENT_RATE_ERROR);
+                settings.measurementRateMs = TILT_MEASUREMENT_RATE_MS_MAX;
+            }
+
             if (gnss->setRate(settings.measurementRateMs / 1000.0) == true)
             {
                 gnssConfigureClear(GNSS_CONFIG_FIX_RATE);
@@ -662,6 +670,17 @@ bool gnssConfigurePending(uint32_t configureBit)
 {
     uint32_t mask = (1 << configureBit);
     return (settings.gnssConfigureRequest & mask);
+}
+
+//----------------------------------------
+// Returns true if this measurement rate (milliseconds between measurements) can be used. With a tilt sensor
+// online and tilt compensation enabled, the rate must be 5Hz or faster.
+//----------------------------------------
+bool gnssMeasurementRateAllowed(double rateMs)
+{
+    if (present.imu_im19 && settings.enableTiltCompensation && (rateMs > TILT_MEASUREMENT_RATE_MS_MAX))
+        return (false);
+    return (true);
 }
 
 // Set all bits in the request bitfield to cause the GNSS receiver to go through a full (re)configuration

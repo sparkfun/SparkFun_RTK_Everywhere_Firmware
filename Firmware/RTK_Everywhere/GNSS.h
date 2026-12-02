@@ -514,4 +514,8 @@ typedef struct _GNSS_SUPPORT_ROUTINES
     GNSS_SETTING_TO_FILE _settingToFile;
 } GNSS_SUPPORT_ROUTINES;
 
+// The tilt sensor (IM19) needs GNSS measurements at 5Hz or faster while tilt compensation is enabled
+#define TILT_MEASUREMENT_RATE_MS_MAX 200
+#define TILT_MEASUREMENT_RATE_ERROR "Tilt compensation needs a GNSS measurement rate of 5Hz or faster. Disable tilt compensation to use a slower rate"
+
 #endif // __GNSS_H__
