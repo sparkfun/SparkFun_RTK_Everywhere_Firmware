@@ -2356,7 +2356,10 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         // Actual request types are computed by otaEffectiveRequestType() - this just
         // unlocks the ESP32 RC path, and (for GNSS/LoRa/IMU) whatever developer override
         // is already stored, for the remainder of this boot/session
-        otaAllowBetaFirmware = settingValue;
+        bool allowBeta = (settingValue != 0);
+        if (allowBeta != otaAllowBetaFirmware)
+            otaForgetUpdatesFound(); // An earlier check chose its targets with the previous choice
+        otaAllowBetaFirmware = allowBeta;
 
         knownSetting = true;
     }

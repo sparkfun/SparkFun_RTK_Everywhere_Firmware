@@ -200,6 +200,7 @@ void otaMenuDisplay(OTA_SUBSYSTEM_MASK platformDevices,
 bool otaMenuProcessInput(OTA_SUBSYSTEM_MASK platformDevices,
                          bool * developerOptionsAddr,
                          byte incoming) {return false;}
+void otaForgetUpdatesFound() {}
 void otaUpdate() {}
 void otaUpdateStop() {}
 
