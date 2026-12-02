@@ -738,6 +738,18 @@ bool gnssCmdUpdateConstellations(const char *settingName, void *settingData, int
 }
 
 //----------------------------------------
+// Reconfigure the GNSS after enableLora changes, as the Radio menu does: NMEA, other messages and
+// the corrections input depend on it
+//----------------------------------------
+bool gnssCmdUpdateLora(const char *settingName, void *settingData, int settingType)
+{
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER);
+    gnssConfigure(GNSS_CONFIG_EXT_CORRECTIONS);
+    return (true);
+}
+
+//----------------------------------------
 // Update the message rates following a set command
 //----------------------------------------
 bool gnssCmdUpdateMessageRates(const char *settingName, void *settingData, int settingType)

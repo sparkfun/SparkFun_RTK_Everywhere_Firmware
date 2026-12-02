@@ -448,6 +448,7 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
 
 // Update the constellations following a set command
 bool gnssCmdUpdateConstellations(const char *settingName, void *settingData, int settingType);
+bool gnssCmdUpdateLora(const char *settingName, void *settingData, int settingType);
 
 // Update the message rates following a set command
 bool gnssCmdUpdateMessageRates(const char *settingName, void *settingData, int settingType);
