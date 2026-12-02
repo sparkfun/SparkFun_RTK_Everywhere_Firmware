@@ -91,6 +91,57 @@ def tilt_online(ctx):
     ctx.check(fw is not None, f"Instrument Setup menu shows the IMU firmware ({fw})")
 
 
+
+def tilt_ready(ctx):
+    """Skip unless a tilt sensor is online; enable tilt compensation for the test."""
+    state = get_or_none(ctx.dev, "tiltState")
+    if state is None or state == "0":
+        ctx.skip("no tilt sensor (tiltState 0 or not available)")
+    ctx.set_temp("enableTiltCompensation", 1)
+    ctx.set_temp("measurementRateMs", 200)
+
+
+@test("Q-TILT-02", "Tilt compensation on: the CLI refuses a measurement rate slower than 5Hz", timeout_s=120)
+def tilt_rate_refused(ctx):
+    dev = ctx.dev
+    tilt_ready(ctx)
+    for name, value in (("measurementRateMs", 1000), ("measurementRateMs", 250), ("measurementRateHz", 1),
+                        ("measurementRateSec", 1)):
+        r = dev.try_set(name, value)
+        ctx.check(r.is_error and "Tilt compensation" in r.raw, f"{name} {value} refused ({r.raw})")
+    ctx.check(dev.get("measurementRateMs") == "200", "measurementRateMs stays 200")
+    r = dev.try_set("measurementRateMs", 100)
+    ctx.check(r.is_ok, f"10Hz still allowed ({r.raw})")
+
+
+@test("Q-TILT-03", "Tilt: back in rover after a fixed base, the receiver is confirmed at 5Hz", needs="sky",
+      timeout_s=600)
+def tilt_rate_after_base(ctx):
+    from tests_modes import BASE_FIXED_STEADY, save_fixed_coordinates, to_rover
+    dev = ctx.dev
+    tilt_ready(ctx)
+    save_fixed_coordinates(ctx)
+    to_rover(ctx)
+    since = dev.mark()
+    dev.set_state(4)  # Base assist: fixed base at the current position (the receiver runs at 1Hz)
+    ctx.require(wait_state(ctx, BASE_FIXED_STEADY, 180, since) is not None, "fixed base transmitting")
+    time.sleep(10)
+    since = dev.mark()
+    to_rover(ctx)
+    time.sleep(15)
+    lines = dev.lines_since(since)
+    fixed = [l for l in lines if re.search(r"GNSS measurement rate was \d+ ms.*setting 200 ms", l)]
+    ctx.note(" | ".join(fixed)[:200])
+    ctx.check(fixed, "rover start found the receiver at the base rate and set 200 ms")
+    # Reboot: the receiver is read again and is already at 200 ms
+    since = dev.reboot()
+    ctx.expected_reboots += 1
+    dev.wait_for(ROVER_STEADY, 120, since, raise_on_timeout=False)
+    time.sleep(10)
+    again = [l for l in dev.lines_since(since) if "GNSS measurement rate was" in l]
+    ctx.check(not again, f"after a reboot the receiver is already at 200 ms ({again[:1]})")
+
+
 # =====================================================================================
 # LoRa
 # =====================================================================================
