@@ -92,6 +92,14 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-034 | 1337f19b | FPM: Q-TCP-02 (failed before the fix), M-CAST-02 and M-TRANS-01 | A TCP server or NTRIP caster client disconnecting forced the USB menu and command mode to exit |
 | F-031 | Closed: not a bug | FPM: loop timing build, 3 SPP connects and disconnects, no step over 300 ms | Suspected main loop pause after an SPP disconnect |
 | F-035 | 5fcd694d | FPM: Q-CLI-04 (failed before the fix); Q-CLI, Q-SET and Q-MODE tests | After `$SPEXE,EXIT` over USB the unit stayed in the main menu, main loop stopped, until another key or a 2 minute timeout |
+| F-036 | 0a241468 | FPM (failed on the pre-fix build, passes after): C-COORD-01 to 04; `webconfig_coordinates_test.js` 181/181 (74/180 before) | Web Config numbered the coordinate formats one off from the firmware and mis-formatted most of them, which blocked saving any setting with a geodetic fixed base; both formatters lost the sign between -1 and 0 degrees |
+| F-037 | cea27584 | FPM (failed on the pre-fix build, passes after): C-RANGE-01, C-GNSS-01/02 | `$SPSET` accepted values the menus refuse: minElev 255, minCN0 -1, observationSeconds 59, a negative survey-in accuracy, autoFirmwareCheckMinutes 0, a LoRa frequency or gain out of range, espnowPeerCount above 5 |
+| F-038 | 8d23d2c7 | FPM (failed on the pre-fix build, passes after): R-ESPNOW-01, R-ESPNOW-02 | Pairing a fifth ESP-NOW radio wrapped the peer count to 0; ESP-NOW added the empty slots as a 00:00:00:00:00:00 peer |
+| F-039 | 10bc3f77 | FPM (failed on the pre-fix build, passes after): R-ESPNOW-02 | `$SPGET,espnowPeer_N` returned MACs without zero padding (2:11:22:33:44:1) |
+| F-040 | ce12f40f | FPM (failed on the pre-fix build, passes after): R-ESPNOW-03, pairing ran its 30 s through rover state changes | ESP-NOW pairing was cancelled by any state change, so a rover fix change ended `$SPEXE,PAIR` at once |
+| F-041 | d7c721b2 | FPM (failed on the pre-fix build, passes after): R-LORA-01 (mosaic COM2 NMEA streams read over USB) | `$SPSET,enableLora` did not reconfigure the GNSS: with enableNmeaOnRadio, NMEA kept going out COM2 to the LoRa radio |
+| F-042 | 28ca48d9 | FPM (failed on the pre-fix build, passes after): U-FW-01 | Firmware check errors: No Internet was reported only to a Bluetooth CLI, and No Server came back as an SPGET error for newSubsystemFirmware |
+| F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
 
 ### Fixes (2026-11-28)
 
@@ -359,3 +367,48 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Fix (5fcd694d, no RAM):** `$SPEXE,EXIT` received over USB also leaves the serial menu (`forceMenuExit`), and the main menu stops at once after command mode when that is set. Typing `exit` or `x` still returns to the main menu. The CLI documentation says so.
 - **Verified (FPM):** Q-CLI-04 (setState then only `$SPEXE,EXIT`) failed before the fix and passes after it; Q-CLI-01 to 04, Q-SET-01/02 and Q-MODE-01/02 pass.
 - **Harness:** `exit_cli()` waits for the menu to finish printing, checks the echo of its `x` and resends it, and handles both behaviors.
+
+### F-036: fixed base coordinate formats (Web Config and base menu)
+
+- **Seen:** `node webconfig_coordinates_test.js` (formats each coordinate in each display format and reads it back) failed 106 of 180 on the old `main.js`. Examples: 40.0901 in DDMM became `405.4060000` (minutes not padded), which Web Config then rejects as above 90 degrees; 40.00027 in DD-MM became `40--0.0162000` (minutes below 1 made negative); -0.1276 in DD MM became `0 7.6560000` (sign lost: a London longitude saved this way moves the base about 18 km).
+- **Enum:** Web Config's `CoordinateTypes` had no DDDMM, so every type from 2 on was one off from `settings.h`. The firmware sends `coordinateInputType` as a number: a unit set to DD MM showed DD-MM in Web Config, and DD-MM-SS (12) showed blank boxes.
+- **Effect:** with a geodetic fixed base, Save Configuration checks the coordinate boxes. When the page's own formatting failed that check, no setting could be saved.
+- **Firmware:** `coordinateConvertInput()` (base menu display) also took the sign from the degrees (lost between -1 and 0), could print 60.000000 seconds, and left the menu's buffer unwritten for an unknown type. `$SPSET,coordinateInputType` accepted any number.
+- **Fix (0a241468, no RAM):** both formatters round to the printed resolution before splitting, keep the sign separately and zero pad; both parsers accept the degree, minute and second symbols of the symbol formats (UTF-8 or Latin-1 degree sign); an unknown type prints as DD; SPSET limits coordinateInputType to the list. `form.h` regenerated, which also brings in the `main.js` changes of 89e192c8 that were missing from it.
+- **Verified (FPM):** C-COORD-01 (every format over the CLI, four places including London and Quito), C-COORD-02 (invalid entries refused), C-COORD-03 (base menu display in all 13 formats, and typed entry including the symbol formats), C-COORD-04 (fixed base from a DD MM SS entry: the RTCM 1005 position is within 0.5 mm of the entry).
+
+### F-037: SPSET range limits
+
+- **Seen (FPM):** C-GNSS-01/02 found minElev 91/255 and minCN0 61/100/-1 accepted; a probe of every `getNewSetting()` limit found the rest. The receiver code clamps elevation and C/N0, so the setting and the receiver then disagree. A negative surveyInStartingAccuracy can never be met; espnowPeerCount above 5 makes the menus read past `espnowPeers`.
+- **Fix (cea27584, no RAM: the table is const, in flash):** `commandSettingRanges[]` lists the menu limits and `commandValidateValue()` checks it before the type checks.
+- **Verified (FPM):** C-RANGE-01 checks both limits and one step outside each.
+
+### F-038 to F-040: ESP-NOW
+
+- **F-038 (8d23d2c7, no RAM):** `espnowPeerCount %= ESPNOW_MAX_PEERS` after a pairing: the fifth radio set the count to 0, dropping every paired radio. `espNowStart()` looped over all five slots, adding the empty ones as a 00:00:00:00:00:00 peer (each RTCM packet then also went to an address that never acknowledges) and any radio left past the count. Now a full list refuses the pairing with a message, and only the first espnowPeerCount slots are added. R-ESPNOW-01: only the paired radio is added at boot. R-ESPNOW-02: with five paired, a sixth is refused and the five are kept.
+- **F-039 (10bc3f77):** SPGET printed peers with `%X`; now `%02X` like LIST and Web Config.
+- **F-040 (ce12f40f, no RAM):** `changeState()` cancels pairing on any state change except the pairing states, meant for the user moving to another mode. Rover fix changes are state changes, so in R-ESPNOW-03 the unit's ROVER_CONFIG_WAIT -> NO_FIX -> FIX right after `$SPEXE,PAIR` cancelled it with nothing printed. Now only a change to another mode (rover, base, Web Config, NTP or any other state) cancels. R-ESPNOW-03: pairing runs, broadcasts 27 times and times out at 30.2 s through the same state changes.
+
+### F-041: `$SPSET,enableLora` and the GNSS configuration
+
+- The Radio menu reconfigures NMEA, other messages and the corrections input when LoRa is toggled; the setting had no afterSetCmd, so the CLI did not. `gnssCmdUpdateLora()` now does the same (d7c721b2, no RAM).
+- **Verified (FPM):** R-LORA-01 reads the mosaic's COM2 NMEA streams over its USB port: Stream3/4 carry NMEA with LoRa off and enableNmeaOnRadio on, and are `none` after `$SPSET,enableLora,1`. R-LORA-02: the radio is configured to transmit in fixed base and to receive back in rover.
+
+### F-042: firmware check replies
+
+- See the table. Fix 28ca48d9 (no RAM). U-FW-01 points csvUrl at a local server that answers 404: the reply is now `$SPEXE,CHECKFIRMWARE,ERROR,No Server`.
+
+### Leads from reading the code, not yet checked on a unit
+
+- LoRa firmware versions are packed as `major*100 + minor*10 + patch` (LoRa.ino), which breaks once a minor or patch reaches 10.
+- `microSDScanForFirmware()` reads before the start of the name for file names shorter than 3 characters.
+- Firmware menu key `T` is processed without developer options, though it is only shown with them.
+
+### F-043: a failed ESP32 OTA update blocks the next one
+
+- **Seen (FPM, update suite against a local server):** one update stalled at 6% (`ERROR: Timed out waiting for data`, 15 s without data). The next `$SPEXE,UPDATEFIRMWARE` printed `SOC (ESP32) failed to enter bootloader mode.` at once.
+- **Cause:** `otaEsp32StreamFirmware()` never called `Update.abort()` on a failure after `Update.begin()`, and `Update.begin()` refuses while an update is running.
+- **Fix (c4ed7faa, no RAM):** abort the update when the stream fails.
+- **Verified (FPM):** U-FW-03 offers an image with a wrong CRC and asks for the update twice in one boot: both attempts start, find the CRC mismatch at the end of the image and are refused, with no reboot. U-FW-04 then installs the image (3.4 MB over WiFi in about 90 s) and the unit restarts on it with its settings.
+- **Not explained:** the stall at 6% happened once in five downloads. Watch for it.
+- **Behavior to know:** after `$SPEXE,CHECKFIRMWARE`, `UPDATEFIRMWARE` uses the image the check found and does not read the firmware list again.
