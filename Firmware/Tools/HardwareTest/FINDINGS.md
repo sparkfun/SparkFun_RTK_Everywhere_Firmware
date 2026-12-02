@@ -91,6 +91,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-033 | fc63d3e3 | FPM: M-CAST-02 source table check | The NTRIP caster's source table had no ENDSOURCETABLE line |
 | F-034 | 1337f19b | FPM: Q-TCP-02 (failed before the fix), M-CAST-02 and M-TRANS-01 | A TCP server or NTRIP caster client disconnecting forced the USB menu and command mode to exit |
 | F-031 | Closed: not a bug | FPM: loop timing build, 3 SPP connects and disconnects, no step over 300 ms | Suspected main loop pause after an SPP disconnect |
+| F-035 | 5fcd694d | FPM: Q-CLI-04 (failed before the fix); Q-CLI, Q-SET and Q-MODE tests | After `$SPEXE,EXIT` over USB the unit stayed in the main menu, main loop stopped, until another key or a 2 minute timeout |
 
 ### Fixes (2026-11-28)
 
@@ -350,3 +351,11 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen (FPM, M-TRANS-01):** the heap report stopped for 3-4 s after `BT client disconnected`, and the harness's `+` once went unanswered for about 9 s.
 - **Not a bug:** a build that timed every `loop()` step (`DMW_l`, `DMW_w`, `DMW_n` markers, report over 300 ms) showed no slow step around 3 SPP connects and disconnects. The heap report prints only from `loop()`, so it stops while the harness has the menu open. The unanswered `+` was the main menu discarding input that arrives as it finishes printing (`clearBuffer()`), and the other command mode timeouts were F-034. `enter_cli()` now waits 150 ms after the menu and resends `+`.
 - **Seen in passing:** at boot `updateLora` takes 2.4 s (the LoRa version check) and the first `stateUpdate` 1.2 s.
+
+### F-035: `$SPEXE,EXIT` over USB leaves the unit in the main menu
+
+- **Seen (FPM, M-FIXED-01 on the clean build):** after `$SPSET,setState,0` and `$SPEXE,EXIT` the unit stayed a base for 2 minutes. Command mode had returned to the main menu, the harness's `x` arrived while the menu was printing and was discarded (the menu calls `clearBuffer()` after printing), and the main loop, which makes the mode change and applies GNSS changes, didn't run until the menu timed out (`Unknown choice`).
+- **Documentation:** says EXIT "exits the command interface" and that over USB changes are applied "when the command interface is exited". A program that sends `$SPEXE,EXIT` and stops left the unit in the menu.
+- **Fix (5fcd694d, no RAM):** `$SPEXE,EXIT` received over USB also leaves the serial menu (`forceMenuExit`), and the main menu stops at once after command mode when that is set. Typing `exit` or `x` still returns to the main menu. The CLI documentation says so.
+- **Verified (FPM):** Q-CLI-04 (setState then only `$SPEXE,EXIT`) failed before the fix and passes after it; Q-CLI-01 to 04, Q-SET-01/02 and Q-MODE-01/02 pass.
+- **Harness:** `exit_cli()` waits for the menu to finish printing, checks the echo of its `x` and resends it, and handles both behaviors.
