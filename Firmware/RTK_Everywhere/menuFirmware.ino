@@ -403,7 +403,7 @@ void microSDScanForFirmware()
             }
 
             // Check 'bin' extension
-            if (strcmp(BIN_EXT, &fname[strlen(fname) - strlen(BIN_EXT)]) == 0)
+            if ((strlen(fname) >= strlen(BIN_EXT)) && (strcmp(BIN_EXT, &fname[strlen(fname) - strlen(BIN_EXT)]) == 0))
             {
                 // Check for 'RTK_Everywhere_Firmware' start of file name
                 if (strncmp(fname, BIN_HEADER, strlen(BIN_HEADER)) == 0)
