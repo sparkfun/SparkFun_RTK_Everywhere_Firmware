@@ -638,6 +638,12 @@ public:
     float _latStdDev;
     float _lonStdDev;
     bool _receiverSetupSeen;
+
+    // Diagnostics for the SBF blocks the ESP32 depends on, reported by reportSbfHealth()
+    uint8_t _pvtError = 0;                       // PVTGeodetic Error: the receiver's reason for no PVT
+    uint32_t _channelStatusArrivalMillis = 0;    // Last ChannelStatus (satellites in view)
+    uint32_t _com2BytesReceived = 0;             // InputLink NrBytesReceived on COM2 (radio / LoRa)
+    uint32_t _sbfBlocksRejected = 0;             // SBF blocks dropped by the ID and length checks in Tasks.ino
     bool _diskStatusSeen;
     struct svTracking_t
     {
@@ -1186,6 +1192,9 @@ public:
 
     // Poll routine to update the GNSS state
     void update();
+
+    // Report missing or stale PVTGeodetic and ChannelStatus blocks, and with debugGnss the SBF health
+    void reportSbfHealth();
 
     void updateSD();
 

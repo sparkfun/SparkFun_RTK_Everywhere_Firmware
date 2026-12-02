@@ -2765,6 +2765,7 @@ void GNSS_MOSAIC::storeBlock4007(SEMP_PARSE_STATE *parse)
     //    _satellitesInView = 0;
 
     _fixType = sempSbfGetU1(parse, 14) & 0x0F;
+    _pvtError = sempSbfGetU1(parse, 15);
     _determiningFixedPosition = (sempSbfGetU1(parse, 14) >> 6) & 0x01;
     _clkBias_ms = sempSbfGetF8(parse, 60);
 
@@ -2850,6 +2851,7 @@ void GNSS_MOSAIC::storeBlock4013(SEMP_PARSE_STATE *parse)
     }
 
     _satellitesInView = (uint8_t)std::distance(svInTracking.begin(), svInTracking.end());
+    _channelStatusArrivalMillis = millis();
 
     // if (settings.debugGnss && !inMainMenu)
     //     systemPrintf("ChannelStatus: InTracking %d\r\n", _satellitesInView);
@@ -2918,6 +2920,7 @@ void GNSS_MOSAIC::storeBlock4090(SEMP_PARSE_STATE *parse)
         if (CD == 2) // COM2
         {
             uint32_t NrBytesReceived = sempSbfGetU4(parse, 16 + (i * SBLength) + 4);
+            _com2BytesReceived = NrBytesReceived;
 
             // if (settings.debugCorrections && !inMainMenu)
             //     systemPrintf("Radio Ext (COM2) NrBytesReceived is %d\r\n", NrBytesReceived);
@@ -3007,6 +3010,8 @@ bool GNSS_MOSAIC::surveyInStart()
 //----------------------------------------
 void GNSS_MOSAIC::update()
 {
+    reportSbfHealth();
+
     // The mosaic-X5 supports microSD logging. But the microSD is connected directly to the X5, not the ESP32.
     // present.microSd is false, but present.microSdCardDetectLow is true.
     // If the microSD card is not inserted at power-on, the X5 does not recognise it if it is inserted later.
@@ -3075,6 +3080,70 @@ void GNSS_MOSAIC::update()
             configureLBand(pointPerfectLbandNeeded()); // Restart L-Band using stored frequency
             spartnCorrectionsReceived = false;
         }
+    }
+}
+
+//----------------------------------------
+// Report the SBF blocks the fix, position and satellite count depend on. If PVTGeodetic or ChannelStatus stop
+// arriving, the display and the CLI keep their last values (or zero) while the receiver itself may be fine, so
+// say so. With debugGnss, also print the PVT mode and error, the block ages, the COM2 (radio / LoRa) byte count
+// and the number of SBF blocks rejected by the ID and length checks.
+//----------------------------------------
+void GNSS_MOSAIC::reportSbfHealth()
+{
+    static const char *const pvtErrors[] = {
+        "none",
+        "not enough measurements",
+        "not enough ephemerides",
+        "DOP too large",
+        "residuals too large",
+        "no convergence",
+        "not enough measurements after outlier rejection",
+        "export laws",
+        "not enough differential corrections",
+        "base station coordinates unavailable",
+        "ambiguities not fixed and fixed-only output requested",
+    };
+    static uint32_t lastReport = 0;
+
+    // Allow time for the receiver to start and be configured
+    if ((online.gnss == false) || (millis() < 60000) || inMainMenu)
+        return;
+    if ((millis() - lastReport) < 10000)
+        return;
+    lastReport = millis();
+
+    uint32_t pvtAge = millis() - _pvtArrivalMillis;
+    uint32_t channelAge = millis() - _channelStatusArrivalMillis;
+    bool pvtStale = (_pvtArrivalMillis == 0) || (pvtAge > 5000);       // Expected every 500 ms
+    bool channelStale = (_channelStatusArrivalMillis == 0) || (channelAge > 10000); // Expected every 2 s
+
+    if (pvtStale)
+    {
+        if (_pvtArrivalMillis == 0)
+            systemPrintln("mosaic-X5: no SBF PVTGeodetic received: fix and position are not being updated");
+        else
+            systemPrintf("mosaic-X5: no SBF PVTGeodetic for %d s: fix and position are not being updated\r\n",
+                         pvtAge / 1000);
+    }
+    if (channelStale)
+    {
+        if (_channelStatusArrivalMillis == 0)
+            systemPrintln("mosaic-X5: no SBF ChannelStatus received: satellites in view is not being updated");
+        else
+            systemPrintf("mosaic-X5: no SBF ChannelStatus for %d s: satellites in view is not being updated\r\n",
+                         channelAge / 1000);
+    }
+
+    if (settings.debugGnss)
+    {
+        const char *errorText =
+            (_pvtError < (sizeof(pvtErrors) / sizeof(pvtErrors[0]))) ? pvtErrors[_pvtError] : "unknown";
+        systemPrintf("mosaic-X5 SBF: PVT mode %d error %d (%s), PVTGeodetic %ld ms ago, ChannelStatus %ld ms ago, "
+                     "SIV %d, COM2 received %lu bytes, SBF blocks rejected %lu\r\n",
+                     _fixType, _pvtError, errorText, (_pvtArrivalMillis == 0) ? -1L : (long)pvtAge,
+                     (_channelStatusArrivalMillis == 0) ? -1L : (long)channelAge, _satellitesInView,
+                     (unsigned long)_com2BytesReceived, (unsigned long)_sbfBlocksRejected);
     }
 }
 
