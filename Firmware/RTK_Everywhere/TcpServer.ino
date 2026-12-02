@@ -752,10 +752,15 @@ void tcpServerStopClient(int index)
     tcpServerClientConnected = tcpServerClientConnected & (~(1 << index));
     tcpServerClientWriteError = tcpServerClientWriteError & (~(1 << index));
 
-    forceMenuExit = true; // Force exit all config menus and/or command modes
-    printEndpoint = PRINT_ENDPOINT_SERIAL;
-    readEndpoint = PRINT_ENDPOINT_SERIAL;
-    tcpServerRemoteClientIndex = TCP_SERVER_NO_CONFIG_CLIENT; // Mark all clients as not in TCP serial echo mode
+    // Leave the menus only when this client was running them (TCP serial echo mode). A USB or Bluetooth
+    // user stays in theirs when some other client, such as an NTRIP client, disconnects.
+    if (tcpServerRemoteClientIndex == index)
+    {
+        forceMenuExit = true; // Force exit all config menus and/or command modes
+        printEndpoint = PRINT_ENDPOINT_SERIAL;
+        readEndpoint = PRINT_ENDPOINT_SERIAL;
+        tcpServerRemoteClientIndex = TCP_SERVER_NO_CONFIG_CLIENT; // No client is in TCP serial echo mode now
+    }
 }
 
 //----------------------------------------
