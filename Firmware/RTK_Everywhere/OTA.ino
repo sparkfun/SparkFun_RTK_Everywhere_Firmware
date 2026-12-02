@@ -1631,7 +1631,10 @@ void otaStateGetSystemsToUpdate()
             systemPrintln("Failed to get version number from server.");
             webServerSendString((char *)"newSubsystemFirmware,NO_SERVER,");
 
-            commandSendExecuteErrorResponse((char *)"SPGET", (char *)"newSubsystemFirmware", (char *)"No Server");
+            if (otaRequestFirmwareVersionCheck)
+                commandSendFirmwareCheckError("No Server");
+            else
+                commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Server");
 
             otaUpdateStop(false);
             break;
@@ -1745,15 +1748,11 @@ void otaStateWaitForNetwork(bool connected)
         // Report failed connection to web client
         webServerSendString((char *)"newFirmwareVersion,NO_INTERNET,");
 
-        if (bluetoothCommandIsConnected())
-        {
-            // Report failure to the CLI
-            if (otaRequestFirmwareUpdate)
-                commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE",
-                                                (char *)"No Internet");
-            else if (otaRequestFirmwareVersionCheck)
-                commandSendFirmwareCheckError("No Internet");
-        }
+        // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
+        if (otaRequestFirmwareUpdate)
+            commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Internet");
+        else if (otaRequestFirmwareVersionCheck)
+            commandSendFirmwareCheckError("No Internet");
         otaUpdateStop(false);
     }
 }
