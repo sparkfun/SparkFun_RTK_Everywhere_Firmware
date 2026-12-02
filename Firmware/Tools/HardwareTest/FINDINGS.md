@@ -49,7 +49,8 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Seen (FPM, M-TRANS-01):** after each `BT client disconnected` the once-a-second heap report stops for 2.9-3.7 s (5 of 5 disconnects). A harness `+` sent in that window got `COMMAND MODE` only after about 5 s, which once timed out the harness.
 - **Not the cause:** `bluetoothUpdate()` only changes state and starts a non-blocking beep; `BluetoothSerial::connected()` doesn't wait (timeout 0).
 - **Suspect:** the GNSS data task (core 1, priority 1, the same as `loop()`) writing to the closed link: `_spp_queue_packet()` waits up to 1 s per packet for queue space, and the spp_tx task waits up to 1 s for congestion and 1 s for each send to complete until the close event arrives.
-- **Next:** a build that times `loop()` and logs the SPP queue waits around a disconnect. The harness now gives command mode 10 s to start.
+- **Next:** a build that times `loop()` and logs the SPP queue waits around a disconnect.
+- **Harness:** some of the command mode timeouts first put down to this were F-034 and the main menu's input clearing (it discards input that arrives while it finishes printing). `enter_cli()` now waits 150 ms after the menu and resends `+` up to three times.
 
 ### F-003: a panic leaves the unit hung (watching)
 
@@ -97,6 +98,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-030 | 7db8d090 | FPM: system status shows the L-Band and Bluetooth lines apart | The L-Band status line had its line break in the middle, so the Bluetooth status ran on from it |
 | F-032 | 42fcf592 | FPM: M-BASE-01 and M-SURV-01 to 06 pass; survey took 102 s with observationSeconds 60 | The mosaic-X5 survey-in finished within a second and ignored observationSeconds and observationPositionAccuracy |
 | F-033 | fc63d3e3 | FPM: M-CAST-02 source table check | The NTRIP caster's source table had no ENDSOURCETABLE line |
+| F-034 | 1337f19b | FPM: Q-TCP-02 (failed before the fix), M-CAST-02 and M-TRANS-01 | A TCP server or NTRIP caster client disconnecting forced the USB menu and command mode to exit |
 
 ### Fixes (2026-11-28)
 
@@ -343,3 +345,10 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Seen (code, checked by M-CAST-02):** the source table body was a single STR line without the NTRIP 1.0 `ENDSOURCETABLE` terminator, which some clients wait for. The Content-Length was a hand-counted constant.
 - **Fix (fc63d3e3, 128 bytes of stack while answering):** add the terminator and compute the Content-Length.
 - **Verified (FPM, M-CAST-02):** the source table ends with ENDSOURCETABLE, the Content-Length matches, and the mount point sends RTCM.
+
+### F-034: a TCP client disconnect closes the USB menu
+
+- **Seen (FPM, M-CAST-02, then Q-TCP-02):** the harness was thrown out of command mode (`Menu: Main` printed again) whenever an NTRIP client of the unit's caster, or a plain TCP server client, disconnected. The settings restore after M-CAST-02 then timed out.
+- **Cause:** `tcpServerStopClient()` set `forceMenuExit` and reset the print and read endpoints for every client. The TCP server runs while the menus wait for input (`waitingForMenuInput()`), so any disconnect ended the USB session. The same problem as F-021 for Bluetooth.
+- **Fix (1337f19b, no RAM):** do that only when the client leaving is the one in TCP serial echo mode (`tcpServerRemoteClientIndex`).
+- **Verified (FPM):** Q-TCP-02 (three TCP connects and disconnects while USB command mode is open) failed before the fix and passes after it; M-CAST-02 and M-TRANS-01 pass.
