@@ -306,7 +306,7 @@ class RtkDevice:
                 self.wait_for(r"^x\) Exit", timeout, idx, raise_on_timeout=False)
                 if m.group(1).strip() == "Main":
                     self.in_menu = True
-                    time.sleep(0.05)
+                    time.sleep(0.15)  # the menu clears its input just after printing
                     return
                 # Left in a sub-menu (ie, by an interrupted run): back out
                 self.write("x\r")
@@ -373,13 +373,19 @@ class RtkDevice:
     def enter_cli(self):
         if self.in_cli:
             return
-        self.enter_menu()
-        since = self.mark()
-        self.write("+\r")
-        # The main loop can pause for about 4 s after a Bluetooth SPP client disconnects (FINDINGS.md F-031)
-        self.wait_for(r"COMMAND MODE", 10.0, since)
-        self.in_cli = True
-        time.sleep(0.05)
+        for attempt in range(3):
+            self.enter_menu()
+            since = self.mark()
+            self.write("+\r")
+            idx, _ = self.wait_for(r"COMMAND MODE", 4.0, since, raise_on_timeout=False)
+            if idx is not None:
+                self.in_cli = True
+                time.sleep(0.05)
+                return
+            # The menu discards input that arrives while it finishes printing (clearBuffer()), and the main loop
+            # can pause after a Bluetooth disconnect (FINDINGS.md F-031): open the menu again and resend
+            self.in_menu = False
+        raise DeviceTimeout("Could not enter command mode")
 
     def exit_cli(self):
         """Leave command mode and the main menu, so the main loop runs again."""

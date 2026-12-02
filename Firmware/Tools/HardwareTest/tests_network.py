@@ -416,6 +416,36 @@ def tcp_udp_nmea(ctx):
         ctx.note(f"TCP rate {tcp_rate:.1f}/s is under half the UDP rate {udp_rate:.1f}/s")
 
 
+@test("Q-TCP-02", "A TCP client disconnecting leaves USB command mode open", needs="wifi", timeout_s=240)
+def tcp_disconnect_keeps_cli(ctx):
+    """F-034: a TCP server (or NTRIP caster) client disconnecting forced the USB user out of the menus."""
+    dev = ctx.dev
+    tcp_port = int(dev.get("tcpServerPort"))
+    since = start_station(ctx)
+    unit_ip = wait_station_ip(ctx, since)
+    dev.wait_for(r"online, IP address ([0-9.]+):(\d+)", 60, since, raise_on_timeout=False)
+    time.sleep(2)
+
+    r = dev.command("SPCMD")  # now in command mode, and staying there
+    ctx.require(r.raw.startswith("$SPCMD,OK"), "in command mode")
+    mark = dev.mark()
+    for _ in range(3):
+        with socket.create_connection((unit_ip, tcp_port), timeout=10) as s:
+            time.sleep(1.5)
+        time.sleep(1.5)
+    # The TCP server runs while command mode waits for input, so the disconnects have been handled by now
+    exited = [l for l in dev.lines_since(mark) if re.search(r"Exiting command mode|^Menu: Main", l)]
+    ctx.check(not exited, f"command mode not closed by the disconnects ({exited[:2]})")
+    try:
+        r = dev.command("SPCMD", timeout=3)
+        ok = r.raw.startswith("$SPCMD,OK")
+    except Exception as e:
+        ok, r = False, e
+    ctx.check(ok, f"the same command mode session still answers ({getattr(r, 'raw', r)})")
+    if not ok:
+        dev.in_cli = dev.in_menu = False
+
+
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)
 def web_config(ctx):
     dev = ctx.dev
