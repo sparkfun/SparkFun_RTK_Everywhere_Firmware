@@ -87,6 +87,7 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `tests_config.py` | Config suite: fixed base coordinates in every format, elevation and signal masks, constellations, setting limits |
 | `tests_radio.py` | Radio suite: ESP-NOW and LoRa, with one unit or two (`--peer`) |
 | `tests_update.py` | Update suite: firmware check and OTA update against a local server |
+| `compat.py` | Deep, attended: installs each older LoRa, IM19 or GNSS image from the binaries repo with the unit's own updater, runs that subsystem's tests, then restores the starting version (see below) |
 | `mosaic_watch.py` | Watches a mosaic-X5 unit for No Fix or SIV 0 and reads the receiver directly when it happens (F-047) |
 | `webconfig_coordinates_test.js` | Web Config coordinate formats, run with node against `main.js` |
 | `tests_hardware.py` | Tilt, LoRa, display, Ethernet and battery tests |
@@ -106,3 +107,21 @@ These firmware rules affect tests:
 - While the menu or command mode is open, the main loop is blocked. Mode changes and GNSS configuration happen only after `dev.exit_cli()`, which `dev.set_state()` and `dev.wait_config_done()` do for you.
 - Send one command at a time and wait for its reply, because each prompt clears the input buffer. `dev.command()` does this.
 - A panic or reboot during a command raises `DeviceCrashed`. The runner fails the test and recovers the unit.
+
+## Subsystem firmware compatibility (compat.py)
+
+Run rarely, attended: does the ESP32 firmware under test still work with the older subsystem firmware customers may have? One unit per subsystem is enough (a LoRa result on an FPM holds for an FPL).
+
+```
+python compat.py --port COM6 --subsystem lora --list            # the plan; changes nothing
+python compat.py --port COM6 --subsystem lora --have sky --peer COM48
+python compat.py --port COM48 --subsystem imu --have sky
+python compat.py --port COM6 --subsystem gnss --have sky        # LG290P or ZED-X20P
+```
+
+- Each older image in the binaries repo is served from this computer and installed by the unit's own updater (firmware menu: developer options, request type "Always update"; then `$SPEXE,UPDATEFIRMWARE`). The local list offers only that one image, so the ESP32 and the other subsystems are never updated.
+- After each install the subsystem must report the new version; then the subsystem's tests run (`--tests` to change: LoRa Q-LORA-01, R-LORA-01/02/10/11; IMU Q-TILT-01/02/03; GNSS Q-ID-01, Q-GNSS-01, Q-SKY-01, M-ROVER-01, M-FIXED-01, C-GNSS-01/03).
+- It refuses to start unless the starting version is in the repo, and always ends by installing it again. The request type and csvUrl are put back.
+- mosaic-X5 is never installed: firmware 4.16 locks out downgrades, and every repo image is newer than the units here. UM980 and ZED-F9P have no ESP32 update path (vendor tools by hand). For the ZED-X20P only X20P images are used.
+- Needs station Wi-Fi in `hwtest_config.json`. Images are cached in `compat_cache/`. Time: about 30-45 minutes per version.
+
