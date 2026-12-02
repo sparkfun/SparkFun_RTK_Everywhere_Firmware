@@ -11,6 +11,14 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
+| F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
+
+### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
+
+- **Seen (FPL + FPM, R-LORA-11, three runs, two with LoRa antennas on both):** about 1 s after `LoRa radio configured for transmitting` on the FPL, its USB serial port goes away (writes fail with `Access is denied`; the port comes back later). The FPL keeps running as a base: its log shows `LoRa should have transmitted ~3000 RTCM bytes` every 3 s and the battery line changes from Charging to Discharging, so the USB link (and its power) dropped, not the ESP32. The FPM rover's mosaic-X5 COM2 byte count (93aec9b9 diagnostic) stayed at 314 the whole time: nothing arrived over LoRa.
+- **The other direction works (R-LORA-10):** FPM base to FPL rover reaches RTK Float straight away and drops it when the base stops. The FPM's USB stays up while its radio transmits.
+- **Candidates:** the FPL's 1 W LoRa transmit sagging the supply (USB and the radio), or RF from the FPL's antenna into its USB cable or the hub. On this bench the units sit close together.
+- **Next:** run the FPL as LoRa base on battery with no USB, with the FPM as rover, and watch the FPM's COM2 count and RTK. Then the same with `loraTransmitGain` lowered. If the FPM still receives nothing, the FPL's radio is not transmitting.
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -41,7 +49,17 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Found | Unit | Summary |
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+| F-047 | 2026-12-02 | FPM | The display and CLI show No Fix (and sometimes SIV 0) while the mosaic-X5's own NMEA has a position. Diagnostic 93aec9b9 and `mosaic_watch.py` capture both sides next time |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
+
+### F-047: mosaic-X5 fix or satellite count not updating (watching)
+
+- **Seen (field, FPM):** the display showed SIV 0 and the blinking no-fix crosshair while NMEA over Bluetooth had a 3D fix and full satellite data.
+- **Seen (bench, FPM, radio suite):** after a fixed base run and reboots, `Rover Accuracy` showed SIV 53-55 and No Fix for about 8 minutes, across two ESP32 reboots, then fixed 30 s after another reboot. Two later base, rover and reboot cycles did not repeat it.
+- **How the values arrive:** SIV is counted from SBF ChannelStatus (COM1, every 2 s), the fix from SBF PVTGeodetic (every 500 ms), the accuracy from NMEA GST (empty fields read as 0.000). On COM1 the NMEA is itself inside SBF EncapsulatedOutput blocks, so NMEA reaching Bluetooth means the SBF parser was working. COM1 runs at 460800 baud with plenty of margin.
+- **Candidates:** the receiver lost its SBF output streams (it is soft reset on microSD insert or remove, and when the ESP32 can't reach it at the expected baud), or the ESP32 rejected the blocks (the ID and length checks in Tasks.ino), or the receiver itself had no PVT.
+- **Diagnostic (93aec9b9, 16 bytes of heap in the mosaic object):** warns when PVTGeodetic is over 5 s old or ChannelStatus over 10 s old; with Print GNSS Debugging (System > Debug Hardware, 9) prints every 10 s the PVT mode and error, the block ages, the COM2 byte count and the SBF blocks rejected.
+- **Capture:** `python mosaic_watch.py --port COM48 --mosaic-usb COM54` reads the ESP32 port only. After 30 s of No Fix or SIV 0 it reads the receiver's SBF and NMEA streams, COM1 setup, PVT mode and its own GGA over USB, and says which side has the position.
 
 ### F-003: a panic leaves the unit hung (watching)
 
@@ -99,6 +117,9 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-040 | ce12f40f | FPM (failed on the pre-fix build, passes after): R-ESPNOW-03, pairing ran its 30 s through rover state changes | ESP-NOW pairing was cancelled by any state change, so a rover fix change ended `$SPEXE,PAIR` at once |
 | F-041 | d7c721b2 | FPM (failed on the pre-fix build, passes after): R-LORA-01 (mosaic COM2 NMEA streams read over USB) | `$SPSET,enableLora` did not reconfigure the GNSS: with enableNmeaOnRadio, NMEA kept going out COM2 to the LoRa radio |
 | F-042 | 28ca48d9 | FPM (failed on the pre-fix build, passes after): U-FW-01 | Firmware check errors: No Internet was reported only to a Bluetooth CLI, and No Server came back as an SPGET error for newSubsystemFirmware |
+| F-044 | 05dda5cf | Code reading (not reproducible on a unit until a LoRa release reaches x.10 or x.x.10) | LoRa firmware versions were packed as major*100 + minor*10 + patch, so 3.10.0 compared equal to 4.0.0 and a patch of 10 or more spilled into the minor number |
+| F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
+| F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
 
 ### Fixes (2026-11-28)
@@ -398,11 +419,11 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 
 - See the table. Fix 28ca48d9 (no RAM). U-FW-01 points csvUrl at a local server that answers 404: the reply is now `$SPEXE,CHECKFIRMWARE,ERROR,No Server`.
 
-### Leads from reading the code, not yet checked on a unit
+### F-044 to F-046: found reading the code
 
-- LoRa firmware versions are packed as `major*100 + minor*10 + patch` (LoRa.ino), which breaks once a minor or patch reaches 10.
-- `microSDScanForFirmware()` reads before the start of the name for file names shorter than 3 characters.
-- Firmware menu key `T` is processed without developer options, though it is only shown with them.
+- **F-044:** `LORA_VERSION(major, minor, patch)` now packs two decimal digits each for minor and patch (3.0.1 is 30001), and `loraGetVersion()` unpacks the same way. The 3.0.0 and 3.0.1 feature checks use the macro. No RAM.
+- **F-045:** the key needs developer options, as the menu shows. No RAM.
+- **F-046:** the `bin` extension check is skipped for names shorter than the extension. Reading `fname[-1]` or `fname[-2]` stays inside the stack frame, so it never crashed, but a two-character name ending in the byte before the buffer could in principle match. No RAM.
 
 ### F-043: a failed ESP32 OTA update blocks the next one
 
