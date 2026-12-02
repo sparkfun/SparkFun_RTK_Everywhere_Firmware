@@ -390,11 +390,24 @@ class RtkDevice:
     def exit_cli(self):
         """Leave command mode and the main menu, so the main loop runs again."""
         if self.in_cli:
+            since = self.mark()
             self.command("SPEXE,EXIT", expect="SPEXE", timeout=5)
             self.in_cli = False
-            time.sleep(0.1)
+            # Older firmware returns to the main menu (F-035). Let it finish printing: it discards input that
+            # arrives before then, and a lost 'x' leaves the main loop stopped until the menu times out (2 minutes).
+            # Firmware with the F-035 fix leaves the menus as well.
+            idx, _ = self.wait_for(r"^x\) Exit", 1.5, since, raise_on_timeout=False)
+            if idx is None:
+                self.in_menu = False
+            time.sleep(0.15)
         if self.in_menu:
-            self.write("x\r")
+            for attempt in range(3):
+                since = self.mark()
+                self.write("x\r")
+                # The menu echoes the key it accepts. No echo: the key was discarded, so send it again.
+                idx, _ = self.wait_for(r"^x$", 1.5, since, raise_on_timeout=False)
+                if idx is not None:
+                    break
             self.in_menu = False
             time.sleep(0.5)  # recordSystemSettings() runs on menu exit
 
