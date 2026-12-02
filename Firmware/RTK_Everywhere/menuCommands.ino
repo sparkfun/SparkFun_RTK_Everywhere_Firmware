@@ -603,9 +603,11 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
     case tSysState:
     case tPulseEdg:
     case tBtRadio:
-    case tCoordInp:
     case tGnssReceiver:
         maximum = INT32_MAX;
+        break;
+    case tCoordInp:
+        maximum = COORDINATE_INPUT_TYPE_INVALID_UNKNOWN - 1;
         break;
 
     case tCharArry:

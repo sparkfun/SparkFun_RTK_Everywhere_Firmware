@@ -63,20 +63,22 @@ var correctionsSourcePriorities = [];
 
 // Note: if you add a new array here, add it to initializeArrays() too
 
+// Must match CoordinateInputType in settings.h: the firmware sends coordinateInputType as this number
 const CoordinateTypes = {
     COORDINATE_INPUT_TYPE_DD: 0, //Default DD.ddddddddd
     COORDINATE_INPUT_TYPE_DDMM: 1, //DDMM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM: 2, //DD MM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM_DASH: 3, //DD-MM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: 4, //DD°MM.mmmmmmm'
-    COORDINATE_INPUT_TYPE_DDMMSS: 5, //DD MM SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS: 6, //DD MM SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH: 7, //DD-MM-SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: 8, //DD°MM'SS.ssssss"
-    COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL: 9, //DDMMSS - No decimal
-    COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL: 10, //DD MM SS - No decimal
-    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: 11, //DD-MM-SS - No decimal
-    COORDINATE_INPUT_TYPE_INVALID_UNKNOWN: 12,
+    COORDINATE_INPUT_TYPE_DDDMM: 2, //DDDMM.mmmmm - longitude only
+    COORDINATE_INPUT_TYPE_DD_MM: 3, //DD MM.mmmmm
+    COORDINATE_INPUT_TYPE_DD_MM_DASH: 4, //DD-MM.mmmmm
+    COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: 5, //DD°MM.mmmmmmm'
+    COORDINATE_INPUT_TYPE_DDMMSS: 6, //DDMMSS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS: 7, //DD MM SS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH: 8, //DD-MM-SS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: 9, //DD°MM'SS.ssssss"
+    COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL: 10, //DDMMSS - No decimal
+    COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL: 11, //DD MM SS - No decimal
+    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: 12, //DD-MM-SS - No decimal
+    COORDINATE_INPUT_TYPE_INVALID_UNKNOWN: 13,
 }
 
 var convertedCoordinate = 0.0;
@@ -3403,6 +3405,12 @@ function identifyInputType(userEntry) {
     var lengthOfLeadingNumber = 0;
     convertedCoordinate = 0.0; //Clear what is given to us
 
+    //Accept the symbol formats that are offered for display: DD°MM.mmmmmmm' and DD°MM'SS.ssssss"
+    //Matches the firmware's coordinateIdentifyInputType(). Runs of spaces are reduced to one.
+    userEntry = String(userEntry);
+    var symbolFound = /[°'"]/.test(userEntry);
+    userEntry = userEntry.replace(/[°']/g, ' ').replace(/"/g, '').replace(/ +/g, ' ').trim();
+
     //Scan entry for invalid chars
     //A valid entry has only numbers, -, ' ', and .
     for (var x = 0; x < userEntry.length; x++) {
@@ -3550,6 +3558,19 @@ function identifyInputType(userEntry) {
         return (CoordinateTypes.COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
     }
 
+    //Symbols are only valid in the space separated forms
+    if (symbolFound) {
+        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM)
+            coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL;
+        else if ((coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
+            || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL))
+            coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL;
+        else {
+            convertedCoordinate = 0.0;
+            return (CoordinateTypes.COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+        }
+    }
+
     //console.log("convertedCoordinate: " + convertedCoordinate.toFixed(9));
     return (coordinateInputType);
 }
@@ -3557,70 +3578,72 @@ function identifyInputType(userEntry) {
 //Given a coordinate and input type, output a string
 //So DD.ddddddddd can become 'DD MM SS.ssssss', etc
 function convertInput(coordinate, coordinateInputType) {
-    var coordinateString = "";
+    coordinate = Number(coordinate);
+    var t = Number(coordinateInputType);
 
-    if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD) {
-        coordinate = Number(coordinate).toFixed(9);
-        return (coordinate);
-    }
-    else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL
-    ) {
-        var longitudeDegrees = Math.trunc(coordinate);
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 1)
-            coordinate *= -1;
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD)
+        return (coordinate.toFixed(9));
 
-        coordinate = coordinate.toFixed(7);
+    //Split the magnitude and put the sign in front. Taking the sign from the degrees loses it for
+    //coordinates between -1 and 0 (ie, longitudes near the prime meridian).
+    var sign = (coordinate < 0) ? "-" : "";
+    var magnitude = Math.abs(coordinate);
+    var pad = function (value, width) { return String(value).padStart(width, '0'); };
 
-        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM)
-            coordinateString = longitudeDegrees + "" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH)
-            coordinateString = longitudeDegrees + "-" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-            coordinateString = longitudeDegrees + "°" + coordinate + "'";
-        else
-            coordinateString = longitudeDegrees + " " + coordinate;
-    }
-    else if ((coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)) {
-        var longitudeDegrees = Math.trunc(coordinate);
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 1)
-            coordinate *= -1;
+    //Round to the printed resolution before splitting into degrees, minutes and seconds. Otherwise
+    //59.9999999999 seconds prints as 60.000000, which is not a valid entry.
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL) {
+        var unitsPerMinute = 1e7; //7 decimal places of minutes
+        var units = Math.round(magnitude * 60 * unitsPerMinute);
+        var degrees = Math.floor(units / (60 * unitsPerMinute));
+        var minutes = pad(((units - degrees * 60 * unitsPerMinute) / unitsPerMinute).toFixed(7), 10);
 
-        var longitudeMinutes = Math.trunc(coordinate);
-        coordinate -= longitudeMinutes;
-        coordinate *= 60;
-
-        coordinate = coordinate.toFixed(6);
-
-        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS)
-            coordinateString = longitudeDegrees + "" + longitudeMinutes + "" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-            coordinateString = longitudeDegrees + "-" + longitudeMinutes + "-" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-            coordinateString = longitudeDegrees + "°" + longitudeMinutes + "'" + coordinate + "\"";
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
-            coordinateString = longitudeDegrees + " " + longitudeMinutes + " " + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-            coordinateString = longitudeDegrees + "" + longitudeMinutes + "" + Math.round(coordinate);
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-            coordinateString = longitudeDegrees + " " + longitudeMinutes + " " + Math.round(coordinate);
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-            coordinateString = longitudeDegrees + "-" + longitudeMinutes + "-" + Math.round(coordinate);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM)
+            return (sign + pad(degrees, 2) + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM)
+            return (sign + pad(degrees, 3) + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH)
+            return (sign + pad(degrees, 2) + "-" + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
+            return (sign + pad(degrees, 2) + "°" + minutes + "'");
+        return (sign + pad(degrees, 2) + " " + minutes);
     }
 
-    return (coordinateString);
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL) {
+        var noDecimal = (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL
+            || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL
+            || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL);
+        var unitsPerSecond = noDecimal ? 1 : 1e6; //Whole seconds or 6 decimal places
+        var units = Math.round(magnitude * 3600 * unitsPerSecond);
+        var degrees = Math.floor(units / (3600 * unitsPerSecond));
+        units -= degrees * 3600 * unitsPerSecond;
+        var minutes = Math.floor(units / (60 * unitsPerSecond));
+        var seconds = (units - minutes * 60 * unitsPerSecond) / unitsPerSecond;
+        seconds = noDecimal ? pad(seconds, 2) : pad(seconds.toFixed(6), 9);
+        var dd = sign + pad(degrees, 2);
+        var mm = pad(minutes, 2);
+
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
+            return (dd + mm + seconds);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
+            return (dd + "-" + mm + "-" + seconds);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
+            return (dd + "°" + mm + "'" + seconds + "\"");
+        return (dd + " " + mm + " " + seconds);
+    }
+
+    //Unknown type: show DD.ddddddddd rather than an empty box
+    return (coordinate.toFixed(9));
 }
 
 function isdigit(c) { return /\d/.test(c); }
@@ -3639,16 +3662,22 @@ function printableInputType(coordinateInputType) {
             return ("DD.ddddddddd");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM):
             return ("DDMM.mmmmmmm");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM):
+            return ("DDDMM.mmmmmmm");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM):
             return ("DD MM.mmmmmmm");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH):
             return ("DD-MM.mmmmmmm");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL):
+            return ("DD°MM.mmmmmmm'");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS):
             return ("DDMMSS.ssssss");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS):
             return ("DD MM SS.ssssss");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH):
             return ("DD-MM-SS.ssssss");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL):
+            return ("DD°MM'SS.ssssss\"");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL):
             return ("DDMMSS");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL):
