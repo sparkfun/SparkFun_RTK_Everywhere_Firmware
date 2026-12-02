@@ -459,13 +459,19 @@ void tcpServerClientUpdate(uint8_t index)
                 if (settings.debugTcpServer)
                     systemPrintln("Mount point table requested.");
 
-                // Respond with a single mountpoint
-                const char fakeSourceTable[] =
-                    "SOURCETABLE 200 OK\r\nServer: SparkPNT Caster/1.0\r\nContent-Type: "
-                    "text/plain\r\nContent-Length: 96\r\n\r\nSTR;SparkBase;none;RTCM "
-                    "3.0;none;none;none;none;none;none;none;none;none;none;none;B;N;none;none";
+                // Respond with a single mountpoint. NTRIP 1.0 ends the table with ENDSOURCETABLE, which some
+                // clients wait for before showing the list.
+                const char sourceTableBody[] =
+                    "STR;SparkBase;none;RTCM 3.0;none;none;none;none;none;none;none;none;none;none;none;B;N;none;none\r\n"
+                    "ENDSOURCETABLE\r\n";
+                char sourceTableHeader[128];
+                snprintf(sourceTableHeader, sizeof(sourceTableHeader),
+                         "SOURCETABLE 200 OK\r\nServer: SparkPNT Caster/1.0\r\nContent-Type: text/plain\r\n"
+                         "Content-Length: %d\r\n\r\n",
+                         (int)strlen(sourceTableBody));
 
-                tcpServerClient[index]->write(fakeSourceTable, strlen(fakeSourceTable));
+                tcpServerClient[index]->write(sourceTableHeader, strlen(sourceTableHeader));
+                tcpServerClient[index]->write(sourceTableBody, strlen(sourceTableBody));
 
                 // Disconnect from client
                 tcpServerStopClient(index);
