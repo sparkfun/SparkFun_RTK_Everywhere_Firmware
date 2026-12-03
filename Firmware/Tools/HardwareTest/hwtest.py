@@ -36,6 +36,7 @@ import tests_modes  # noqa: F401
 import tests_config  # noqa: F401
 import tests_radio  # noqa: F401
 import tests_update  # noqa: F401
+import tests_webconfig  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -183,7 +184,7 @@ def main():
     ap = argparse.ArgumentParser(description="RTK Everywhere hardware tests")
     ap.add_argument("--port", help="USB serial port of the unit (ie, COM24)")
     ap.add_argument("--baud", type=int, default=115200)
-    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "config", "radio", "update", "all"])
+    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "config", "radio", "update", "webconfig", "all"])
     ap.add_argument("--only", action="append", default=[], help="run tests whose ID starts with this (repeatable)")
     ap.add_argument("--skip", action="append", default=[], help="skip tests whose ID starts with this")
     ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi", "ethernet"],

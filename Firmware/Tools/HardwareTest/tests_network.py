@@ -169,8 +169,42 @@ def wait_station_ip(ctx, since, timeout=90.0):
     return m.group(2)
 
 
+def same_subnet_ip(unit_ip):
+    """This computer's address on the unit's /24, or None. A VPN or second network adapter can hold a more
+    specific route to the units' subnet than the Wi-Fi adapter that is actually on it; traffic sent from the
+    Wi-Fi address goes out the Wi-Fi adapter (Windows strong host model)."""
+    prefix = unit_ip.rsplit(".", 1)[0] + "."
+    try:
+        addresses = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        return None
+    return next((a for a in sorted(addresses) if a.startswith(prefix)), None)
+
+
+_create_connection = socket.create_connection
+
+
+def _create_connection_same_subnet(address, *args, **kwargs):
+    """socket.create_connection, sending from this computer's address on the destination's /24 when it has one."""
+    # http.client passes (address, timeout, source_address) positionally, source_address usually None
+    args = list(args)
+    source = kwargs.pop("source_address", args.pop(1) if len(args) > 1 else None)
+    host = address[0]
+    if not source and re.match(r"^\d+\.\d+\.\d+\.\d+$", str(host)) and not host.startswith("127."):
+        local = same_subnet_ip(host)
+        if local:
+            source = (local, 0)
+    return _create_connection(address, *args, source_address=source, **kwargs)
+
+
+socket.create_connection = _create_connection_same_subnet  # Every test's TCP and HTTP connections to units
+
+
 def local_ip_for(unit_ip):
-    """This computer's address on the route to the unit."""
+    """This computer's address the unit can reach: on the unit's /24 if it has one, else on the route to it."""
+    local = same_subnet_ip(unit_ip)
+    if local:
+        return local
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect((unit_ip, 9))

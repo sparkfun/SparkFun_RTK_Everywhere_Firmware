@@ -2,3 +2,4 @@ results/
 hwtest_config.json
 __pycache__/
 compat_cache/
+gate.json
