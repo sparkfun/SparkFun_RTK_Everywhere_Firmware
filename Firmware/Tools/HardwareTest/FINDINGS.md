@@ -86,7 +86,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 |---|---|---|---|
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
 | F-059 | 5b462029 | Postcard: DATA port 115200 read back 460800 after a reboot before, 115200 after | A DATA port baud rate set by the user (Postcard, Torch X2) was reset to 460800 at every boot |
-| F-058 | Unicore library f8e648e (branch fix_command_response_overflow, not yet released) | Torch: 3 of 5 boots failed before; 10 of 10 read the identity first try (0.06-0.14 s) after | At many boots the Torch read `Unicore Model Unknown 0` or `firmware: Error` |
+| F-058 | Unicore library f8e648e (library PR #34, not yet released) | Torch: 3 of 5 boots failed before; 10 of 10 read the identity first try (0.06-0.14 s) after | At many boots the Torch read `Unicore Model Unknown 0` or `firmware: Error` |
 | F-057 | 74e614e9 | FPX-T: U-FW-03 0 NMEA over TCP before, 602 in 8 s after | After a firmware update that failed or installed nothing (no reboot), the GNSS tasks stayed stopped: no NMEA or RTCM anywhere until a mode change or reboot |
 | F-056 | 7bf1e041 | Torch: LoRa 2.0.1, 2.0.2 installed and passed, 3.0.1 restored | Updating the Torch's LoRa radio over WiFi crashed the unit (null UART) |
 | F-055 | ff6c3c24 | FPX-T: LoRa 0.0.5 and 1.0.2 installed and passed, 3.0.1 restored | LoRa radio update over WiFi failed partway on a Facet FP with tilt, leaving the radio without firmware |
