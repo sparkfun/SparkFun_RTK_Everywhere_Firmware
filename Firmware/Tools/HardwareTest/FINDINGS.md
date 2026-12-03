@@ -91,6 +91,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-054 | 79ecb4ad | Torch (UM980 17548): profile change, then fixed base and rover config complete in 7-18 s | After a profile change the Torch hung in ROVER/BASE_CONFIG_WAIT forever: the RTCM 1033 request never cleared |
 | F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
 | F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
 | F-051 | 0a474198 | Torch d99.99-Dec 2 2026: M-SURV-02 | UM980: `setState 1` during a survey-in hung in STATE_BASE_TEMP_SETTLE (BASE TIME mode, 0.00 m accuracy) |
@@ -138,6 +139,14 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-054: Torch stuck in config wait after a profile change (RTCM 1033 request never clears)
+
+- **Seen (Torch, first deep run):** D-SET-01 sets `profileNumber`. After it, D-MODE-01 ended with `gnssConfigPending` stuck at 1 and the unit sat in STATE_ROVER_CONFIG_WAIT; D-SOAK-01 then hung in STATE_BASE_CONFIG_WAIT. Every later mode change waited forever.
+- **Cause:** `changeProfileNumber()` (and factory reset, the System menu full reconfigure, NTP start) call `gnssConfigureDefaults()`, which sets every request bit including `GNSS_CONFIG_RTCM_1033`. On the Torch's UM980 (firmware 17548) `CONFIG BASEANTENNAMODEL ...` gets no reply (library: "Command timeout"), so `configureRtcm1033()` returned false on every pass. The mode-change states wait for all request bits to clear. The request word is saved to NVM, so the hang survived a reboot.
+- **Fix:** `GNSS_UM980::configureRtcm1033()` tries the command twice; if the receiver doesn't answer it prints a message and clears the request. No new RAM (stack only).
+- **Verified (Torch):** after flashing, the saved request cleared at boot with the message; `SPSET profileNumber 0` completed configuration in 18 s; fixed base then rover each completed.
+- **Open:** the Torch can't send an antenna description in RTCM 1033 on this UM980 firmware. Whether newer UM980 firmware accepts the command is untested. Design note: any GNSS request bit that can't complete blocks mode changes on every platform; a retry limit in `gnssUpdate()` would cover the general case but needs RAM for counters (not done).
 
 ### F-053: PPP settings set over the CLI or Web Config were not applied to the receiver
 
