@@ -42,6 +42,8 @@ Tests whose needs aren't met are skipped.
 
 `--spp` lets the mode tests read what the unit sends over Bluetooth: NMEA in rover, RTCM in base (including a check of the 1005 position). Give the outgoing COM port Windows created when the unit was paired (`COM12`), or `bt:<MAC>` (`bt:AA:BB:CC:DD:EE:FF`) to open an RFCOMM socket directly. The socket also works when the paired COM port has gone stale (`Element not found`), which happened after a firmware update changed the unit's name.
 
+Before the first test each run prints an estimated run time, from each test's median time in `results/history.csv` (this product's runs first; tests that will skip count as zero, tests never run before are guessed from their timeout). Runs of 5 minutes or more also print the expected finish time. `compat.py` adds its install time per version.
+
 `--mosaic-usb` (Facet mosaic and Facet FP) is one of the mosaic-X5's own USB serial ports (`Septentrio Virtual USB COM Port`). The config and radio tests send it read-only `get` commands to check that a setting reached the receiver: elevation and signal masks, tracked constellations, the NMEA streams on COM2.
 
 `--firmware` is an ESP32 image of the firmware already on the unit. The update tests serve it from this computer, with `csvUrl` pointed at a local firmware list that offers only that image as version 100.0, then install it. Nothing else is listed, so the GNSS, LoRa and IMU firmware are never touched; GitHub's list would update the mosaic-X5.

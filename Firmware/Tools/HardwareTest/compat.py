@@ -303,6 +303,14 @@ def main():
     tests = [t for t in TESTS if t.id in test_ids]
     print("install: " + (", ".join(v for v, _, _ in targets) or "nothing") + f"; then restore {start_version}")
     print("tests after each: " + ", ".join(t.id for t in tests))
+    # Install time per image (download to the unit, flashing, restart, version check), then the tests
+    install_s = {"lora": 180, "imu": 300, "gnss": 900}[sub]
+    test_s, _ = hwtest.estimate_seconds(tests, caps, args, os.path.join(HERE, "results"))
+    total_min = ((install_s + test_s) * len(targets) + install_s) / 60
+    print(f"Estimated run time: about {total_min:.0f} min ({len(targets)} version(s) plus the restore)")
+    if total_min >= 5:
+        done = datetime.datetime.now() + datetime.timedelta(minutes=total_min)
+        print(f"  this is a long run: expect it to finish around {done.strftime('%H:%M')}")
     if args.list or not targets:
         dev.close()
         return 0

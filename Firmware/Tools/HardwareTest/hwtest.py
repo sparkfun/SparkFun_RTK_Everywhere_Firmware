@@ -107,6 +107,48 @@ def discover(dev) -> dict:
     return caps
 
 
+def estimate_seconds(tests, caps, args, results_root):
+    """Estimated run time from results/history.csv: each test's median past time, preferring this product's runs.
+    Tests that will skip count as zero; tests with no history are guessed at a third of their timeout.
+    Returns (seconds, number of tests guessed)."""
+    past = {}
+    try:
+        with open(os.path.join(results_root, "history.csv"), newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row.get("status") in ("PASS", "FAIL") and row.get("seconds"):
+                    past.setdefault(row["test"], []).append((row.get("product"), float(row["seconds"])))
+    except (OSError, ValueError):
+        pass
+    total = 0.0
+    guessed = 0
+    for t in tests:
+        try:
+            if capability_reason(t, caps, args):
+                continue
+        except Exception:
+            pass  # Can't tell: count it
+        runs = past.get(t.id, [])
+        times = [s for p, s in runs if p == caps.get("product")] or [s for _, s in runs]
+        if times:
+            times.sort()
+            total += times[len(times) // 2]
+        else:
+            total += t.timeout_s / 3
+            guessed += 1
+    return total, guessed
+
+
+def print_estimate(tests, caps, args, results_root):
+    seconds, guessed = estimate_seconds(tests, caps, args, results_root)
+    minutes = seconds / 60
+    text = f"about {minutes:.0f} min" if minutes >= 1.5 else "under 2 min"
+    note = f" ({guessed} test(s) with no past runs guessed from their timeouts)" if guessed else ""
+    print(f"Estimated run time: {text}{note}", flush=True)
+    if minutes >= 5:
+        done = datetime.datetime.now() + datetime.timedelta(seconds=seconds)
+        print(f"  this is a long run: expect it to finish around {done.strftime('%H:%M')}", flush=True)
+
+
 def capability_reason(t, caps, args):
     have = set(args.have)
     missing = NEEDS_ORDER.get(t.needs, {t.needs}) - have
@@ -242,6 +284,8 @@ def main():
         if heap_report_was is None:
             print("  could not find Heap Reporting in System > Debug Software; Q-HEAP-01 will skip")
     start_state = caps["state"]
+
+    print_estimate(selected, caps, args, args.results)
 
     results = []
     for t in selected:
