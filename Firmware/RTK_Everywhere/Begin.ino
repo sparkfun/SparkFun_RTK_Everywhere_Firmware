@@ -1123,8 +1123,8 @@ void forceGnssCommunicationRate(uint32_t &platformGnssCommunicationRate)
         systemPrintln("Error: Unhandled GNSS communication rate");
     }
 
-    // Update the settings value
-    settings.dataPortBaud = platformGnssCommunicationRate;
+    // Don't copy the rate into settings.dataPortBaud. On Postcard and Torch X2 that setting is the user's
+    // DATA port rate (LG290P UART to the USB hub), not the ESP32 to GNSS rate
 }
 
 //----------------------------------------
