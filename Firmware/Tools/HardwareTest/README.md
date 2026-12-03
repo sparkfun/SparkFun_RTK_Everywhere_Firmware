@@ -90,6 +90,8 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `tests_radio.py` | Radio suite: ESP-NOW and LoRa, with one unit or two (`--peer`) |
 | `tests_update.py` | Update suite: firmware check and OTA update against a local server |
 | `compat.py` | Deep, attended: installs each older LoRa, IM19 or GNSS image from the binaries repo with the unit's own updater, runs that subsystem's tests, then restores the starting version (see below) |
+| `gate.py` | Release gate: every applicable suite on every unit on the bench, one report with regressions (see below) |
+| `tests_webconfig.py` | Webconfig suite: the real Web Config page in headless Chromium (Playwright), checked over USB |
 | `mosaic_watch.py` | Watches a mosaic-X5 unit for No Fix or SIV 0 and reads the receiver directly when it happens (F-047) |
 | `webconfig_coordinates_test.js` | Web Config coordinate formats, run with node against `main.js` |
 | `tests_hardware.py` | Tilt, LoRa, display, Ethernet and battery tests |
@@ -127,3 +129,28 @@ python compat.py --port COM6 --subsystem gnss --have sky        # LG290P or ZED-
 - mosaic-X5 is never installed: firmware 4.16 locks out downgrades, and every repo image is newer than the units here. UM980 and ZED-F9P have no ESP32 update path (vendor tools by hand). For the ZED-X20P only X20P images are used.
 - Needs station Wi-Fi in `hwtest_config.json`. Images are cached in `compat_cache/`. Time: about 30-45 minutes per version.
 
+## Release gate (gate.py)
+
+One command for a firmware build: every applicable suite on every unit, one unit at a time (so one unit's base or radios can't feed another's tests), and one report.
+
+```
+python gate.py --unit COM48 --unit COM80 --unit COM116:8M --firmware16 build16.bin --firmware8 build8.bin --list
+python gate.py --unit COM48 --unit COM80 --unit COM116:8M --firmware16 build16.bin --firmware8 build8.bin
+```
+
+- Each unit is watched for up to 45 s: satellites mean `sky`; a network in `hwtest_config.json` means `wifi`. Or list units in a local `gate.json` (not committed) with their `have`.
+- Suites: quick, config, radio, update (needs the unit's .bin; 8MB units take `--firmware8`), modes (sky), webconfig (wifi).
+- Prints the estimated run time and finish time first.
+- `results/<date>_gate/report.md`: per unit and suite pass/fail/error/skip; regressions (tests that passed on that unit's previous run and fail now, from `history.csv`); failures; newly passing tests; first runs. `report.csv` has every test. Exit code 1 if anything failed.
+
+## Web Config (webconfig suite)
+
+`python -m pip install playwright` and `python -m playwright install chromium` once. The unit joins the Wi-Fi in `hwtest_config.json` and enters Web Config; the page is opened in headless Chromium through a relay on 127.0.0.1:80 and checked against the unit over USB:
+
+- W-WEB-01 the page loads with no script errors and shows the unit's values
+- W-WEB-02 edits are saved to the unit ("Success: All Saved")
+- W-WEB-03 an out-of-range value is refused by the page and not sent
+- W-WEB-04 with tilt compensation on, a rate slower than 5Hz is refused (tilt units)
+- W-WEB-05 fixed base coordinates typed as DD MM SS are stored as decimal degrees
+
+Connections from this computer to a unit are sent from this computer's address on the unit's subnet (tests_network.py). A VPN adapter with a more specific route to that subnet otherwise sends them the wrong way.
