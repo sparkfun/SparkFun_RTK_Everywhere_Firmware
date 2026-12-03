@@ -1395,6 +1395,8 @@ void checkBatteryLevels()
     if (present.fuelgauge_max17048 == true)
     {
         batteryLevelPercent = lipo.getSOC();
+        if (batteryLevelPercent > 100) // The MAX17048 reports more than 100% on a fully charged cell
+            batteryLevelPercent = 100;
         batteryVoltage = lipo.getVoltage();
         batteryChargingPercentPerHour = lipo.getChangeRate();
     }
