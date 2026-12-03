@@ -125,7 +125,7 @@ void identifyBoard()
     if (idValue)
         snprintf(line, sizeof(line), "%s (ADC ID %d mV)", productName, idValue);
     else
-        snprintf(line, sizeof(line), "%s\r\n", productName);
+        snprintf(line, sizeof(line), "%s", productName);
     for (int i = 0; i < strlen(line); i++)
         systemPrint("=");
     systemPrintln();
