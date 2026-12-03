@@ -203,8 +203,11 @@ int32_t tcpServerClientSendData(int index, uint8_t *data, uint16_t length)
         // Failed to write the data
         else
         {
-            // Done with this client connection
-            tcpServerStopClient(index);
+            // Stop sending and let tcpServerClientUpdate in the main loop shut down the client. This runs in
+            // the GNSS data task: stopping the client here races the main loop, which also stops a
+            // disconnected client, and frees the client twice
+            tcpServerClientWriteError = tcpServerClientWriteError | (1 << index);
+            tcpServerClientSendingData = tcpServerClientSendingData & ~(1 << index);
             length = 0;
         }
     }
@@ -391,7 +394,8 @@ void tcpServerClientUpdate(uint8_t index)
     {
         // The client data structure is in use
         // Check for a working TCP server client connection
-        clientConnected = tcpServerClient[index]->connected();
+        clientConnected =
+            tcpServerClient[index]->connected() && (!(tcpServerClientWriteError & (1 << index)));
         dataSent = ((millis() - tcpServerClientTimer[index]) < TCP_SERVER_CLIENT_DATA_TIMEOUT) ||
                    (tcpServerClientDataSent & (1 << index));
 
@@ -744,10 +748,15 @@ void tcpServerStopClient(int index)
             systemPrintf("%s client %d disconnected from %s\r\n", tcpServerName, index,
                          tcpServerClientIpAddress[index].toString().c_str());
 
-        // Shutdown the TCP server client link
+        // Shutdown the TCP server client link. handleGnssDataTask holds ringBufferSemaphore while it writes
+        // to the clients: hold it here so the client isn't freed in the middle of a write
+        bool locked = (ringBufferSemaphore != nullptr) &&
+                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
         tcpServerClient[index]->stop();
         delete tcpServerClient[index];
         tcpServerClient[index] = nullptr;
+        if (locked)
+            xSemaphoreGive(ringBufferSemaphore);
     }
     tcpServerClientConnected = tcpServerClientConnected & (~(1 << index));
     tcpServerClientWriteError = tcpServerClientWriteError & (~(1 << index));
