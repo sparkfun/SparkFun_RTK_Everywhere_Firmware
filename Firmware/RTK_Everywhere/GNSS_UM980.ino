@@ -185,9 +185,9 @@ bool GNSS_UM980::configureBase()
         firstTime = false;
     else // Skip these checks first time around. We need the setModel
     {
-        // If we are already in the appropriate base mode, no changes needed
-        if (settings.fixedBase == false && gnssInBaseSurveyInMode())
-            return (true);
+        // If we are already in fixed base mode, no changes needed. A survey-in is always restarted through
+        // setModel below: left in BASE TIME mode, the UM980 reports zero deviations and the new survey
+        // never leaves STATE_BASE_TEMP_SETTLE (ie, setState 1 during a survey-in)
         if (settings.fixedBase == true && gnssInBaseFixedMode())
             return (true);
     }
