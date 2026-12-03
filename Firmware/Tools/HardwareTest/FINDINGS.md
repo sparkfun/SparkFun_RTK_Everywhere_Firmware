@@ -55,7 +55,6 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
 | F-047 | 2026-12-02 | FPM | The display and CLI show No Fix (and sometimes SIV 0) while the mosaic-X5's own NMEA has a position. Diagnostic 93aec9b9 and `mosaic_watch.py` capture both sides next time |
-| F-058 | 2026-12-03 | Torch | At some boots the UM980 identity read fails: `Unicore Model Unknown 0 firmware: Error` and `gnssModuleInfo` reads `UM980 Firmware: Error ID: Error`. Seen in 4 Torch runs since 2026-12-02, including before this week's changes. The GNSS itself works (fix, RTCM) |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
 
 ### F-047: mosaic-X5 fix or satellite count not updating (watching)
@@ -86,6 +85,8 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
+| F-059 | 5b462029 | Postcard: DATA port 115200 read back 460800 after a reboot before, 115200 after | A DATA port baud rate set by the user (Postcard, Torch X2) was reset to 460800 at every boot |
+| F-058 | Unicore library f8e648e (branch fix_command_response_overflow, not yet released) | Torch: 3 of 5 boots failed before; 10 of 10 read the identity first try (0.06-0.14 s) after | At many boots the Torch read `Unicore Model Unknown 0` or `firmware: Error` |
 | F-057 | 74e614e9 | FPX-T: U-FW-03 0 NMEA over TCP before, 602 in 8 s after | After a firmware update that failed or installed nothing (no reboot), the GNSS tasks stayed stopped: no NMEA or RTCM anywhere until a mode change or reboot |
 | F-056 | 7bf1e041 | Torch: LoRa 2.0.1, 2.0.2 installed and passed, 3.0.1 restored | Updating the Torch's LoRa radio over WiFi crashed the unit (null UART) |
 | F-055 | ff6c3c24 | FPX-T: LoRa 0.0.5 and 1.0.2 installed and passed, 3.0.1 restored | LoRa radio update over WiFi failed partway on a Facet FP with tilt, leaving the radio without firmware |
@@ -145,6 +146,20 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
 - **Decision (2026-12-03):** expected behaviour. A converged HAS solution is shown as RTK Float. No firmware change.
 - **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
+
+### F-059: DATA port baud rate reset at every boot
+
+- **Seen (Postcard):** `$SPSET,dataPortBaud,115200` + SAVE read back 460800 after a reboot.
+- **Cause:** 0e65195cd (LoRa OTA rework, this RC) made `forceGnssCommunicationRate()` copy the ESP32-to-GNSS rate into `settings.dataPortBaud`. On Postcard and Torch X2 that setting is the LG290P DATA port (to the USB hub). On the other products the copy was a no-op.
+- **Fix (5b462029, no RAM):** removed the copy. Callers already get the rate through the reference argument.
+- **Verified (Postcard):** 115200 survives a reboot; restored to 460800.
+
+### F-058: UM980 identity read fails at boot
+
+- **Seen (Torch):** `Unicore Model Unknown 0 firmware: 17548` (model read failed) or `firmware: Error`. Reproduced in 3 of 5 reboots. About half of the boots that looked good were saved by the existing 2 s retry.
+- **Cause (SparkFun Unicore library 2.0.2):** the command and query wait loops parse one byte per millisecond; the UM980 sends about 11 bytes per ms at 115200, so the 2 KB receive buffer overflows and the OK or the binary VERSION reply is dropped. Also, the init functions cleared their received marker after `sendCommand()`, discarding a reply that arrived early (also behind `Failed to get response from RecTime start`).
+- **Fix (library f8e648e, no RAM):** parse every waiting byte before pausing, time out by the clock, clear the markers before sending. Needs a library release and the firmware built against it.
+- **Verified (Torch):** 10 of 10 boots read the identity first try in 0.06-0.14 s; no library timeouts in the boot log.
 
 ### F-057: GNSS data stops after a firmware update that doesn't reboot
 
