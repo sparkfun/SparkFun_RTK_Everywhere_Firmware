@@ -12,14 +12,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 | F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
-| F-049 | Open | 2026-12-02 R-ESPNOW-12 | FPX-T (ZED-X20P HPG 2.10) | With Galileo HAS on (pppMode 2, the default), a converged HAS solution is reported as RTK Float (state STATE_ROVER_RTK_FLOAT) with no RTK corrections |
-
-### F-049: ZED-X20P reports HAS PPP as RTK Float (open)
-
-- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
-- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
-- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
-- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -91,6 +83,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
 | F-054 | 79ecb4ad | Torch (UM980 17548): profile change, then fixed base and rover config complete in 7-18 s | After a profile change the Torch hung in ROVER/BASE_CONFIG_WAIT forever: the RTCM 1033 request never cleared |
 | F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
 | F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
@@ -139,6 +132,14 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-049: ZED-X20P reports HAS PPP as RTK Float (expected)
+
+- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
+- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
+- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
+- **Decision (2026-12-03):** expected behaviour. A converged HAS solution is shown as RTK Float. No firmware change.
+- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
 
 ### F-054: Torch stuck in config wait after a profile change (RTCM 1033 request never clears)
 
