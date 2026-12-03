@@ -89,6 +89,9 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
+| F-051 | 0a474198 | Torch d99.99-Dec 2 2026: M-SURV-02 | UM980: `setState 1` during a survey-in hung in STATE_BASE_TEMP_SETTLE (BASE TIME mode, 0.00 m accuracy) |
+| F-052 | 34573e34, 67dc122f | Postcard Q-PWR-01, Torch Q-BOOT-01 | MAX17048 battery level over 100%; blank line in the boot banner without an ADC ID |
 | F-001 | 81d55a3a, 695f6535 | FPL d99.99-Nov 28 2026: Q-CLI-03 with `--probe-known`, BLE | `$SPGET,csvUrl` crashed (stack smashing) |
 | F-002 | e2ad99a2 | FPL: Q-CLI-01, BLE | Unknown `$SPEXE` got no reply over USB |
 | F-004 | 27e079f9 | FPL: BLE | LIST did not escape quotes in string values |
@@ -132,6 +135,26 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-050: TCP server client freed from two tasks
+
+- **Seen (FPX-T, release gate Q-TCP-01):** when the PC's TCP client closed, `TCP Server client 0 disconnected from 10.10.10.44` printed twice, then `CORRUPT HEAP: Bad tail ... assert failed: multi_heap_free` and a reboot. Backtrace: `handleGnssDataTask` > `tcpServerSendData` > `tcpServerClientSendData` > `tcpServerStopClient` > `delete tcpServerClient[index]`.
+- **Cause:** a failed write in `tcpServerClientSendData` (GNSS data task) called `tcpServerStopClient`, which deletes the `NetworkClient`. The main loop's `tcpServerClientUpdate` also stops a client it finds disconnected. Both deleted the same client. `tcpServerClientWriteError` was declared and read for this, but never set. The bug is on main as well.
+- **Fix 1:** the GNSS task only sets the client's write error bit and stops sending to it; `tcpServerClientUpdate` treats the bit as a broken link and stops the client (the TCP client already works this way with `tcpClientWriteError`). With only this fix, 1 of 4 Q-TCP-01 runs still crashed at the disconnect (`LoadProhibited` in lwIP `udp_sendto`, heap damaged): the main loop could still free the client while the GNSS task was in the middle of a write to it.
+- **Fix 2:** `tcpServerStopClient` holds `ringBufferSemaphore` (which `handleGnssDataTask` holds for its whole send pass) around `stop()` and `delete`. No new RAM.
+- **Verified:** Q-TCP-01 and Q-TCP-02 eight times in a row on the FPX-T, no crash.
+- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` delete their objects from the main loop while the GNSS task may be sending through them. Only when the service is turned off, so much rarer; the same lock would cover them.
+
+### F-051: UM980 survey-in restart hangs in STATE_BASE_TEMP_SETTLE
+
+- **Seen (Torch, release gate M-SURV-02):** a second `setState 1` 20 s into a survey-in went to STATE_BASE_TEMP_SETTLE and stayed there 8 minutes: `Waiting for Horz Accuracy < 2.00 (m): 0.00, SIV: 30`. The FPX (ZED) passes the same test.
+- **Cause:** `GNSS_UM980::configureBase()` returned early when the receiver was already in survey-in mode, so `setModel` never took it out of BASE TIME mode. In that mode the UM980 reports zero deviations, so the settle step never sees an accuracy to accept. The comment in `configureBase()` describes this for power-up; restarting a survey hits it too.
+- **Fix:** only the fixed-base early return is kept. A survey-in always goes through `setModel`, and `surveyInStart()` then starts a fresh average.
+
+### F-052: battery level over 100%, banner blank line
+
+- **Postcard (MAX17048):** `Batt (103%)` at 4.22 V. Web Config already capped the value at 100; serial, display and logs did not. `checkBatteryLevels()` now caps the MAX17048 reading at 100.
+- **Torch:** `identifyBoard()` added `\r\n` to the product name when there is no ADC ID, so the banner box had an empty line and `=` rows two characters too wide. The harness's banner pattern also expected `(ADC ID`, so Q-BOOT-01 failed on the Torch.
 
 ### Fixes (2026-11-28)
 
