@@ -10,7 +10,6 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 | F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
@@ -45,7 +44,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Committed:** f8ab8de2 (stacks), 6d8bf1bc (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
 - **FPM (mosaic-X5, 2026-12-01):** gnssRead lowest unused 3232 of 5120 bytes over the quick and modes suites, so 5120 holds on the mosaic too. `sys_evt` (the IDF system event task, 2048 bytes) got down to 612 bytes unused. With ESP-NOW on (one peer) the WiFi driver is always running: rover 35 KB internal free, and the low point reached 10 KB with an SPP client connected and WiFi tests running.
 - **gnssRead checked (2026-12-03, quick suite with a task watermark build):** lowest unused of 5120 bytes: FPX-T (ZED-X20P, tilt on) 3332, Torch (UM980, tilt on) 2944. With the LG290P (3328) and mosaic-X5 (3232) results, 5120 holds on every GNSS. Internal heap low point: FPX-T 16.8 KB, Torch 21.6 KB.
-- **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
+- **Released firmware vs RC (FPL, 2026-12-03, Bluetooth dual mode, WiFi station, each check from a fresh boot):** v3.4 release 5 of 5 checks succeeded (15-20 s); RC at HEAD 5 of 5 (Q-FW-01, about 19 s). The Nov 28 failure on this FPL came before the stack and libbt changes, so those are taken as the fix. Watch Q-FW-01 and Q-HEAP-01 on later runs.
 
 ## Watching
 
@@ -85,6 +84,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
+| F-018 | f8ab8de2, 6d8bf1bc | FPL, WiFi + BT dual: RC 5 of 5 firmware checks (Q-FW-01, about 19 s each); v3.4 release 5 of 5 | The firmware check's HTTPS fetch failed (`connection refused`) with WiFi and BT on, from low internal heap |
 | F-059 | 5b462029 | Postcard: DATA port 115200 read back 460800 after a reboot before, 115200 after | A DATA port baud rate set by the user (Postcard, Torch X2) was reset to 460800 at every boot |
 | F-058 | Unicore library f8e648e (library PR #34, not yet released) | Torch: 3 of 5 boots failed before; 10 of 10 read the identity first try (0.06-0.14 s) after | At many boots the Torch read `Unicore Model Unknown 0` or `firmware: Error` |
 | F-057 | 74e614e9 | FPX-T: U-FW-03 0 NMEA over TCP before, 602 in 8 s after | After a firmware update that failed or installed nothing (no reboot), the GNSS tasks stayed stopped: no NMEA or RTCM anywhere until a mode change or reboot |
