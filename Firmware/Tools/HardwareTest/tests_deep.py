@@ -82,6 +82,10 @@ def settings_fuzz(ctx):
     read_only = {"batteryLevelPercent", "batteryVoltage", "batteryChargingPercentPerHour", "bluetoothId",
                  "deviceId", "deviceName", "gnssModuleInfo", "espFirmwareVersion", "espNewFirmwareVersion",
                  "tiltState", "loggingState"}
+    if ctx.caps.get("product") == "Torch":
+        # The Torch's radio shares the USB serial port: LoRa on (or a short interaction timeout) can hand
+        # the port to the radio and the run loses the unit
+        skip |= {"enableLora", "loraSerialInteractionTimeout"}
     s = dev.list_settings()
     findings, overlong, nan_ok, lax = [], [], [], []
     for name, (typ, val) in s.items():
