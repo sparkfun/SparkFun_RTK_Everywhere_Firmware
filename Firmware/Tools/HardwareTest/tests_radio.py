@@ -283,6 +283,10 @@ def corrections_off(c):
     for name in ("enableNtripClient", "enablePointPerfectCorrections"):
         if name in names:
             c.set_temp(name, 0)
+    # Galileo HAS / B2b PPP: a converged PPP solution is reported as RTK Float on the ZED-X20P (F-049), which would
+    # hide whether the RTK came from the base
+    if "pppMode" in names:
+        c.set_temp("pppMode", 0)
     c.dev.exe("SAVE")
     c.dev.exit_cli()
 

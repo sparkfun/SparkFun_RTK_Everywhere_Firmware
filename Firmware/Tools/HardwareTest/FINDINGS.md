@@ -12,13 +12,24 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
 | F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
+| F-049 | Open | 2026-12-02 R-ESPNOW-12 | FPX-T (ZED-X20P HPG 2.10) | With Galileo HAS on (pppMode 2, the default), a converged HAS solution is reported as RTK Float (state STATE_ROVER_RTK_FLOAT) with no RTK corrections |
+
+### F-049: ZED-X20P reports HAS PPP as RTK Float (open)
+
+- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
+- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
+- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
+- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
 - **Seen (FPL + FPM, R-LORA-11, three runs, two with LoRa antennas on both):** about 1 s after `LoRa radio configured for transmitting` on the FPL, its USB serial port goes away (writes fail with `Access is denied`; the port comes back later). The FPL keeps running as a base: its log shows `LoRa should have transmitted ~3000 RTCM bytes` every 3 s and the battery line changes from Charging to Discharging, so the USB link (and its power) dropped, not the ESP32. The FPM rover's mosaic-X5 COM2 byte count (93aec9b9 diagnostic) stayed at 314 the whole time: nothing arrived over LoRa.
 - **The other direction works (R-LORA-10):** FPM base to FPL rover reaches RTK Float straight away and drops it when the base stops. The FPM's USB stays up while its radio transmits.
 - **Candidates:** the FPL's 1 W LoRa transmit sagging the supply (USB and the radio), or RF from the FPL's antenna into its USB cable or the hub. On this bench the units sit close together.
-- **Next:** run the FPL as LoRa base on battery with no USB, with the FPM as rover, and watch the FPM's COM2 count and RTK. Then the same with `loraTransmitGain` lowered. If the FPM still receives nothing, the FPL's radio is not transmitting.
+- **USB drop explained (2026-12-02):** on a different USB port (with a power meter) the FPL's USB stayed up through the whole base run: the drops were that hub port, not the unit. The FPM still received 0 bytes on COM2 (~256 KB offered).
+- **FPM receive side checked:** in rover with LoRa, the mosaic's COM2 is 115200, input RTCMv3, NMEA output to the radio off, and the radio is configured for receiving.
+- **FPL GNSS side checked (temporary diagnostic build):** as a LoRa base, the LG290P's UART2 (to the radio) is 115200 with input protocols 4 (RTCM3) and output protocols 7 (includes RTCM). So RTCM reaches the FPL's radio UART; the remaining suspects are the FPL's radio transmitting, or the receiving radio.
+- **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`) separates the two.
 
 ### F-018: HTTPS fails with WiFi and BT on
 
