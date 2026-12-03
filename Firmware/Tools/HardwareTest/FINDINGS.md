@@ -10,7 +10,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
+| F-048 | Cause found | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | LG290P and ZED-X20P LoRa bases send more RTCM (760-1070 B/s) than the radio carries; with three constellations removed (430 B/s) the rover reaches RTK Fix |
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -23,6 +23,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Torch as LoRa base, FPX-T as rover (2026-12-02 22:01, R-LORA-11 PASS):** the FPX reached RTK Fix straight away (9121 bytes sent by the Torch over the test) and dropped RTK when the base stopped. The Facet FP receive path (radio straight into the GNSS) works on this bench, so the FPL's radio transmit is the remaining suspect.
 - **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`). If the FPX gets nothing, check the FPL's radio (firmware 3.0.1?, antenna, transmit gain) or swap radios.
 - **FPL base / FPX-T rover and the reverse (2026-12-03, both radios 3.0.1, both units 30-37 SIV):** R-LORA-11 (FPL base) and R-LORA-10 (FPX-T base) both failed at 920 MHz and at 910 MHz; the rover stayed at 3D Fix (once DGPS Fix on the FPL). A new LoRa antenna on the FPL changed nothing (R-LORA-11 again, 318 KB sent). The bases hand the radio about 3200 bytes per 3 s (FPL, LG290P) and 2300 (FPX-T, ZED-X20P); the passing Torch base sent 9121 bytes over its whole test. The mosaic (FPM) and UM980 (Torch) bases worked; the LG290P and ZED bases don't. Leading suspect: the LG290P/ZED base RTCM volume exceeds what the radio carries at its default air rate (the firmware doesn't set it; the radio reports bps 38400, bw 250), so the rover gets partial epochs. Next: cut the FPL base's RTCM to a Torch-like set and rerun R-LORA-11.
+- **Link vs data (2026-12-03):** the debug menu's dedicated LoRa TX/RX test (Debug Hardware 27 on the FPL, 26 on the FPX-T): 31 of 31 test sentences received intact, and about 42 more in a row afterwards. The radio link works.
+- **Cause confirmed: RTCM volume.** With the FPL base's GLONASS, QZSS and NavIC MSM4 turned off (1005, GPS, Galileo, BeiDou left at 1 Hz), R-LORA-11 passed: the FPX-T reached RTK Fix at once and dropped it when the base stopped. The base's RTCM fell from about 3200 to 1300 bytes per 3 s (about 1070 to 430 B/s). The FPX-T (ZED) base at about 760 B/s also failed, so the radio's usable rate at its defaults lies between about 430 and 760 B/s. The default LG290P base set (six constellations, MSM4, 1 Hz) is too much for LoRa. Fix options: a lighter default message set when a Facet FP base sends over LoRa, or a faster radio air rate (range trade-off). Needs a decision.
 - **Harness:** a Torch can't be the LoRa rover in these tests. Its radio shares the USB serial port: 30 s after the last USB input the rover hands the port to the radio and ignores USB until the cable is unplugged. R-LORA-10/11 skip a Torch rover, and turn LoRa off on a Torch base before it goes back to rover.
 
 ### F-018: HTTPS fails with WiFi and BT on
