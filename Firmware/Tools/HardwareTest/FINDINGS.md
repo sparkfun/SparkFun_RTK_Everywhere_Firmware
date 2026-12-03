@@ -29,7 +29,9 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **USB drop explained (2026-12-02):** on a different USB port (with a power meter) the FPL's USB stayed up through the whole base run: the drops were that hub port, not the unit. The FPM still received 0 bytes on COM2 (~256 KB offered).
 - **FPM receive side checked:** in rover with LoRa, the mosaic's COM2 is 115200, input RTCMv3, NMEA output to the radio off, and the radio is configured for receiving.
 - **FPL GNSS side checked (temporary diagnostic build):** as a LoRa base, the LG290P's UART2 (to the radio) is 115200 with input protocols 4 (RTCM3) and output protocols 7 (includes RTCM). So RTCM reaches the FPL's radio UART; the remaining suspects are the FPL's radio transmitting, or the receiving radio.
-- **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`) separates the two.
+- **Torch as LoRa base, FPX-T as rover (2026-12-02 22:01, R-LORA-11 PASS):** the FPX reached RTK Fix straight away (9121 bytes sent by the Torch over the test) and dropped RTK when the base stopped. The Facet FP receive path (radio straight into the GNSS) works on this bench, so the FPL's radio transmit is the remaining suspect.
+- **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`). If the FPX gets nothing, check the FPL's radio (firmware 3.0.1?, antenna, transmit gain) or swap radios.
+- **Harness:** a Torch can't be the LoRa rover in these tests. Its radio shares the USB serial port: 30 s after the last USB input the rover hands the port to the radio and ignores USB until the cable is unplugged. R-LORA-10/11 skip a Torch rover, and turn LoRa off on a Torch base before it goes back to rover.
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -89,6 +91,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
 | F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
 | F-051 | 0a474198 | Torch d99.99-Dec 2 2026: M-SURV-02 | UM980: `setState 1` during a survey-in hung in STATE_BASE_TEMP_SETTLE (BASE TIME mode, 0.00 m accuracy) |
 | F-052 | 34573e34, 67dc122f | Postcard Q-PWR-01, Torch Q-BOOT-01 | MAX17048 battery level over 100%; blank line in the boot banner without an ADC ID |
@@ -135,6 +138,13 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-053: PPP settings set over the CLI or Web Config were not applied to the receiver
+
+- **Seen (FPX-T + Torch radio run):** the radio tests set `pppMode 0` on the FPX rover to keep HAS out of the RTK check (F-049), but the FPX stayed in RTK Float, through a reboot, with no corrections source on. R-ESPNOW-12 "rover starts without RTK" failed for that reason.
+- **Cause:** `pppMode`, `pppDatum`, `pppTimeout` and the two convergence settings had no update callback in the settings table, so `$SPSET` changed the value but nothing requested `GNSS_CONFIG_PPP`. Only the serial menu did. The ZED kept Galileo HAS on from its saved configuration.
+- **Fix:** the five ppp* entries use `gnssCmdUpdateSetting`, which now requests `GNSS_CONFIG_PPP` for them. No new RAM.
+- **Verified (FPX-T):** `SPSET pppMode 0` dropped the unit to 3D Fix within 60 s; `pppMode 2` brought back PPP Converging (then RTK Float: F-049).
 
 ### F-050: TCP server client freed from two tasks
 
