@@ -742,6 +742,8 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_DATA);
     else if (strcmp(settingName, "radioPortBaud") == 0) // Range checked in processCommand()
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+    else if (strncmp(settingName, "ppp", 3) == 0) // pppMode, pppDatum, pppTimeout, ppp*Convergence
+        gnssConfigure(GNSS_CONFIG_PPP);
 
     return (true);
 }
