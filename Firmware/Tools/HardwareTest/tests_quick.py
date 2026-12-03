@@ -336,6 +336,7 @@ def settings_roundtrip(ctx):
         ctx.restore.setdefault(name, orig)
         plan.append((name, names[name][0], value))
     ctx.require(len(plan) >= 3, f"found test settings on this platform ({len(plan)})")
+    orig_gsv = dev.get("ubxMessageRate_NMEA_GSV") if "ubxMessageRate_NMEA_GSV" in names else None
 
     def expect(typ, value):
         if typ == "bool":
@@ -356,6 +357,14 @@ def settings_roundtrip(ctx):
     ctx.expected_reboots += 1
     for name, typ, value in plan:
         ctx.check(same_value(typ, expect(typ, value), dev.get(name)), f"{name} = {value} after reboot")
+
+    # A ZED receiver rescales the GSV rate to 1Hz output whenever the measurement rate changes. Put the rate
+    # back and let it reach the receiver first, so the restore below sets the original GSV rate last.
+    gsv = "ubxMessageRate_NMEA_GSV"
+    if "measurementRateMs" in ctx.restore and gsv in names:
+        ctx.restore[gsv] = orig_gsv
+        dev.set("measurementRateMs", ctx.restore["measurementRateMs"])
+        dev.wait_config_done()
     # ctx.restore puts the originals back and saves
 
 
