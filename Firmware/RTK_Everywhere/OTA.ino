@@ -1795,7 +1795,7 @@ void otaStateWaitForNetwork(bool connected)
         // only once, stopping the state machine on failure
 
         // Report failed connection to web client
-        webServerSendString((char *)"newFirmwareVersion,NO_INTERNET,");
+        webServerSendString((char *)"newSubsystemFirmware,NO_INTERNET,");
 
         // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
         if (otaRequestFirmwareUpdate)
