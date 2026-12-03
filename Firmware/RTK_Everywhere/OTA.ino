@@ -1632,6 +1632,7 @@ void otaStateFirmwareUpdate()
         {
             systemPrintln("No firmware was updated, not rebooting");
             otaUpdateStop(false);
+            tasksStartGnssUart(); // Stopped above. Without them, no GNSS data reaches the rest of the system
         }
         else if (allUpdatesSucceeded)
             otaSetState(OTA_STATE_REBOOT);
@@ -1639,6 +1640,7 @@ void otaStateFirmwareUpdate()
         {
             systemPrintln("Firmware update failed, not rebooting");
             otaUpdateStop(false);
+            tasksStartGnssUart(); // Stopped above. Without them, no GNSS data reaches the rest of the system
         }
     } while (0);
 }
