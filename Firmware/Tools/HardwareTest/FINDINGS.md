@@ -11,7 +11,16 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
+| F-056 | Open (no crash since 9240e428) | 2026-12-03 compat lora | Torch (UM980) | Updating the LoRa radio over WiFi crashed the Torch (null UART). It now fails cleanly; the Torch has no working OTA path for its radio |
 | F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
+
+### F-056: Torch LoRa radio update over WiFi crashes (open)
+
+- **Seen (compat.py, Torch):** `$SPEXE,UPDATEFIRMWARE` with a LoRa image: `LoRa (STM32WL) updating from v3.0.1 to v0.0.5`, then `Guru Meditation Error ... LoadProhibited` (EXCVADDR 0x28) and a reboot. The radio was untouched (still 3.0.1).
+- **Cause:** backtrace `HardwareSerial::updateBaudRate` <- `loraEsp32UartConfigure8E1` <- `stm32StreamFirmware` <- `otaFirmwareUpdate`. On the Torch `loraEsp32UartSelect()` returns a UART only when `serialGNSS` is null; with the GNSS running it returns nullptr, and the update dereferences it.
+- **Fix so far (9240e428, no RAM):** the update stops with `can't be updated here: its UART is in use by the GNSS` and reports a failed update. Verified on the Torch: no crash, the radio still reports 3.0.1.
+- **Still to do (needs a decision):** a working Torch path. The radio's bootloader is on ESP32 UART1 (muxed), which `serialGNSS` uses and the gnssRead task reads all the time, so the update must pause the GNSS reads, take UART1 at 8E1, then restore it at the GNSS rate (`loraEsp32UartRestore()` uses `dataPortBaud`, which may not be that rate). A mistake there can leave the radio without firmware (see F-055), so test it with `compat.py --recover` at hand.
+- **Harness:** compat.py counted the crash reboot as a finished install; it now fails an install that crashed (f438d82f).
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -85,6 +94,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
+| F-055 | ff6c3c24 | FPX-T: LoRa 0.0.5 and 1.0.2 installed and passed, 3.0.1 restored | LoRa radio update over WiFi failed partway on a Facet FP with tilt, leaving the radio without firmware |
 | F-054 | 79ecb4ad | Torch (UM980 17548): profile change, then fixed base and rover config complete in 7-18 s | After a profile change the Torch hung in ROVER/BASE_CONFIG_WAIT forever: the RTCM 1033 request never cleared |
 | F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
 | F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
@@ -141,6 +151,14 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
 - **Decision (2026-12-03):** expected behaviour. A converged HAS solution is shown as RTK Float. No firmware change.
 - **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
+
+### F-055: LoRa update fails on a Facet FP with tilt and leaves the radio without firmware
+
+- **Seen (compat.py, FPX-T):** installing LoRa 0.0.5 over 3.0.1: bootloader synced, flash erased, then `Write memory command failed, addr: 0x08001300` three times and `firmware update failed!`. The restore of 3.0.1 failed the same way (at 0x08000A00) and the radio reported `Unknown`.
+- **Cause:** on the FP the radio's bootloader UART and the IM19 share ESP32 UART2 through switch 3. `loraSerialRelease()` switches back to the IMU after every 256-byte block, and the IM19's binary output (115200 8N1) fills the receive buffer until the next block switches to the radio. The ACK wait then reads a stale byte as the bootloader's ACK (0x79) or NACK (0x1F); once out of step every retry fails. Units without an IM19 (the FPL) don't see it.
+- **Fix (ff6c3c24, no RAM):** `loraSerialCapture()` on the FP waits one byte time after switching to the radio and empties the receive buffer.
+- **Recovered and verified (FPX-T):** `compat.py --recover 3.0.1` reinstalled the radio; then 0.0.5 and 1.0.2 installed, Q-LORA-01, R-LORA-01 and R-LORA-02 passed on each, and 3.0.1 was restored.
+- **Field impact:** an FP with tilt that takes a LoRa update in the field can be left with a radio that has no firmware; another update attempt on firmware with this fix recovers it.
 
 ### F-054: Torch stuck in config wait after a profile change (RTCM 1033 request never clears)
 
