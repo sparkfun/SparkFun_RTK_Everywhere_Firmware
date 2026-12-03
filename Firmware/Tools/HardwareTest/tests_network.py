@@ -579,12 +579,13 @@ def tcp_client(ctx):
                 conn, _, _ = accept_and_read(listener, 45, 2)
             ctx.require(conn is not None, f"stop cycle {i}: connected before the stop")
             since = dev.mark()
+            panics_before = len(dev.events.panics)  # Earlier tests may have crashed the unit on purpose
             dev.set("enableTcpClient", 0)
             dev.exit_cli()  # The client is stopped by the main loop, once command mode is left
             ctx.check(socket_closed_by_peer(conn, 15), f"stop cycle {i}: the unit closes the connection")
             conn.close()
             conn = None
-            ctx.check(not dev.events.panics, f"stop cycle {i}: no panic")
+            ctx.check(len(dev.events.panics) == panics_before, f"stop cycle {i}: no panic")
             ctx.check(dev.command("SPCMD").raw.startswith("$SPCMD,OK"), f"stop cycle {i}: the unit still answers")
             ctx.note(f"stop cycle {i}: " + "; ".join(l for l in dev.lines_since(since) if "TCP client" in l)[:200])
             dev.set("enableTcpClient", 1)
