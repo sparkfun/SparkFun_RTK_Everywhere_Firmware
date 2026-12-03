@@ -2271,6 +2271,12 @@ bool stm32StreamFirmware(const char * subsystem,
 
         // Get the ESP32 UART that connects to the LoRa chip
         loraSerial = loraEsp32UartSelect();
+        if (loraSerial == nullptr)
+        {
+            // Torch: the radio's bootloader UART is ESP32 UART1, which the GNSS uses while it is running
+            systemPrintf("%s (%s) can't be updated here: its UART is in use by the GNSS\r\n", subsystem, chip);
+            break;
+        }
         loraEsp32UartConfigure8E1(loraSerial);
 
         // Enter the bootloader and erase flash
@@ -2372,11 +2378,14 @@ bool stm32StreamFirmware(const char * subsystem,
     if (remainingBytes && settings.debugFirmwareUpdate)
         systemPrintf("remainingBytes: %d\r\n", remainingBytes);
 
-    // Display the firmware version
-    loraGetVersion(loraSerial, subsystem, chip);
+    if (loraSerial)
+    {
+        // Display the firmware version
+        loraGetVersion(loraSerial, subsystem, chip);
 
-    // Restore the UART configuration
-    loraEsp32UartRestore(loraSerial);
+        // Restore the UART configuration
+        loraEsp32UartRestore(loraSerial);
+    }
     return success;
 }
 
