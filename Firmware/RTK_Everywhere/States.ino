@@ -855,8 +855,10 @@ void changeState(SystemState newState)
     // unrelated mode (Rover, Base, Config, etc), cancel it so ESPNOW.ino stops scanning in the
     // background. STATE_DISPLAY_SETUP and the ESP-NOW pairing states themselves are transient/
     // related, so passing through them does not cancel an in-progress pairing attempt.
+    // Moving within a mode (ie, rover gaining or losing a fix, or a survey-in completing) is not navigating
+    // away, so it does not cancel: otherwise a pairing started in rover ends at the next fix change.
     if (espnowRequestPair && newState != STATE_DISPLAY_SETUP && newState != STATE_ESPNOW_PAIRING_NOT_STARTED &&
-        newState != STATE_ESPNOW_PAIRING)
+        newState != STATE_ESPNOW_PAIRING && (stateModeGroup(newState) != stateModeGroup(systemState)))
         espnowRequestPair = false;
 
     if (settings.enablePrintStates)
@@ -938,6 +940,20 @@ const char *stateToRtkMode(SystemState state)
     }
 
     return (const char *)modeName;
+}
+
+// The mode a state belongs to: rover, base, Web Config or NTP. Every other state is its own group.
+int stateModeGroup(SystemState state)
+{
+    if ((state >= STATE_ROVER_NOT_STARTED) && (state <= STATE_ROVER_RTK_FIX))
+        return (-1);
+    if ((state >= STATE_BASE_CASTER_NOT_STARTED) && (state <= STATE_BASE_FIXED_TRANSMITTING))
+        return (-2);
+    if ((state >= STATE_WEB_CONFIG_NOT_STARTED) && (state <= STATE_WEB_CONFIG))
+        return (-3);
+    if ((state >= STATE_NTPSERVER_NOT_STARTED) && (state <= STATE_NTPSERVER_SYNC))
+        return (-4);
+    return ((int)state);
 }
 
 bool inRoverMode()

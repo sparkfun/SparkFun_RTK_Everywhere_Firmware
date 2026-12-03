@@ -203,8 +203,11 @@ int32_t tcpServerClientSendData(int index, uint8_t *data, uint16_t length)
         // Failed to write the data
         else
         {
-            // Done with this client connection
-            tcpServerStopClient(index);
+            // Stop sending and let tcpServerClientUpdate in the main loop shut down the client. This runs in
+            // the GNSS data task: stopping the client here races the main loop, which also stops a
+            // disconnected client, and frees the client twice
+            tcpServerClientWriteError = tcpServerClientWriteError | (1 << index);
+            tcpServerClientSendingData = tcpServerClientSendingData & ~(1 << index);
             length = 0;
         }
     }
@@ -391,7 +394,8 @@ void tcpServerClientUpdate(uint8_t index)
     {
         // The client data structure is in use
         // Check for a working TCP server client connection
-        clientConnected = tcpServerClient[index]->connected();
+        clientConnected =
+            tcpServerClient[index]->connected() && (!(tcpServerClientWriteError & (1 << index)));
         dataSent = ((millis() - tcpServerClientTimer[index]) < TCP_SERVER_CLIENT_DATA_TIMEOUT) ||
                    (tcpServerClientDataSent & (1 << index));
 
@@ -459,13 +463,19 @@ void tcpServerClientUpdate(uint8_t index)
                 if (settings.debugTcpServer)
                     systemPrintln("Mount point table requested.");
 
-                // Respond with a single mountpoint
-                const char fakeSourceTable[] =
-                    "SOURCETABLE 200 OK\r\nServer: SparkPNT Caster/1.0\r\nContent-Type: "
-                    "text/plain\r\nContent-Length: 96\r\n\r\nSTR;SparkBase;none;RTCM "
-                    "3.0;none;none;none;none;none;none;none;none;none;none;none;B;N;none;none";
+                // Respond with a single mountpoint. NTRIP 1.0 ends the table with ENDSOURCETABLE, which some
+                // clients wait for before showing the list.
+                const char sourceTableBody[] =
+                    "STR;SparkBase;none;RTCM 3.0;none;none;none;none;none;none;none;none;none;none;none;B;N;none;none\r\n"
+                    "ENDSOURCETABLE\r\n";
+                char sourceTableHeader[128];
+                snprintf(sourceTableHeader, sizeof(sourceTableHeader),
+                         "SOURCETABLE 200 OK\r\nServer: SparkPNT Caster/1.0\r\nContent-Type: text/plain\r\n"
+                         "Content-Length: %d\r\n\r\n",
+                         (int)strlen(sourceTableBody));
 
-                tcpServerClient[index]->write(fakeSourceTable, strlen(fakeSourceTable));
+                tcpServerClient[index]->write(sourceTableHeader, strlen(sourceTableHeader));
+                tcpServerClient[index]->write(sourceTableBody, strlen(sourceTableBody));
 
                 // Disconnect from client
                 tcpServerStopClient(index);
@@ -738,18 +748,28 @@ void tcpServerStopClient(int index)
             systemPrintf("%s client %d disconnected from %s\r\n", tcpServerName, index,
                          tcpServerClientIpAddress[index].toString().c_str());
 
-        // Shutdown the TCP server client link
+        // Shutdown the TCP server client link. handleGnssDataTask holds ringBufferSemaphore while it writes
+        // to the clients: hold it here so the client isn't freed in the middle of a write
+        bool locked = (ringBufferSemaphore != nullptr) &&
+                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
         tcpServerClient[index]->stop();
         delete tcpServerClient[index];
         tcpServerClient[index] = nullptr;
+        if (locked)
+            xSemaphoreGive(ringBufferSemaphore);
     }
     tcpServerClientConnected = tcpServerClientConnected & (~(1 << index));
     tcpServerClientWriteError = tcpServerClientWriteError & (~(1 << index));
 
-    forceMenuExit = true; // Force exit all config menus and/or command modes
-    printEndpoint = PRINT_ENDPOINT_SERIAL;
-    readEndpoint = PRINT_ENDPOINT_SERIAL;
-    tcpServerRemoteClientIndex = TCP_SERVER_NO_CONFIG_CLIENT; // Mark all clients as not in TCP serial echo mode
+    // Leave the menus only when this client was running them (TCP serial echo mode). A USB or Bluetooth
+    // user stays in theirs when some other client, such as an NTRIP client, disconnects.
+    if (tcpServerRemoteClientIndex == index)
+    {
+        forceMenuExit = true; // Force exit all config menus and/or command modes
+        printEndpoint = PRINT_ENDPOINT_SERIAL;
+        readEndpoint = PRINT_ENDPOINT_SERIAL;
+        tcpServerRemoteClientIndex = TCP_SERVER_NO_CONFIG_CLIENT; // No client is in TCP serial echo mode now
+    }
 }
 
 //----------------------------------------

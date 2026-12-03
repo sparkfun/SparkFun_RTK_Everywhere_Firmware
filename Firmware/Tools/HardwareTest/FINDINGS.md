@@ -11,6 +11,27 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
+| F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
+| F-049 | Open | 2026-12-02 R-ESPNOW-12 | FPX-T (ZED-X20P HPG 2.10) | With Galileo HAS on (pppMode 2, the default), a converged HAS solution is reported as RTK Float (state STATE_ROVER_RTK_FLOAT) with no RTK corrections |
+
+### F-049: ZED-X20P reports HAS PPP as RTK Float (open)
+
+- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
+- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
+- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
+- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
+
+### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
+
+- **Seen (FPL + FPM, R-LORA-11, three runs, two with LoRa antennas on both):** about 1 s after `LoRa radio configured for transmitting` on the FPL, its USB serial port goes away (writes fail with `Access is denied`; the port comes back later). The FPL keeps running as a base: its log shows `LoRa should have transmitted ~3000 RTCM bytes` every 3 s and the battery line changes from Charging to Discharging, so the USB link (and its power) dropped, not the ESP32. The FPM rover's mosaic-X5 COM2 byte count (93aec9b9 diagnostic) stayed at 314 the whole time: nothing arrived over LoRa.
+- **The other direction works (R-LORA-10):** FPM base to FPL rover reaches RTK Float straight away and drops it when the base stops. The FPM's USB stays up while its radio transmits.
+- **Candidates:** the FPL's 1 W LoRa transmit sagging the supply (USB and the radio), or RF from the FPL's antenna into its USB cable or the hub. On this bench the units sit close together.
+- **USB drop explained (2026-12-02):** on a different USB port (with a power meter) the FPL's USB stayed up through the whole base run: the drops were that hub port, not the unit. The FPM still received 0 bytes on COM2 (~256 KB offered).
+- **FPM receive side checked:** in rover with LoRa, the mosaic's COM2 is 115200, input RTCMv3, NMEA output to the radio off, and the radio is configured for receiving.
+- **FPL GNSS side checked (temporary diagnostic build):** as a LoRa base, the LG290P's UART2 (to the radio) is 115200 with input protocols 4 (RTCM3) and output protocols 7 (includes RTCM). So RTCM reaches the FPL's radio UART; the remaining suspects are the FPL's radio transmitting, or the receiving radio.
+- **Torch as LoRa base, FPX-T as rover (2026-12-02 22:01, R-LORA-11 PASS):** the FPX reached RTK Fix straight away (9121 bytes sent by the Torch over the test) and dropped RTK when the base stopped. The Facet FP receive path (radio straight into the GNSS) works on this bench, so the FPL's radio transmit is the remaining suspect.
+- **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`). If the FPX gets nothing, check the FPL's radio (firmware 3.0.1?, antenna, transmit gain) or swap radios.
+- **Harness:** a Torch can't be the LoRa rover in these tests. Its radio shares the USB serial port: 30 s after the last USB input the rover hands the port to the radio and ignores USB until the cable is unplugged. R-LORA-10/11 skip a Torch rover, and turn LoRa off on a Torch base before it goes back to rover.
 
 ### F-018: HTTPS fails with WiFi and BT on
 
@@ -30,7 +51,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
   3. Not done, as it would gain nothing: without `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` the WiFi adapter's `wifi_malloc()` and lwIP's `mem_clib_malloc` call `malloc()`, which `psramMallocLevel` (40) already sends to PSRAM. The WiFi DMA buffers use `*_internal` allocators either way. `CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST` is the same: `osi_malloc()` calls `malloc()` without it.
 - **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP with RTCM 3 of 3 (RTK fixed each time); lowest unused BTC 2492, BTU 2388, spp_tx 2152 bytes.
 - **Committed:** f8ab8de2 (stacks), 6d8bf1bc (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
-- **Still to check:** gnssRead at 5120 was measured on the LG290P only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
+- **FPM (mosaic-X5, 2026-12-01):** gnssRead lowest unused 3232 of 5120 bytes over the quick and modes suites, so 5120 holds on the mosaic too. `sys_evt` (the IDF system event task, 2048 bytes) got down to 612 bytes unused. With ESP-NOW on (one peer) the WiFi driver is always running: rover 35 KB internal free, and the low point reached 10 KB with an SPP client connected and WiFi tests running.
+- **Still to check:** gnssRead at 5120 was measured on the LG290P and mosaic-X5 only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
 - **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
 
 ## Watching
@@ -40,7 +62,17 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | ID | Found | Unit | Summary |
 |---|---|---|---|
 | F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+| F-047 | 2026-12-02 | FPM | The display and CLI show No Fix (and sometimes SIV 0) while the mosaic-X5's own NMEA has a position. Diagnostic 93aec9b9 and `mosaic_watch.py` capture both sides next time |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
+
+### F-047: mosaic-X5 fix or satellite count not updating (watching)
+
+- **Seen (field, FPM):** the display showed SIV 0 and the blinking no-fix crosshair while NMEA over Bluetooth had a 3D fix and full satellite data.
+- **Seen (bench, FPM, radio suite):** after a fixed base run and reboots, `Rover Accuracy` showed SIV 53-55 and No Fix for about 8 minutes, across two ESP32 reboots, then fixed 30 s after another reboot. Two later base, rover and reboot cycles did not repeat it.
+- **How the values arrive:** SIV is counted from SBF ChannelStatus (COM1, every 2 s), the fix from SBF PVTGeodetic (every 500 ms), the accuracy from NMEA GST (empty fields read as 0.000). On COM1 the NMEA is itself inside SBF EncapsulatedOutput blocks, so NMEA reaching Bluetooth means the SBF parser was working. COM1 runs at 460800 baud with plenty of margin.
+- **Candidates:** the receiver lost its SBF output streams (it is soft reset on microSD insert or remove, and when the ESP32 can't reach it at the expected baud), or the ESP32 rejected the blocks (the ID and length checks in Tasks.ino), or the receiver itself had no PVT.
+- **Diagnostic (93aec9b9, 16 bytes of heap in the mosaic object):** warns when PVTGeodetic is over 5 s old or ChannelStatus over 10 s old; with Print GNSS Debugging (System > Debug Hardware, 9) prints every 10 s the PVT mode and error, the block ages, the COM2 byte count and the SBF blocks rejected.
+- **Capture:** `python mosaic_watch.py --port COM48 --mosaic-usb COM54` reads the ESP32 port only. After 30 s of No Fix or SIV 0 it reads the receiver's SBF and NMEA streams, COM1 setup, PVT mode and its own GGA over USB, and says which side has the position.
 
 ### F-003: a panic leaves the unit hung (watching)
 
@@ -59,6 +91,11 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-054 | 79ecb4ad | Torch (UM980 17548): profile change, then fixed base and rover config complete in 7-18 s | After a profile change the Torch hung in ROVER/BASE_CONFIG_WAIT forever: the RTCM 1033 request never cleared |
+| F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
+| F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
+| F-051 | 0a474198 | Torch d99.99-Dec 2 2026: M-SURV-02 | UM980: `setState 1` during a survey-in hung in STATE_BASE_TEMP_SETTLE (BASE TIME mode, 0.00 m accuracy) |
+| F-052 | 34573e34, 67dc122f | Postcard Q-PWR-01, Torch Q-BOOT-01 | MAX17048 battery level over 100%; blank line in the boot banner without an ADC ID |
 | F-001 | 81d55a3a, 695f6535 | FPL d99.99-Nov 28 2026: Q-CLI-03 with `--probe-known`, BLE | `$SPGET,csvUrl` crashed (stack smashing) |
 | F-002 | e2ad99a2 | FPL: Q-CLI-01, BLE | Unknown `$SPEXE` got no reply over USB |
 | F-004 | 27e079f9 | FPL: BLE | LIST did not escape quotes in string values |
@@ -83,6 +120,60 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-024 | e86f0edd | TX2 d99.99-Dec 1 2026: hidden settings answer Unknown setting; wifiConfigOverAP on the CLI | `$SPSET` of a setting not exposed to the CLI answered OK but changed nothing |
 | F-025 | 8b57edb5 | TX2: 6 WiFi starts, real address each time | The WiFi station was reported online with IP 0.0.0.0 |
 | F-026 | 37c30817 | TX2 and Postcard: an image that boot-looped boots with the fix | A build that left 200-odd bytes of IRAM free panicked in `heap_caps_init()` on every boot |
+| F-028 | 94ca31b0 | FPM: boot 1 clears it, boot 2 detects no sensor, boot 3 clean and named FPM | A Facet FP that once detected a tilt sensor tried it at every boot (`Tilt sensor failed to configure`) and kept the -T name |
+| F-029 | 4a8e697a | FPM: Q-CLI-03 GET equals LIST; SET by name and index | `$SPGET,streamIntervalNMEA_0` returned an index (6) where LIST showed 500ms |
+| F-030 | 7db8d090 | FPM: system status shows the L-Band and Bluetooth lines apart | The L-Band status line had its line break in the middle, so the Bluetooth status ran on from it |
+| F-032 | 42fcf592 | FPM: M-BASE-01 and M-SURV-01 to 06 pass; survey took 102 s with observationSeconds 60 | The mosaic-X5 survey-in finished within a second and ignored observationSeconds and observationPositionAccuracy |
+| F-033 | fc63d3e3 | FPM: M-CAST-02 source table check | The NTRIP caster's source table had no ENDSOURCETABLE line |
+| F-034 | 1337f19b | FPM: Q-TCP-02 (failed before the fix), M-CAST-02 and M-TRANS-01 | A TCP server or NTRIP caster client disconnecting forced the USB menu and command mode to exit |
+| F-031 | Closed: not a bug | FPM: loop timing build, 3 SPP connects and disconnects, no step over 300 ms | Suspected main loop pause after an SPP disconnect |
+| F-035 | 5fcd694d | FPM: Q-CLI-04 (failed before the fix); Q-CLI, Q-SET and Q-MODE tests | After `$SPEXE,EXIT` over USB the unit stayed in the main menu, main loop stopped, until another key or a 2 minute timeout |
+| F-036 | 0a241468 | FPM (failed on the pre-fix build, passes after): C-COORD-01 to 04; `webconfig_coordinates_test.js` 181/181 (74/180 before) | Web Config numbered the coordinate formats one off from the firmware and mis-formatted most of them, which blocked saving any setting with a geodetic fixed base; both formatters lost the sign between -1 and 0 degrees |
+| F-037 | cea27584 | FPM (failed on the pre-fix build, passes after): C-RANGE-01, C-GNSS-01/02 | `$SPSET` accepted values the menus refuse: minElev 255, minCN0 -1, observationSeconds 59, a negative survey-in accuracy, autoFirmwareCheckMinutes 0, a LoRa frequency or gain out of range, espnowPeerCount above 5 |
+| F-038 | 8d23d2c7 | FPM (failed on the pre-fix build, passes after): R-ESPNOW-01, R-ESPNOW-02 | Pairing a fifth ESP-NOW radio wrapped the peer count to 0; ESP-NOW added the empty slots as a 00:00:00:00:00:00 peer |
+| F-039 | 10bc3f77 | FPM (failed on the pre-fix build, passes after): R-ESPNOW-02 | `$SPGET,espnowPeer_N` returned MACs without zero padding (2:11:22:33:44:1) |
+| F-040 | ce12f40f | FPM (failed on the pre-fix build, passes after): R-ESPNOW-03, pairing ran its 30 s through rover state changes | ESP-NOW pairing was cancelled by any state change, so a rover fix change ended `$SPEXE,PAIR` at once |
+| F-041 | d7c721b2 | FPM (failed on the pre-fix build, passes after): R-LORA-01 (mosaic COM2 NMEA streams read over USB) | `$SPSET,enableLora` did not reconfigure the GNSS: with enableNmeaOnRadio, NMEA kept going out COM2 to the LoRa radio |
+| F-042 | 28ca48d9 | FPM (failed on the pre-fix build, passes after): U-FW-01 | Firmware check errors: No Internet was reported only to a Bluetooth CLI, and No Server came back as an SPGET error for newSubsystemFirmware |
+| F-044 | 05dda5cf | Code reading (not reproducible on a unit until a LoRa release reaches x.10 or x.x.10) | LoRa firmware versions were packed as major*100 + minor*10 + patch, so 3.10.0 compared equal to 4.0.0 and a patch of 10 or more spilled into the minor number |
+| F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
+| F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
+| F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-054: Torch stuck in config wait after a profile change (RTCM 1033 request never clears)
+
+- **Seen (Torch, first deep run):** D-SET-01 sets `profileNumber`. After it, D-MODE-01 ended with `gnssConfigPending` stuck at 1 and the unit sat in STATE_ROVER_CONFIG_WAIT; D-SOAK-01 then hung in STATE_BASE_CONFIG_WAIT. Every later mode change waited forever.
+- **Cause:** `changeProfileNumber()` (and factory reset, the System menu full reconfigure, NTP start) call `gnssConfigureDefaults()`, which sets every request bit including `GNSS_CONFIG_RTCM_1033`. On the Torch's UM980 (firmware 17548) `CONFIG BASEANTENNAMODEL ...` gets no reply (library: "Command timeout"), so `configureRtcm1033()` returned false on every pass. The mode-change states wait for all request bits to clear. The request word is saved to NVM, so the hang survived a reboot.
+- **Fix:** `GNSS_UM980::configureRtcm1033()` tries the command twice; if the receiver doesn't answer it prints a message and clears the request. No new RAM (stack only).
+- **Verified (Torch):** after flashing, the saved request cleared at boot with the message; `SPSET profileNumber 0` completed configuration in 18 s; fixed base then rover each completed.
+- **Open:** the Torch can't send an antenna description in RTCM 1033 on this UM980 firmware. Whether newer UM980 firmware accepts the command is untested. Design note: any GNSS request bit that can't complete blocks mode changes on every platform; a retry limit in `gnssUpdate()` would cover the general case but needs RAM for counters (not done).
+
+### F-053: PPP settings set over the CLI or Web Config were not applied to the receiver
+
+- **Seen (FPX-T + Torch radio run):** the radio tests set `pppMode 0` on the FPX rover to keep HAS out of the RTK check (F-049), but the FPX stayed in RTK Float, through a reboot, with no corrections source on. R-ESPNOW-12 "rover starts without RTK" failed for that reason.
+- **Cause:** `pppMode`, `pppDatum`, `pppTimeout` and the two convergence settings had no update callback in the settings table, so `$SPSET` changed the value but nothing requested `GNSS_CONFIG_PPP`. Only the serial menu did. The ZED kept Galileo HAS on from its saved configuration.
+- **Fix:** the five ppp* entries use `gnssCmdUpdateSetting`, which now requests `GNSS_CONFIG_PPP` for them. No new RAM.
+- **Verified (FPX-T):** `SPSET pppMode 0` dropped the unit to 3D Fix within 60 s; `pppMode 2` brought back PPP Converging (then RTK Float: F-049).
+
+### F-050: TCP server client freed from two tasks
+
+- **Seen (FPX-T, release gate Q-TCP-01):** when the PC's TCP client closed, `TCP Server client 0 disconnected from 10.10.10.44` printed twice, then `CORRUPT HEAP: Bad tail ... assert failed: multi_heap_free` and a reboot. Backtrace: `handleGnssDataTask` > `tcpServerSendData` > `tcpServerClientSendData` > `tcpServerStopClient` > `delete tcpServerClient[index]`.
+- **Cause:** a failed write in `tcpServerClientSendData` (GNSS data task) called `tcpServerStopClient`, which deletes the `NetworkClient`. The main loop's `tcpServerClientUpdate` also stops a client it finds disconnected. Both deleted the same client. `tcpServerClientWriteError` was declared and read for this, but never set. The bug is on main as well.
+- **Fix 1:** the GNSS task only sets the client's write error bit and stops sending to it; `tcpServerClientUpdate` treats the bit as a broken link and stops the client (the TCP client already works this way with `tcpClientWriteError`). With only this fix, 1 of 4 Q-TCP-01 runs still crashed at the disconnect (`LoadProhibited` in lwIP `udp_sendto`, heap damaged): the main loop could still free the client while the GNSS task was in the middle of a write to it.
+- **Fix 2:** `tcpServerStopClient` holds `ringBufferSemaphore` (which `handleGnssDataTask` holds for its whole send pass) around `stop()` and `delete`. No new RAM.
+- **Verified:** Q-TCP-01 and Q-TCP-02 eight times in a row on the FPX-T, no crash.
+- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` delete their objects from the main loop while the GNSS task may be sending through them. Only when the service is turned off, so much rarer; the same lock would cover them.
+
+### F-051: UM980 survey-in restart hangs in STATE_BASE_TEMP_SETTLE
+
+- **Seen (Torch, release gate M-SURV-02):** a second `setState 1` 20 s into a survey-in went to STATE_BASE_TEMP_SETTLE and stayed there 8 minutes: `Waiting for Horz Accuracy < 2.00 (m): 0.00, SIV: 30`. The FPX (ZED) passes the same test.
+- **Cause:** `GNSS_UM980::configureBase()` returned early when the receiver was already in survey-in mode, so `setModel` never took it out of BASE TIME mode. In that mode the UM980 reports zero deviations, so the settle step never sees an accuracy to accept. The comment in `configureBase()` describes this for power-up; restarting a survey hits it too.
+- **Fix:** only the fixed-base early return is kept. A survey-in always goes through `setModel`, and `surveyInStart()` then starts a fresh average.
+
+### F-052: battery level over 100%, banner blank line
+
+- **Postcard (MAX17048):** `Batt (103%)` at 4.22 V. Web Config already capped the value at 100; serial, display and logs did not. `checkBatteryLevels()` now caps the MAX17048 reading at 100.
+- **Torch:** `identifyBoard()` added `\r\n` to the product name when there is no ADC ID, so the banner box had an empty line and `=` rows two characters too wide. The harness's banner pattern also expected `(ADC ID`, so Q-BOOT-01 failed on the Torch.
 
 ### Fixes (2026-11-28)
 
@@ -299,3 +390,99 @@ The commits on `hardware_test` change the CLI as follows. Flash a build with the
 - **Cause:** at boot the IDF turns the IRAM left after the code (`_iram_end` to 0x400A0000) into a heap. HEAD leaves 444 bytes, the failing build 212. A region larger than a `heap_t` but too small for the TLSF control structure makes `tlsf_add_pool()` print an error before the console exists, which faults. So any change that adds roughly 230-440 bytes of IRAM bricks every unit on boot, with no build error.
 - **Fix (37c30817, no DRAM):** `IramTail.c` reserves `_iram_end` to the end of the IRAM-only region with `SOC_RESERVE_MEMORY_REGION`, so the tail never becomes a heap. Cost: at most the tail itself (444 bytes today), in memory that only allows 32-bit accesses.
 - **Verified:** the image that boot-looped boots on both units with the fix, and passes the quick suite.
+
+### F-028: a stale tilt detection on the Facet FP
+
+- **Seen (FPM, no tilt module):** `Tilt sensor failed to configure after multiple attempts.` at every boot (Q-BOOT-01), `tiltState` 1 (disabled), Q-TILT-01 failed, and the unit called itself FPM-T. `settings.detectedTilt` had been saved as true, and `tiltDetect()` skips the test whenever it is set.
+- **Fix (94ca31b0, no RAM):** when a sensor found by autodetection fails to start, clear `detectedTilt` and `testedTilt` so the next boot runs the autodetection again. A unit with a working sensor detects it again; one without stays quiet.
+- **Verified (FPM):** boot 1 prints the failure and `Tilt autodetection will run again at the next boot`, boot 2 `Tilt sensor not detected` and the name FPM-9EDE06, boot 3 no tilt lines and `tiltState` 0.
+
+### F-029: GET and LIST disagree on mosaic NMEA stream intervals
+
+- **Seen (FPM, Q-CLI-03):** `streamIntervalNMEA_0` LIST `500ms`, GET `6`; `_1` LIST `1s`, GET `7`.
+- **Fix (4a8e697a, no RAM):** GET returns the interval name as LIST does (the LIST code converted GET's index with `atoi()`). SET accepts the name or the index.
+
+### F-030: the L-Band status line breaks in the middle
+
+- **Seen (FPM, system status):** `mosaic-X5 L-Band: Offline - ` then `No Keys / Corrections Received FailedBluetooth SPP and Low Energy ...`.
+- **Fix (7db8d090):** the line break moved to the end of the line.
+
+### F-032: the mosaic-X5 survey-in completes at once
+
+- **Seen (FPM, M-BASE-01, M-SURV-05):** `Observation Time: 1` then `Base survey complete!` straight after the survey started, whatever observationSeconds was.
+- **Cause:** survey-in used the receiver's auto static mode (`spm,Static,,auto`). The PVTGeodetic mode went to 3 (fixed position) within one 500 ms report and Mode bit 6 (determining) was never seen, so the base position came from a single epoch (0.4-1 m with SBAS here), and observationSeconds and observationPositionAccuracy were ignored.
+- **Fix (42fcf592, 32 bytes in the GNSS object, which is in PSRAM):** keep the receiver in rover mode (static dynamics) during the survey, average the PVTGeodetic positions in ECEF, and once the observation time and accuracy are reached set the mean with `sspc,Cartesian1` and `spm,Static,,Cartesian1`. Leaving the survey (rover, fixed base) stops the averaging.
+- **Verified (FPM):** M-BASE-01 survey 102 s with observationSeconds 60; M-SURV-01 to 06 pass (abort to rover, restart, switch to fixed, a GNSS change in the middle, a reboot in the middle). Changing observationSeconds during the survey now takes effect (completed at 119 s after a change to 120 s).
+- **Behavior change:** a mosaic survey-in now takes observationSeconds instead of about a second.
+
+### F-033: the NTRIP caster's source table has no ENDSOURCETABLE
+
+- **Seen (code, checked by M-CAST-02):** the source table body was a single STR line without the NTRIP 1.0 `ENDSOURCETABLE` terminator, which some clients wait for. The Content-Length was a hand-counted constant.
+- **Fix (fc63d3e3, 128 bytes of stack while answering):** add the terminator and compute the Content-Length.
+- **Verified (FPM, M-CAST-02):** the source table ends with ENDSOURCETABLE, the Content-Length matches, and the mount point sends RTCM.
+
+### F-034: a TCP client disconnect closes the USB menu
+
+- **Seen (FPM, M-CAST-02, then Q-TCP-02):** the harness was thrown out of command mode (`Menu: Main` printed again) whenever an NTRIP client of the unit's caster, or a plain TCP server client, disconnected. The settings restore after M-CAST-02 then timed out.
+- **Cause:** `tcpServerStopClient()` set `forceMenuExit` and reset the print and read endpoints for every client. The TCP server runs while the menus wait for input (`waitingForMenuInput()`), so any disconnect ended the USB session. The same problem as F-021 for Bluetooth.
+- **Fix (1337f19b, no RAM):** do that only when the client leaving is the one in TCP serial echo mode (`tcpServerRemoteClientIndex`).
+- **Verified (FPM):** Q-TCP-02 (three TCP connects and disconnects while USB command mode is open) failed before the fix and passes after it; M-CAST-02 and M-TRANS-01 pass.
+
+### F-031 (closed): suspected main loop pause after an SPP disconnect
+
+- **Seen (FPM, M-TRANS-01):** the heap report stopped for 3-4 s after `BT client disconnected`, and the harness's `+` once went unanswered for about 9 s.
+- **Not a bug:** a build that timed every `loop()` step (`DMW_l`, `DMW_w`, `DMW_n` markers, report over 300 ms) showed no slow step around 3 SPP connects and disconnects. The heap report prints only from `loop()`, so it stops while the harness has the menu open. The unanswered `+` was the main menu discarding input that arrives as it finishes printing (`clearBuffer()`), and the other command mode timeouts were F-034. `enter_cli()` now waits 150 ms after the menu and resends `+`.
+- **Seen in passing:** at boot `updateLora` takes 2.4 s (the LoRa version check) and the first `stateUpdate` 1.2 s.
+
+### F-035: `$SPEXE,EXIT` over USB leaves the unit in the main menu
+
+- **Seen (FPM, M-FIXED-01 on the clean build):** after `$SPSET,setState,0` and `$SPEXE,EXIT` the unit stayed a base for 2 minutes. Command mode had returned to the main menu, the harness's `x` arrived while the menu was printing and was discarded (the menu calls `clearBuffer()` after printing), and the main loop, which makes the mode change and applies GNSS changes, didn't run until the menu timed out (`Unknown choice`).
+- **Documentation:** says EXIT "exits the command interface" and that over USB changes are applied "when the command interface is exited". A program that sends `$SPEXE,EXIT` and stops left the unit in the menu.
+- **Fix (5fcd694d, no RAM):** `$SPEXE,EXIT` received over USB also leaves the serial menu (`forceMenuExit`), and the main menu stops at once after command mode when that is set. Typing `exit` or `x` still returns to the main menu. The CLI documentation says so.
+- **Verified (FPM):** Q-CLI-04 (setState then only `$SPEXE,EXIT`) failed before the fix and passes after it; Q-CLI-01 to 04, Q-SET-01/02 and Q-MODE-01/02 pass.
+- **Harness:** `exit_cli()` waits for the menu to finish printing, checks the echo of its `x` and resends it, and handles both behaviors.
+
+### F-036: fixed base coordinate formats (Web Config and base menu)
+
+- **Seen:** `node webconfig_coordinates_test.js` (formats each coordinate in each display format and reads it back) failed 106 of 180 on the old `main.js`. Examples: 40.0901 in DDMM became `405.4060000` (minutes not padded), which Web Config then rejects as above 90 degrees; 40.00027 in DD-MM became `40--0.0162000` (minutes below 1 made negative); -0.1276 in DD MM became `0 7.6560000` (sign lost: a London longitude saved this way moves the base about 18 km).
+- **Enum:** Web Config's `CoordinateTypes` had no DDDMM, so every type from 2 on was one off from `settings.h`. The firmware sends `coordinateInputType` as a number: a unit set to DD MM showed DD-MM in Web Config, and DD-MM-SS (12) showed blank boxes.
+- **Effect:** with a geodetic fixed base, Save Configuration checks the coordinate boxes. When the page's own formatting failed that check, no setting could be saved.
+- **Firmware:** `coordinateConvertInput()` (base menu display) also took the sign from the degrees (lost between -1 and 0), could print 60.000000 seconds, and left the menu's buffer unwritten for an unknown type. `$SPSET,coordinateInputType` accepted any number.
+- **Fix (0a241468, no RAM):** both formatters round to the printed resolution before splitting, keep the sign separately and zero pad; both parsers accept the degree, minute and second symbols of the symbol formats (UTF-8 or Latin-1 degree sign); an unknown type prints as DD; SPSET limits coordinateInputType to the list. `form.h` regenerated, which also brings in the `main.js` changes of 89e192c8 that were missing from it.
+- **Verified (FPM):** C-COORD-01 (every format over the CLI, four places including London and Quito), C-COORD-02 (invalid entries refused), C-COORD-03 (base menu display in all 13 formats, and typed entry including the symbol formats), C-COORD-04 (fixed base from a DD MM SS entry: the RTCM 1005 position is within 0.5 mm of the entry).
+
+### F-037: SPSET range limits
+
+- **Seen (FPM):** C-GNSS-01/02 found minElev 91/255 and minCN0 61/100/-1 accepted; a probe of every `getNewSetting()` limit found the rest. The receiver code clamps elevation and C/N0, so the setting and the receiver then disagree. A negative surveyInStartingAccuracy can never be met; espnowPeerCount above 5 makes the menus read past `espnowPeers`.
+- **Fix (cea27584, no RAM: the table is const, in flash):** `commandSettingRanges[]` lists the menu limits and `commandValidateValue()` checks it before the type checks.
+- **Verified (FPM):** C-RANGE-01 checks both limits and one step outside each.
+
+### F-038 to F-040: ESP-NOW
+
+- **F-038 (8d23d2c7, no RAM):** `espnowPeerCount %= ESPNOW_MAX_PEERS` after a pairing: the fifth radio set the count to 0, dropping every paired radio. `espNowStart()` looped over all five slots, adding the empty ones as a 00:00:00:00:00:00 peer (each RTCM packet then also went to an address that never acknowledges) and any radio left past the count. Now a full list refuses the pairing with a message, and only the first espnowPeerCount slots are added. R-ESPNOW-01: only the paired radio is added at boot. R-ESPNOW-02: with five paired, a sixth is refused and the five are kept.
+- **F-039 (10bc3f77):** SPGET printed peers with `%X`; now `%02X` like LIST and Web Config.
+- **F-040 (ce12f40f, no RAM):** `changeState()` cancels pairing on any state change except the pairing states, meant for the user moving to another mode. Rover fix changes are state changes, so in R-ESPNOW-03 the unit's ROVER_CONFIG_WAIT -> NO_FIX -> FIX right after `$SPEXE,PAIR` cancelled it with nothing printed. Now only a change to another mode (rover, base, Web Config, NTP or any other state) cancels. R-ESPNOW-03: pairing runs, broadcasts 27 times and times out at 30.2 s through the same state changes.
+
+### F-041: `$SPSET,enableLora` and the GNSS configuration
+
+- The Radio menu reconfigures NMEA, other messages and the corrections input when LoRa is toggled; the setting had no afterSetCmd, so the CLI did not. `gnssCmdUpdateLora()` now does the same (d7c721b2, no RAM).
+- **Verified (FPM):** R-LORA-01 reads the mosaic's COM2 NMEA streams over its USB port: Stream3/4 carry NMEA with LoRa off and enableNmeaOnRadio on, and are `none` after `$SPSET,enableLora,1`. R-LORA-02: the radio is configured to transmit in fixed base and to receive back in rover.
+
+### F-042: firmware check replies
+
+- See the table. Fix 28ca48d9 (no RAM). U-FW-01 points csvUrl at a local server that answers 404: the reply is now `$SPEXE,CHECKFIRMWARE,ERROR,No Server`.
+
+### F-044 to F-046: found reading the code
+
+- **F-044:** `LORA_VERSION(major, minor, patch)` now packs two decimal digits each for minor and patch (3.0.1 is 30001), and `loraGetVersion()` unpacks the same way. The 3.0.0 and 3.0.1 feature checks use the macro. No RAM.
+- **F-045:** the key needs developer options, as the menu shows. No RAM.
+- **F-046:** the `bin` extension check is skipped for names shorter than the extension. Reading `fname[-1]` or `fname[-2]` stays inside the stack frame, so it never crashed, but a two-character name ending in the byte before the buffer could in principle match. No RAM.
+
+### F-043: a failed ESP32 OTA update blocks the next one
+
+- **Seen (FPM, update suite against a local server):** one update stalled at 6% (`ERROR: Timed out waiting for data`, 15 s without data). The next `$SPEXE,UPDATEFIRMWARE` printed `SOC (ESP32) failed to enter bootloader mode.` at once.
+- **Cause:** `otaEsp32StreamFirmware()` never called `Update.abort()` on a failure after `Update.begin()`, and `Update.begin()` refuses while an update is running.
+- **Fix (c4ed7faa, no RAM):** abort the update when the stream fails.
+- **Verified (FPM):** U-FW-03 offers an image with a wrong CRC and asks for the update twice in one boot: both attempts start, find the CRC mismatch at the end of the image and are refused, with no reboot. U-FW-04 then installs the image (3.4 MB over WiFi in about 90 s) and the unit restarts on it with its settings.
+- **Not explained:** the stall at 6% happened once in five downloads. Watch for it.
+- **Behavior to know:** after `$SPEXE,CHECKFIRMWARE`, `UPDATEFIRMWARE` uses the image the check found and does not read the firmware list again.

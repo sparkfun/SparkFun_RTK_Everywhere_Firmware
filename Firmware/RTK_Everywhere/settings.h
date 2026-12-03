@@ -1899,7 +1899,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 
     // LoRa
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     3, & settings.debugLora, "debugLora", nullptr, },
-    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableLora, "enableLora", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableLora, "enableLora", gnssCmdUpdateLora, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    3, & settings.loraCoordinationFrequency, "loraCoordinationFrequency", nullptr, },
     { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.loraSaveSettingsToFlash, "loraSaveSettingsToFlash", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, NON, 0, _int,      0, & settings.loraSerialInteractionTimeout_s, "loraSerialInteractionTimeout", nullptr, },
@@ -1935,11 +1935,11 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.cliBlePrintDelay_ms, "cliBlePrintDelay", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.gnssConfigureRequest, "gnssConfigureRequest", nullptr, },
 
-    { 1, 1, 0, 0, 0, 1, 1, HAS, 1, _int,      0, & settings.pppMode, "pppMode", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppDatum, "pppDatum", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppTimeout, "pppTimeout", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppHorizontalConvergence, "pppHorizontalConvergence", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppVerticalConvergence, "pppVerticalConvergence", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 1, HAS, 1, _int,      0, & settings.pppMode, "pppMode", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppDatum, "pppDatum", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppTimeout, "pppTimeout", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppHorizontalConvergence, "pppHorizontalConvergence", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppVerticalConvergence, "pppVerticalConvergence", gnssCmdUpdateSetting, },
 
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in settings above

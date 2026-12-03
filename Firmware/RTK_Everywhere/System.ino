@@ -1395,6 +1395,8 @@ void checkBatteryLevels()
     if (present.fuelgauge_max17048 == true)
     {
         batteryLevelPercent = lipo.getSOC();
+        if (batteryLevelPercent > 100) // The MAX17048 reports more than 100% on a fully charged cell
+            batteryLevelPercent = 100;
         batteryVoltage = lipo.getVoltage();
         batteryChargingPercentPerHour = lipo.getChangeRate();
     }
@@ -1605,6 +1607,36 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
     strcpy(userEntry, userEntryOriginal); // strtok modifies the message so make copy into userEntry
 
+    // Accept the symbol formats that are offered for display: DD°MM.mmmmmmm' and DD°MM'SS.ssssss"
+    // The degree symbol becomes a space, as does the minute symbol, and the second symbol is dropped.
+    // Runs of spaces are reduced to one, so 40° 05' 25.2" is also accepted.
+    bool symbolFound = false;
+    int length = 0;
+    for (int x = 0; userEntry[x] != 0; x++)
+    {
+        char c = userEntry[x];
+        if (((uint8_t)c == 0xC2) && ((uint8_t)userEntry[x + 1] == 0xB0)) // UTF-8 degree symbol
+        {
+            x++;
+            c = ' ';
+            symbolFound = true;
+        }
+        else if (((uint8_t)c == 0xB0) || (c == '\'')) // Latin-1 degree symbol, minute symbol
+        {
+            c = ' ';
+            symbolFound = true;
+        }
+        else if (c == '"')
+        {
+            symbolFound = true;
+            continue;
+        }
+        if ((c == ' ') && (length > 0) && (userEntry[length - 1] == ' '))
+            continue;
+        userEntry[length++] = c;
+    }
+    userEntry[length] = 0;
+
     trim(userEntry); // Remove any leading/trailing whitespace
 
     CoordinateInputType coordinateInputType = COORDINATE_INPUT_TYPE_INVALID_UNKNOWN;
@@ -1812,6 +1844,21 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
     }
 
+    // Symbols are only valid in the space separated forms
+    if (symbolFound)
+    {
+        if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM)
+            coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SYMBOL;
+        else if ((coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS) ||
+                 (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL))
+            coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL;
+        else
+        {
+            *coordinate = 0.0;
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+        }
+    }
+
     return (coordinateInputType);
 }
 
@@ -1822,74 +1869,83 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
 void coordinateConvertInput(double coordinate, CoordinateInputType coordinateInputType, char *coordinateString,
                             int sizeOfCoordinateString)
 {
-    if (coordinateInputType == COORDINATE_INPUT_TYPE_DD)
+    // Split the magnitude and put the sign in front. Taking the sign from the degrees loses it for
+    // coordinates between -1 and 0 (ie, longitudes near the prime meridian): (int)-0.5 is 0.
+    const char *sign = (coordinate < 0) ? "-" : "";
+    double magnitude = fabs(coordinate);
+
+    // Round to the printed resolution before splitting into degrees, minutes and seconds. Otherwise
+    // 59.9999999999 seconds prints as 60.000000, which is not a valid entry.
+    switch (coordinateInputType)
     {
+    default: // Unknown types print as DD.ddddddddd so that the string is always written
+    case COORDINATE_INPUT_TYPE_DD:
         snprintf(coordinateString, sizeOfCoordinateString, "%0.9f", coordinate);
-    }
-    else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM || coordinateInputType == COORDINATE_INPUT_TYPE_DDMM ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDDMM ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_DASH ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-    {
-        int longitudeDegrees = (int)coordinate;
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 0)
-            coordinate *= -1;
+        break;
+
+    case COORDINATE_INPUT_TYPE_DDMM:
+    case COORDINATE_INPUT_TYPE_DDDMM:
+    case COORDINATE_INPUT_TYPE_DD_MM:
+    case COORDINATE_INPUT_TYPE_DD_MM_DASH:
+    case COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: {
+        const int64_t unitsPerMinute = 100000000LL; // 8 decimal places of minutes
+        int64_t units = llround(magnitude * 60.0 * unitsPerMinute);
+        int degrees = (int)(units / (60 * unitsPerMinute));
+        double minutes = (double)(units - degrees * 60 * unitsPerMinute) / unitsPerMinute;
 
         if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DDDMM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%03d%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%03d%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_DASH)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d°%011.8f'", longitudeDegrees, coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d°%011.8f'", sign, degrees, minutes);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %011.8f", sign, degrees, minutes);
     }
-    else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-    {
-        int longitudeDegrees = (int)coordinate;
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 0)
-            coordinate *= -1;
+    break;
 
-        int longitudeMinutes = (int)coordinate;
-        coordinate -= longitudeMinutes;
-        coordinate *= 60;
+    case COORDINATE_INPUT_TYPE_DDMMSS:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_DASH:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: {
+        const int64_t unitsPerSecond = 1000000LL; // 6 decimal places of seconds
+        int64_t units = llround(magnitude * 3600.0 * unitsPerSecond);
+        int degrees = (int)(units / (3600 * unitsPerSecond));
+        units -= degrees * 3600 * unitsPerSecond;
+        int minutes = (int)(units / (60 * unitsPerSecond));
+        double seconds = (double)(units - minutes * 60 * unitsPerSecond) / unitsPerSecond;
+
         if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%02d%09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%02d%09.6f", sign, degrees, minutes, seconds);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%02d-%09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%02d-%09.6f", sign, degrees, minutes, seconds);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d°%02d'%09.6f\"", longitudeDegrees, longitudeMinutes,
-                     coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %02d %09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%02d%02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %02d %02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%02d-%02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d°%02d'%09.6f\"", sign, degrees, minutes,
+                     seconds);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %02d %09.6f", sign, degrees, minutes, seconds);
     }
-    else
-    {
-        log_d("Unknown coordinate input type");
+    break;
+
+    case COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: {
+        long units = lround(magnitude * 3600.0); // Whole seconds
+        int degrees = (int)(units / 3600);
+        units -= degrees * 3600L;
+        int minutes = (int)(units / 60);
+        int seconds = (int)(units - minutes * 60L);
+
+        if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%02d%02d", sign, degrees, minutes, seconds);
+        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %02d %02d", sign, degrees, minutes, seconds);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%02d-%02d", sign, degrees, minutes, seconds);
+    }
+    break;
     }
 }
 

@@ -403,7 +403,7 @@ void microSDScanForFirmware()
             }
 
             // Check 'bin' extension
-            if (strcmp(BIN_EXT, &fname[strlen(fname) - strlen(BIN_EXT)]) == 0)
+            if ((strlen(fname) >= strlen(BIN_EXT)) && (strcmp(BIN_EXT, &fname[strlen(fname) - strlen(BIN_EXT)]) == 0))
             {
                 // Check for 'RTK_Everywhere_Firmware' start of file name
                 if (strncmp(fname, BIN_HEADER, strlen(BIN_HEADER)) == 0)
@@ -792,6 +792,11 @@ bool otaEsp32StreamFirmware(const char * subsystem,
 
         success = true;
     } while (0);
+
+    // Release the update after a failure. Otherwise Update stays in progress and every later
+    // Update.begin() fails ("failed to enter bootloader mode") until the next reboot.
+    if ((success == false) && Update.isRunning())
+        Update.abort();
 
     // Display the number of bytes remaining
     if (remainingBytes && settings.debugFirmwareUpdate)

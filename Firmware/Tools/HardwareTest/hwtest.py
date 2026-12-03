@@ -32,11 +32,17 @@ import tests_quick  # noqa: F401  (registers tests)
 import tests_deep  # noqa: F401
 import tests_network  # noqa: F401
 import tests_hardware  # noqa: F401
+import tests_modes  # noqa: F401
+import tests_config  # noqa: F401
+import tests_radio  # noqa: F401
+import tests_update  # noqa: F401
+import tests_webconfig  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # needs -> what --have must include
-NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"}}
+NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"},
+               "peer": {"peer"}, "sky_peer": {"sky", "peer"}}
 
 # Product name (from the boot banner and deviceName prefix) -> GNSS receivers allowed
 EXPECTED_GNSS = {
@@ -102,11 +108,55 @@ def discover(dev) -> dict:
     return caps
 
 
+def estimate_seconds(tests, caps, args, results_root):
+    """Estimated run time from results/history.csv: each test's median past time, preferring this product's runs.
+    Tests that will skip count as zero; tests with no history are guessed at a third of their timeout.
+    Returns (seconds, number of tests guessed)."""
+    past = {}
+    try:
+        with open(os.path.join(results_root, "history.csv"), newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row.get("status") in ("PASS", "FAIL") and row.get("seconds"):
+                    past.setdefault(row["test"], []).append((row.get("product"), float(row["seconds"])))
+    except (OSError, ValueError):
+        pass
+    total = 0.0
+    guessed = 0
+    for t in tests:
+        try:
+            if capability_reason(t, caps, args):
+                continue
+        except Exception:
+            pass  # Can't tell: count it
+        runs = past.get(t.id, [])
+        times = [s for p, s in runs if p == caps.get("product")] or [s for _, s in runs]
+        if times:
+            times.sort()
+            total += times[len(times) // 2]
+        else:
+            total += t.timeout_s / 3
+            guessed += 1
+    return total, guessed
+
+
+def print_estimate(tests, caps, args, results_root):
+    seconds, guessed = estimate_seconds(tests, caps, args, results_root)
+    minutes = seconds / 60
+    text = f"about {minutes:.0f} min" if minutes >= 1.5 else "under 2 min"
+    note = f" ({guessed} test(s) with no past runs guessed from their timeouts)" if guessed else ""
+    print(f"Estimated run time: {text}{note}", flush=True)
+    if minutes >= 5:
+        done = datetime.datetime.now() + datetime.timedelta(seconds=seconds)
+        print(f"  this is a long run: expect it to finish around {done.strftime('%H:%M')}", flush=True)
+
+
 def capability_reason(t, caps, args):
     have = set(args.have)
     missing = NEEDS_ORDER.get(t.needs, {t.needs}) - have
+    if missing == {"peer"}:
+        return "needs a second unit (use --peer)"
     if missing:
-        return f"needs {', '.join(sorted(missing))} (use --have)"
+        return f"needs {', '.join(sorted(missing - {'peer'}))} (use --have)"
     if t.destructive and not args.allow_destructive:
         return "destructive (wipes settings): use --allow-destructive"
     if t.requires:
@@ -134,12 +184,20 @@ def main():
     ap = argparse.ArgumentParser(description="RTK Everywhere hardware tests")
     ap.add_argument("--port", help="USB serial port of the unit (ie, COM24)")
     ap.add_argument("--baud", type=int, default=115200)
-    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "all"])
+    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "config", "radio", "update", "webconfig", "all"])
     ap.add_argument("--only", action="append", default=[], help="run tests whose ID starts with this (repeatable)")
     ap.add_argument("--skip", action="append", default=[], help="skip tests whose ID starts with this")
     ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi", "ethernet"],
                     help="what this bench has besides USB: sky (antenna with sky view), rtcm (corrections), wifi, "
                          "ethernet (a cable to a network this computer can reach)")
+    ap.add_argument("--spp", help="outgoing Bluetooth SPP port of the paired unit (ie, COM55): the mode tests "
+                    "also check what the unit sends over Bluetooth")
+    ap.add_argument("--mosaic-usb", help="a USB serial port of the unit's mosaic-X5 (ie, COM54): the config "
+                    "tests read GNSS settings back from the receiver")
+    ap.add_argument("--firmware", help="an ESP32 .bin of the firmware on the unit: the update tests serve it "
+                    "from this computer and install it")
+    ap.add_argument("--peer", help="USB serial port of a second unit (ie, COM6): the radio tests pair the two "
+                    "and send corrections between them over ESP-NOW and LoRa")
     ap.add_argument("--allow-destructive", action="store_true", help="allow tests that factory reset the unit")
     ap.add_argument("--probe-known", action="store_true",
                     help="trigger known firmware bugs (FINDINGS.md) instead of only reporting them")
@@ -189,6 +247,27 @@ def main():
 
     ctx = Ctx(dev, caps, config, args)
 
+    peer_dev = peer_log = peer_restore = None
+    if args.peer:
+        args.have.append("peer")
+        peer_log_path = os.path.join(args.results, f"_current_serial_{safe_name(args.peer)}.log")
+        peer_log = open(peer_log_path, "w", encoding="utf-8")
+        peer_dev = RtkDevice(args.peer, args.baud, log_file=peer_log)
+        time.sleep(0.5)
+        print(f"Discovering second unit on {args.peer} ...")
+        peer_caps = discover(peer_dev)
+        print(f"  {peer_caps['menu_header']}  ({peer_caps['gnssModuleInfo']})")
+        ctx.peer = Ctx(peer_dev, peer_caps, config, args)
+        peer_restore = {}
+        for name in ("enablePrintStates", "enablePrintRoverAccuracy"):
+            if name in peer_caps["settings"]:
+                value = peer_dev.get(name)
+                peer_restore[name] = value
+                if value != "true":
+                    peer_dev.set(name, 1)
+        peer_dev.exe("SAVE")
+        peer_dev.exit_cli()
+
     # Run-wide setup: the tests read state changes and heap reports from the log
     run_restore = {}
     for name in ("enablePrintStates", "enableHeapReport", "enablePrintRoverAccuracy"):
@@ -206,6 +285,8 @@ def main():
         if heap_report_was is None:
             print("  could not find Heap Reporting in System > Debug Software; Q-HEAP-01 will skip")
     start_state = caps["state"]
+
+    print_estimate(selected, caps, args, args.results)
 
     results = []
     for t in selected:
@@ -263,6 +344,8 @@ def main():
         for d in settings_diff[:20]:
             print(f"  {d}")
     caps["dropped"] = list(dev.events.dropped)
+    if dev.events.port_reopens:
+        print(f"WARNING: the USB serial port went away and was reopened {dev.events.port_reopens} time(s)")
     if caps["dropped"]:
         print(f"WARNING: {len(caps['dropped'])} command(s) got no reply and were sent again (F-019): "
               + ", ".join(caps["dropped"][:10]))
@@ -270,6 +353,21 @@ def main():
     dev.close()
     log_file.close()
     move_log(tmp_log_path, os.path.join(run_dir, "serial.log"))
+    if peer_dev:
+        try:
+            for name, value in peer_restore.items():
+                if value != "true":
+                    peer_dev.set(name, 0)
+            if peer_dev.get("setState") != ctx.peer.caps["state"] and ctx.peer.caps["state"] in ("0", "1"):
+                peer_dev.set_state(int(ctx.peer.caps["state"]))
+            else:
+                peer_dev.exe("SAVE")
+            peer_dev.exit_cli()
+        except Exception as e:
+            print(f"Peer teardown warning: {e}")
+        peer_dev.close()
+        peer_log.close()
+        move_log(peer_log_path, os.path.join(run_dir, "serial_peer.log"))
 
     write_results(run_dir, args.results, caps, results)
     counts = {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, ERROR, SKIP)}

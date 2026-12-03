@@ -185,9 +185,9 @@ bool GNSS_UM980::configureBase()
         firstTime = false;
     else // Skip these checks first time around. We need the setModel
     {
-        // If we are already in the appropriate base mode, no changes needed
-        if (settings.fixedBase == false && gnssInBaseSurveyInMode())
-            return (true);
+        // If we are already in fixed base mode, no changes needed. A survey-in is always restarted through
+        // setModel below: left in BASE TIME mode, the UM980 reports zero deviations and the new survey
+        // never leaves STATE_BASE_TEMP_SETTLE (ie, setState 1 during a survey-in)
         if (settings.fixedBase == true && gnssInBaseFixedMode())
             return (true);
     }
@@ -329,7 +329,16 @@ bool GNSS_UM980::configureRtcm1033()
                 settings.rtcm1033AntennaDescriptor,
                 settings.rtcm1033AntennaSerialNr,
                 settings.rtcm1033AntennaSetupID);
-        return _um980->sendCommand(antInfo); // Set antenna configuration
+        // Set antenna configuration. Older UM980 firmware (ie, 17548) never answers this command. Leaving the
+        // request pending would block every later mode change (Rover / Base wait for all requests to clear),
+        // so report it and give up.
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            if (_um980->sendCommand(antInfo))
+                return true;
+        }
+        systemPrintln("UM980 did not accept the RTCM 1033 antenna description (CONFIG BASEANTENNAMODEL). A UM980 "
+                      "firmware update may be needed.");
     }
 
     return true; // Return true to clear configuration

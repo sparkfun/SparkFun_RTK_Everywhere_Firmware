@@ -777,7 +777,7 @@ void loraSetupCommon(bool transmit, bool regularDataPort)
                                                 false); // 0 - Transmit, 1 - Receive
         }
 
-        if (loraFirmwareVersionInt >= 300) // LoRa Data Port (DPRT) was added at v3.0.0
+        if (loraFirmwareVersionInt >= LORA_VERSION(3, 0, 0)) // LoRa Data Port (DPRT) was added at v3.0.0
         {
             if (productVariant == RTK_FACET_FP)
             {
@@ -805,7 +805,7 @@ void loraSetupCommon(bool transmit, bool regularDataPort)
             }
         }
 
-        if (loraFirmwareVersionInt >= 301) // AT+SAVE was added at v3.0.1
+        if (loraFirmwareVersionInt >= LORA_VERSION(3, 0, 1)) // AT+SAVE was added at v3.0.1
         {
             responseLength = responseSize;
             if (settings.loraSaveSettingsToFlash)
@@ -989,7 +989,7 @@ bool loraWaitForVersionResponse(unsigned long timeoutMs)
                     int verPatch = 0;
                     if (sscanf(loraFirmwareVersionStr, "%d.%d.%d", &verMajor, &verMinor, &verPatch) == 3)
                     {
-                        loraFirmwareVersionInt = (verMajor * 100) + (verMinor * 10) + (verPatch);
+                        loraFirmwareVersionInt = LORA_VERSION(verMajor, verMinor, verPatch);
                         return (true);
                     }
                 }
@@ -1066,7 +1066,7 @@ bool loraGetVersion()
         if (settings.debugLora == true)
         {
             // "AT+ATTR?" was added with LoRa firmware 3.0.1
-            if (loraFirmwareVersionInt >= 301)
+            if (loraFirmwareVersionInt >= LORA_VERSION(3, 0, 1))
             {
                 if (settings.loraSaveSettingsToFlash)
                     systemPrintln("Updated LoRa attributes will be saved to flash on each AT+TRANS");
@@ -1592,9 +1592,9 @@ uint16_t loraRead()
 //----------------------------------------
 bool loraGetVersion(int &major, int &minor, int &patch, int &revision, int &releaseCandidate)
 {
-    major = loraFirmwareVersionInt / 100;
-    minor = (loraFirmwareVersionInt % 100) / 10;
-    patch = loraFirmwareVersionInt % 10;
+    major = loraFirmwareVersionInt / 10000;
+    minor = (loraFirmwareVersionInt / 100) % 100;
+    patch = loraFirmwareVersionInt % 100;
     revision = 0;
     releaseCandidate = 0;
     return true;
@@ -1736,7 +1736,7 @@ bool loraWaitForVersionResponse(HardwareSerial * loraSerial, unsigned long timeo
                     int verPatch = 0;
                     if (sscanf(loraFirmwareVersionStr, "%d.%d.%d", &verMajor, &verMinor, &verPatch) == 3)
                     {
-                        loraFirmwareVersionInt = (verMajor * 100) + (verMinor * 10) + (verPatch);
+                        loraFirmwareVersionInt = LORA_VERSION(verMajor, verMinor, verPatch);
                         return true;
                     }
                 }
@@ -1817,7 +1817,7 @@ bool loraGetVersion(HardwareSerial * loraSerial,
         if (settings.debugFirmwareUpdate == true)
         {
             // "AT+ATTR?" was added with LoRa firmware 3.0.1
-            if (loraFirmwareVersionInt >= 301)
+            if (loraFirmwareVersionInt >= LORA_VERSION(3, 0, 1))
             {
                 systemPrintln("Getting LoRa radio attributes");
 

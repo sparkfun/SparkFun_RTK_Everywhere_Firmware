@@ -742,6 +742,8 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_DATA);
     else if (strcmp(settingName, "radioPortBaud") == 0) // Range checked in processCommand()
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+    else if (strncmp(settingName, "ppp", 3) == 0) // pppMode, pppDatum, pppTimeout, ppp*Convergence
+        gnssConfigure(GNSS_CONFIG_PPP);
 
     return (true);
 }
@@ -753,6 +755,18 @@ bool gnssCmdUpdateConstellations(const char *settingName, void *settingData, int
 {
     gnssConfigure(GNSS_CONFIG_CONSTELLATION); // Request receiver to use new settings
 
+    return (true);
+}
+
+//----------------------------------------
+// Reconfigure the GNSS after enableLora changes, as the Radio menu does: NMEA, other messages and
+// the corrections input depend on it
+//----------------------------------------
+bool gnssCmdUpdateLora(const char *settingName, void *settingData, int settingType)
+{
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER);
+    gnssConfigure(GNSS_CONFIG_EXT_CORRECTIONS);
     return (true);
 }
 

@@ -47,9 +47,13 @@ PANIC_PATTERNS = [
     )
 ]
 REBOOT_PATTERN = re.compile(r"^rst:0x[0-9a-fA-F]+ \(")
+# The first line the firmware prints on every boot. Some boards (Facet FP) don't pass the ROM's rst: lines
+# through to the USB console, so this is the reboot marker there
+APP_BOOT_PATTERN = re.compile(r"^[0-9A-F:]{17} - wifiMACAddress$")
+BOOT_START_PATTERN = re.compile(REBOOT_PATTERN.pattern + "|" + APP_BOOT_PATTERN.pattern)
 FORCED_EXIT_PATTERN = re.compile(r"^Command mode forced exit")
 # Boot banner and menu header. Newer products are branded SparkPNT ("SparkPNT FP (ADC ID 2215 mV)")
-BANNER_PATTERN = re.compile(r"^(?:SparkFun RTK|SparkPNT) (.+?) \(ADC ID")
+BANNER_PATTERN = re.compile(r"^(?:SparkFun RTK|SparkPNT) (.+?)(?: \(ADC ID .*\))?\s*$")  # Torch, EVK: no ADC ID
 MENU_HEADER_PATTERN = re.compile(r"^(?:SparkFun|SparkPNT) ")
 HEAP_PATTERN = re.compile(
     r"FreeHeap: (\d+) / HeapLowestPoint: (\d+) / LargestBlock: (\d+)(?: / Used PSRAM: (\d+))?"
@@ -148,6 +152,7 @@ class DeviceEvents:
     panics: list = field(default_factory=list)  # LogLine
     heap: list = field(default_factory=list)  # (t, free, lowest, largest, psram)
     dropped: list = field(default_factory=list)  # commands that got no reply and were sent again (F-019)
+    port_reopens: int = 0  # times the USB serial port went away and was reopened
 
 
 class RtkDevice:
@@ -201,7 +206,11 @@ class RtkDevice:
         line = LogLine(time.time(), text)
         with self._cond:
             self.lines.append(line)
-            if REBOOT_PATTERN.search(text):
+            rom = REBOOT_PATTERN.search(text)
+            if rom:
+                self._last_rom_reset = line.t
+            # The app's boot line counts when the ROM's reset line didn't come just before it
+            if rom or (APP_BOOT_PATTERN.search(text) and line.t - getattr(self, "_last_rom_reset", 0) > 5):
                 self.events.reboots.append(line)
                 self.in_cli = False
                 self.in_menu = False
@@ -265,8 +274,33 @@ class RtkDevice:
         return False
 
     def write(self, text: str):
-        self.ser.write(text.encode("latin-1"))
-        self.ser.flush()
+        try:
+            self.ser.write(text.encode("latin-1"))
+            self.ser.flush()
+        except serial.SerialException:
+            # The USB serial port went away for a moment (a hub glitch, a unit resetting on a low battery):
+            # reopen it and send again once. Counted, so the run reports it.
+            self.events.port_reopens += 1
+            self._reopen()
+            self.ser.write(text.encode("latin-1"))
+            self.ser.flush()
+
+    def _reopen(self, timeout: float = 30.0):
+        try:
+            self.ser.close()
+        except serial.SerialException:
+            pass
+        end = time.time() + timeout
+        while True:
+            try:
+                self.ser.dtr = False
+                self.ser.rts = False
+                self.ser.open()
+                return
+            except serial.SerialException:
+                if time.time() > end:
+                    raise
+                time.sleep(1)
 
     def close(self):
         self._stop = True
@@ -285,7 +319,7 @@ class RtkDevice:
         self.ser.rts = True
         time.sleep(0.15)
         self.ser.rts = False
-        idx, _ = self.wait_for(REBOOT_PATTERN, boot_timeout, since)
+        idx, _ = self.wait_for(BOOT_START_PATTERN, boot_timeout, since)
         self.in_cli = self.in_menu = False
         return idx
 
@@ -306,7 +340,7 @@ class RtkDevice:
                 self.wait_for(r"^x\) Exit", timeout, idx, raise_on_timeout=False)
                 if m.group(1).strip() == "Main":
                     self.in_menu = True
-                    time.sleep(0.05)
+                    time.sleep(0.15)  # the menu clears its input just after printing
                     return
                 # Left in a sub-menu (ie, by an interrupted run): back out
                 self.write("x\r")
@@ -373,21 +407,41 @@ class RtkDevice:
     def enter_cli(self):
         if self.in_cli:
             return
-        self.enter_menu()
-        since = self.mark()
-        self.write("+\r")
-        self.wait_for(r"COMMAND MODE", 5.0, since)
-        self.in_cli = True
-        time.sleep(0.05)
+        for attempt in range(3):
+            self.enter_menu()
+            since = self.mark()
+            self.write("+\r")
+            idx, _ = self.wait_for(r"COMMAND MODE", 4.0, since, raise_on_timeout=False)
+            if idx is not None:
+                self.in_cli = True
+                time.sleep(0.05)
+                return
+            # The menu discards input that arrives while it finishes printing (clearBuffer()), or may have been
+            # closed (FINDINGS.md F-034): open the menu again and resend
+            self.in_menu = False
+        raise DeviceTimeout("Could not enter command mode")
 
     def exit_cli(self):
         """Leave command mode and the main menu, so the main loop runs again."""
         if self.in_cli:
+            since = self.mark()
             self.command("SPEXE,EXIT", expect="SPEXE", timeout=5)
             self.in_cli = False
-            time.sleep(0.1)
+            # Older firmware returns to the main menu (F-035). Let it finish printing: it discards input that
+            # arrives before then, and a lost 'x' leaves the main loop stopped until the menu times out (2 minutes).
+            # Firmware with the F-035 fix leaves the menus as well.
+            idx, _ = self.wait_for(r"^x\) Exit", 1.5, since, raise_on_timeout=False)
+            if idx is None:
+                self.in_menu = False
+            time.sleep(0.15)
         if self.in_menu:
-            self.write("x\r")
+            for attempt in range(3):
+                since = self.mark()
+                self.write("x\r")
+                # The menu echoes the key it accepts. No echo: the key was discarded, so send it again.
+                idx, _ = self.wait_for(r"^x$", 1.5, since, raise_on_timeout=False)
+                if idx is not None:
+                    break
             self.in_menu = False
             time.sleep(0.5)  # recordSystemSettings() runs on menu exit
 
@@ -506,7 +560,7 @@ class RtkDevice:
         since = self.mark()
         self.enter_cli()
         self.write(frame("SPEXE,REBOOT") + "\r")
-        self.wait_for(REBOOT_PATTERN, 15, since)
+        self.wait_for(BOOT_START_PATTERN, 15, since)
         self.in_cli = self.in_menu = False
         self.wait_for_boot(since, boot_timeout)
         return since
@@ -515,7 +569,7 @@ class RtkDevice:
         since = self.mark()
         self.enter_cli()
         self.write(frame("SPEXE,FACTORYRESET") + "\r")
-        self.wait_for(REBOOT_PATTERN, 30, since)
+        self.wait_for(BOOT_START_PATTERN, 30, since)
         self.in_cli = self.in_menu = False
         self.wait_for_boot(since, boot_timeout)
         self.silence_beeper()  # A factory reset turns the beeper back on

@@ -99,6 +99,9 @@ def start_ntrip_client(ctx):
             ctx.set_temp(setting, value if isinstance(value, int) else f'"{value}"')
     if dev.get("setState") != "0":
         dev.set_state(0)
+    if "sky" not in (ctx.args.have or []):
+        # With GGA transmission on, the client waits for a fix before connecting
+        ctx.set_temp("ntripClientTransmitGGA", 0)
     since = dev.mark()
     ctx.set_temp("enableNtripClient", 1)
     dev.exe("SAVE")
@@ -139,6 +142,7 @@ def ntrip_client(ctx):
 STATION_ONLINE = r"^WiFi: Station online \((.*): ([0-9.]+)\)"
 # F-025 (firmware before the fix) could report 0.0.0.0 first: the real address follows
 STATION_ONLINE_IP = r"^WiFi: Station online \((.*): ((?!0\.0\.0\.0\))[0-9.]+)\)"
+STATUS_STATION_IP = r"WiFi Station Online, ()((?!0\.0\.0\.0\b)[0-9.]+)"  # The status screen: "*1: WiFi Station Online, ip"
 NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}),[^*]*\*([0-9A-F]{2})$")
 
 
@@ -161,7 +165,9 @@ def wait_station_ip(ctx, since, timeout=90.0):
         for line in reversed(dev.lines[:since]):
             if "Station offline" in line.text or "lost IPv" in line.text:
                 break
-            m = re.match(STATION_ONLINE_IP, line.text)
+            # The station may have come up before this run's log started: the status screen printed at
+            # discovery still names its address
+            m = re.match(STATION_ONLINE_IP, line.text) or re.search(STATUS_STATION_IP, line.text)
             if m:
                 break
     ctx.require(m is not None, f"WiFi station online within {timeout:.0f} s")
@@ -169,8 +175,42 @@ def wait_station_ip(ctx, since, timeout=90.0):
     return m.group(2)
 
 
+def same_subnet_ip(unit_ip):
+    """This computer's address on the unit's /24, or None. A VPN or second network adapter can hold a more
+    specific route to the units' subnet than the Wi-Fi adapter that is actually on it; traffic sent from the
+    Wi-Fi address goes out the Wi-Fi adapter (Windows strong host model)."""
+    prefix = unit_ip.rsplit(".", 1)[0] + "."
+    try:
+        addresses = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        return None
+    return next((a for a in sorted(addresses) if a.startswith(prefix)), None)
+
+
+_create_connection = socket.create_connection
+
+
+def _create_connection_same_subnet(address, *args, **kwargs):
+    """socket.create_connection, sending from this computer's address on the destination's /24 when it has one."""
+    # http.client passes (address, timeout, source_address) positionally, source_address usually None
+    args = list(args)
+    source = kwargs.pop("source_address", args.pop(1) if len(args) > 1 else None)
+    host = address[0]
+    if not source and re.match(r"^\d+\.\d+\.\d+\.\d+$", str(host)) and not host.startswith("127."):
+        local = same_subnet_ip(host)
+        if local:
+            source = (local, 0)
+    return _create_connection(address, *args, source_address=source, **kwargs)
+
+
+socket.create_connection = _create_connection_same_subnet  # Every test's TCP and HTTP connections to units
+
+
 def local_ip_for(unit_ip):
-    """This computer's address on the route to the unit."""
+    """This computer's address the unit can reach: on the unit's /24 if it has one, else on the route to it."""
+    local = same_subnet_ip(unit_ip)
+    if local:
+        return local
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect((unit_ip, 9))
@@ -351,6 +391,11 @@ def tcp_udp_nmea(ctx):
     since = start_station(ctx)
     unit_ip = wait_station_ip(ctx, since)
     idx, m = dev.wait_for(r"online, IP address ([0-9.]+):(\d+)", 60, since, raise_on_timeout=False)
+    if idx is None:
+        # Already running before this test: the status screen lists the server as the station's consumer
+        m = next((re.search(r"WiFi Station Online, [0-9.]+, .*TCP_SERVER", l.text) for l in reversed(dev.lines[:since])
+                  if "TCP_SERVER" in l.text), None)
+        idx = 0 if m else None
     ctx.check(idx is not None, f"TCP server reports online ({m.group(0) if m else 'no line'})")
 
     # TCP: connect and read for 10 s
@@ -414,6 +459,36 @@ def tcp_udp_nmea(ctx):
     # Both carry the same NMEA stream, so TCP well below UDP means TCP is losing or delaying data
     if udp_rate > 0 and tcp_rate < udp_rate / 2:
         ctx.note(f"TCP rate {tcp_rate:.1f}/s is under half the UDP rate {udp_rate:.1f}/s")
+
+
+@test("Q-TCP-02", "A TCP client disconnecting leaves USB command mode open", needs="wifi", timeout_s=240)
+def tcp_disconnect_keeps_cli(ctx):
+    """F-034: a TCP server (or NTRIP caster) client disconnecting forced the USB user out of the menus."""
+    dev = ctx.dev
+    tcp_port = int(dev.get("tcpServerPort"))
+    since = start_station(ctx)
+    unit_ip = wait_station_ip(ctx, since)
+    dev.wait_for(r"online, IP address ([0-9.]+):(\d+)", 60, since, raise_on_timeout=False)
+    time.sleep(2)
+
+    r = dev.command("SPCMD")  # now in command mode, and staying there
+    ctx.require(r.raw.startswith("$SPCMD,OK"), "in command mode")
+    mark = dev.mark()
+    for _ in range(3):
+        with socket.create_connection((unit_ip, tcp_port), timeout=10) as s:
+            time.sleep(1.5)
+        time.sleep(1.5)
+    # The TCP server runs while command mode waits for input, so the disconnects have been handled by now
+    exited = [l for l in dev.lines_since(mark) if re.search(r"Exiting command mode|^Menu: Main", l)]
+    ctx.check(not exited, f"command mode not closed by the disconnects ({exited[:2]})")
+    try:
+        r = dev.command("SPCMD", timeout=3)
+        ok = r.raw.startswith("$SPCMD,OK")
+    except Exception as e:
+        ok, r = False, e
+    ctx.check(ok, f"the same command mode session still answers ({getattr(r, 'raw', r)})")
+    if not ok:
+        dev.in_cli = dev.in_menu = False
 
 
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)

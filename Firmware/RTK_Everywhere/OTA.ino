@@ -270,6 +270,45 @@ void otaBuildUpdateSummary(char * systemsToUpdate,
 }
 
 //----------------------------------------
+// Forget the updates found by an earlier check, so the next update checks again. The targets were chosen
+// with the release candidate choices in place at the time of the check.
+//----------------------------------------
+void otaForgetUpdatesFound()
+{
+    // A check or update in progress keeps its targets
+    if ((otaState != OTA_STATE_OFF) || (otaUpdatesFound == 0))
+        return;
+
+    otaUpdatesFound = 0;
+    for (int index = 0; index < OTA_SUBSYSTEM_MAX; index++)
+    {
+        OTA_TARGET *target = &otaTarget[index];
+        target->_valid = false;
+        if (target->_url)
+        {
+            rtkFree(target->_url, "Target URL");
+            target->_url = nullptr;
+        }
+    }
+    if (settings.debugFirmwareUpdate)
+        systemPrintln("Release candidate choice changed: the next update checks for firmware again");
+}
+
+//----------------------------------------
+// Report the subsystems about to be installed, with the version change for each, to the CLI
+// Ex: $SPEXE,UPDATEFIRMWARE,INSTALLING,"S:2.2>2.3;G:4.14.4>4.14.10.1;"
+//----------------------------------------
+void otaReportInstalling()
+{
+    char systemsToUpdate[OTA_SUBSYSTEM_MAX + 1];
+    char versionSummary[320];
+
+    otaBuildUpdateSummary(systemsToUpdate, sizeof(systemsToUpdate), versionSummary, sizeof(versionSummary));
+    systemPrintf("Installing firmware: %s\r\n", versionSummary);
+    commandSendStringResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE,INSTALLING", versionSummary);
+}
+
+//----------------------------------------
 // Display the subsystem
 //----------------------------------------
 void otaDisplayTarget(OTA_TARGET * target)
@@ -1263,6 +1302,9 @@ void otaMenuNextSubsystemRequestType(uint8_t subsystemIndex)
     uint8_t * setting = otaGetRequestTypeSetting(subsystemIndex);
     if (setting)
         *setting = target->_requestType;
+
+    // An earlier check chose its targets with the previous request type
+    otaForgetUpdatesFound();
 }
 
 //----------------------------------------
@@ -1359,7 +1401,7 @@ bool otaMenuProcessInput(OTA_SUBSYSTEM_MASK platformDevices,
             strcpy(settings.csvUrl, OTA_FIRMWARE_CSV_URL);
     }
 
-    else if (networkHasInternet() && (incoming == 'T'))
+    else if (developerOptions && networkHasInternet() && (incoming == 'T'))
     {
         uint8_t * buffer;
         const size_t bufferBytes = 16384;
@@ -1631,7 +1673,10 @@ void otaStateGetSystemsToUpdate()
             systemPrintln("Failed to get version number from server.");
             webServerSendString((char *)"newSubsystemFirmware,NO_SERVER,");
 
-            commandSendExecuteErrorResponse((char *)"SPGET", (char *)"newSubsystemFirmware", (char *)"No Server");
+            if (otaRequestFirmwareVersionCheck)
+                commandSendFirmwareCheckError("No Server");
+            else
+                commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Server");
 
             otaUpdateStop(false);
             break;
@@ -1691,6 +1736,7 @@ void otaStateGetSystemsToUpdate()
             break;
         }
 
+        otaReportInstalling();
         otaSetState(OTA_STATE_UPDATE_FIRMWARE);
     } while (0);
 
@@ -1730,7 +1776,11 @@ void otaStateWaitForNetwork(bool connected)
         if (otaRequestFirmwareVersionCheck || (otaUpdatesFound == 0))
             otaSetState(OTA_STATE_GET_SYSTEMS_TO_UPDATE);
         else
+        {
+            // Install the updates the earlier check found
+            otaReportInstalling();
             otaSetState(OTA_STATE_UPDATE_FIRMWARE);
+        }
     }
 
     else if ((millis() - otaConnectTimer) > settings.wifiConnectTimeoutMs)
@@ -1745,15 +1795,11 @@ void otaStateWaitForNetwork(bool connected)
         // Report failed connection to web client
         webServerSendString((char *)"newFirmwareVersion,NO_INTERNET,");
 
-        if (bluetoothCommandIsConnected())
-        {
-            // Report failure to the CLI
-            if (otaRequestFirmwareUpdate)
-                commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE",
-                                                (char *)"No Internet");
-            else if (otaRequestFirmwareVersionCheck)
-                commandSendFirmwareCheckError("No Internet");
-        }
+        // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
+        if (otaRequestFirmwareUpdate)
+            commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Internet");
+        else if (otaRequestFirmwareVersionCheck)
+            commandSendFirmwareCheckError("No Internet");
         otaUpdateStop(false);
     }
 }

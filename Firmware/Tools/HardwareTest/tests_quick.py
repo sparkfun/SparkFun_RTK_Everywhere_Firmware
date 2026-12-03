@@ -11,7 +11,7 @@ import math
 import re
 import time
 
-from rtk_device import BANNER_PATTERN, REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
+from rtk_device import APP_BOOT_PATTERN, BANNER_PATTERN, REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
 from testlib import test
 
 ROVER_STEADY = r"--> STATE_ROVER_(NO_FIX|FIX|RTK_FLOAT|RTK_FIX)\b"
@@ -102,7 +102,8 @@ def boot_clean(ctx):
     banner = [l for l in boot if BANNER_PATTERN.match(l)]
     ctx.check(bool(banner), "boot banner printed")
     ctx.check(any(re.search(r"(?i)gnss \w+ online|GNSS .*online", l) for l in boot), "GNSS reported online")
-    ctx.check(sum(1 for l in boot if REBOOT_PATTERN.search(l)) == 1, "exactly one reset during boot")
+    resets = sum(1 for l in boot if REBOOT_PATTERN.search(l)) or sum(1 for l in boot if APP_BOOT_PATTERN.search(l))
+    ctx.check(resets == 1, f"exactly one reset during boot ({resets})")
 
     problems = []
     for line in boot:
@@ -287,6 +288,33 @@ ROUNDTRIP = [
 ]
 
 
+@test("Q-CLI-04", "$SPEXE,EXIT over USB leaves the menus, so the change applies without another key")
+def cli_exit_applies(ctx):
+    """F-035: after $SPEXE,EXIT the unit sat in the main menu, with the main loop stopped, until a further x."""
+    dev = ctx.dev
+    start = dev.get("setState")
+    if start != "0":
+        dev.set_state(0)
+        ctx.require(wait_state(ctx, ROVER_STEADY, 90, dev.mark()) is not None or dev.get("setState") == "0", "rover")
+    ctx.set_temp("fixedBase", 1)
+    dev.command("SPSET,setState,1")
+    since = dev.mark()
+    # Exit the way a program would: only the EXIT command, no menu key afterwards
+    dev.write(frame("SPEXE,EXIT") + "\r")
+    dev.in_cli = dev.in_menu = False
+    t = wait_state(ctx, r"--> STATE_BASE_NOT_STARTED\b", 15, since)
+    menu = [l for l in dev.lines_since(since) if l.startswith("Menu: Main")]
+    ctx.check(t is not None, f"the mode change starts without a menu key ({t:.1f} s)" if t is not None
+              else "the mode change starts without a menu key (waited 15 s)")
+    ctx.check(not menu, "the main menu isn't shown again after EXIT")
+    if t is None:
+        dev.in_menu = True  # Still in the menu: let exit_cli() leave it
+        dev.exit_cli()
+    since = dev.mark()
+    dev.set_state(0)
+    wait_state(ctx, ROVER_STEADY, 120, since)
+
+
 @test("Q-SET-01", "Settings round trip and persist across a reboot")
 def settings_roundtrip(ctx):
     dev = ctx.dev
@@ -300,7 +328,11 @@ def settings_roundtrip(ctx):
             if names[name][0] == "bool":
                 value = "0" if orig == "true" else "1"
             elif name == "measurementRateMs":
-                value = "500" if orig != "500" else "1000"
+                # With tilt compensation on, the unit refuses rates slower than 5Hz
+                if "enableTiltCompensation" in names and dev.get("enableTiltCompensation") == "true":
+                    value = "100" if orig != "100" else "200"
+                else:
+                    value = "500" if orig != "500" else "1000"
         ctx.restore.setdefault(name, orig)
         plan.append((name, names[name][0], value))
     ctx.require(len(plan) >= 3, f"found test settings on this platform ({len(plan)})")
@@ -485,5 +517,11 @@ def heap_health(ctx):
     largest_min = min(h[3] for h in heap)
     ctx.metric("heap_lowest_point", lowest)
     ctx.metric("free_heap_first_last", [heap[0][1], heap[-1][1]])
-    ctx.check(lowest > 40000, f"heap low point {lowest} > 40000 bytes")
+    # Once started, the WiFi driver (also used by ESP-NOW) keeps about 35 KB of internal RAM, and its buffers
+    # take more while data flows (FINDINGS.md F-018)
+    radio = any(re.search(r"ESP-NOW online|WiFi: Station online|Soft AP\w* online", l) for l in ctx.dev.lines_since(0))
+    limit = 20000 if radio else 40000
+    ctx.metric("heap_limit", limit)
+    ctx.check(lowest > limit, f"heap low point {lowest} > {limit} bytes"
+              + (" (WiFi or ESP-NOW was running)" if radio else ""))
     ctx.check(largest_min > 20000, f"largest free block never below 20000 ({largest_min})")

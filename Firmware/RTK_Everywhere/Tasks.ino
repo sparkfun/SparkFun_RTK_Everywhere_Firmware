@@ -505,6 +505,7 @@ void gnssReadTask(void *e)
                             if (!expected) // SBF is not expected so restart the parsers
                             {
                                 sbfParse->state = sempFirstByte;
+                                ((GNSS_MOSAIC *)gnss)->_sbfBlocksRejected++;
                                 if (spartnParserNeeded)
                                     spartnParse->state = sempFirstByte;
                                 if (settings.debugGnss)
@@ -546,6 +547,7 @@ void gnssReadTask(void *e)
                             if (!expected) // SBF is not expected so restart the parsers
                             {
                                 sbfParse->state = sempFirstByte;
+                                ((GNSS_MOSAIC *)gnss)->_sbfBlocksRejected++;
                                 if (spartnParserNeeded)
                                     spartnParse->state = sempFirstByte;
                                 if (settings.debugGnss)

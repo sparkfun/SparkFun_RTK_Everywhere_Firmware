@@ -435,8 +435,10 @@ bool espNowStart()
             if (settings.debugEspNow == true)
                 systemPrintf("Adding %d espNow peers\r\n", settings.espnowPeerCount);
 
-            // Loop through peers listed in settings
-            for (index = 0; index < ESPNOW_MAX_PEERS; index++)
+            // Loop through the peers listed in settings. Only the first espnowPeerCount entries are peers: the
+            // rest may hold radios that were forgotten, or nothing (00:00:00:00:00:00).
+            int peerCount = min((int)settings.espnowPeerCount, (int)ESPNOW_MAX_PEERS);
+            for (index = 0; index < peerCount; index++)
             {
                 // Determine if peer exists
                 if (esp_now_is_peer_exist(settings.espnowPeers[index]))
@@ -474,7 +476,7 @@ bool espNowStart()
             }
 
             // Determine if an error occurred
-            if (index < ESPNOW_MAX_PEERS)
+            if (index < peerCount)
                 break;
         }
 
@@ -746,6 +748,16 @@ void espNowUpdate()
             if (settings.debugEspNow == true)
                 systemPrintln("Peer already exists");
         }
+        else if (settings.espnowPeerCount >= ESPNOW_MAX_PEERS)
+        {
+            // The list is full. Adding another radio would overwrite a paired one, so don't pair.
+            systemPrintf("ESP-NOW pairing failed: %d radios are already paired. Forget the paired radios to pair "
+                         "another.\r\n",
+                         ESPNOW_MAX_PEERS);
+            espnowRequestPair = false;
+            espNowSetState(ESPNOW_PAIRED);
+            break;
+        }
         else
         {
             // No, add new peer to system
@@ -754,7 +766,6 @@ void espNowUpdate()
             // Record this MAC to peer list
             memcpy(settings.espnowPeers[settings.espnowPeerCount], espNowReceivedMAC, 6);
             settings.espnowPeerCount++;
-            settings.espnowPeerCount %= ESPNOW_MAX_PEERS;
         }
 
         // Send message directly to the received MAC (not unicast)
