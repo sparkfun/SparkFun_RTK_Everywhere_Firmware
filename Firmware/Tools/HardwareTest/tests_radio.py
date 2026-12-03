@@ -415,6 +415,7 @@ def espnow_corrections(ctx, base, rover):
         since = rover.dev.mark()
         if rover_fix:
             rover_rtk(ctx, rover, since, 240, "espnow")
+            time.sleep(15)  # RTK can come within a couple of seconds: keep counting the RTCM packets
         else:
             ctx.note(f"{rover.caps['deviceName']} has no fix: RTK not checked, only that the RTCM arrives")
             time.sleep(30)
@@ -452,6 +453,10 @@ def lora_corrections(ctx, base, rover):
     for c in (base, rover):
         if "enableLora" not in c.caps["settings"]:
             ctx.skip(f"{c.caps['deviceName']} has no LoRa radio")
+    if rover.caps["product"] == "Torch":
+        # The Torch's radio shares the USB serial port: 30 s after the last USB input the rover switches the port
+        # to the radio and ignores USB until the cable is unplugged, so its rover state can't be read
+        ctx.skip("a Torch LoRa rover can't be watched over USB (shared port); use the Torch as the base")
     debug_was = with_debug(base, 16, "Print LoRa Debugging")
     gnss_debug_was = None
     try:
@@ -480,6 +485,7 @@ def lora_corrections(ctx, base, rover):
         since = rover.dev.mark()
         tx_since = base.dev.mark()
         t = rover_rtk(ctx, rover, since, 300, "lora")
+        time.sleep(10)  # The base reports what it sent every 3 s, and RTK can come sooner than that
         # On the Facet FP the GNSS feeds the base radio directly: the ESP32 reports what it "should have" sent
         tx = [int(m.group(1)) for l in base.dev.lines_since(tx_since)
               for m in [re.search(r"LoRa (?:should have )?transmitted (\d+) RTCM bytes", l)] if m]
@@ -493,6 +499,9 @@ def lora_corrections(ctx, base, rover):
             ctx.metric("lora_rover_com2_bytes", rx[-1] - rx[0])
             ctx.check(rx[-1] > rx[0], f"rover GNSS receives bytes from the LoRa radio ({rx[-1] - rx[0]} bytes)")
         # Stopping the base shows the RTK came from it.
+        if base.caps["product"] == "Torch":
+            # A Torch in rover with LoRa on hands its USB port to the radio after 30 s without USB input
+            base.dev.set("enableLora", 0)
         to_rover(base)
         if t is not None:
             idx, _ = rover.dev.wait_for(NOT_RTK_STATE, 150, rover.dev.mark(), raise_on_timeout=False)
