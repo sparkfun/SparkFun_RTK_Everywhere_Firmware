@@ -163,7 +163,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Fix 1:** the GNSS task only sets the client's write error bit and stops sending to it; `tcpServerClientUpdate` treats the bit as a broken link and stops the client (the TCP client already works this way with `tcpClientWriteError`). With only this fix, 1 of 4 Q-TCP-01 runs still crashed at the disconnect (`LoadProhibited` in lwIP `udp_sendto`, heap damaged): the main loop could still free the client while the GNSS task was in the middle of a write to it.
 - **Fix 2:** `tcpServerStopClient` holds `ringBufferSemaphore` (which `handleGnssDataTask` holds for its whole send pass) around `stop()` and `delete`. No new RAM.
 - **Verified:** Q-TCP-01 and Q-TCP-02 eight times in a row on the FPX-T, no crash.
-- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` delete their objects from the main loop while the GNSS task may be sending through them. Only when the service is turned off, so much rarer; the same lock would cover them.
+- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` deleted their objects from the main loop while the GNSS task could be sending through them. c08647a2 takes the same ringBufferSemaphore lock around both deletes (TcpClient already stopped on the write-error flag). No new RAM. Q-TCP-01/02 passed 6/6 on the FPX-T; no test drives the unit as a TCP client yet.
 
 ### F-051: UM980 survey-in restart hangs in STATE_BASE_TEMP_SETTLE
 
