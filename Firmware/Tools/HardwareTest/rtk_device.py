@@ -148,6 +148,7 @@ class DeviceEvents:
     panics: list = field(default_factory=list)  # LogLine
     heap: list = field(default_factory=list)  # (t, free, lowest, largest, psram)
     dropped: list = field(default_factory=list)  # commands that got no reply and were sent again (F-019)
+    port_reopens: int = 0  # times the USB serial port went away and was reopened
 
 
 class RtkDevice:
@@ -265,8 +266,33 @@ class RtkDevice:
         return False
 
     def write(self, text: str):
-        self.ser.write(text.encode("latin-1"))
-        self.ser.flush()
+        try:
+            self.ser.write(text.encode("latin-1"))
+            self.ser.flush()
+        except serial.SerialException:
+            # The USB serial port went away for a moment (a hub glitch, a unit resetting on a low battery):
+            # reopen it and send again once. Counted, so the run reports it.
+            self.events.port_reopens += 1
+            self._reopen()
+            self.ser.write(text.encode("latin-1"))
+            self.ser.flush()
+
+    def _reopen(self, timeout: float = 30.0):
+        try:
+            self.ser.close()
+        except serial.SerialException:
+            pass
+        end = time.time() + timeout
+        while True:
+            try:
+                self.ser.dtr = False
+                self.ser.rts = False
+                self.ser.open()
+                return
+            except serial.SerialException:
+                if time.time() > end:
+                    raise
+                time.sleep(1)
 
     def close(self):
         self._stop = True

@@ -344,6 +344,8 @@ def main():
         for d in settings_diff[:20]:
             print(f"  {d}")
     caps["dropped"] = list(dev.events.dropped)
+    if dev.events.port_reopens:
+        print(f"WARNING: the USB serial port went away and was reopened {dev.events.port_reopens} time(s)")
     if caps["dropped"]:
         print(f"WARNING: {len(caps['dropped'])} command(s) got no reply and were sent again (F-019): "
               + ", ".join(caps["dropped"][:10]))
