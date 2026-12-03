@@ -1962,8 +1962,16 @@ void loraSerialCapture(HardwareSerial * loraSerial, uint32_t serialConfig)
             muxSelectLoRaConfigure();
     }
     else if (productVariant == RTK_FACET_FP)
+    {
         // Connect ESP32 UART 2 to LoRa / STM32WL UART 2
         gpioExpanderSelectLoraConfigure();
+
+        // While switched to the IMU, its binary output (115200 8N1) kept arriving on this UART. Discard it, so a
+        // stale byte isn't taken as the STM32 bootloader's ACK (0x79) or NACK (0x1F). Wait one byte time first
+        // for a byte already on the wire.
+        delayMicroseconds(200);
+        serialInputClear(loraSerial);
+    }
 }
 
 //----------------------------------------
