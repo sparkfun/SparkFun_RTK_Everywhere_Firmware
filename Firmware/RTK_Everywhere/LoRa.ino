@@ -1852,9 +1852,12 @@ HardwareSerial * loraEsp32UartSelect()
     // Select the ESP32 UART that connects to the LoRa chip
     if (productVariant == RTK_TORCH)
     {
-        //Select the serial port
+        // The radio's bootloader UART is muxed with the UM980 on ESP32 UART1. Use the GNSS UART object
+        // when the GNSS is running: the firmware update stops the GNSS tasks first (otaStateFirmwareUpdate)
         if (serialGNSS == nullptr)
             loraSerial = new HardwareSerial(1);
+        else
+            loraSerial = serialGNSS;
     }
     else if (productVariant == RTK_FACET_FP)
     {
@@ -1932,9 +1935,13 @@ void loraEsp32UartRestore(HardwareSerial * loraSerial)
         {
             if (loraSerial != &Serial)
             {
+                // Back to the UM980 at the rate the GNSS UART was started with (beginGnssUart)
+                uint32_t gnssRate = settings.dataPortBaud;
+                forceGnssCommunicationRate(gnssRate);
                 loraSerial->flush();
                 loraSerial->end();
-                loraSerial->begin(settings.dataPortBaud, SERIAL_8N1, pin_GnssUart_RX, pin_GnssUart_TX);
+                loraSerial->begin(gnssRate, SERIAL_8N1, pin_GnssUart_RX, pin_GnssUart_TX);
+                loraSerial->setRxFIFOFull(settings.serialGNSSRxFullThreshold);
             }
         }
         else if (productVariant == RTK_FACET_FP)
@@ -1955,23 +1962,26 @@ void loraSerialCapture(HardwareSerial * loraSerial, uint32_t serialConfig)
     if (productVariant == RTK_TORCH)
     {
         if (loraSerial == &Serial)
+        {
             // Connect ESP32 UART 0 to LoRa / STM32WL UART 2
             muxSelectLoRaCommunication(serialConfig);
-        else
-            // Connect ESP32 UART 1 to LoRa / STM32WL UART 1
-            muxSelectLoRaConfigure();
+            return;
+        }
+
+        // Connect ESP32 UART 1 to LoRa / STM32WL UART 1 (shared with the UM980)
+        muxSelectLoRaConfigure();
     }
     else if (productVariant == RTK_FACET_FP)
-    {
-        // Connect ESP32 UART 2 to LoRa / STM32WL UART 2
+        // Connect ESP32 UART 2 to LoRa / STM32WL UART 2 (shared with the IMU)
         gpioExpanderSelectLoraConfigure();
+    else
+        return;
 
-        // While switched to the IMU, its binary output (115200 8N1) kept arriving on this UART. Discard it, so a
-        // stale byte isn't taken as the STM32 bootloader's ACK (0x79) or NACK (0x1F). Wait one byte time first
-        // for a byte already on the wire.
-        delayMicroseconds(200);
-        serialInputClear(loraSerial);
-    }
+    // While switched to the other device (Torch UM980, Facet FP IMU), its output kept arriving on this UART.
+    // Discard it, so a stale byte isn't taken as the STM32 bootloader's ACK (0x79) or NACK (0x1F). Wait one byte
+    // time first for a byte already on the wire.
+    delayMicroseconds(200);
+    serialInputClear(loraSerial);
 }
 
 //----------------------------------------
@@ -2252,7 +2262,7 @@ bool stm32StreamFirmware(const char * subsystem,
                          uint8_t * buffer,
                          size_t packetBytes)
 {
-    HardwareSerial * loraSerial;
+    HardwareSerial * loraSerial = nullptr;
     size_t remainingBytes;
     bool success;
 
@@ -2272,11 +2282,7 @@ bool stm32StreamFirmware(const char * subsystem,
         // Get the ESP32 UART that connects to the LoRa chip
         loraSerial = loraEsp32UartSelect();
         if (loraSerial == nullptr)
-        {
-            // Torch: the radio's bootloader UART is ESP32 UART1, which the GNSS uses while it is running
-            systemPrintf("%s (%s) can't be updated here: its UART is in use by the GNSS\r\n", subsystem, chip);
             break;
-        }
         loraEsp32UartConfigure8E1(loraSerial);
 
         // Enter the bootloader and erase flash
@@ -2380,8 +2386,10 @@ bool stm32StreamFirmware(const char * subsystem,
 
     if (loraSerial)
     {
-        // Display the firmware version
-        loraGetVersion(loraSerial, subsystem, chip);
+        // Display the firmware version. On the Torch the radio answers AT commands on its other UART (shared with
+        // USB), not this one; its version is read at the next boot.
+        if (productVariant != RTK_TORCH)
+            loraGetVersion(loraSerial, subsystem, chip);
 
         // Restore the UART configuration
         loraEsp32UartRestore(loraSerial);
