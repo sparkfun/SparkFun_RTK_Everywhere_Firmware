@@ -1141,6 +1141,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 forceMenuExit = true;
                 return (CLI_EXIT); // Exit the CLI to allow OTA state machine to run
             }
+            else if (ENABLE_DEVELOPER && (strcmp(tokens[1], "PANIC") == 0))
+            {
+                // Crash on purpose to test the panic handling: the unit should reboot and report ESP_RST_PANIC
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                delay(50); // Allow for final print
+                volatile uint32_t *badAddress = nullptr;
+                *badAddress = 0; // StoreProhibited
+            }
             else if (strcmp(tokens[1], "REBOOT") == 0)
             {
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
