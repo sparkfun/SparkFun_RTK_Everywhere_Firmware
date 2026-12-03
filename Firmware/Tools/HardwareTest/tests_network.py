@@ -156,10 +156,39 @@ def nmea_ok(line):
     return cs == int(m.group(2), 16)
 
 
+def ethernet_ip(ctx, timeout=30.0):
+    """The unit's Ethernet address while Ethernet is online (EVK with --have ethernet), else None. Ethernet is
+    then the default interface: the network services run over it and the WiFi station is not started."""
+    if not ctx.caps.get("has_ethernet") or "ethernet" not in (ctx.args.have or []):
+        return None
+    deadline = time.time() + timeout
+    while True:
+        in_ethernet, ip = False, None
+        for line in system_status(ctx.dev):
+            text = line.text if hasattr(line, "text") else str(line)
+            if text.startswith("Ethernet:"):
+                in_ethernet = "Online" in text
+            elif in_ethernet:
+                m = re.match(r"^\s+IPv4 Address: ([0-9.]+)", text)
+                if m:
+                    ip = m.group(1)
+                    break
+                if not text.startswith(" "):
+                    in_ethernet = False
+        if ip or time.time() >= deadline:
+            return ip
+        time.sleep(5)
+
+
 def wait_station_ip(ctx, since, timeout=90.0):
-    """The unit's WiFi station IP: the online line after 'since', else the last one before it while WiFi
-    is still up."""
+    """The unit's station IP: on a unit with Ethernet online, its Ethernet address. Otherwise the WiFi station:
+    the online line after 'since', else the last one before it while WiFi is still up."""
     dev = ctx.dev
+    ip = ethernet_ip(ctx)
+    if ip:
+        ctx.note(f"Ethernet online ({ip}): network services run over Ethernet")
+        ctx.metric("unit_ip", ip)
+        return ip
     idx, m = dev.wait_for(STATION_ONLINE_IP, timeout, since, raise_on_timeout=False)
     if idx is None:
         for line in reversed(dev.lines[:since]):
