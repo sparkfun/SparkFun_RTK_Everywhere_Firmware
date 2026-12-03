@@ -11,7 +11,7 @@ import math
 import re
 import time
 
-from rtk_device import BANNER_PATTERN, REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
+from rtk_device import APP_BOOT_PATTERN, BANNER_PATTERN, REBOOT_PATTERN, DeviceCrashed, DeviceTimeout, frame
 from testlib import test
 
 ROVER_STEADY = r"--> STATE_ROVER_(NO_FIX|FIX|RTK_FLOAT|RTK_FIX)\b"
@@ -102,7 +102,8 @@ def boot_clean(ctx):
     banner = [l for l in boot if BANNER_PATTERN.match(l)]
     ctx.check(bool(banner), "boot banner printed")
     ctx.check(any(re.search(r"(?i)gnss \w+ online|GNSS .*online", l) for l in boot), "GNSS reported online")
-    ctx.check(sum(1 for l in boot if REBOOT_PATTERN.search(l)) == 1, "exactly one reset during boot")
+    resets = sum(1 for l in boot if REBOOT_PATTERN.search(l)) or sum(1 for l in boot if APP_BOOT_PATTERN.search(l))
+    ctx.check(resets == 1, f"exactly one reset during boot ({resets})")
 
     problems = []
     for line in boot:
@@ -327,7 +328,11 @@ def settings_roundtrip(ctx):
             if names[name][0] == "bool":
                 value = "0" if orig == "true" else "1"
             elif name == "measurementRateMs":
-                value = "500" if orig != "500" else "1000"
+                # With tilt compensation on, the unit refuses rates slower than 5Hz
+                if "enableTiltCompensation" in names and dev.get("enableTiltCompensation") == "true":
+                    value = "100" if orig != "100" else "200"
+                else:
+                    value = "500" if orig != "500" else "1000"
         ctx.restore.setdefault(name, orig)
         plan.append((name, names[name][0], value))
     ctx.require(len(plan) >= 3, f"found test settings on this platform ({len(plan)})")

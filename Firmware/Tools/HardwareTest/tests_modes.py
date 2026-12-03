@@ -18,6 +18,7 @@ import time
 
 import serial
 
+from rtk_device import BOOT_START_PATTERN
 from testlib import test
 from tests_network import crc24q, nmea_ok, return_to_rover, start_station, wait_station_ip, wifi_ready
 from tests_quick import BASE_FIXED_STEADY, ROVER_STEADY, hard_reboot, wait_state
@@ -321,7 +322,7 @@ def transitions(ctx):
         check_rover_stream(ctx, f"cycle{cycle + 1}_rover")
         times.append([round(t or -1, 1), round(t2 or -1, 1)])
     ctx.metric("to_base_to_rover_s", times)
-    reboots = [l for l in dev.lines_since(start) if re.search(r"rst:0x|Guru Meditation", l)]
+    reboots = [l for l in dev.lines_since(start) if (re.search(r"Guru Meditation", l) or BOOT_START_PATTERN.search(l))]
     ctx.check(not reboots, f"no reboot or panic ({len(reboots)})")
 
 
@@ -679,7 +680,11 @@ def survey_change_rtcm(ctx):
       suite="modes", needs="sky", timeout_s=500)
 def survey_accuracy_gate(ctx):
     dev = ctx.dev
-    ctx.set_temp("observationPositionAccuracy", "0.01")  # Tighter than a standalone fix reaches
+    r = dev.try_set("observationPositionAccuracy", "0.01")  # Tighter than a standalone fix reaches
+    if r.is_error:
+        # The smallest target the firmware takes (1 m) is reached within seconds with a clear sky view
+        ctx.skip(f"an accuracy target below 1 m is refused ({r.raw}); the survey can't be held back")
+    ctx.set_temp("observationPositionAccuracy", "0.01")
     to_rover(ctx)
     since = start_survey(ctx)
     ctx.require(since is not None, "survey-in running")

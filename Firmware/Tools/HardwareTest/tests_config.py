@@ -19,6 +19,7 @@ import time
 
 import serial
 
+from rtk_device import BOOT_START_PATTERN
 from testlib import test
 from tests_modes import BASE_FIXED_STEADY, check_base_stream, rtcm_1005, save_fixed_coordinates, spp_read, to_rover
 from tests_quick import wait_state
@@ -536,14 +537,14 @@ def no_constellations(ctx):
     dev.exit_cli()
     idx, m = dev.wait_for(r"GNSS State: (3D Fix|RTK Float|RTK Fix|DGPS)", 120, dev.mark(), raise_on_timeout=False)
     ctx.check(idx is not None, "fix regained after re-enabling the constellations")
-    reboots = [l for l in dev.lines_since(start) if re.search(r"rst:0x|Guru Meditation", l)]
+    reboots = [l for l in dev.lines_since(start) if (re.search(r"Guru Meditation", l) or BOOT_START_PATTERN.search(l))]
     ctx.check(not reboots, f"no reboot or panic ({len(reboots)})")
 
 
 @test("C-GNSS-05", "PPP / HAS settings are not offered on a receiver without PPP", suite="config", timeout_s=120)
 def ppp_absent(ctx):
     dev = ctx.dev
-    if ctx.caps.get("gnss") in ("LG290P", "UM980"):
+    if ctx.caps.get("gnss") in ("LG290P", "UM980", "ZED-X20P"):  # ZED-X20P: Galileo HAS
         ctx.skip("receiver may support PPP")
     names = dev.list_settings()
     offered = [n for n in names if n.startswith("ppp")]

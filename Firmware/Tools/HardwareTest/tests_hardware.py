@@ -119,6 +119,8 @@ def tilt_rate_refused(ctx):
 def tilt_rate_after_base(ctx):
     from tests_modes import BASE_FIXED_STEADY, save_fixed_coordinates, to_rover
     dev = ctx.dev
+    if ctx.caps.get("gnss") in ("UM980", "mosaic-X5"):
+        ctx.skip(f"the {ctx.caps['gnss']} feeds the tilt sensor at a fixed 5Hz; base mode doesn't change it")
     tilt_ready(ctx)
     save_fixed_coordinates(ctx)
     to_rover(ctx)

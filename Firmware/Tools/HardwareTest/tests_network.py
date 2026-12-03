@@ -99,6 +99,9 @@ def start_ntrip_client(ctx):
             ctx.set_temp(setting, value if isinstance(value, int) else f'"{value}"')
     if dev.get("setState") != "0":
         dev.set_state(0)
+    if "sky" not in (ctx.args.have or []):
+        # With GGA transmission on, the client waits for a fix before connecting
+        ctx.set_temp("ntripClientTransmitGGA", 0)
     since = dev.mark()
     ctx.set_temp("enableNtripClient", 1)
     dev.exe("SAVE")
@@ -139,6 +142,7 @@ def ntrip_client(ctx):
 STATION_ONLINE = r"^WiFi: Station online \((.*): ([0-9.]+)\)"
 # F-025 (firmware before the fix) could report 0.0.0.0 first: the real address follows
 STATION_ONLINE_IP = r"^WiFi: Station online \((.*): ((?!0\.0\.0\.0\))[0-9.]+)\)"
+STATUS_STATION_IP = r"WiFi Station Online, ()((?!0\.0\.0\.0\b)[0-9.]+)"  # The status screen: "*1: WiFi Station Online, ip"
 NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}),[^*]*\*([0-9A-F]{2})$")
 
 
@@ -161,7 +165,9 @@ def wait_station_ip(ctx, since, timeout=90.0):
         for line in reversed(dev.lines[:since]):
             if "Station offline" in line.text or "lost IPv" in line.text:
                 break
-            m = re.match(STATION_ONLINE_IP, line.text)
+            # The station may have come up before this run's log started: the status screen printed at
+            # discovery still names its address
+            m = re.match(STATION_ONLINE_IP, line.text) or re.search(STATUS_STATION_IP, line.text)
             if m:
                 break
     ctx.require(m is not None, f"WiFi station online within {timeout:.0f} s")
@@ -385,6 +391,11 @@ def tcp_udp_nmea(ctx):
     since = start_station(ctx)
     unit_ip = wait_station_ip(ctx, since)
     idx, m = dev.wait_for(r"online, IP address ([0-9.]+):(\d+)", 60, since, raise_on_timeout=False)
+    if idx is None:
+        # Already running before this test: the status screen lists the server as the station's consumer
+        m = next((re.search(r"WiFi Station Online, [0-9.]+, .*TCP_SERVER", l.text) for l in reversed(dev.lines[:since])
+                  if "TCP_SERVER" in l.text), None)
+        idx = 0 if m else None
     ctx.check(idx is not None, f"TCP server reports online ({m.group(0) if m else 'no line'})")
 
     # TCP: connect and read for 10 s

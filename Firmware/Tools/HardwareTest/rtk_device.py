@@ -47,9 +47,13 @@ PANIC_PATTERNS = [
     )
 ]
 REBOOT_PATTERN = re.compile(r"^rst:0x[0-9a-fA-F]+ \(")
+# The first line the firmware prints on every boot. Some boards (Facet FP) don't pass the ROM's rst: lines
+# through to the USB console, so this is the reboot marker there
+APP_BOOT_PATTERN = re.compile(r"^[0-9A-F:]{17} - wifiMACAddress$")
+BOOT_START_PATTERN = re.compile(REBOOT_PATTERN.pattern + "|" + APP_BOOT_PATTERN.pattern)
 FORCED_EXIT_PATTERN = re.compile(r"^Command mode forced exit")
 # Boot banner and menu header. Newer products are branded SparkPNT ("SparkPNT FP (ADC ID 2215 mV)")
-BANNER_PATTERN = re.compile(r"^(?:SparkFun RTK|SparkPNT) (.+?) \(ADC ID")
+BANNER_PATTERN = re.compile(r"^(?:SparkFun RTK|SparkPNT) (.+?)(?: \(ADC ID .*\))?\s*$")  # Torch, EVK: no ADC ID
 MENU_HEADER_PATTERN = re.compile(r"^(?:SparkFun|SparkPNT) ")
 HEAP_PATTERN = re.compile(
     r"FreeHeap: (\d+) / HeapLowestPoint: (\d+) / LargestBlock: (\d+)(?: / Used PSRAM: (\d+))?"
@@ -202,7 +206,11 @@ class RtkDevice:
         line = LogLine(time.time(), text)
         with self._cond:
             self.lines.append(line)
-            if REBOOT_PATTERN.search(text):
+            rom = REBOOT_PATTERN.search(text)
+            if rom:
+                self._last_rom_reset = line.t
+            # The app's boot line counts when the ROM's reset line didn't come just before it
+            if rom or (APP_BOOT_PATTERN.search(text) and line.t - getattr(self, "_last_rom_reset", 0) > 5):
                 self.events.reboots.append(line)
                 self.in_cli = False
                 self.in_menu = False
@@ -311,7 +319,7 @@ class RtkDevice:
         self.ser.rts = True
         time.sleep(0.15)
         self.ser.rts = False
-        idx, _ = self.wait_for(REBOOT_PATTERN, boot_timeout, since)
+        idx, _ = self.wait_for(BOOT_START_PATTERN, boot_timeout, since)
         self.in_cli = self.in_menu = False
         return idx
 
@@ -552,7 +560,7 @@ class RtkDevice:
         since = self.mark()
         self.enter_cli()
         self.write(frame("SPEXE,REBOOT") + "\r")
-        self.wait_for(REBOOT_PATTERN, 15, since)
+        self.wait_for(BOOT_START_PATTERN, 15, since)
         self.in_cli = self.in_menu = False
         self.wait_for_boot(since, boot_timeout)
         return since
@@ -561,7 +569,7 @@ class RtkDevice:
         since = self.mark()
         self.enter_cli()
         self.write(frame("SPEXE,FACTORYRESET") + "\r")
-        self.wait_for(REBOOT_PATTERN, 30, since)
+        self.wait_for(BOOT_START_PATTERN, 30, since)
         self.in_cli = self.in_menu = False
         self.wait_for_boot(since, boot_timeout)
         self.silence_beeper()  # A factory reset turns the beeper back on

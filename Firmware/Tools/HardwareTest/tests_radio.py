@@ -147,8 +147,10 @@ def espnow_pair_timeout(ctx):
         ctx.check(r.is_ok, f"SPEXE,PAIR answers OK ({r.raw})")
         dev.in_cli = dev.in_menu = False  # PAIR leaves command mode
         idx, _ = dev.wait_for(r"ESP-NOW pairing timed out", 50, since, raise_on_timeout=False)
-        elapsed = dev.lines[idx].t - dev.lines[since].t if idx is not None and since < len(dev.lines) else None
         scans = [l for l in dev.lines_since(since) if l.startswith("Scanning for other radio")]
+        # The pairing time starts with the first broadcast: with the WiFi station up, PAIR restarts WiFi first
+        first = next((l for l in dev.lines[since:] if l.text.startswith("Scanning for other radio")), None)
+        elapsed = dev.lines[idx].t - first.t + 1 if idx is not None and first is not None else None
         ctx.metric("pairing_s", round(elapsed, 1) if elapsed else None)
         ctx.metric("pair_broadcasts", len(scans))
         ctx.check(idx is not None, "pairing times out")

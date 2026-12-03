@@ -19,6 +19,7 @@ import threading
 import time
 import zlib
 
+from rtk_device import BOOT_START_PATTERN
 from testlib import test
 from tests_network import local_ip_for, start_station, wait_station_ip
 
@@ -164,18 +165,18 @@ def update_bad_crc(ctx):
             since = dev.mark()
             dev.exe("UPDATEFIRMWARE", timeout=10)
             dev.in_cli = dev.in_menu = False
-            idx, m = dev.wait_for(r"firmware update failed|Firmware update failed|rst:0x", 300, since,
+            idx, m = dev.wait_for(r"firmware update failed|Firmware update failed|" + BOOT_START_PATTERN.pattern, 300, since,
                                   raise_on_timeout=False)
             lines = dev.lines_since(since)
             ctx.check(any("is in bootloader mode" in l for l in lines), f"attempt {attempt}: the update starts")
             ctx.check(any("CRC does not match" in l for l in lines),
                       f"attempt {attempt}: the CRC mismatch is found at the end of the image")
-            ctx.check(idx is not None and "rst:" not in m.group(0),
+            ctx.check(idx is not None and not BOOT_START_PATTERN.search(m.group(0)),
                       f"attempt {attempt}: the update is refused ({m.group(0) if m else 'no result'})")
             ctx.note(" | ".join(l for l in lines if re.search(r"CRC|failed|ERROR", l))[:300])
             time.sleep(10)
         ctx.check(len(dev.events.reboots) == reboots, "no reboot")
-        ctx.check(dev.get("enableBeeper") is not None, "the unit still answers")
+        ctx.check(dev.get("observationSeconds") is not None, "the unit still answers")
     finally:
         server.close()
 
@@ -201,11 +202,11 @@ def update_install(ctx):
         ctx.expected_reboots += 1
         dev.exe("UPDATEFIRMWARE", timeout=10)
         dev.in_cli = dev.in_menu = False
-        idx, _ = dev.wait_for(r"rst:0x|ets [A-Z][a-z]{2} ", 400, since, raise_on_timeout=False)
+        idx, _ = dev.wait_for(BOOT_START_PATTERN, 400, since, raise_on_timeout=False)
         # Before installing, the CLI is told what will be installed: subsystem, current > new version
         inst = [l for l in dev.lines_since(since) if l.startswith("$SPEXE,UPDATEFIRMWARE,INSTALLING")]
         ctx.metric("installing_reply", inst[0] if inst else None)
-        ctx.check(inst and re.search(r'"S:[^>"]+>100\.0[^"]*;"', inst[0]),
+        ctx.check(inst and re.search(r'"S:[^>"]+>v?100\.0[^"]*;"', inst[0]),
                   f"UPDATEFIRMWARE reports what it installs ({inst[0] if inst else 'no INSTALLING reply'})")
         sent = sum(n for p, n in server.requests if p.startswith("/firmware.bin"))
         ctx.metric("image_bytes_sent", sent)
@@ -247,7 +248,7 @@ def rc_change_rechecks(ctx):
         since = dev.mark()
         dev.exe("UPDATEFIRMWARE", timeout=10)
         dev.in_cli = dev.in_menu = False
-        idx, m = dev.wait_for(r"^\$SPEXE,UPDATEFIRMWARE,(ERROR|INSTALLING).*|rst:0x", 120, since,
+        idx, m = dev.wait_for(r"^\$SPEXE,UPDATEFIRMWARE,(ERROR|INSTALLING).*|" + BOOT_START_PATTERN.pattern, 120, since,
                               raise_on_timeout=False)
         ctx.metric("reply", m.group(0) if m else None)
         ctx.check(m is not None and "ERROR" in m.group(0),
