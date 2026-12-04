@@ -57,9 +57,15 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Found | Unit | Summary |
 |---|---|---|---|
-| F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+| F-064 | 2026-12-03 | EVK | Internal heap with Ethernet, Bluetooth and ESP-NOW (broadcast, no peers): 23 KB free in rover, low point 13 KB during the deep suite. No failure seen |
+| F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30); the EVK rebooted in 0.6 s on D-PANIC-01 (2026-12-03) |
 | F-047 | 2026-12-02 | FPM | The display and CLI show No Fix (and sometimes SIV 0) while the mosaic-X5's own NMEA has a position. Diagnostic 93aec9b9 and `mosaic_watch.py` capture both sides next time |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
+
+### F-064: EVK internal heap with ESP-NOW on (watching)
+
+- **Seen (EVK d99.99-Dec 3 2026, Ethernet, Bluetooth, `enableEspNow` 1 with 0 peers):** rover 22.9-23.0 KB internal free (low point 21.8 KB); with `enableEspNow` 0, 46.0 KB (low point 45.1 KB). So ESP-NOW costs about 23 KB, the WiFi driver it keeps running. Low points over the suites: quick 21.5 KB (Q-HEAP-01 passes, limit 20 KB), modes 15.4 KB, deep 13.2 KB. D-SOAK-01: rover free heap flat over 9 cycles (no leak).
+- **Not a bug:** with no peers ESP-NOW runs in broadcast mode on purpose (ESPNOW.ino), so a base can feed any rover. No failure seen in any suite. Watch it with F-018: if a TLS or TCP failure shows up on an EVK, check this first.
 
 ### F-047: mosaic-X5 fix or satellite count not updating (watching)
 
@@ -78,6 +84,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Build settings** (esp32 core 3.0.7 sdkconfig): `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` with no delay, so the panic handler should reboot. But `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y` (ELF format) runs a core dump to flash first, right after the `ELF file SHA256` line where the unit stops. The FPL's partition table has no coredump partition (every boot logs `No core dump partition found!`), although RTKEverywhere.csv now has one at 0xF80000. Units updated in the field keep their old partition table.
 - **Likely cause (to be confirmed):** the core dump step hangs when it has no partition (or with PSRAM task stacks), so the reboot never happens.
 - **Tested (2026-12-03, `$SPEXE,PANIC`, 6fba3b9d, D-PANIC-01):** all three units rebooted on their own and the next boot reported `ESP_RST_PANIC`. The FPX-T and Torch have the old partition table (app 0x640000, no coredump partition): the core dump failed straight away (`Core dump flash config is corrupted`, `Core dump write failed`), then `Rebooting...`. The Postcard has the coredump partition and rebooted too. So the core dump step is not the cause, and the RTC watchdog backstop was not added. The EVK hang (old firmware, F-001 crash) stays unexplained; D-PANIC-01 in the deep suite will catch it if a hang comes back.
+- **EVK (2026-12-03, d99.99-Dec 3 2026, a different EVK from the 2026-11-25 one):** D-PANIC-01 passed: rebooted on its own 0.6 s after the panic, next boot `ESP_RST_PANIC`. The five F-060 mDNS panics on the same unit also rebooted on their own (after `Re-entered core dump!`). No hang on any of them.
 - **Proposed fix (no RAM):**
   1. Add a deliberate crash for testing, `$SPEXE,PANIC`, built only with `ENABLE_DEVELOPER`. Code only, no RAM.
   2. Confirm the hang on the FPL (no coredump partition), and compare with a unit flashed with the current partition table.
@@ -88,6 +95,10 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-060 | 5fb110b4 | EVK: W-WEB-02/03 10 of 10 sessions (3 of 6 panicked before); mDNS answers in rover, Web Config and after | EVK with ESP-NOW on: entering Web Config panicked in mDNS (LoadProhibited) on the next mDNS packet over Ethernet |
+| F-061 | harness bee5551e | EVK: Q-NTRIPS-01, Q-TCP-01/02/03, Q-WEB-01 pass over Ethernet | The network tests waited 90 s for a WiFi station that a unit on Ethernet never starts |
+| F-062 | none: by design (harness 8c3c2942) | EVK: Q-SET-01 leaves GSV at 1 | A ZED unit's GSV rate is rescaled whenever the measurement rate is written to the receiver (rate change, base to rover), overwriting a GSV rate the user set |
+| F-063 | harness 56f4cd1b | EVK: webconfig suite, no settings changed | W-WEB-05 left coordinateInputType at 7 (DD MM SS) |
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
 | F-018 | f8ab8de2, 6d8bf1bc | FPL, WiFi + BT dual: RC 5 of 5 firmware checks (Q-FW-01, about 19 s each); v3.4 release 5 of 5 | The firmware check's HTTPS fetch failed (`connection refused`) with WiFi and BT on, from low internal heap |
 | F-059 | 5b462029 | Postcard: DATA port 115200 read back 460800 after a reboot before, 115200 after | A DATA port baud rate set by the user (Postcard, Torch X2) was reset to 460800 at every boot |
@@ -143,6 +154,35 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-060: Web Config on the EVK panics in mDNS (fixed)
+
+- **Seen (EVK, Ethernet, ESP-NOW on with no peers, webconfig suite):** W-WEB-02 and W-WEB-03 panicked a few seconds after the page loaded: `Guru Meditation Error: Core 0 panic'ed (LoadProhibited)`, EXCVADDR 0xabba1234 or garbage. Backtrace: `esp_netif_get_netif_impl` <- `_udp_recv` (mdns_networking_lwip.c:190) <- `udp_input` <- `ip4_input` <- `ethernet_input` <- `tcpip_thread`. A second panic during the core dump, then a reboot.
+- **Reproduced:** 3 of 6 Web Config sessions (W-WEB-02/03 three times) panicked with the same backtrace. With `enableEspNow` 0: 0 of 6. A quiet unit with only mDNS queries from this computer (120 in 30 s) did not panic: the freed memory has to be reused first, and the page load does that.
+- **Cause:** entering Web Config turns ESP-NOW off and on again. With ESP-NOW the only WiFi user, that is `WiFi.mode(WIFI_OFF)`, and arduino-esp32 3.0.7 `wifiLowLevelDeinit()` destroys the default WiFi station and soft AP `esp_netif`s. mDNS (espressif mdns 1.4.0, predefined STA/AP/ETH interfaces) caches the station `esp_netif` and clears it only on a station disconnect, which an ESP-NOW only station never has. mDNS keeps running on Ethernet, and `_udp_recv` looks up every interface for each packet, so the next mDNS packet over Ethernet reads the freed station interface. Not from d5346284 (mDNS left running on mask changes): an ESP-NOW cycle doesn't change the mDNS request mask, so earlier firmware didn't restart mDNS here either.
+- **Fix (5fb110b4, no RAM: globals 85872 before and after):** `RTK_WIFI::setWiFiMode()`, the only `WiFi.mode()` call, stops mDNS before turning WiFi fully off (while the interfaces are still valid; `mdns_free()` drops the cached pointers) and starts it again on the remaining interfaces afterwards. Only when WiFi goes fully off with mDNS running, so the AP to AP+STA change that d5346284 protects is untouched.
+- **Verified (EVK, fix build):** W-WEB-02/03 five times, 10 of 10 pass, each with the WIFI_OFF and ESP-NOW restart. mDNS answers `rtk.local` over Ethernet 5 of 5 in rover, in Web Config after the WiFi cycle, and in rover after leaving.
+- **Other products:** the same stale pointer needs mDNS to have received a packet before WiFi goes off and to keep running afterwards, on Ethernet in practice. Units without Ethernet stop mDNS with their last network, so the EVK is the product that hits it.
+
+### F-061: network tests assumed a WiFi station (harness)
+
+- **Seen (EVK, quick suite with `--have wifi --have ethernet`):** Q-NTRIPS-01, Q-TCP-01/02/03 and Q-WEB-01 failed `WiFi station online within 90 s`. Q-FW-01 and Q-NTRIPC-01 passed over Ethernet.
+- **Cause:** `tcpOverWiFiStation` only picks station over soft AP. On the EVK Ethernet is the default interface, the services run over it, and the WiFi station isn't started. `wait_station_ip()` waited only for a WiFi station line.
+- **Fix (bee5551e):** with `--have ethernet` on a unit with Ethernet online, `wait_station_ip()` takes the Ethernet address from the System status screen.
+- **Verified (EVK):** Q-NTRIPS-01, Q-TCP-01/02/03 and Q-WEB-01 pass over Ethernet; the update and webconfig suites use the same path.
+
+### F-062: ZED GSV rate rescaled with the measurement rate (by design)
+
+- **Seen (EVK, measurementRateMs 250, GSV 1):** after the quick and modes suites `ubxMessageRate_NMEA_GSV` read 4.
+- **Cause:** `GNSS_ZED::setRate()` sets GSV to the solution rate (GSV once a second) whenever it writes a new rate to the receiver. Q-SET-01 changes the rate, and every base to rover change writes it again (base runs at 1Hz). The user's GSV 1 at 4Hz (GSV four times a second) is overwritten each time. The early return in `setRate()` (receiver already at the rate) is how a unit keeps GSV 1 at 4Hz in the first place.
+- **Not changed:** long-standing behaviour, not from this RC, so no firmware change was made. A user who wants GSV faster than 1Hz loses it after a base session; keeping a user's GSV rate would need a decision.
+- **Harness (8c3c2942):** Q-SET-01 puts the rate back, waits for the configuration to finish, and restores GSV last. The modes suite still reports the change, as a warning.
+
+### F-063: W-WEB-05 left coordinateInputType changed (harness)
+
+- **Seen (EVK):** after the webconfig suite `coordinateInputType` was 7 (DD MM SS), was 0.
+- **Cause:** the unit records the format typed into Web Config. W-WEB-05 didn't restore it.
+- **Fix (56f4cd1b):** W-WEB-05 restores `coordinateInputType` too.
 
 ### F-049: ZED-X20P reports HAS PPP as RTK Float (expected)
 
