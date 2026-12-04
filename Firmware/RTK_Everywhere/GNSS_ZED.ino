@@ -1977,6 +1977,10 @@ bool GNSS_ZED::setBaudRateRadio(uint32_t baudRate)
     static uint16_t maxWait = 1100;
     if (online.gnss)
     {
+        // Rewriting the rate restarts UART2. On Facet FP that UART feeds the LoRa radio directly.
+        if (getRadioBaudRate() == baudRate)
+            return (true);
+
         bool res = _zed->setVal32(UBLOX_CFG_UART2_BAUDRATE, baudRate, VAL_LAYER_ALL, maxWait);
         if (res)
             maxWait = 1100; // Success - restore maxWait

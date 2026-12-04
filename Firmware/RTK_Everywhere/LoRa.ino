@@ -197,6 +197,13 @@ void updateLora()
         break;
 
     case (LORA_IDLE):
+        // Facet FP: the GNSS UART2 feeds the radio's data port directly. Configure the radio only once the GNSS
+        // has finished changing mode: the LG290P resets when it moves between rover and base, and a glitch on
+        // its UART2 after the radio is configured stops the data port of LoRa firmware 3.0.1 until the radio is
+        // power cycled. The base then transmits nothing while it reports LORA_TX.
+        if ((present.loraDedicatedUart == true) && loraGnssModeChanging())
+            break;
+
         if (inBaseMode() && settings.fixedBase == true)
         {
             if (settings.debugLora == true)
@@ -685,6 +692,33 @@ void loraBeginFirmwareUpdate()
     ESP.restart();
 }
 
+// Facet FP: return true while the GNSS may still reset or reconfigure its UART2 for a mode change
+bool loraGnssModeChanging()
+{
+    switch (systemState)
+    {
+    case STATE_ROVER_NOT_STARTED:
+    case STATE_BASE_CASTER_NOT_STARTED:
+    case STATE_BASE_ASSIST_NOT_STARTED:
+    case STATE_BASE_NOT_STARTED:
+        return (true);
+    default:
+        return (gnssModeChangePending());
+    }
+}
+
+// Facet FP: set the GNSS UART2 baud rate now, before the radio is configured, instead of later from gnssUpdate()
+void loraSetGnssRadioBaud()
+{
+    if (gnss->setBaudRateRadio(getBaudRateForGnssRadio()) == true)
+    {
+        gnssConfigureClear(GNSS_CONFIG_BAUD_RATE_RADIO);
+        gnssConfigure(GNSS_CONFIG_SAVE); // Request receiver commit this change to NVM
+    }
+    else
+        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO); // Try again from gnssUpdate()
+}
+
 void loraSetupTransmit()
 {
     // If platform has a dedicated LoRa UART - i.e. Facet FP
@@ -693,7 +727,7 @@ void loraSetupTransmit()
     if (present.loraDedicatedUart == true)
     {
         gpioExpanderSelectLoraCommunication();
-        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+        loraSetGnssRadioBaud();
     }
 
     loraSetup(true);
@@ -707,7 +741,7 @@ void loraSetupReceive()
     if (present.loraDedicatedUart == true)
     {
         gpioExpanderSelectLoraCommunication();
-        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+        loraSetGnssRadioBaud();
     }
 
     loraSetup(false);
