@@ -744,6 +744,17 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
     else if (strncmp(settingName, "ppp", 3) == 0) // pppMode, pppDatum, pppTimeout, ppp*Convergence
         gnssConfigure(GNSS_CONFIG_PPP);
+    else if (strcmp(settingName, "enableNmeaOnRadio") == 0) // Same as the Ports menu
+    {
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);  // Enable / disable NMEA on the radio or DATA port
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER); // Make sure PQTMRTCMIS is enabled on LG290P
+    }
+    else if (strcmp(settingName, "enableExtCorrRadio") == 0) // Same as the Ports menu
+    {
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER);
+        gnssConfigure(GNSS_CONFIG_EXT_CORRECTIONS);
+    }
 
     return (true);
 }
