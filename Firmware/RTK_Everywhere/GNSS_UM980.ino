@@ -1818,9 +1818,13 @@ bool GNSS_UM980::setMessagesNMEA()
     {
         if (settings.um980MessageRatesNMEA[messageNumber] > 0)
         {
+            // Rates are seconds between outputs. GSV no faster than 1Hz.
+            float rate = settings.um980MessageRatesNMEA[messageNumber];
+            if ((rate < 1.0) && (strcmp(umMessagesNMEA[messageNumber].msgTextName, "GPGSV") == 0))
+                rate = 1.0;
+
             // If any one of the commands fails, report failure overall
-            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, "COM3",
-                                                   settings.um980MessageRatesNMEA[messageNumber]);
+            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, "COM3", rate);
 
             if (response == false)
             {

@@ -1684,11 +1684,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
             systemPrintln("Reset to Surveying Defaults (NMEAx5)");
@@ -1702,11 +1698,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
 
@@ -2233,6 +2225,8 @@ bool GNSS_ZED::setMessagesNMEA()
     int thisMessageClass;
     const bool sendIndividually = false; // Set true to send each VALSET individually. Useful for debug
 
+    const int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
+
     while (messageNumber < MAX_UBX_MSG)
     {
         response &= _zed->newCfgValset(VAL_LAYER_ALL);
@@ -2253,6 +2247,12 @@ bool GNSS_ZED::setMessagesNMEA()
             if (messageSupported(messageNumber) && ubxMessages[messageNumber].msgClass != UBX_RTCM_MSB)
             {
                 uint8_t rate = settings.ubxMessageRates[messageNumber];
+
+                // GSV no faster than 1Hz. Base mode runs at 1Hz.
+                if (messageNumber == gsvRecordNumber)
+                    rate = gnssLimitGsvRate(rate, (gnssInBaseSurveyInMode() || gnssInBaseFixedMode())
+                                                      ? 1000
+                                                      : settings.measurementRateMs);
 
                 // Set NMEA messages to user's settings on UART1 interface
                 response &= _zed->addCfgValset(ubxMessages[messageNumber].msgConfigKey,
@@ -2582,19 +2582,15 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
 
     int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
 
-    // If enabled, adjust GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
+    // GSV is counted in solutions: keep it at or below 1Hz at the new rate
     if (settings.ubxMessageRates[gsvRecordNumber] > 0)
     {
-        float measurementFrequency = (1000.0 / measRate) / navRate;
-        if (measurementFrequency < 1.0)
-            measurementFrequency = 1.0;
+        uint8_t gsvRate = gnssLimitGsvRate(settings.ubxMessageRates[gsvRecordNumber], (uint32_t)measRate * navRate);
 
         if (settings.debugGnss)
-            systemPrintf("Adjusting GSV setting to %f\r\n", measurementFrequency);
+            systemPrintf("GSV output every %d solutions\r\n", gsvRate);
 
-        setMessageRateByName("NMEA_GSV", measurementFrequency); // Update GSV setting in file
-        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey,
-                                       settings.ubxMessageRates[gsvRecordNumber]); // Update rate on module
+        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey, gsvRate); // Update rate on module
     }
 
     response &= _zed->sendCfgValset(); // Closing value - max 4 pairs
