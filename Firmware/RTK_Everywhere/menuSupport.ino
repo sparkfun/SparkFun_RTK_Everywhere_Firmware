@@ -1105,7 +1105,12 @@ void terminalUpdate()
             // Allow regular serial input
             passRtcmToGnss = false;
 
-            if (incoming == '~')
+            if (ENABLE_DEVELOPER && ((incoming == '{') || (incoming == '}')))
+            {
+                // Inject a button release: '{' function button, '}' power button
+                buttonInjectRelease(incoming == '}');
+            }
+            else if (incoming == '~')
             {
                 // Output custom GNTXT message with all current system data
                 printCurrentConditionsNMEA();
