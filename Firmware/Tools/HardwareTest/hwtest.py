@@ -42,7 +42,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # needs -> what --have must include
 NEEDS_ORDER = {"bench": set(), "sky": {"sky"}, "rtcm": {"sky", "rtcm"}, "wifi": {"wifi"}, "ethernet": {"ethernet"},
-               "peer": {"peer"}, "sky_peer": {"sky", "peer"}}
+               "peer": {"peer"}, "sky_peer": {"sky", "peer"}, "sky_wifi": {"sky", "wifi"},
+               "sky_ethernet": {"sky", "ethernet"}}
 
 # Product name (from the boot banner and deviceName prefix) -> GNSS receivers allowed
 EXPECTED_GNSS = {

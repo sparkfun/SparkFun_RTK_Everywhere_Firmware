@@ -10,7 +10,9 @@
 #       ctx.check(r.is_error, "unknown command is an error")
 #
 # needs:    what the bench must provide: "bench" (nothing), "sky" (antenna with a sky view),
-#           "rtcm" (sky + a corrections source), "wifi" (an access point in hwtest_config.json)
+#           "rtcm" (sky + a corrections source), "wifi" (an access point in hwtest_config.json),
+#           "ethernet" (a cable to a network this computer can reach), and the pairs "sky_wifi",
+#           "sky_ethernet" and "sky_peer"
 # requires: a function of ctx.caps returning None (ok) or a string (the skip reason)
 # destructive: the test wipes user settings (factory reset); needs --allow-destructive
 #

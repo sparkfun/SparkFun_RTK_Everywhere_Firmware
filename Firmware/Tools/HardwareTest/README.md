@@ -38,7 +38,7 @@ python hwtest.py --port COM24 --echo            # also print the serial log live
 | `wifi` | An access point and caster, set in `hwtest_config.json` |
 | `ethernet` | An Ethernet cable to a DHCP network this computer can reach (EVK) |
 
-Tests whose needs aren't met are skipped.
+Tests whose needs aren't met are skipped. Some tests need two: Q-ETH-01 (NTP mode) needs `sky` and `ethernet`, because the NTP server answers only once GNSS time has set the clock, and Q-NTRIPS-01 needs `sky` and `wifi`, because a fixed base without a fix sends no RTCM.
 
 `--spp` lets the mode tests read what the unit sends over Bluetooth: NMEA in rover, RTCM in base (including a check of the 1005 position). Give the outgoing COM port Windows created when the unit was paired (`COM12`), or `bt:<MAC>` (`bt:AA:BB:CC:DD:EE:FF`) to open an RFCOMM socket directly. The socket also works when the paired COM port has gone stale (`Element not found`), which happened after a firmware update changed the unit's name.
 

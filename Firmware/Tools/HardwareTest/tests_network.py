@@ -365,7 +365,8 @@ class LocalCaster:
 # =====================================================================================
 
 
-@test("Q-NTRIPS-01", "Fixed base pushes RTCM to a caster (a local one on this computer)", needs="wifi",
+# A fixed base without a fix never transmits RTCM, so the test needs sky
+@test("Q-NTRIPS-01", "Fixed base pushes RTCM to a caster (a local one on this computer)", needs="sky_wifi",
       timeout_s=360)
 def ntrip_server(ctx):
     dev = ctx.dev

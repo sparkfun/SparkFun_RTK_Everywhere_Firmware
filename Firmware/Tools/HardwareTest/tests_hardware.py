@@ -281,7 +281,8 @@ def ntp_query(host, timeout=5.0):
     return stratum, secs - 2208988800 + frac / 2**32
 
 
-@test("Q-ETH-01", "Ethernet online and NTP mode serves time", needs="ethernet", timeout_s=300,
+# NTP needs GNSS time: without an antenna the server never answers, so the test needs sky too
+@test("Q-ETH-01", "Ethernet online and NTP mode serves time", needs="sky_ethernet", timeout_s=300,
       requires=lambda c: None if c.get("has_ethernet") else "no Ethernet on this product")
 def ethernet_ntp(ctx):
     dev = ctx.dev
