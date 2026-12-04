@@ -2698,6 +2698,7 @@ void buttonCheckTask(void *e)
                     requestChangeState(STATE_DISPLAY_SETUP);
                     lastSetupMenuChange.setTimerToMillis();
                     setupSelectedButton = 0; // Highlight the first button
+                    forceSystemStateUpdate = true; // Enter the menu state now, not at the next state update
                     forceDisplayUpdate = true; // Show the menu now, not at the next display interval
                     break;
 
