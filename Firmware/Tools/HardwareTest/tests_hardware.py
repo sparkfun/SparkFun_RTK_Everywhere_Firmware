@@ -245,8 +245,11 @@ def display_frames(ctx):
                 recorded.append(f"{number} {name}")
                 continue
             with open(path, encoding="ascii") as f:
-                golden = [l.rstrip("\n") for l in f if not l.startswith("#")]
-            diff = sum(a != b for ga, ra in zip(golden, rows) for a, b in zip(ga, ra))
+                # Only the first line is the "# name" header: pixel rows use '#' for black and can start with it
+                golden = [l.rstrip("\n") for l in f][1:]
+            # Rows 17-18 are the heartbeat line, which grows every 10 s (epPaintHeartbeat): not compared
+            diff = sum(a != b for y, (ga, ra) in enumerate(zip(golden, rows)) if y not in (17, 18)
+                       for a, b in zip(ga, ra))
             if diff == 0:
                 matched += 1
             else:
