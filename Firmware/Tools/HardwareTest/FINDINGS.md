@@ -10,7 +10,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-048 | Open (not reproducing) | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | LG290P and ZED-X20P LoRa bases: rover never reached RTK (6 runs, 2026-12-02/03). Since the radios were reset by the debug-menu LoRa TX/RX test, every run passes, including the full default set |
+| F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -27,6 +27,11 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Not RTCM volume (2026-12-03, corrected):** an earlier note here blamed RTCM volume. Steady-state rates measured with the FPL in base for 75 s each: full default set 958 B/s, without NavIC 958 B/s (no NavIC satellites here), GPS+Galileo+BeiDou only 822 B/s. After the link test, R-LORA-11 passed with every set tried: GPS+Galileo+BeiDou, +GLONASS, +QZSS, +GLONASS+QZSS, +NavIC, and the full default set. Before it, all six runs failed (four FPL base, two FPX-T base), including at 910 and 920 MHz and with a new LoRa antenna.
 - **Best explanation:** a radio (most likely the FPL's) was in a bad state since at least 2026-12-02, and the reset the debug TX/RX test gives the STM32 (power on, exit bootloader) cleared it. An ESP32 reboot may not reset the radio. Not proven, as the state is gone.
 - **Next if it comes back:** before resetting anything, read the radio's settings in command mode (AT queries) on both units, and check whether a radio-only reset alone fixes it. A lighter LoRa base message set and a byte-rate warning are parked in git stash (`LoRa base: GLONASS/QZSS/NavIC off...`) in case volume does turn out to matter at range.
+- **Cause found (2026-12-03 overnight, temporary diagnostic build):** radio firmware 3.0.1 (`UART_ErrorCallback`, drv_uart.c) restarts reception only after a DMA or overrun error, and the STM32 HAL stops DMA reception on any UART error. So a framing or noise error on the data port fed by the GNSS UART2 ends RTCM forwarding until the radio is power cycled. The ESP32 configured the radio as soon as a fixed base started (`LoRa.ino`, LORA_IDLE), before the LG290P saved and reset in `configureBase()` and `fixedBaseStart()`, and that reset glitches UART2. The ESP32 can't see it: `loraState` stays LORA_TX and the RTCM byte count keeps rising. Every reconfigure power cycles the radio, which is why the debug-menu TX/RX test cleared it.
+- **Reproduced:** LG290P reset or a 1 s burst at 9600 baud while transmitting: 0 bytes over the air until a radio reconfigure. Base Assist on the FPL, 0 of 5 transmitted. A 3 h fixed base without disturbance: 90 of 90 sniffs received.
+- **Fix (027d0e05, no RAM):** on Facet FP the radio is configured only once the GNSS has finished changing mode, the radio baud is set before the radio is configured, and the ZED skips the UART2 baud rewrite when unchanged. Base Assist 8 of 8 with the fix.
+- **Radio firmware:** 3.0.3 restarts reception on a framing error. Base Assist 6 of 6 and LG290P reset 2 of 2 with the old ESP32 logic, but a wrong-baud burst still stalls it (0 of 2), so the radio fix is partial: it should restart on any UART error. 3.0.3 is published in the binaries repo (b173579, 91580 bytes, CRC 0xdc421866) as the OTA LoRa update.
+- **Mixed versions:** 0.0.5 and 1.0.2 rovers do not receive from a 3.0.1 base (R-LORA-11 fail); 3.0.1 on both passes.
 - **Harness:** a Torch can't be the LoRa rover in these tests. Its radio shares the USB serial port: 30 s after the last USB input the rover hands the port to the radio and ignores USB until the cable is unplugged. R-LORA-10/11 skip a Torch rover, and turn LoRa off on a Torch base before it goes back to rover.
 
 ### F-018: HTTPS fails with WiFi and BT on
@@ -97,7 +102,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 |---|---|---|---|
 | F-060 | 5fb110b4 | EVK: W-WEB-02/03 10 of 10 sessions (3 of 6 panicked before); mDNS answers in rover, Web Config and after | EVK with ESP-NOW on: entering Web Config panicked in mDNS (LoadProhibited) on the next mDNS packet over Ethernet |
 | F-061 | harness bee5551e | EVK: Q-NTRIPS-01, Q-TCP-01/02/03, Q-WEB-01 pass over Ethernet | The network tests waited 90 s for a WiFi station that a unit on Ethernet never starts |
-| F-062 | none: by design (harness 8c3c2942) | EVK: Q-SET-01 leaves GSV at 1 | A ZED unit's GSV rate is rescaled whenever the measurement rate is written to the receiver (rate change, base to rover), overwriting a GSV rate the user set |
+| F-062 | bd42fab0 | not yet on hardware | GSV was rescaled to 1 Hz whenever the ZED measurement rate was written, overwriting the user's GSV rate. Now the user's setting is kept and GSV is limited to 1 Hz when sent (ZED, LG290P, UM980) |
 | F-063 | harness 56f4cd1b | EVK: webconfig suite, no settings changed | W-WEB-05 left coordinateInputType at 7 (DD MM SS) |
 | F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
 | F-018 | f8ab8de2, 6d8bf1bc | FPL, WiFi + BT dual: RC 5 of 5 firmware checks (Q-FW-01, about 19 s each); v3.4 release 5 of 5 | The firmware check's HTTPS fetch failed (`connection refused`) with WiFi and BT on, from low internal heap |
