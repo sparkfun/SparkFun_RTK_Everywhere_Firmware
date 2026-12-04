@@ -2225,7 +2225,11 @@ bool GNSS_ZED::setMessagesNMEA()
     int thisMessageClass;
     const bool sendIndividually = false; // Set true to send each VALSET individually. Useful for debug
 
+    // GSV no faster than 1Hz. Base mode runs at 1Hz. Read the mode here: a getVal while a VALSET is being built
+    // discards the VALSET.
     const int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
+    const uint32_t msBetweenSolutions =
+        (gnssInBaseSurveyInMode() || gnssInBaseFixedMode()) ? 1000 : settings.measurementRateMs;
 
     while (messageNumber < MAX_UBX_MSG)
     {
@@ -2248,11 +2252,8 @@ bool GNSS_ZED::setMessagesNMEA()
             {
                 uint8_t rate = settings.ubxMessageRates[messageNumber];
 
-                // GSV no faster than 1Hz. Base mode runs at 1Hz.
                 if (messageNumber == gsvRecordNumber)
-                    rate = gnssLimitGsvRate(rate, (gnssInBaseSurveyInMode() || gnssInBaseFixedMode())
-                                                      ? 1000
-                                                      : settings.measurementRateMs);
+                    rate = gnssLimitGsvRate(rate, msBetweenSolutions);
 
                 // Set NMEA messages to user's settings on UART1 interface
                 response &= _zed->addCfgValset(ubxMessages[messageNumber].msgConfigKey,
