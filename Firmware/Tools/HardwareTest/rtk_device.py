@@ -177,6 +177,7 @@ class RtkDevice:
         self._echo = echo
         self.in_cli = False
         self.in_menu = False
+        self._reopen_lock = threading.Lock()
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
@@ -187,7 +188,16 @@ class RtkDevice:
             try:
                 data = self.ser.read(4096)
             except serial.SerialException:
+                # The USB serial port went away (some units drop off the hub for a moment early in boot):
+                # reopen it so the boot output isn't lost until the next write
                 time.sleep(0.2)
+                if self._stop:
+                    break
+                try:
+                    self.events.port_reopens += 1
+                    self._reopen()
+                except serial.SerialException:
+                    pass
                 continue
             if not data:
                 continue
@@ -286,6 +296,16 @@ class RtkDevice:
             self.ser.flush()
 
     def _reopen(self, timeout: float = 30.0):
+        with self._reopen_lock:
+            if self.ser.is_open:
+                try:
+                    self.ser.in_waiting  # still usable: another thread already reopened it
+                    return
+                except serial.SerialException:
+                    pass
+            self._reopen_port(timeout)
+
+    def _reopen_port(self, timeout: float):
         try:
             self.ser.close()
         except serial.SerialException:
