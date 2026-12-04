@@ -387,9 +387,18 @@ class RtkDevice:
         if idx is not None:
             previous = m.group(1) == "Enabled"
             if previous != enable:
-                since = self.mark()
-                self.write(f"{item}\r")
-                self.wait_for(item_rx, 5.0, since)
+                # The menu discards input that arrives while it is still printing (clearBuffer()): wait for
+                # the end of the menu, and send the item again if the menu doesn't reprint
+                for attempt in range(3):
+                    self.wait_for(r"^x\) Exit", 5.0, since, raise_on_timeout=False)
+                    time.sleep(0.15)
+                    since = self.mark()
+                    self.write(f"{item}\r")
+                    found, _ = self.wait_for(item_rx, 3.0, since, raise_on_timeout=False)
+                    if found is not None:
+                        break
+                else:
+                    raise DeviceTimeout(f"{label} did not change")
         time.sleep(0.3)  # Let the rest of the menu print
 
         # Back out of Debug Software and System to the main menu, then save from the CLI so the change
