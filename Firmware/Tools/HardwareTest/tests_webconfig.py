@@ -257,7 +257,9 @@ def web_tilt_rate(ctx):
       suite="webconfig", needs="wifi", timeout_s=300)
 def web_coordinates(ctx):
     dev = ctx.dev
-    remember(ctx, "fixedBase", "fixedBaseCoordinateType", "fixedLat", "fixedLong", "fixedAltitude")
+    # The unit records the format typed in as coordinateInputType
+    remember(ctx, "fixedBase", "fixedBaseCoordinateType", "fixedLat", "fixedLong", "fixedAltitude",
+             "coordinateInputType")
     lat, lon = "40 05 25.06124", "-105 11 06.20740"  # 40.090294789, -105.185057611
     with WebConfig(ctx) as w:
         w.click("baseTypeFixed")
