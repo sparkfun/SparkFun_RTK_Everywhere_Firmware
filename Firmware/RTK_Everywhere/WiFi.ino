@@ -1707,8 +1707,23 @@ bool RTK_WIFI::setWiFiMode(uint8_t setMode, uint8_t xorMode)
         if (started)
             break;
 
+        // Turning WiFi off destroys the WiFi station and soft AP network interfaces. mDNS keeps a pointer to the
+        // station interface until the station disconnects, which an ESP-NOW only station never does. mDNS still
+        // running on Ethernet then uses the freed interface on its next packet and panics. Stop mDNS while the
+        // interfaces are valid, and start it again on the remaining interfaces once WiFi is off.
+        bool restartMdns = (newMode == WIFI_MODE_NULL) && networkMdnsRunning;
+        if (restartMdns)
+        {
+            MDNS.end();
+            networkMdnsRunning = 0;
+            if (settings.debugNetworkLayer)
+                systemPrintln("mDNS stopped for WiFi off");
+        }
+
         // Set the new mode
         started = WiFi.mode((wifi_mode_t)newMode);
+        if (restartMdns)
+            networkMulticastDNSUpdate(false);
         if (!started)
         {
             reportHeapNow(true);
