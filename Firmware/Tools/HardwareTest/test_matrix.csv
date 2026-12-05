@@ -39,3 +39,13 @@ D-WEB-01,deep,wifi,Every Web Config field,planned,Y,Y,Y,Y,Y,Y,Y,Y,
 D-NET-01,deep,wifi,Network drop and reconnect,planned,Y,Y,Y,Y,Y,Y,Y,Y,
 D-OTA-01,deep,wifi,Firmware update cycle,planned,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py update
 D-MIX-01,deep,bench,USB and BLE commands interleaved,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+N-NTP-01,ntp,ethernet,NTP mode enter/leave (setState and System menu) and reboot,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: lastState, rover afterwards, port silent in rover"
+N-NTP-02,ntp,ethernet,Unsynchronized server serves no time,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: reboot in NTP mode; requests ignored until STATE_NTPSERVER_SYNC"
+N-NTP-03,ntp,sky_ethernet,"Reply fields, offset and delay",implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: header, settings fields, originate echo, timestamps; offset vs this computer and a public NTP server; F-068"
+N-NTP-04,ntp,sky_ethernet,Accuracy and stability (100 queries),implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: jitter, delay, drift vs a public server, ESP32 drift between time pulse resyncs"
+N-NTP-05,ntp,sky_ethernet,Load: bursts and 8 clients,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: replies valid, answered count, unit responsive"
+N-NTP-06,ntp,sky_ethernet,NTP settings change the reply,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: poll, precision, root delay/dispersion, reference ID, port; SPSET limits (F-066)"
+N-NTP-07,ntp,sky_ethernet,Malformed and wrong-mode packets,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: no crash; only client requests answered (F-067)"
+N-NTP-08,ntp,sky_ethernet,Debug NTP diagnostics match the reply,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: System > Debug Network > 20"
+N-NTP-09,ntp,sky_ethernet,Time zone does not change NTP time,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: System menu z -07:30, restored"
+N-NTP-10,ntp,sky_ethernet,GNSS time lost (holdover),implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: --zed-usb, UBX-CFG-RST GNSS stop/start; checks the port is this unit's ZED first (F-065)"

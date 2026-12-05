@@ -37,6 +37,7 @@ import tests_config  # noqa: F401
 import tests_radio  # noqa: F401
 import tests_update  # noqa: F401
 import tests_webconfig  # noqa: F401
+import tests_ntp  # noqa: F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -185,7 +186,7 @@ def main():
     ap = argparse.ArgumentParser(description="RTK Everywhere hardware tests")
     ap.add_argument("--port", help="USB serial port of the unit (ie, COM24)")
     ap.add_argument("--baud", type=int, default=115200)
-    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "config", "radio", "update", "webconfig", "all"])
+    ap.add_argument("--suite", default="quick", choices=["quick", "deep", "modes", "config", "radio", "update", "webconfig", "ntp", "all"])
     ap.add_argument("--only", action="append", default=[], help="run tests whose ID starts with this (repeatable)")
     ap.add_argument("--skip", action="append", default=[], help="skip tests whose ID starts with this")
     ap.add_argument("--have", action="append", default=[], choices=["sky", "rtcm", "wifi", "ethernet"],
@@ -195,6 +196,8 @@ def main():
                     "also check what the unit sends over Bluetooth")
     ap.add_argument("--mosaic-usb", help="a USB serial port of the unit's mosaic-X5 (ie, COM54): the config "
                     "tests read GNSS settings back from the receiver")
+    ap.add_argument("--zed-usb", help="the USB serial port of the unit's ZED-F9P (ie, COM25): the NTP tests stop "
+                    "and restart its GNSS to see what the NTP server does without GNSS time")
     ap.add_argument("--firmware", help="an ESP32 .bin of the firmware on the unit: the update tests serve it "
                     "from this computer and install it")
     ap.add_argument("--peer", help="USB serial port of a second unit (ie, COM6): the radio tests pair the two "
@@ -237,6 +240,7 @@ def main():
 
     print(f"Discovering unit on {args.port} ...")
     caps = discover(dev)
+    caps["zed_usb"] = args.zed_usb
     print(f"  {caps['menu_header']}")
     print(f"  product={caps['product']} deviceName={caps['deviceName']} gnss={caps['gnss']} "
           f"({caps['gnssModuleInfo']})")
