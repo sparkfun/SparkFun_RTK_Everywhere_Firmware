@@ -580,6 +580,20 @@ bool ntpProcessOneRequest(bool process, const timeval *recTv, const timeval *syn
 
             packet.extract(); // Extract the raw data into fields
 
+            // Answer client requests only. A reply to a server or broadcast packet could start a loop with another
+            // server, and control (6) and private (7) messages aren't supported
+            if (packet.mode() != 3)
+            {
+                if (ntpDiag != nullptr)
+                {
+                    char tmpbuf[64];
+                    snprintf(tmpbuf, sizeof(tmpbuf), "NTP request ignored: mode %d\r\n", packet.mode());
+                    strlcat(ntpDiag, tmpbuf, ntpDiagSize);
+                }
+                ntpServer->clear();
+                return false;
+            }
+
             packet.LI(packet.defaultLeapInd);       // Clear the leap second adjustment. TODO: set this correctly using
                                                     // getLeapSecondEvent from the GNSS
             packet.VN(packet.defaultVersion);       // Set the version number
