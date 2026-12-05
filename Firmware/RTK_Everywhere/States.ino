@@ -736,6 +736,16 @@ void stateUpdate()
         break;
 
         case (STATE_NTPSERVER_SYNC): {
+            // The time pulse resyncs the clock every ~59 s. Without GNSS time the clock runs free: stop serving
+            // time once the last sync is older than three resyncs. tpISR() sets rtcSyncd again at the next good
+            // pulse.
+            if (rtcSyncd && ((millis() - lastRTCSync) > (3 * 60 * 1000)))
+            {
+                rtcSyncd = false;
+                if (settings.debugNtp)
+                    systemPrintln("NTP Server: no time pulse sync for 3 minutes");
+            }
+
             if (!rtcSyncd)
             {
                 if (settings.debugNtp)
