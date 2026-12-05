@@ -10,143 +10,15 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-069 | Open, fix proposed | 2026-12-04 N-NTP-03/04 | EVK | NTP served time a whole second (and once 8 s) behind for up to a minute: a time pulse sync used an old UBX-TIM-TP that looked new |
-| F-065 | Open, fix proposed (code reading) | 2026-12-04 NTP review | EVK | NTP keeps answering stratum 1 with LI 0 forever after GNSS time is lost: `rtcSyncd` is never cleared |
-| F-071 | Open, fix proposed | 2026-12-04 NTP review | EVK | NTP mode forces the ZED to 1Hz, then the full reconfiguration sets the user's rate (250 ms here) again |
-| F-072 | Open, fix proposed | 2026-12-04 N-NTP-05 | EVK | The NTP server handles one request per main loop pass: 6 of 50 back-to-back requests answered, 28 of 50 at 1 ms spacing |
-| F-067 | Open, fix proposed | 2026-12-04 N-NTP-07 | EVK | NTP answers packets of every mode (server, broadcast, control, private, random bytes) as client requests |
-| F-066 | Open, fix proposed | 2026-12-04 N-NTP-06 | EVK | SPSET accepts NTP values the NTP menu refuses (poll 2 and 18, precision 1 and -31, root delay/dispersion over 1 s, port 0) |
-| F-068 | Open, fix proposed | 2026-12-04 N-NTP-03 | EVK | NTP replies are always version 4; RFC 4330 has the server copy the request's version |
 | F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
-
-### F-069: NTP time a whole second behind after a time pulse sync (open)
-
-- **Seen (EVK, ntp suite, 2026-12-04):** N-NTP-03 measured the unit -1000.2 ms from time.cloudflare.com (this computer +54.8 ms from it, round trip 1.9 ms on the LAN). N-NTP-04 saw the next resync step the clock by +1000524 us, after which the unit was -0.23 ms from the public server. The state change lines (they print the unit's clock) show the same after two reboots in a row: `System time set to` 3 s behind (the PVT path in `rtcUpdate()`), then after the first time pulse sync 1.05 and 1.07 s behind, corrected by the next resync 59 s later. Later in the same run the clock went 8 s behind (Debug NTP: originate 4005414994.87 from this computer, receive 4005414986.92 on the unit; reference timestamp unchanged), and stayed so until the next resync.
-- **Most boots:** N-NTP-02 compares the time served after the first sync after a reboot with the time after the next resync. Over 6 reboots in a row: -1000.4, -0.4, -8000.4, -1000.1, -0.28 and -0.25 ms. With the two from the state lines, 5 of 8 measured boots served time 1 s or 8 s behind for the first minute. Holding the CLI open over a resync (15 s and 40 s) and re-entering NTP mode twice did not reproduce it.
-- **Cause (likely):** `tpISR()` trusts `timTpEpoch` when `timTpArrivalMillis` is under 999 ms old, but `storeTIMTPdata()` sets `timTpArrivalMillis = millis()` when the callback runs, not when the message was produced. The callback runs from `checkCallbacks()` in the main loop, and the u-blox library keeps its callback copy of TIM-TP until the callback has consumed it, so a copy taken before a long stall (boot, GNSS configuration with VALSET waits, file writes) is delivered seconds later with a fresh arrival time. The next pulse then sets the clock to that old epoch. The 8 s case followed an NTP mode re-entry with a full GNSS reconfiguration. To be confirmed in the library source (u-blox GNSS v3 `callbackCopyValid`).
-- **Effect:** for up to 59 s the NTP server answers stratum 1, LI 0 with time 1 s (or more) wrong. NTP clients step to it or reject the server as a falseticker. `rtcUpdate()`'s PVT path has the same staleness (3 s at boot) but the NTP server doesn't serve until the time pulse sync.
-- **Proposed fix (Begin.ino `tpISR()`):** trust a TIM-TP only when it follows the previous pulse's by exactly one second, from a newer message, with this pulse one second after the previous one. A stale copy breaks the sequence, so it is skipped and the next consistent pulse syncs. RAM: 12 bytes of internal RAM (three ISR statics, `.bss`); this needs approval. Without it, the three values can live in a PSRAM struct allocated when NTP starts (4-byte pointer internal).
-  ```diff
-   void tpISR()
-   {
-       unsigned long millisNow = millis();
-  +
-  +    // storeTIMTPdata() stamps the TIM-TP when the main loop gets to it, which can be seconds after the
-  +    // receiver sent it (boot, GNSS configuration). Trust the epoch only when it is one second on from the
-  +    // previous pulse's, from a newer message, and this pulse is one second after the previous one.
-  +    static uint32_t previousEpoch;
-  +    static unsigned long previousArrival;
-  +    static unsigned long previousPulse;
-  +    bool consistent = (timTpEpoch == previousEpoch + 1) && (timTpArrivalMillis != previousArrival) &&
-  +                      ((millisNow - previousPulse) > 900) && ((millisNow - previousPulse) < 1100);
-  +    previousEpoch = timTpEpoch;
-  +    previousArrival = timTpArrivalMillis;
-  +    previousPulse = millisNow;
-  +
-       if (!inMainMenu) // Skip this if the menu is open
-       {
-           if (online.rtc) // Only sync if the RTC has been set via PVT first
-           {
-  -            if (timTpUpdated) // Only sync if timTpUpdated is true - set by storeTIMTPdata on ZED platforms only
-  +            if (timTpUpdated && consistent) // Set by storeTIMTPdata on ZED platforms only
-  ```
-  A stale copy that happens to continue the sequence exactly (a constant one-message lag) would still pass; N-NTP-02 and N-NTP-04 check for it.
-- **Harness:** N-NTP-02 compares the first sync after a reboot with the next one; N-NTP-04 fails any resync step over 100 ms; N-NTP-03 names a whole-second offset; Q-ETH-01 now allows 0.5 s (was 2 s, which a 1 s error passed).
-
-### F-065: NTP keeps claiming stratum 1 after GNSS time is lost (open, code reading)
-
-- **Code:** STATE_NTPSERVER_SYNC drops to NO_SYNC only when `rtcSyncd` is false, and `rtcSyncd` is set by `tpISR()` and cleared only by a time zone change in the System menu. With the antenna unplugged or GNSS jammed, the server keeps answering stratum 1, LI 0, root dispersion 1 ms from a free-running ESP32 clock, for as long as the unit runs. The reference timestamp (the last sync) is the only sign.
-- **Drift measured:** the ESP32 clock runs about +7.3 to +7.8 ppm against GNSS (N-NTP-04: 300-470 us gained per 59 s resync), so an hour without GNSS is about 27 ms off and a day about 0.65 s, still served as stratum 1.
-- **Not run on hardware:** N-NTP-10 stops the ZED's GNSS over its own USB port (UBX-CFG-RST), but COM64 on this bench is a different receiver (SEC-UNIQID FED9E90F3E54; the EVK's is 3941E22058). The test checks the ID and skipped. Manual step: unplug the EVK's antenna for 10 minutes in NTP mode.
-- **Proposed fix (States.ino, no RAM):** leave SYNC when the last time pulse sync is older than a few resync periods; `tpISR()` sets `rtcSyncd` again at the next good pulse, and `syncRTCInterval` lets it sync at once.
-  ```diff
-           case (STATE_NTPSERVER_SYNC): {
-  +            // The time pulse resyncs the clock every ~59 s. Without GNSS time the clock runs free: stop
-  +            // serving time once the last sync is older than three resyncs
-  +            if (rtcSyncd && ((millis() - lastRTCSync) > (3 * 60 * 1000)))
-  +            {
-  +                rtcSyncd = false;
-  +                if (settings.debugNtp)
-  +                    systemPrintln("NTP Server: no time pulse sync for 3 minutes");
-  +            }
-               if (!rtcSyncd)
-  ```
-  Answering with LI 3 and stratum 16 instead of dropping requests would also do, but NO_SYNC already drops them, so this keeps one behaviour.
-
-### F-071: NTP mode doesn't stay at 1Hz (open)
-
-- **Seen (EVK):** entering NTP mode logs `ZED-F9P configured` and then `GNSS measurement rate was 1000 ms (nav rate 1), setting 250 ms (nav rate 1)` (measurementRateMs 250 on this unit).
-- **Cause:** STATE_NTPSERVER_NOT_STARTED calls `ntpConfigureUbloxModule()` (`configureNtpMode()`: "In NTP mode we force 1Hz") and then `gnssConfigureDefaults()`, which requests every configuration item, so `gnssUpdate()` applies `settings.measurementRateMs` next.
-- **Effect:** the time pulse stays 1Hz, but the ZED sends 4 times the navigation data over I2C in NTP mode; more traffic in the main loop the server shares. Possibly related to F-069.
-- **Proposed fix (GNSS.ino, no RAM):**
-  ```diff
-           if (gnssConfigureRequested(GNSS_CONFIG_FIX_RATE))
-           {
-  ...
-  -            if (gnss->setRate(settings.measurementRateMs / 1000.0) == true)
-  +            // NTP mode runs the receiver at 1Hz (configureNtpMode())
-  +            uint16_t rateMs = inNtpMode() ? 1000 : settings.measurementRateMs;
-  +            if (gnss->setRate(rateMs / 1000.0) == true)
-  ```
-
-### F-072: NTP handles one request per loop pass (open)
-
-- **Seen (EVK, N-NTP-05):** 50 requests sent back to back: 6 answered, three times out of three (the UDP receive queue apparently holds 6). Paced 1 ms apart: 28 of 50. Paced 10 ms apart: 50 of 50. 8 clients x 25 queries at once: 198 of 200, 95th percentile round trip 26 ms. Every reply valid, no crash, USB commands answered in 0.5 s afterwards.
-- **Cause:** `ntpServerUpdate()` reads one datagram per call, and allocates and frees the 768-byte diagnostics buffer on every pass even with no packet. The receive timestamp is taken when the loop reaches the packet, so a request that waits in the queue gets a late receive timestamp: half the wait becomes offset error (single replies up to +8 ms off in N-NTP-04 with 0.17 ms SD otherwise).
-- **Proposed fix (NTP.ino, no RAM):** in NTP_STATE_SERVER_RUNNING, allocate `ntpDiag` once per pass only when `parsePacket()` finds data, and serve up to 8 queued requests per pass (`while` instead of `if`). The receive timestamp limitation stays (no hardware timestamp on the W5500 path).
-
-### F-067: NTP answers non-client packets (open)
-
-- **Seen (EVK, N-NTP-07):** 48-byte packets of mode 0, 2, 4 (server), 5 (broadcast), 6 (control) and 7 (private), 48 random bytes and 48 bytes of 0xFF were all answered with a mode 4 reply. Short packets (0, 1, 12 and 47 bytes) were ignored and printed `Invalid size`. No crash; a normal request was answered after every packet.
-- **Why it matters:** answering a server-mode packet with a server-mode packet lets a spoofed packet set two servers answering each other (RFC 5905 servers answer mode 3 only, and mode 1 with mode 2).
-- **Proposed fix (NTP.ino `ntpProcessOneRequest()`, no RAM):**
-  ```diff
-               packet.extract(); // Extract the raw data into fields
-  +
-  +            // Answer client requests only. A reply to a server or broadcast packet could start a loop with
-  +            // another server, and control (6) and private (7) messages aren't supported
-  +            if (packet.mode() != 3)
-  +            {
-  +                if (ntpDiag != nullptr)
-  +                {
-  +                    char tmpbuf[64];
-  +                    snprintf(tmpbuf, sizeof(tmpbuf), "NTP request ignored: mode %d\r\n", packet.mode());
-  +                    strlcat(ntpDiag, tmpbuf, ntpDiagSize);
-  +                }
-  +                ntpServer->clear();
-  +                return false;
-  +            }
-  ```
-
-### F-066: SPSET accepts out-of-range NTP settings (open)
-
-- **Seen (EVK, N-NTP-06):** SPSET accepted ntpPollExponent 2 and 18, ntpPrecision 1 and -31, ntpRootDelay and ntpRootDispersion 1000001, and ethernetNtpPort 0. The NTP menu refuses all but port 0. The reply then carries the value as given (a poll of 18 asks clients to wait 3 days). A 5-character ntpReferenceId is refused (`Too long`).
-- **Proposed fix (menuCommands.ino `commandSettingRanges[]`, no RAM: const table in flash):**
-  ```diff
-       {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
-  +    {"ethernetNtpPort", 1, 65535},                                      //
-  ...
-       {"minElev", 0, 90},                                                 // Degrees
-  +    {"ntpPollExponent", 3, 17},                                         // 2^n seconds
-  +    {"ntpPrecision", -30, 0},                                           // 2^n seconds
-  +    {"ntpRootDelay", 0, 1000000},                                       // Microseconds
-  +    {"ntpRootDispersion", 0, 1000000},                                  // Microseconds
-       {"observationPositionAccuracy", 1.0, maxObservationPositionAccuracy}, // Meters
-  ```
-  and the NTP menu's port entry from 1 rather than 0.
-- **Also seen:** `$SPGET,lastState` returns the state number (23 in NTP mode), while `$SPSET,lastState` takes 0-3. lastState is deprecated for setState, so this is noted only.
-- **Port change:** a new ethernetNtpPort takes effect when NTP mode restarts (N-NTP-06), not at once. Expected, but neither the menu nor the CLI says so.
-
-### F-068: NTP replies are always version 4 (open)
-
-- **Seen (EVK, N-NTP-03/07):** requests of version 1, 2 and 3 are answered with version 4.
-- **Proposed fix (NTP.ino, no RAM):** copy the request's version when it is 1-4: `uint8_t vn = packet.VN(); packet.VN(((vn >= 1) && (vn <= 4)) ? vn : packet.defaultVersion);` in place of `packet.VN(packet.defaultVersion)`. Low priority: common clients send version 3 or 4 and accept a version 4 reply.
 
 ### NTP suite results (EVK, 2026-12-04, d99.99-Dec 4 2026)
 
 - **Works:** setState 2 and the System menu `N` enter NTP mode, the mode survives a reset, setState 0 returns to rover and the port goes quiet. Unsynchronized, requests are dropped (89 `NTP request ignored` without sky). Synchronized replies: LI 0, version 4, mode 4, stratum 1, poll/precision/root delay/root dispersion/reference ID from the settings, originate echoes the client exactly, receive before transmit, reference timestamp on the time pulse second. Debug NTP prints values matching the packet. A -07:30 time zone doesn't change the time served (+0.17 ms). Each setting changes the reply.
 - **Accuracy (N-NTP-04, 100 queries in 3.5 minutes, no lost replies):** -0.16 ms from time.cloudflare.com (this computer +51.8 ms from it, spread 0.22 ms); jitter 0.17 ms SD over the lower-delay half (3.9 ms SD over all, from replies that waited in the main loop, delay up to 77 ms); median round trip 2.9 ms; server processing 0.55 ms median, 1.3 ms max. The ESP32 clock gains about 7.3 ppm and is reset every 59 s: up to about 0.45 ms of error just before each resync. So roughly half a millisecond, not sub-100 us; the TP sync itself is sharp (reference timestamps fall on .000000). A 5-minute log (2 queries a second) showed the same sawtooth every minute: the clock loses 0.46-0.59 ms per 59 s and each resync steps it +0.39 to +0.54 ms. One resync in a second N-NTP-04 run stepped +5.6 ms (the other three +0.4 to +0.56 ms); not explained, and N-NTP-04's 1 ms check reports it if it comes back.
 - **Load:** see F-072.
+- **After the fixes (2026-12-04, bfc8a948):** 8 of 9 pass, N-NTP-10 skipped (needs the ZED's USB port). N-NTP-04 failed once on one resync step of -7062 us (others +278, +389); run again it passed: 100 of 100 answered, -0.28 ms from time.cloudflare.com, jitter 0.14 ms SD over the lower-delay half, resync steps +264 to +352 us. On 1f61e4e0 (before bfc8a948) all 9 passed. Boot to SYNC is now about 21.5 s (was about 18 s): the first time pulse sync waits for a confirming pulse (F-069).
+- **Resync steps of several ms (not fixed, seen before and after the F-069 changes):** a -7.06 ms step means the clock was set about 7 ms late, so `tpISR()` ran about 7 ms after the pulse edge; the earlier +5.6 ms step is the same in reverse. The clock is then off by that much until the next resync (59 s). Interrupt latency is the likely cause (flash writes or another interrupt holding the core). Not investigated further; N-NTP-04's 1 ms check catches it.
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -243,6 +115,13 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-069 | fc75035f, 9cb4398f, bfc8a948 | EVK: N-NTP-02 10 of 10 reboots agree with the next resync (-0.342 to +0.053 ms); before, 5 of 8 boots were 1 s or 8 s off, and 2 of 9 with fc75035f alone | NTP time a whole second (once 8 s) behind for up to a minute after a time pulse sync: the sync used a TIM-TP that reached the main loop after its pulse |
+| F-065 | 2d2ca953, bfc8a948 | EVK: the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). GNSS loss itself (N-NTP-10) not run: needs the ZED's USB port | NTP kept answering stratum 1 forever after GNSS time was lost |
+| F-071 | ef985338 | EVK ntp suite: no rate change in NTP mode (every `setting 250 ms` line is in rover); measurementRateMs stays 250 | NTP mode forced 1Hz, then the full reconfiguration set the user's rate again |
+| F-072 | fe5f9d3d | EVK N-NTP-05: 1 ms spacing 35 of 50 answered (was 28), 8 clients p95 round trip 13 ms (was 26 ms); back-to-back bursts still 6-7 of 50 (lwIP UDP receive queue) | The NTP server handled one request per main loop pass |
+| F-067 | 2fa7790c | EVK N-NTP-07: only client requests answered | NTP answered packets of every mode as client requests |
+| F-066 | 4e1cf5e3 | EVK N-NTP-06 | SPSET accepted NTP values the NTP menu refuses, and port 0 |
+| F-068 | 95a30a5b | EVK N-NTP-03: a version 3 request gets a version 3 reply | NTP replies were always version 4 |
 | F-060 | 5fb110b4 | EVK: W-WEB-02/03 10 of 10 sessions (3 of 6 panicked before); mDNS answers in rover, Web Config and after | EVK with ESP-NOW on: entering Web Config panicked in mDNS (LoadProhibited) on the next mDNS packet over Ethernet |
 | F-061 | harness bee5551e | EVK: Q-NTRIPS-01, Q-TCP-01/02/03, Q-WEB-01 pass over Ethernet | The network tests waited 90 s for a WiFi station that a unit on Ethernet never starts |
 | F-062 | bd42fab0 | not yet on hardware | GSV was rescaled to 1 Hz whenever the ZED measurement rate was written, overwriting the user's GSV rate. Now the user's setting is kept and GSV is limited to 1 Hz when sent (ZED, LG290P, UM980) |
@@ -302,6 +181,60 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-069: NTP time a whole second behind after a time pulse sync (fixed)
+
+- **Seen (EVK, ntp suite, 2026-12-04):** N-NTP-03 measured the unit -1000.2 ms from time.cloudflare.com. N-NTP-04 saw the next resync step the clock by +1000524 us. Over 6 reboots N-NTP-02 measured -1000.4, -0.4, -8000.4, -1000.1, -0.28 and -0.25 ms; with two more from the state lines, 5 of 8 boots served time 1 s or 8 s behind until the next resync (59 s). The 8 s case followed an NTP mode re-entry with a full GNSS reconfiguration.
+- **What the u-blox library does (v3.1.14, `u-blox_GNSS.cpp`):** `processUBXpacket()` writes every TIM-TP it parses into `packetUBXTIMTP->data`, but copies it to `callbackData` only when `callbackCopyValid` is false, then sets it. `checkCallbacks()` calls the callback and clears `callbackCopyValid`. So the callback copy is the first TIM-TP parsed since the last `checkCallbacks()`, held until consumed; later ones only update `data`. The firmware calls `checkCallbacks()` only from `GNSS_ZED::update()` in the main loop, while `checkUblox()` also runs inside every command wait (`waitForResponse()` during VALSETs). `storeTIMTPdata()` stamped `timTpArrivalMillis = millis()` when the callback ran, so an old copy looked fresh to `tpISR()`.
+- **Not the whole cause:** with the held copy rejected (fc75035f: use the copy only when it matches `packetUBXTIMTP->data`), 2 of 9 boots were still -1000.1 and -1018.0 ms off. A TIM-TP parsed just before its pulse (inside a VALSET wait during the boot configuration) and delivered just after it is both the latest and stamped fresh; if the next TIM-TP is not delivered before the next pulse, that pulse sets the clock to the previous second. The receiver's own I2C buffer can delay a TIM-TP the same way, so no arrival stamp can be trusted.
+- **Fix (no RAM):**
+  1. fc75035f: `storeTIMTPdata()` ignores a callback copy that isn't the latest TIM-TP the library parsed (`GNSS_ZED::timTpIsLatest()`).
+  2. 9cb4398f: `tpISR()` trusts a time pulse sync only when a later pulse agrees with it. The first sync sets the clock but `rtcSyncd` stays false (no time served) until the clock, read at a later sync within 2.5 s, is on the TIM-TP's second. A 59 s resync that disagrees with the clock by a whole second doesn't step it: it clears `rtcSyncd` (NO_SYNC) and syncs again the same way.
+  3. bfc8a948: while a sync is unconfirmed, `tpISR()` syncs at every pulse (`syncRTCInterval` 1000). Without it, a server that left SYNC after F-065's 3 minutes kept the 59 s interval, never got its confirming pulse within 2.5 s, and stayed in NO_SYNC (seen once on the EVK).
+- **RAM:** the pending state uses the existing `rtcSyncd`, `lastRTCSync`, `gnssSyncTv` and `syncRTCInterval`; no new globals or statics. The 12-byte proposal (ISR statics) was not used.
+- **Verified (EVK, 2026-12-04):** RAM unchanged (85872 bytes). N-NTP-02, 10 reboots in a row on 9cb4398f (bfc8a948 changes only the path after a lost sync): first sync minus the next resync -0.342 to +0.053 ms (0.053, -0.049, -0.326, -0.342, -0.275, -0.167, -0.025, -0.263, -0.119, -0.194), and the unit's clock in every SYNC state line within 0.07 s of this computer's. The full ntp suite passed on 1f61e4e0 (N-NTP-04 resync steps +195 to +414 us). Boot to SYNC is about 3.5 s longer (confirming pulse).
+- **Left:** `rtcUpdate()`'s PVT path has the same staleness (the system time is set 3-4 s behind at boot), but NTP doesn't serve until the confirmed time pulse sync.
+
+### F-065: NTP keeps claiming stratum 1 after GNSS time is lost (fixed)
+
+- **Code:** STATE_NTPSERVER_SYNC dropped to NO_SYNC only when `rtcSyncd` was false, and `rtcSyncd` was cleared only by a time zone change. Without GNSS time the server kept answering stratum 1, LI 0 from a free-running ESP32 clock (about +7 ppm: 27 ms an hour, 0.65 s a day).
+- **Fix (2d2ca953, bfc8a948, no RAM):** STATE_NTPSERVER_SYNC clears `rtcSyncd` when the last time pulse sync is over 3 minutes old (three resyncs), so the server stops answering. `tpISR()` syncs again at the next good pulse (with the F-069 confirmation).
+- **Verified (EVK):** the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). RAM unchanged (85872 bytes).
+- **Not run:** N-NTP-10 (GNSS stopped over the ZED's USB port) needs the EVK's ZED USB port, which isn't available on this bench (COM64 is another unit). Manual check: unplug the EVK's antenna for 5 minutes in NTP mode; the server should stop answering about 3 minutes after the last sync.
+
+### F-071: NTP mode doesn't stay at 1Hz (fixed)
+
+- **Seen (EVK):** entering NTP mode logged `ZED-F9P configured` and then `GNSS measurement rate was 1000 ms (nav rate 1), setting 250 ms (nav rate 1)`.
+- **Cause:** STATE_NTPSERVER_NOT_STARTED calls `ntpConfigureUbloxModule()` (1Hz) and then `gnssConfigureDefaults()`, so `gnssUpdate()` applied `settings.measurementRateMs` next.
+- **Fix (ef985338, no RAM):** `GNSS_ZED::setRate()` treats NTP mode like base mode: it uses 1Hz and leaves `settings.measurementRateMs` alone (the proposed change in `gnssUpdate()` would have let `setRate()` save 1000 ms as the user's rate). The GSV rate limit in the message configuration uses 1Hz in NTP mode too.
+- **Verified (EVK ntp suite):** no measurement rate change while in NTP mode across 8 NTP mode starts (2 of them after a reboot); the `setting 250 ms` lines all follow a return to rover. measurementRateMs read back 250 after the run. RAM unchanged (85872 bytes).
+
+### F-072: NTP handles one request per loop pass (fixed, partly)
+
+- **Seen (EVK, N-NTP-05):** 50 requests back to back: 6 answered. Paced 1 ms apart: 28 of 50. 8 clients x 25 queries: 198 of 200, 95th percentile round trip 26 ms.
+- **Cause:** `ntpServerUpdate()` read one datagram per call, and allocated and freed the 768-byte diagnostics buffer on every pass.
+- **Fix (fe5f9d3d, no RAM):** NTP_STATE_SERVER_RUNNING serves up to 8 queued requests per pass, and allocates `ntpDiag` (PSRAM) only when a request is waiting. The loop checks `available()` rather than `parsePacket()`'s return: `NetworkUDP::parsePacket()` returns 0 while a datagram is still buffered.
+- **Verified (EVK N-NTP-05):** 1 ms spacing 35 of 50 (was 28), 8 clients 198 of 200 with a 95th percentile round trip of 13 ms (was 26 ms). RAM unchanged (85872 bytes).
+- **Left:** back-to-back bursts are still 6-7 of 50. The limit is lwIP's UDP receive mailbox (`CONFIG_LWIP_UDP_RECVMBOX_SIZE=6` in the core's sdkconfig): the 7th datagram of a burst is dropped before the main loop sees it. Raising it needs a core library rebuild and internal RAM, so it is left. Requests that wait in the queue still get a late receive timestamp (no hardware timestamp on the W5500 path).
+
+### F-067: NTP answers non-client packets (fixed)
+
+- **Seen (EVK, N-NTP-07):** 48-byte packets of mode 0, 2, 4, 5, 6 and 7, random bytes and 48 bytes of 0xFF were all answered with a mode 4 reply.
+- **Fix (2fa7790c, no RAM):** `ntpProcessOneRequest()` answers mode 3 only; other modes are dropped with `NTP request ignored: mode N` in the diagnostics.
+- **Verified (EVK N-NTP-07):** only client requests answered, no crash. RAM unchanged (85872 bytes).
+
+### F-066: SPSET accepts out-of-range NTP settings (fixed)
+
+- **Seen (EVK, N-NTP-06):** SPSET accepted ntpPollExponent 2 and 18, ntpPrecision 1 and -31, ntpRootDelay and ntpRootDispersion 1000001, and ethernetNtpPort 0.
+- **Fix (4e1cf5e3, no RAM: const table in flash):** `commandSettingRanges[]` has ethernetNtpPort 1-65535, ntpPollExponent 3-17, ntpPrecision -30-0, ntpRootDelay and ntpRootDispersion 0-1000000, the NTP menu's limits. The NTP menu now refuses port 0 too.
+- **Verified (EVK N-NTP-06).** RAM unchanged (85872 bytes).
+- **Also seen, not changed:** `$SPGET,lastState` returns the state number (23 in NTP mode), while `$SPSET,lastState` takes 0-3 (lastState is deprecated for setState). A new ethernetNtpPort takes effect when NTP mode restarts; neither the menu nor the CLI says so.
+
+### F-068: NTP replies are always version 4 (fixed)
+
+- **Seen (EVK, N-NTP-03/07):** requests of version 1, 2 and 3 were answered with version 4.
+- **Fix (95a30a5b, no RAM):** the reply copies the request's version when it is 1-4 (RFC 4330), otherwise 4.
+- **Verified (EVK N-NTP-03):** a version 3 request gets a version 3 reply. RAM unchanged (85872 bytes).
 
 ### F-060: Web Config on the EVK panics in mDNS (fixed)
 
