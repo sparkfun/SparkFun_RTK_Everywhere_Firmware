@@ -860,112 +860,129 @@ void ntpServerUpdate()
 
     case NTP_STATE_SERVER_RUNNING:
     {
+        // Serve the requests waiting in the receive queue, a few per pass so the main loop keeps running. A
+        // request waiting here gets a late receive timestamp, so serving only one per pass delays the rest.
+        const int ntpMaxRequestsPerPass = 8;
         const size_t ntpDiagSize = 768;
-        char *ntpDiag = (char *)rtkMalloc(ntpDiagSize, "ntpDiag");
-        if (!ntpDiag)
+        char *ntpDiag = nullptr;
+        for (int request = 0; request < ntpMaxRequestsPerPass; request++)
         {
-            systemPrintln("ERROR: Failed to allocate ntpDiag");
-            break;
-        }
-        // Check for new NTP requests - if the time has been sync'd
-        bool processed = ntpProcessOneRequest(systemState == STATE_NTPSERVER_SYNC, (const timeval *)&ethernetNtpTv,
-                                              (const timeval *)&gnssSyncTv, ntpDiag, ntpDiagSize);
-
-        // Print the diagnostics - if enabled
-        if ((settings.debugNtp || PERIODIC_DISPLAY(PD_NTP_SERVER_DATA)) && (strlen(ntpDiag) > 0) && (!inMainMenu))
-        {
-            PERIODIC_CLEAR(PD_NTP_SERVER_DATA);
-            systemPrint(ntpDiag);
-        }
-
-        if (processed)
-        {
-            // Log the NTP request to file - if enabled
-            if (settings.enableNTPFile)
+            // Allocate the diagnostics buffer only when a request is waiting
+            ntpServer->parsePacket();
+            if (ntpServer->available() <= 0)
+                break;
+            if (ntpDiag == nullptr)
             {
-                // Gain access to the SPI controller for the microSD card
-                if (xSemaphoreTake(sdCardSemaphore, fatSemaphore_longWait_ms) == pdPASS)
+                ntpDiag = (char *)rtkMalloc(ntpDiagSize, "ntpDiag");
+                if (!ntpDiag)
                 {
-                    markSemaphore(FUNCTION_NTPEVENT);
+                    systemPrintln("ERROR: Failed to allocate ntpDiag");
+                    break;
+                }
+            }
 
-                    // Get the marks file name
-                    char fileName[55];
-                    bool fileOpen = false;
-                    bool sdCardWasOnline;
-                    int year;
-                    int month;
-                    int day;
+            // Check for new NTP requests - if the time has been sync'd
+            bool processed = ntpProcessOneRequest(systemState == STATE_NTPSERVER_SYNC,
+                                                  (const timeval *)&ethernetNtpTv, (const timeval *)&gnssSyncTv,
+                                                  ntpDiag, ntpDiagSize);
 
-                    // Get the date
-                    year = rtc.getYear();
-                    month = rtc.getMonth() + 1;
-                    day = rtc.getDay();
+            // Print the diagnostics - if enabled
+            if ((settings.debugNtp || PERIODIC_DISPLAY(PD_NTP_SERVER_DATA)) && (strlen(ntpDiag) > 0) && (!inMainMenu))
+            {
+                PERIODIC_CLEAR(PD_NTP_SERVER_DATA);
+                systemPrint(ntpDiag);
+            }
 
-                    // Build the file name
-                    snprintf(fileName, sizeof(fileName), "/NTP_Requests_%04d_%02d_%02d.txt", year, month, day);
-
-                    // Try to gain access the SD card
-                    sdCardWasOnline = online.microSD;
-                    if (online.microSD != true)
-                        beginSD();
-
-                    if (online.microSD == true)
+            if (processed)
+            {
+                // Log the NTP request to file - if enabled
+                if (settings.enableNTPFile)
+                {
+                    // Gain access to the SPI controller for the microSD card
+                    if (xSemaphoreTake(sdCardSemaphore, fatSemaphore_longWait_ms) == pdPASS)
                     {
-                        // Check if the NTP file already exists
-                        bool ntpFileExists = false;
-                        ntpFileExists = sd->exists(fileName);
+                        markSemaphore(FUNCTION_NTPEVENT);
 
-                        // Open the NTP file
-                        SdFile ntpFile;
+                        // Get the marks file name
+                        char fileName[55];
+                        bool fileOpen = false;
+                        bool sdCardWasOnline;
+                        int year;
+                        int month;
+                        int day;
 
-                        if (ntpFileExists)
+                        // Get the date
+                        year = rtc.getYear();
+                        month = rtc.getMonth() + 1;
+                        day = rtc.getDay();
+
+                        // Build the file name
+                        snprintf(fileName, sizeof(fileName), "/NTP_Requests_%04d_%02d_%02d.txt", year, month, day);
+
+                        // Try to gain access the SD card
+                        sdCardWasOnline = online.microSD;
+                        if (online.microSD != true)
+                            beginSD();
+
+                        if (online.microSD == true)
                         {
-                            if (ntpFile.open(fileName, O_APPEND | O_WRITE))
+                            // Check if the NTP file already exists
+                            bool ntpFileExists = false;
+                            ntpFileExists = sd->exists(fileName);
+
+                            // Open the NTP file
+                            SdFile ntpFile;
+
+                            if (ntpFileExists)
                             {
-                                fileOpen = true;
+                                if (ntpFile.open(fileName, O_APPEND | O_WRITE))
+                                {
+                                    fileOpen = true;
+                                    sdUpdateFileCreateTimestamp(&ntpFile);
+                                }
+                            }
+                            else
+                            {
+                                if (ntpFile && ntpFile.open(fileName, O_CREAT | O_WRITE))
+                                {
+                                    fileOpen = true;
+                                    sdUpdateFileAccessTimestamp(&ntpFile);
+
+                                    // If you want to add a file header, do it here
+                                }
+                            }
+
+                            if (fileOpen)
+                            {
+                                // Write the NTP request to the file
+                                ntpFile.write((const uint8_t *)ntpDiag, strlen(ntpDiag));
+
+                                // Update the file to create time & date
                                 sdUpdateFileCreateTimestamp(&ntpFile);
+
+                                // Close the mark file
+                                ntpFile.close();
                             }
-                        }
-                        else
-                        {
-                            if (ntpFile && ntpFile.open(fileName, O_CREAT | O_WRITE))
-                            {
-                                fileOpen = true;
-                                sdUpdateFileAccessTimestamp(&ntpFile);
 
-                                // If you want to add a file header, do it here
-                            }
+                            // Dismount the SD card
+                            if (!sdCardWasOnline)
+                                endSD(true, false);
                         }
 
-                        if (fileOpen)
-                        {
-                            // Write the NTP request to the file
-                            ntpFile.write((const uint8_t *)ntpDiag, strlen(ntpDiag));
+                        // Done with the SPI controller
+                        xSemaphoreGive(sdCardSemaphore);
 
-                            // Update the file to create time & date
-                            sdUpdateFileCreateTimestamp(&ntpFile);
-
-                            // Close the mark file
-                            ntpFile.close();
-                        }
-
-                        // Dismount the SD card
-                        if (!sdCardWasOnline)
-                            endSD(true, false);
-                    }
-
-                    // Done with the SPI controller
-                    xSemaphoreGive(sdCardSemaphore);
-
-                    lastLoggedNTPRequest = millis();
-                    ntpLogIncreasing = true;
-                } // End sdCardSemaphore
+                        lastLoggedNTPRequest = millis();
+                        ntpLogIncreasing = true;
+                    } // End sdCardSemaphore
+                }
             }
         }
 
         if ((millis() - lastLoggedNTPRequest) > 5000)
             ntpLogIncreasing = false;
-        rtkFree(ntpDiag, "ntpDiag");
+        if (ntpDiag != nullptr)
+            rtkFree(ntpDiag, "ntpDiag");
         break;
     }
     }
