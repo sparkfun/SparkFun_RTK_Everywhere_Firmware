@@ -333,7 +333,8 @@ def ntp_unsynced(ctx):
             time.sleep(0.2)
         ignored = [l for l in dev.lines_since(since) if "NTP request ignored" in l]
         sync_t = dev.lines[sync_idx].t if sync_idx is not None else None
-        early = [r for r in replies if sync_t is None or r.t4 < sync_t - 0.05]
+        # The SYNC line can reach this computer a few hundred ms after the first reply (USB serial batching)
+        early = [r for r in replies if sync_t is None or r.t4 < sync_t - 0.3]
         ctx.metric("requests", sent)
         ctx.metric("ignored_lines", len(ignored))
         if sync_t:
