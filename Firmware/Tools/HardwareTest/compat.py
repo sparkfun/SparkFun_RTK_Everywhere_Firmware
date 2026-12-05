@@ -111,6 +111,8 @@ def same_version(reported, image_version, images):
         return False
     if reported == image_version:
         return True
+    if reported.startswith(image_version + "_"):
+        return True  # LG290P builds can add a suffix: LG290P03AANR01A06S_PPP_TEMP0829
     prefixed = [v for v, _, _ in images if v.startswith(reported + ".")]
     return (len(prefixed) == 1) and (prefixed[0] == image_version)
 
@@ -215,6 +217,8 @@ def install(ctx, server, image, subsystem, timeout=1200):
     dev = ctx.dev
     set_request_type(dev, subsystem, "Always update")
     since = dev.mark()
+    panics_before = len(dev.events.panics)
+    requests_before = len(server.requests)
     ctx.expected_reboots += 1
     dev.exe("UPDATEFIRMWARE", timeout=10)
     dev.in_cli = dev.in_menu = False
@@ -222,7 +226,7 @@ def install(ctx, server, image, subsystem, timeout=1200):
     idx, m = dev.wait_for(r"rst:0x|ets [A-Z][a-z]{2} |UPDATEFIRMWARE,ERROR.*|[Ff]irmware update failed.*", timeout,
                           since, raise_on_timeout=False)
     seconds = round(time.time() - start)
-    sent = sum(n for p, n in server.requests if p.startswith("/firmware.bin"))
+    sent = sum(n for p, n in server.requests[requests_before:] if p.startswith("/firmware.bin"))
     if idx is None:
         return False, seconds, f"no restart within {timeout} s ({sent} of {len(data)} bytes sent)"
     if "rst:" not in m.group(0) and "ets " not in m.group(0):
@@ -230,6 +234,9 @@ def install(ctx, server, image, subsystem, timeout=1200):
         return False, seconds, m.group(0)
     dev.wait_for_boot(idx, 90)
     time.sleep(20)  # Subsystems report their versions during start-up
+    if len(dev.events.panics) > panics_before:
+        # The restart was a crash, not the end of the update
+        return False, seconds, f"crashed: {dev.events.panics[panics_before].text} ({sent} bytes sent)"
     return True, seconds, f"{sent} bytes sent"
 
 
@@ -247,6 +254,9 @@ def main():
     ap.add_argument("--peer", help="second unit, for the two-unit LoRa tests")
     ap.add_argument("--mosaic-usb")
     ap.add_argument("--list", action="store_true", help="show the plan and exit without changing anything")
+    ap.add_argument("--recover", metavar="VERSION",
+                    help="install this one image whatever the unit reports (ie, after a failed install left the "
+                         "subsystem without firmware), then stop")
     ap.add_argument("--config", default=os.path.join(HERE, "hwtest_config.json"))
     args = ap.parse_args()
     args.have = list(set(args.have) | {"wifi"})
@@ -286,6 +296,32 @@ def main():
     images = images_for(sub, chip, caps["product"], repo_files())
     print(f"{sub} on {caps['deviceName']}: currently {start_version or 'unknown'}")
     print("repo images: " + ", ".join(v for v, _, _ in images))
+    if args.recover:
+        image = next((i for i in images if i[0] == args.recover), None)
+        if image is None:
+            sys.exit(f"{args.recover} is not in the repo")
+        ctx._result = Result("recover", "recover", PASS, 0.0)
+        ctx.expected_reboots = 0
+        server = FirmwareServer(None)
+        csv_url_was = dev.get("csvUrl")
+        done = False
+        try:
+            print(f"\n== recovering {sub}: installing {args.recover} ...", flush=True)
+            ok, seconds, note = install(ctx, server, image, sub)
+            back = current_version(dev, sub, caps)
+            done = ok and same_version(back, args.recover, images)
+            print(f"   {'recovered' if done else 'RECOVER FAILED'}: {note}, {seconds} s, reports {back}", flush=True)
+        finally:
+            set_request_type(dev, sub, "Update to product release")
+            dev.set("csvUrl", f'"{csv_url_was}"')
+            ctx.restore_settings()
+            dev.exe("SAVE")
+            dev.exit_cli()
+            server.close()
+            dev.close()
+            log_file.close()
+            hwtest.move_log(log_file.name, os.path.join(HERE, "results", f"{stamp}_compat_recover_{sub}.log"))
+        return 0 if done else 1
     restore = next((i for i in images if same_version(start_version, i[0], images)), None)
     if restore is None:
         sys.exit(f"the current version '{start_version}' is not in the binaries repo, so it could not be restored. "

@@ -15,13 +15,14 @@
 import http.server
 import os
 import re
+import socket
 import threading
 import time
 import zlib
 
 from rtk_device import BOOT_START_PATTERN
 from testlib import test
-from tests_network import local_ip_for, start_station, wait_station_ip
+from tests_network import local_ip_for, nmea_ok, start_station, wait_station_ip
 
 CSV_HEADER = ("model,subsystem,chip,version_major,version_minor,version_patch,version_revision,release_candidate,"
               "file_name,file_bytes,file_crc32\n"
@@ -177,8 +178,41 @@ def update_bad_crc(ctx):
             time.sleep(10)
         ctx.check(len(dev.events.reboots) == reboots, "no reboot")
         ctx.check(dev.get("observationSeconds") is not None, "the unit still answers")
+        # The update stops the GNSS tasks; with no reboot to restart them, they must be started again
+        count = nmea_over_tcp(ctx, 8)
+        ctx.check(count >= 5, f"GNSS data flows after the refused update ({count} NMEA sentences in 8 s over TCP)")
     finally:
         server.close()
+
+
+def nmea_over_tcp(ctx, seconds):
+    """Good NMEA sentences read from the unit's TCP server (station WiFi) in 'seconds'."""
+    dev = ctx.dev
+    since = dev.mark()
+    ctx.set_temp("tcpOverWiFiStation", 1)
+    ctx.set_temp("enableTcpServer", 1)
+    port = int(dev.get("tcpServerPort"))
+    dev.exit_cli()
+    unit_ip = wait_station_ip(ctx, since)
+    conn, deadline = None, time.time() + 30
+    while conn is None and time.time() < deadline:
+        try:
+            conn = socket.create_connection((unit_ip, port), timeout=5)
+        except OSError:
+            time.sleep(2)
+    ctx.require(conn is not None, f"TCP server {unit_ip}:{port} accepts a connection")
+    raw, end = b"", time.time() + seconds
+    with conn:
+        conn.settimeout(0.5)
+        while time.time() < end:
+            try:
+                chunk = conn.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            raw += chunk
+    return len([l for l in raw.decode(errors="replace").splitlines() if nmea_ok(l)])
 
 
 @test("U-FW-04", "Firmware update installs the image from the local server and the unit restarts on it",

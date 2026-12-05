@@ -10,16 +10,15 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
-| F-018 | Confirmed | 2026-11-28 Q-FW-01 | FPL d99.99-Nov 28 2026 | The firmware check's HTTPS fetch fails (`connection refused`) with about 25 KB of internal heap free (WiFi and BT on) |
-| F-048 | Open | 2026-12-02 R-LORA-11 | FPL + FPM | FPL as LoRa base: its USB drops 1 s after transmit starts and the FPM rover receives nothing (FPM to FPL works) |
-| F-049 | Open | 2026-12-02 R-ESPNOW-12 | FPX-T (ZED-X20P HPG 2.10) | With Galileo HAS on (pppMode 2, the default), a converged HAS solution is reported as RTK Float (state STATE_ROVER_RTK_FLOAT) with no RTK corrections |
+| F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
 
-### F-049: ZED-X20P reports HAS PPP as RTK Float (open)
+### NTP suite results (EVK, 2026-12-04, d99.99-Dec 4 2026)
 
-- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
-- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
-- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
-- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
+- **Works:** setState 2 and the System menu `N` enter NTP mode, the mode survives a reset, setState 0 returns to rover and the port goes quiet. Unsynchronized, requests are dropped (89 `NTP request ignored` without sky). Synchronized replies: LI 0, version 4, mode 4, stratum 1, poll/precision/root delay/root dispersion/reference ID from the settings, originate echoes the client exactly, receive before transmit, reference timestamp on the time pulse second. Debug NTP prints values matching the packet. A -07:30 time zone doesn't change the time served (+0.17 ms). Each setting changes the reply.
+- **Accuracy (N-NTP-04, 100 queries in 3.5 minutes, no lost replies):** -0.16 ms from time.cloudflare.com (this computer +51.8 ms from it, spread 0.22 ms); jitter 0.17 ms SD over the lower-delay half (3.9 ms SD over all, from replies that waited in the main loop, delay up to 77 ms); median round trip 2.9 ms; server processing 0.55 ms median, 1.3 ms max. The ESP32 clock gains about 7.3 ppm and is reset every 59 s: up to about 0.45 ms of error just before each resync. So roughly half a millisecond, not sub-100 us; the TP sync itself is sharp (reference timestamps fall on .000000). A 5-minute log (2 queries a second) showed the same sawtooth every minute: the clock loses 0.46-0.59 ms per 59 s and each resync steps it +0.39 to +0.54 ms. One resync in a second N-NTP-04 run stepped +5.6 ms (the other three +0.4 to +0.56 ms); not explained, and N-NTP-04's 1 ms check reports it if it comes back.
+- **Load:** see F-072.
+- **After the fixes (2026-12-04, bfc8a948):** 8 of 9 pass, N-NTP-10 skipped (needs the ZED's USB port). N-NTP-04 failed once on one resync step of -7062 us (others +278, +389); run again it passed: 100 of 100 answered, -0.28 ms from time.cloudflare.com, jitter 0.14 ms SD over the lower-delay half, resync steps +264 to +352 us. On 1f61e4e0 (before bfc8a948) all 9 passed. Boot to SYNC is now about 21.5 s (was about 18 s): the first time pulse sync waits for a confirming pulse (F-069).
+- **Resync steps of several ms (not fixed, seen before and after the F-069 changes):** a -7.06 ms step means the clock was set about 7 ms late, so `tpISR()` ran about 7 ms after the pulse edge; the earlier +5.6 ms step is the same in reverse. The clock is then off by that much until the next resync (59 s). Interrupt latency is the likely cause (flash writes or another interrupt holding the core). Not investigated further; N-NTP-04's 1 ms check catches it.
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
@@ -31,6 +30,16 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **FPL GNSS side checked (temporary diagnostic build):** as a LoRa base, the LG290P's UART2 (to the radio) is 115200 with input protocols 4 (RTCM3) and output protocols 7 (includes RTCM). So RTCM reaches the FPL's radio UART; the remaining suspects are the FPL's radio transmitting, or the receiving radio.
 - **Torch as LoRa base, FPX-T as rover (2026-12-02 22:01, R-LORA-11 PASS):** the FPX reached RTK Fix straight away (9121 bytes sent by the Torch over the test) and dropped RTK when the base stopped. The Facet FP receive path (radio straight into the GNSS) works on this bench, so the FPL's radio transmit is the remaining suspect.
 - **Next:** the FPL as LoRa base with the FPX as rover (R-LORA-11 with `--port <FPX> --peer <FPL>`). If the FPX gets nothing, check the FPL's radio (firmware 3.0.1?, antenna, transmit gain) or swap radios.
+- **FPL base / FPX-T rover and the reverse (2026-12-03, both radios 3.0.1, both units 30-37 SIV):** R-LORA-11 (FPL base) and R-LORA-10 (FPX-T base) both failed at 920 MHz and at 910 MHz; the rover stayed at 3D Fix (once DGPS Fix on the FPL). A new LoRa antenna on the FPL changed nothing (R-LORA-11 again, 318 KB sent). The bases hand the radio about 3200 bytes per 3 s (FPL, LG290P) and 2300 (FPX-T, ZED-X20P); the passing Torch base sent 9121 bytes over its whole test. The mosaic (FPM) and UM980 (Torch) bases worked; the LG290P and ZED bases don't. Leading suspect: the LG290P/ZED base RTCM volume exceeds what the radio carries at its default air rate (the firmware doesn't set it; the radio reports bps 38400, bw 250), so the rover gets partial epochs. Next: cut the FPL base's RTCM to a Torch-like set and rerun R-LORA-11.
+- **Link vs data (2026-12-03):** the debug menu's dedicated LoRa TX/RX test (Debug Hardware 27 on the FPL, 26 on the FPX-T): 31 of 31 test sentences received intact, and about 42 more in a row afterwards. The radio link works.
+- **Not RTCM volume (2026-12-03, corrected):** an earlier note here blamed RTCM volume. Steady-state rates measured with the FPL in base for 75 s each: full default set 958 B/s, without NavIC 958 B/s (no NavIC satellites here), GPS+Galileo+BeiDou only 822 B/s. After the link test, R-LORA-11 passed with every set tried: GPS+Galileo+BeiDou, +GLONASS, +QZSS, +GLONASS+QZSS, +NavIC, and the full default set. Before it, all six runs failed (four FPL base, two FPX-T base), including at 910 and 920 MHz and with a new LoRa antenna.
+- **Best explanation:** a radio (most likely the FPL's) was in a bad state since at least 2026-12-02, and the reset the debug TX/RX test gives the STM32 (power on, exit bootloader) cleared it. An ESP32 reboot may not reset the radio. Not proven, as the state is gone.
+- **Next if it comes back:** before resetting anything, read the radio's settings in command mode (AT queries) on both units, and check whether a radio-only reset alone fixes it. A lighter LoRa base message set and a byte-rate warning are parked in git stash (`LoRa base: GLONASS/QZSS/NavIC off...`) in case volume does turn out to matter at range.
+- **Cause found (2026-12-03 overnight, temporary diagnostic build):** radio firmware 3.0.1 (`UART_ErrorCallback`, drv_uart.c) restarts reception only after a DMA or overrun error, and the STM32 HAL stops DMA reception on any UART error. So a framing or noise error on the data port fed by the GNSS UART2 ends RTCM forwarding until the radio is power cycled. The ESP32 configured the radio as soon as a fixed base started (`LoRa.ino`, LORA_IDLE), before the LG290P saved and reset in `configureBase()` and `fixedBaseStart()`, and that reset glitches UART2. The ESP32 can't see it: `loraState` stays LORA_TX and the RTCM byte count keeps rising. Every reconfigure power cycles the radio, which is why the debug-menu TX/RX test cleared it.
+- **Reproduced:** LG290P reset or a 1 s burst at 9600 baud while transmitting: 0 bytes over the air until a radio reconfigure. Base Assist on the FPL, 0 of 5 transmitted. A 3 h fixed base without disturbance: 90 of 90 sniffs received.
+- **Fix (027d0e05, no RAM):** on Facet FP the radio is configured only once the GNSS has finished changing mode, the radio baud is set before the radio is configured, and the ZED skips the UART2 baud rewrite when unchanged. Base Assist 8 of 8 with the fix.
+- **Radio firmware:** 3.0.3 restarts reception on a framing error. Base Assist 6 of 6 and LG290P reset 2 of 2 with the old ESP32 logic, but a wrong-baud burst still stalls it (0 of 2), so the radio fix is partial: it should restart on any UART error. 3.0.3 is published in the binaries repo (b173579, 91580 bytes, CRC 0xdc421866) as the OTA LoRa update.
+- **Mixed versions:** 0.0.5 and 1.0.2 rovers do not receive from a 3.0.1 base (R-LORA-11 fail); 3.0.1 on both passes.
 - **Harness:** a Torch can't be the LoRa rover in these tests. Its radio shares the USB serial port: 30 s after the last USB input the rover hands the port to the radio and ignores USB until the cable is unplugged. R-LORA-10/11 skip a Torch rover, and turn LoRa off on a Torch base before it goes back to rover.
 
 ### F-018: HTTPS fails with WiFi and BT on
@@ -52,8 +61,8 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Result (TX2, steps 1 and 2):** rover with BT 75 KB internal free (was 63 KB). Quick suite with WiFi and RTCM: 19 of 19 pass, including Q-HEAP-01; internal free during WiFi streaming 30.7 KB at its lowest, and 22.4 KB lowest ever (was 15-19 KB and 10 KB). Postcard quick suite 13 of 13. SPP with RTCM 3 of 3 (RTK fixed each time); lowest unused BTC 2492, BTU 2388, spp_tx 2152 bytes.
 - **Committed:** f8ab8de2 (stacks), 6d8bf1bc (libbt.a). The lib builder repo needs the same two `defconfig.esp32` lines, or its next build restores the 8 KB stacks.
 - **FPM (mosaic-X5, 2026-12-01):** gnssRead lowest unused 3232 of 5120 bytes over the quick and modes suites, so 5120 holds on the mosaic too. `sys_evt` (the IDF system event task, 2048 bytes) got down to 612 bytes unused. With ESP-NOW on (one peer) the WiFi driver is always running: rover 35 KB internal free, and the low point reached 10 KB with an SPP client connected and WiFi tests running.
-- **Still to check:** gnssRead at 5120 was measured on the LG290P and mosaic-X5 only. Check its watermark on the ZED (EVK), mosaic-X5 and UM980, and on a unit with tilt: since 815a6a72 tilt compensation runs in gnssRead (about 200 bytes of locals plus a formatted print).
-- **Not known yet:** whether the released firmware has the same problem on an FP. Try the d3.5 release, then look at what TLS still takes from internal RAM. Any fix must move memory to PSRAM; ask before anything that needs internal RAM.
+- **gnssRead checked (2026-12-03, quick suite with a task watermark build):** lowest unused of 5120 bytes: FPX-T (ZED-X20P, tilt on) 3332, Torch (UM980, tilt on) 2944. With the LG290P (3328) and mosaic-X5 (3232) results, 5120 holds on every GNSS. Internal heap low point: FPX-T 16.8 KB, Torch 21.6 KB.
+- **Released firmware vs RC (FPL, 2026-12-03, Bluetooth dual mode, WiFi station, each check from a fresh boot):** v3.4 release 5 of 5 checks succeeded (15-20 s); RC at HEAD 5 of 5 (Q-FW-01, about 19 s). The Nov 28 failure on this FPL came before the stack and libbt changes, so those are taken as the fix. Watch Q-FW-01 and Q-HEAP-01 on later runs.
 
 ## Watching
 
@@ -61,9 +70,22 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Found | Unit | Summary |
 |---|---|---|---|
-| F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30) |
+| F-070 | 2026-12-04 | EVK | After a reset in NTP mode, `GNSS ZED failed to begin. Trying again.` in 2 of 10 boots, and once the retry failed too (`GNSS ZED offline`): NTP mode then sits in NTPSERVER_NOT_STARTED with no message |
+| F-064 | 2026-12-03 | EVK | Internal heap with Ethernet, Bluetooth and ESP-NOW (broadcast, no peers): 23 KB free in rover, low point 13 KB during the deep suite. No failure seen |
+| F-003 | 2026-11-25 | EVK | After a panic the unit hangs instead of rebooting. The TX2 rebooted cleanly after the F-020 panic (2026-11-30); the EVK rebooted in 0.6 s on D-PANIC-01 (2026-12-03) |
 | F-047 | 2026-12-02 | FPM | The display and CLI show No Fix (and sometimes SIV 0) while the mosaic-X5's own NMEA has a position. Diagnostic 93aec9b9 and `mosaic_watch.py` capture both sides next time |
 | F-027 | 2026-12-01 | TX2 | Straight after a BLE session from the same PC, the SPP port can't connect (`The network location cannot be reached`) for up to 30 s. Same on firmware before the F-018 changes. Likely Windows keeping the BLE link open while the unit takes one client at a time |
+
+### F-070: ZED fails to begin after a reset (watching)
+
+- **Seen (EVK, 2026-12-04, ntp suite):** after an RTS reset (logged as POWERON_RESET) at 16:34:21 the I2C scan found the ZED at 0x42, then `GNSS ZED failed to begin. Trying again.` and `GNSS ZED offline`. The unit stayed in STATE_NTPSERVER_NOT_STARTED (`online.gnss` false: the state returns at once), so NTP never started, with no message on the console. `gnssModuleInfo` read `ZED-F9P Firmware:  ID: `. A `$SPEXE,REBOOT` brought it back (first attempt failed again, the retry worked).
+- **Not every boot:** 8 other resets the same afternoon began first time. The ZED isn't reset with the ESP32, so it may be mid-transmission on I2C or busy when `begin()` polls it.
+- **Next if it comes back:** log why `begin()` fails (the library's debug output), and try a third attempt or an I2C bus recovery (clock out 9 pulses) before giving up. NTP mode could also say `GNSS offline` instead of waiting silently.
+
+### F-064: EVK internal heap with ESP-NOW on (watching)
+
+- **Seen (EVK d99.99-Dec 3 2026, Ethernet, Bluetooth, `enableEspNow` 1 with 0 peers):** rover 22.9-23.0 KB internal free (low point 21.8 KB); with `enableEspNow` 0, 46.0 KB (low point 45.1 KB). So ESP-NOW costs about 23 KB, the WiFi driver it keeps running. Low points over the suites: quick 21.5 KB (Q-HEAP-01 passes, limit 20 KB), modes 15.4 KB, deep 13.2 KB. D-SOAK-01: rover free heap flat over 9 cycles (no leak).
+- **Not a bug:** with no peers ESP-NOW runs in broadcast mode on purpose (ESPNOW.ino), so a base can feed any rover. No failure seen in any suite. Watch it with F-018: if a TLS or TCP failure shows up on an EVK, check this first.
 
 ### F-047: mosaic-X5 fix or satellite count not updating (watching)
 
@@ -81,6 +103,8 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Expected:** the ESP32 reboots, and the next boot reports `ESP_RST_PANIC` (Begin.ino handles this, and `haltOnPanic` exists for when halting is wanted).
 - **Build settings** (esp32 core 3.0.7 sdkconfig): `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` with no delay, so the panic handler should reboot. But `CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y` (ELF format) runs a core dump to flash first, right after the `ELF file SHA256` line where the unit stops. The FPL's partition table has no coredump partition (every boot logs `No core dump partition found!`), although RTKEverywhere.csv now has one at 0xF80000. Units updated in the field keep their old partition table.
 - **Likely cause (to be confirmed):** the core dump step hangs when it has no partition (or with PSRAM task stacks), so the reboot never happens.
+- **Tested (2026-12-03, `$SPEXE,PANIC`, 6fba3b9d, D-PANIC-01):** all three units rebooted on their own and the next boot reported `ESP_RST_PANIC`. The FPX-T and Torch have the old partition table (app 0x640000, no coredump partition): the core dump failed straight away (`Core dump flash config is corrupted`, `Core dump write failed`), then `Rebooting...`. The Postcard has the coredump partition and rebooted too. So the core dump step is not the cause, and the RTC watchdog backstop was not added. The EVK hang (old firmware, F-001 crash) stays unexplained; D-PANIC-01 in the deep suite will catch it if a hang comes back.
+- **EVK (2026-12-03, d99.99-Dec 3 2026, a different EVK from the 2026-11-25 one):** D-PANIC-01 passed: rebooted on its own 0.6 s after the panic, next boot `ESP_RST_PANIC`. The five F-060 mDNS panics on the same unit also rebooted on their own (after `Re-entered core dump!`). No hang on any of them.
 - **Proposed fix (no RAM):**
   1. Add a deliberate crash for testing, `$SPEXE,PANIC`, built only with `ENABLE_DEVELOPER`. Code only, no RAM.
   2. Confirm the hang on the FPL (no coredump partition), and compare with a unit flashed with the current partition table.
@@ -91,6 +115,24 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-069 | fc75035f, 9cb4398f, bfc8a948 | EVK: N-NTP-02 10 of 10 reboots agree with the next resync (-0.342 to +0.053 ms); before, 5 of 8 boots were 1 s or 8 s off, and 2 of 9 with fc75035f alone | NTP time a whole second (once 8 s) behind for up to a minute after a time pulse sync: the sync used a TIM-TP that reached the main loop after its pulse |
+| F-065 | 2d2ca953, bfc8a948 | EVK: the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). GNSS loss itself (N-NTP-10) not run: needs the ZED's USB port | NTP kept answering stratum 1 forever after GNSS time was lost |
+| F-071 | ef985338 | EVK ntp suite: no rate change in NTP mode (every `setting 250 ms` line is in rover); measurementRateMs stays 250 | NTP mode forced 1Hz, then the full reconfiguration set the user's rate again |
+| F-072 | fe5f9d3d | EVK N-NTP-05: 1 ms spacing 35 of 50 answered (was 28), 8 clients p95 round trip 13 ms (was 26 ms); back-to-back bursts still 6-7 of 50 (lwIP UDP receive queue) | The NTP server handled one request per main loop pass |
+| F-067 | 2fa7790c | EVK N-NTP-07: only client requests answered | NTP answered packets of every mode as client requests |
+| F-066 | 4e1cf5e3 | EVK N-NTP-06 | SPSET accepted NTP values the NTP menu refuses, and port 0 |
+| F-068 | 95a30a5b | EVK N-NTP-03: a version 3 request gets a version 3 reply | NTP replies were always version 4 |
+| F-060 | 5fb110b4 | EVK: W-WEB-02/03 10 of 10 sessions (3 of 6 panicked before); mDNS answers in rover, Web Config and after | EVK with ESP-NOW on: entering Web Config panicked in mDNS (LoadProhibited) on the next mDNS packet over Ethernet |
+| F-061 | harness bee5551e | EVK: Q-NTRIPS-01, Q-TCP-01/02/03, Q-WEB-01 pass over Ethernet | The network tests waited 90 s for a WiFi station that a unit on Ethernet never starts |
+| F-062 | bd42fab0 | not yet on hardware | GSV was rescaled to 1 Hz whenever the ZED measurement rate was written, overwriting the user's GSV rate. Now the user's setting is kept and GSV is limited to 1 Hz when sent (ZED, LG290P, UM980) |
+| F-063 | harness 56f4cd1b | EVK: webconfig suite, no settings changed | W-WEB-05 left coordinateInputType at 7 (DD MM SS) |
+| F-049 | none: expected | FPX-T: converged HAS shows RTK Float | ZED-X20P HAS PPP reported as RTK Float with no RTK corrections. By design |
+| F-018 | f8ab8de2, 6d8bf1bc | FPL, WiFi + BT dual: RC 5 of 5 firmware checks (Q-FW-01, about 19 s each); v3.4 release 5 of 5 | The firmware check's HTTPS fetch failed (`connection refused`) with WiFi and BT on, from low internal heap |
+| F-059 | 5b462029 | Postcard: DATA port 115200 read back 460800 after a reboot before, 115200 after | A DATA port baud rate set by the user (Postcard, Torch X2) was reset to 460800 at every boot |
+| F-058 | Unicore library f8e648e (library PR #34, not yet released) | Torch: 3 of 5 boots failed before; 10 of 10 read the identity first try (0.06-0.14 s) after | At many boots the Torch read `Unicore Model Unknown 0` or `firmware: Error` |
+| F-057 | 74e614e9 | FPX-T: U-FW-03 0 NMEA over TCP before, 602 in 8 s after | After a firmware update that failed or installed nothing (no reboot), the GNSS tasks stayed stopped: no NMEA or RTCM anywhere until a mode change or reboot |
+| F-056 | 7bf1e041 | Torch: LoRa 2.0.1, 2.0.2 installed and passed, 3.0.1 restored | Updating the Torch's LoRa radio over WiFi crashed the unit (null UART) |
+| F-055 | ff6c3c24 | FPX-T: LoRa 0.0.5 and 1.0.2 installed and passed, 3.0.1 restored | LoRa radio update over WiFi failed partway on a Facet FP with tilt, leaving the radio without firmware |
 | F-054 | 79ecb4ad | Torch (UM980 17548): profile change, then fixed base and rover config complete in 7-18 s | After a profile change the Torch hung in ROVER/BASE_CONFIG_WAIT forever: the RTCM 1033 request never cleared |
 | F-053 | f1fd4a79 | FPX-T d99.99-Dec 2 2026: pppMode 0 -> 3D Fix within 60 s, 2 -> PPP Converging | `SPSET pppMode` (and the other ppp* settings) never reached the receiver: HAS stayed on with pppMode 0 |
 | F-050 | cd1c980a | FPX-T d99.99-Dec 2 2026: Q-TCP-01/02 eight runs | A TCP server client disconnecting crashed the unit: the client was freed from two tasks |
@@ -140,6 +182,136 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
 
+### F-069: NTP time a whole second behind after a time pulse sync (fixed)
+
+- **Seen (EVK, ntp suite, 2026-12-04):** N-NTP-03 measured the unit -1000.2 ms from time.cloudflare.com. N-NTP-04 saw the next resync step the clock by +1000524 us. Over 6 reboots N-NTP-02 measured -1000.4, -0.4, -8000.4, -1000.1, -0.28 and -0.25 ms; with two more from the state lines, 5 of 8 boots served time 1 s or 8 s behind until the next resync (59 s). The 8 s case followed an NTP mode re-entry with a full GNSS reconfiguration.
+- **What the u-blox library does (v3.1.14, `u-blox_GNSS.cpp`):** `processUBXpacket()` writes every TIM-TP it parses into `packetUBXTIMTP->data`, but copies it to `callbackData` only when `callbackCopyValid` is false, then sets it. `checkCallbacks()` calls the callback and clears `callbackCopyValid`. So the callback copy is the first TIM-TP parsed since the last `checkCallbacks()`, held until consumed; later ones only update `data`. The firmware calls `checkCallbacks()` only from `GNSS_ZED::update()` in the main loop, while `checkUblox()` also runs inside every command wait (`waitForResponse()` during VALSETs). `storeTIMTPdata()` stamped `timTpArrivalMillis = millis()` when the callback ran, so an old copy looked fresh to `tpISR()`.
+- **Not the whole cause:** with the held copy rejected (fc75035f: use the copy only when it matches `packetUBXTIMTP->data`), 2 of 9 boots were still -1000.1 and -1018.0 ms off. A TIM-TP parsed just before its pulse (inside a VALSET wait during the boot configuration) and delivered just after it is both the latest and stamped fresh; if the next TIM-TP is not delivered before the next pulse, that pulse sets the clock to the previous second. The receiver's own I2C buffer can delay a TIM-TP the same way, so no arrival stamp can be trusted.
+- **Fix (no RAM):**
+  1. fc75035f: `storeTIMTPdata()` ignores a callback copy that isn't the latest TIM-TP the library parsed (`GNSS_ZED::timTpIsLatest()`).
+  2. 9cb4398f: `tpISR()` trusts a time pulse sync only when a later pulse agrees with it. The first sync sets the clock but `rtcSyncd` stays false (no time served) until the clock, read at a later sync within 2.5 s, is on the TIM-TP's second. A 59 s resync that disagrees with the clock by a whole second doesn't step it: it clears `rtcSyncd` (NO_SYNC) and syncs again the same way.
+  3. bfc8a948: while a sync is unconfirmed, `tpISR()` syncs at every pulse (`syncRTCInterval` 1000). Without it, a server that left SYNC after F-065's 3 minutes kept the 59 s interval, never got its confirming pulse within 2.5 s, and stayed in NO_SYNC (seen once on the EVK).
+- **RAM:** the pending state uses the existing `rtcSyncd`, `lastRTCSync`, `gnssSyncTv` and `syncRTCInterval`; no new globals or statics. The 12-byte proposal (ISR statics) was not used.
+- **Verified (EVK, 2026-12-04):** RAM unchanged (85872 bytes). N-NTP-02, 10 reboots in a row on 9cb4398f (bfc8a948 changes only the path after a lost sync): first sync minus the next resync -0.342 to +0.053 ms (0.053, -0.049, -0.326, -0.342, -0.275, -0.167, -0.025, -0.263, -0.119, -0.194), and the unit's clock in every SYNC state line within 0.07 s of this computer's. The full ntp suite passed on 1f61e4e0 (N-NTP-04 resync steps +195 to +414 us). Boot to SYNC is about 3.5 s longer (confirming pulse).
+- **Left:** `rtcUpdate()`'s PVT path has the same staleness (the system time is set 3-4 s behind at boot), but NTP doesn't serve until the confirmed time pulse sync.
+
+### F-065: NTP keeps claiming stratum 1 after GNSS time is lost (fixed)
+
+- **Code:** STATE_NTPSERVER_SYNC dropped to NO_SYNC only when `rtcSyncd` was false, and `rtcSyncd` was cleared only by a time zone change. Without GNSS time the server kept answering stratum 1, LI 0 from a free-running ESP32 clock (about +7 ppm: 27 ms an hour, 0.65 s a day).
+- **Fix (2d2ca953, bfc8a948, no RAM):** STATE_NTPSERVER_SYNC clears `rtcSyncd` when the last time pulse sync is over 3 minutes old (three resyncs), so the server stops answering. `tpISR()` syncs again at the next good pulse (with the F-069 confirmation).
+- **Verified (EVK):** the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). RAM unchanged (85872 bytes).
+- **Not run:** N-NTP-10 (GNSS stopped over the ZED's USB port) needs the EVK's ZED USB port, which isn't available on this bench (COM64 is another unit). Manual check: unplug the EVK's antenna for 5 minutes in NTP mode; the server should stop answering about 3 minutes after the last sync.
+
+### F-071: NTP mode doesn't stay at 1Hz (fixed)
+
+- **Seen (EVK):** entering NTP mode logged `ZED-F9P configured` and then `GNSS measurement rate was 1000 ms (nav rate 1), setting 250 ms (nav rate 1)`.
+- **Cause:** STATE_NTPSERVER_NOT_STARTED calls `ntpConfigureUbloxModule()` (1Hz) and then `gnssConfigureDefaults()`, so `gnssUpdate()` applied `settings.measurementRateMs` next.
+- **Fix (ef985338, no RAM):** `GNSS_ZED::setRate()` treats NTP mode like base mode: it uses 1Hz and leaves `settings.measurementRateMs` alone (the proposed change in `gnssUpdate()` would have let `setRate()` save 1000 ms as the user's rate). The GSV rate limit in the message configuration uses 1Hz in NTP mode too.
+- **Verified (EVK ntp suite):** no measurement rate change while in NTP mode across 8 NTP mode starts (2 of them after a reboot); the `setting 250 ms` lines all follow a return to rover. measurementRateMs read back 250 after the run. RAM unchanged (85872 bytes).
+
+### F-072: NTP handles one request per loop pass (fixed, partly)
+
+- **Seen (EVK, N-NTP-05):** 50 requests back to back: 6 answered. Paced 1 ms apart: 28 of 50. 8 clients x 25 queries: 198 of 200, 95th percentile round trip 26 ms.
+- **Cause:** `ntpServerUpdate()` read one datagram per call, and allocated and freed the 768-byte diagnostics buffer on every pass.
+- **Fix (fe5f9d3d, no RAM):** NTP_STATE_SERVER_RUNNING serves up to 8 queued requests per pass, and allocates `ntpDiag` (PSRAM) only when a request is waiting. The loop checks `available()` rather than `parsePacket()`'s return: `NetworkUDP::parsePacket()` returns 0 while a datagram is still buffered.
+- **Verified (EVK N-NTP-05):** 1 ms spacing 35 of 50 (was 28), 8 clients 198 of 200 with a 95th percentile round trip of 13 ms (was 26 ms). RAM unchanged (85872 bytes).
+- **Left:** back-to-back bursts are still 6-7 of 50. The limit is lwIP's UDP receive mailbox (`CONFIG_LWIP_UDP_RECVMBOX_SIZE=6` in the core's sdkconfig): the 7th datagram of a burst is dropped before the main loop sees it. Raising it needs a core library rebuild and internal RAM, so it is left. Requests that wait in the queue still get a late receive timestamp (no hardware timestamp on the W5500 path).
+
+### F-067: NTP answers non-client packets (fixed)
+
+- **Seen (EVK, N-NTP-07):** 48-byte packets of mode 0, 2, 4, 5, 6 and 7, random bytes and 48 bytes of 0xFF were all answered with a mode 4 reply.
+- **Fix (2fa7790c, no RAM):** `ntpProcessOneRequest()` answers mode 3 only; other modes are dropped with `NTP request ignored: mode N` in the diagnostics.
+- **Verified (EVK N-NTP-07):** only client requests answered, no crash. RAM unchanged (85872 bytes).
+
+### F-066: SPSET accepts out-of-range NTP settings (fixed)
+
+- **Seen (EVK, N-NTP-06):** SPSET accepted ntpPollExponent 2 and 18, ntpPrecision 1 and -31, ntpRootDelay and ntpRootDispersion 1000001, and ethernetNtpPort 0.
+- **Fix (4e1cf5e3, no RAM: const table in flash):** `commandSettingRanges[]` has ethernetNtpPort 1-65535, ntpPollExponent 3-17, ntpPrecision -30-0, ntpRootDelay and ntpRootDispersion 0-1000000, the NTP menu's limits. The NTP menu now refuses port 0 too.
+- **Verified (EVK N-NTP-06).** RAM unchanged (85872 bytes).
+- **Also seen, not changed:** `$SPGET,lastState` returns the state number (23 in NTP mode), while `$SPSET,lastState` takes 0-3 (lastState is deprecated for setState). A new ethernetNtpPort takes effect when NTP mode restarts; neither the menu nor the CLI says so.
+
+### F-068: NTP replies are always version 4 (fixed)
+
+- **Seen (EVK, N-NTP-03/07):** requests of version 1, 2 and 3 were answered with version 4.
+- **Fix (95a30a5b, no RAM):** the reply copies the request's version when it is 1-4 (RFC 4330), otherwise 4.
+- **Verified (EVK N-NTP-03):** a version 3 request gets a version 3 reply. RAM unchanged (85872 bytes).
+
+### F-060: Web Config on the EVK panics in mDNS (fixed)
+
+- **Seen (EVK, Ethernet, ESP-NOW on with no peers, webconfig suite):** W-WEB-02 and W-WEB-03 panicked a few seconds after the page loaded: `Guru Meditation Error: Core 0 panic'ed (LoadProhibited)`, EXCVADDR 0xabba1234 or garbage. Backtrace: `esp_netif_get_netif_impl` <- `_udp_recv` (mdns_networking_lwip.c:190) <- `udp_input` <- `ip4_input` <- `ethernet_input` <- `tcpip_thread`. A second panic during the core dump, then a reboot.
+- **Reproduced:** 3 of 6 Web Config sessions (W-WEB-02/03 three times) panicked with the same backtrace. With `enableEspNow` 0: 0 of 6. A quiet unit with only mDNS queries from this computer (120 in 30 s) did not panic: the freed memory has to be reused first, and the page load does that.
+- **Cause:** entering Web Config turns ESP-NOW off and on again. With ESP-NOW the only WiFi user, that is `WiFi.mode(WIFI_OFF)`, and arduino-esp32 3.0.7 `wifiLowLevelDeinit()` destroys the default WiFi station and soft AP `esp_netif`s. mDNS (espressif mdns 1.4.0, predefined STA/AP/ETH interfaces) caches the station `esp_netif` and clears it only on a station disconnect, which an ESP-NOW only station never has. mDNS keeps running on Ethernet, and `_udp_recv` looks up every interface for each packet, so the next mDNS packet over Ethernet reads the freed station interface. Not from d5346284 (mDNS left running on mask changes): an ESP-NOW cycle doesn't change the mDNS request mask, so earlier firmware didn't restart mDNS here either.
+- **Fix (5fb110b4, no RAM: globals 85872 before and after):** `RTK_WIFI::setWiFiMode()`, the only `WiFi.mode()` call, stops mDNS before turning WiFi fully off (while the interfaces are still valid; `mdns_free()` drops the cached pointers) and starts it again on the remaining interfaces afterwards. Only when WiFi goes fully off with mDNS running, so the AP to AP+STA change that d5346284 protects is untouched.
+- **Verified (EVK, fix build):** W-WEB-02/03 five times, 10 of 10 pass, each with the WIFI_OFF and ESP-NOW restart. mDNS answers `rtk.local` over Ethernet 5 of 5 in rover, in Web Config after the WiFi cycle, and in rover after leaving.
+- **Soak (EVK, fix build, 2026-12-03 18:02-20:47):** quick (with rtcm), webconfig, modes, deep and update four times each: 212 passed, 0 failed, 0 errors (16 more Web Config sessions, no panic).
+- **Other products:** the same stale pointer needs mDNS to have received a packet before WiFi goes off and to keep running afterwards, on Ethernet in practice. Units without Ethernet stop mDNS with their last network, so the EVK is the product that hits it.
+
+### F-061: network tests assumed a WiFi station (harness)
+
+- **Seen (EVK, quick suite with `--have wifi --have ethernet`):** Q-NTRIPS-01, Q-TCP-01/02/03 and Q-WEB-01 failed `WiFi station online within 90 s`. Q-FW-01 and Q-NTRIPC-01 passed over Ethernet.
+- **Cause:** `tcpOverWiFiStation` only picks station over soft AP. On the EVK Ethernet is the default interface, the services run over it, and the WiFi station isn't started. `wait_station_ip()` waited only for a WiFi station line.
+- **Fix (bee5551e):** with `--have ethernet` on a unit with Ethernet online, `wait_station_ip()` takes the Ethernet address from the System status screen.
+- **Verified (EVK):** Q-NTRIPS-01, Q-TCP-01/02/03 and Q-WEB-01 pass over Ethernet; the update and webconfig suites use the same path.
+
+### F-062: ZED GSV rate rescaled with the measurement rate (by design)
+
+- **Seen (EVK, measurementRateMs 250, GSV 1):** after the quick and modes suites `ubxMessageRate_NMEA_GSV` read 4.
+- **Cause:** `GNSS_ZED::setRate()` sets GSV to the solution rate (GSV once a second) whenever it writes a new rate to the receiver. Q-SET-01 changes the rate, and every base to rover change writes it again (base runs at 1Hz). The user's GSV 1 at 4Hz (GSV four times a second) is overwritten each time. The early return in `setRate()` (receiver already at the rate) is how a unit keeps GSV 1 at 4Hz in the first place.
+- **Not changed:** long-standing behaviour, not from this RC, so no firmware change was made. A user who wants GSV faster than 1Hz loses it after a base session; keeping a user's GSV rate would need a decision.
+- **Harness (8c3c2942):** Q-SET-01 puts the rate back, waits for the configuration to finish, and restores GSV last. The modes suite still reports the change, as a warning.
+
+### F-063: W-WEB-05 left coordinateInputType changed (harness)
+
+- **Seen (EVK):** after the webconfig suite `coordinateInputType` was 7 (DD MM SS), was 0.
+- **Cause:** the unit records the format typed into Web Config. W-WEB-05 didn't restore it.
+- **Fix (56f4cd1b):** W-WEB-05 restores `coordinateInputType` too.
+
+### F-049: ZED-X20P reports HAS PPP as RTK Float (expected)
+
+- **Seen (FPX-T, two-unit radio run):** with no base running and no corrections source enabled, `Rover Accuracy (m): ~0.4 ... GNSS State: RTK Float`, and the state machine went to STATE_ROVER_RTK_FLOAT. R-ESPNOW-12's "rover starts without RTK" check never passed for that reason (the RTCM over ESP-NOW did arrive: 35 packets).
+- **Cause:** on the ZED-X20P the converged Galileo HAS solution is carrier solution 1. `GNSS_ZED::isRTKFloat()` is `_carrierSolution == 1`, and every caller (rover accuracy line, state machine, display) checks it before `isPppConverged()` (`pppMode == HAS && _carrierSolution == 1`). So HAS is shown as RTK Float.
+- **Proposed fix:** report RTK Float/Fix only while RTCM corrections are actually arriving (the corrections source is active), otherwise report PPP converged; or use the receiver's own correction type if UBX gives it. Needs a decision on what the display should show for HAS.
+- **Decision (2026-12-03):** expected behaviour. A converged HAS solution is shown as RTK Float. No firmware change.
+- **Harness:** the two-unit radio tests now turn pppMode off on the rover for the test.
+
+### F-059: DATA port baud rate reset at every boot
+
+- **Seen (Postcard):** `$SPSET,dataPortBaud,115200` + SAVE read back 460800 after a reboot.
+- **Cause:** 0e65195cd (LoRa OTA rework, this RC) made `forceGnssCommunicationRate()` copy the ESP32-to-GNSS rate into `settings.dataPortBaud`. On Postcard and Torch X2 that setting is the LG290P DATA port (to the USB hub). On the other products the copy was a no-op.
+- **Fix (5b462029, no RAM):** removed the copy. Callers already get the rate through the reference argument.
+- **Verified (Postcard):** 115200 survives a reboot; restored to 460800.
+
+### F-058: UM980 identity read fails at boot
+
+- **Seen (Torch):** `Unicore Model Unknown 0 firmware: 17548` (model read failed) or `firmware: Error`. Reproduced in 3 of 5 reboots. About half of the boots that looked good were saved by the existing 2 s retry.
+- **Cause (SparkFun Unicore library 2.0.2):** the command and query wait loops parse one byte per millisecond; the UM980 sends about 11 bytes per ms at 115200, so the 2 KB receive buffer overflows and the OK or the binary VERSION reply is dropped. Also, the init functions cleared their received marker after `sendCommand()`, discarding a reply that arrived early (also behind `Failed to get response from RecTime start`).
+- **Fix (library f8e648e, no RAM):** parse every waiting byte before pausing, time out by the clock, clear the markers before sending. Needs a library release and the firmware built against it.
+- **Verified (Torch):** 10 of 10 boots read the identity first try in 0.06-0.14 s; no library timeouts in the boot log.
+
+### F-057: GNSS data stops after a firmware update that doesn't reboot
+
+- **Seen (FPX-T, U-FW-03 with a new check):** after an ESP32 update refused for a bad CRC (`Firmware update failed, not rebooting`), the TCP server accepted a connection but sent no NMEA in 8 s.
+- **Cause:** `otaStateFirmwareUpdate()` calls `tasksStopGnssUart()` before installing. A successful update reboots, but a failed one, or one with nothing to install, only calls `otaUpdateStop()`, and nothing starts the GNSS tasks again until a mode change. Every product.
+- **Fix (74e614e9, no RAM):** both not-rebooting exits call `tasksStartGnssUart()` (it only starts tasks that aren't running).
+- **Verified (FPX-T):** U-FW-03 now passes: two refused updates, no reboot, then 602 NMEA sentences in 8 s over TCP.
+
+### F-056: Torch LoRa radio update over WiFi crashes (fixed)
+
+- **Seen (compat.py, Torch):** `$SPEXE,UPDATEFIRMWARE` with a LoRa image: `LoRa (STM32WL) updating from v3.0.1 to v0.0.5`, then `Guru Meditation Error ... LoadProhibited` (EXCVADDR 0x28) and a reboot. The radio was untouched (still 3.0.1).
+- **Cause:** backtrace `HardwareSerial::updateBaudRate` <- `loraEsp32UartConfigure8E1` <- `stm32StreamFirmware` <- `otaFirmwareUpdate`. On the Torch `loraEsp32UartSelect()` returns a UART only when `serialGNSS` is null; with the GNSS running it returns nullptr, and the update dereferences it.
+- **Fix so far (9240e428, no RAM):** the update stops with `can't be updated here: its UART is in use by the GNSS` and reports a failed update. Verified on the Torch: no crash, the radio still reports 3.0.1.
+- **Fixed (7bf1e041, no RAM):** on the Torch the update uses the GNSS UART object (UART1, muxed to the radio's bootloader UART). The firmware update already stops the GNSS tasks first (otaStateFirmwareUpdate). `loraSerialCapture()` empties the receive buffer after switching to the radio, as on the FP (F-055): between blocks the mux is back on the UM980 and its output lands on UART1. `loraEsp32UartRestore()` restarts UART1 at the rate the GNSS UART was started with (`forceGnssCommunicationRate()`: 115200 on the Torch), not `dataPortBaud`. The version read after the update is skipped on the Torch (its radio answers AT commands on the other UART); the next boot reads it.
+- **Verified (Torch, UM980, LoRa 3.0.1):** 3.0.1 reinstalled; 2.0.1 and 2.0.2 (the Torch radio builds) installed and passed Q-LORA-01, R-LORA-01 and R-LORA-02; 3.0.1 restored, twice. GNSS fix after each reboot. Not tried: 0.0.5 and 1.0.2, which may not be built for the Torch radio.
+- **Harness:** compat.py counted the crash reboot as a finished install; it now fails an install that crashed (f438d82f).
+
+### F-055: LoRa update fails on a Facet FP with tilt and leaves the radio without firmware
+
+- **Seen (compat.py, FPX-T):** installing LoRa 0.0.5 over 3.0.1: bootloader synced, flash erased, then `Write memory command failed, addr: 0x08001300` three times and `firmware update failed!`. The restore of 3.0.1 failed the same way (at 0x08000A00) and the radio reported `Unknown`.
+- **Cause:** on the FP the radio's bootloader UART and the IM19 share ESP32 UART2 through switch 3. `loraSerialRelease()` switches back to the IMU after every 256-byte block, and the IM19's binary output (115200 8N1) fills the receive buffer until the next block switches to the radio. The ACK wait then reads a stale byte as the bootloader's ACK (0x79) or NACK (0x1F); once out of step every retry fails. Units without an IM19 (the FPL) don't see it.
+- **Fix (ff6c3c24, no RAM):** `loraSerialCapture()` on the FP waits one byte time after switching to the radio and empties the receive buffer.
+- **Recovered and verified (FPX-T):** `compat.py --recover 3.0.1` reinstalled the radio; then 0.0.5 and 1.0.2 installed, Q-LORA-01, R-LORA-01 and R-LORA-02 passed on each, and 3.0.1 was restored.
+- **Field impact:** an FP with tilt that takes a LoRa update in the field can be left with a radio that has no firmware; another update attempt on firmware with this fix recovers it.
+
 ### F-054: Torch stuck in config wait after a profile change (RTCM 1033 request never clears)
 
 - **Seen (Torch, first deep run):** D-SET-01 sets `profileNumber`. After it, D-MODE-01 ended with `gnssConfigPending` stuck at 1 and the unit sat in STATE_ROVER_CONFIG_WAIT; D-SOAK-01 then hung in STATE_BASE_CONFIG_WAIT. Every later mode change waited forever.
@@ -162,7 +334,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Fix 1:** the GNSS task only sets the client's write error bit and stops sending to it; `tcpServerClientUpdate` treats the bit as a broken link and stops the client (the TCP client already works this way with `tcpClientWriteError`). With only this fix, 1 of 4 Q-TCP-01 runs still crashed at the disconnect (`LoadProhibited` in lwIP `udp_sendto`, heap damaged): the main loop could still free the client while the GNSS task was in the middle of a write to it.
 - **Fix 2:** `tcpServerStopClient` holds `ringBufferSemaphore` (which `handleGnssDataTask` holds for its whole send pass) around `stop()` and `delete`. No new RAM.
 - **Verified:** Q-TCP-01 and Q-TCP-02 eight times in a row on the FPX-T, no crash.
-- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` delete their objects from the main loop while the GNSS task may be sending through them. Only when the service is turned off, so much rarer; the same lock would cover them.
+- **Same pattern, not seen failing:** `udpServerStop` and `tcpClientStop` deleted their objects from the main loop while the GNSS task could be sending through them. c08647a2 takes the same ringBufferSemaphore lock around both deletes (TcpClient already stopped on the write-error flag). No new RAM. Q-TCP-01/02 passed 6/6 on the FPX-T; Q-TCP-03 (b4e02415) now drives the unit as a TCP client of this computer: on the FPX-T it reconnected within 0.2 s after each of 4 closes from this computer, and survived 4 client shutdowns mid-stream.
 
 ### F-051: UM980 survey-in restart hangs in STATE_BASE_TEMP_SETTLE
 

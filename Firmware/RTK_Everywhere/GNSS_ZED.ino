@@ -1684,11 +1684,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
             systemPrintln("Reset to Surveying Defaults (NMEAx5)");
@@ -1702,11 +1698,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
 
@@ -1977,6 +1969,10 @@ bool GNSS_ZED::setBaudRateRadio(uint32_t baudRate)
     static uint16_t maxWait = 1100;
     if (online.gnss)
     {
+        // Rewriting the rate restarts UART2. On Facet FP that UART feeds the LoRa radio directly.
+        if (getRadioBaudRate() == baudRate)
+            return (true);
+
         bool res = _zed->setVal32(UBLOX_CFG_UART2_BAUDRATE, baudRate, VAL_LAYER_ALL, maxWait);
         if (res)
             maxWait = 1100; // Success - restore maxWait
@@ -2229,6 +2225,12 @@ bool GNSS_ZED::setMessagesNMEA()
     int thisMessageClass;
     const bool sendIndividually = false; // Set true to send each VALSET individually. Useful for debug
 
+    // GSV no faster than 1Hz. Base and NTP modes run at 1Hz. Read the mode here: a getVal while a VALSET is being
+    // built discards the VALSET.
+    const int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
+    const uint32_t msBetweenSolutions =
+        (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode()) ? 1000 : settings.measurementRateMs;
+
     while (messageNumber < MAX_UBX_MSG)
     {
         response &= _zed->newCfgValset(VAL_LAYER_ALL);
@@ -2249,6 +2251,9 @@ bool GNSS_ZED::setMessagesNMEA()
             if (messageSupported(messageNumber) && ubxMessages[messageNumber].msgClass != UBX_RTCM_MSB)
             {
                 uint8_t rate = settings.ubxMessageRates[messageNumber];
+
+                if (messageNumber == gsvRecordNumber)
+                    rate = gnssLimitGsvRate(rate, msBetweenSolutions);
 
                 // Set NMEA messages to user's settings on UART1 interface
                 response &= _zed->addCfgValset(ubxMessages[messageNumber].msgConfigKey,
@@ -2523,9 +2528,9 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
     if (online.gnss == false)
         return (false);
 
-    // In Base mode we force 1Hz, and avoid overwriting the setting
+    // In Base and NTP modes we force 1Hz (NTP: configureNtpMode()), and avoid overwriting the setting
     bool baseOverride = false;
-    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode())
+    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode())
     {
         baseOverride = true;
         secondsBetweenSolutions = 1;
@@ -2578,19 +2583,15 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
 
     int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
 
-    // If enabled, adjust GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
+    // GSV is counted in solutions: keep it at or below 1Hz at the new rate
     if (settings.ubxMessageRates[gsvRecordNumber] > 0)
     {
-        float measurementFrequency = (1000.0 / measRate) / navRate;
-        if (measurementFrequency < 1.0)
-            measurementFrequency = 1.0;
+        uint8_t gsvRate = gnssLimitGsvRate(settings.ubxMessageRates[gsvRecordNumber], (uint32_t)measRate * navRate);
 
         if (settings.debugGnss)
-            systemPrintf("Adjusting GSV setting to %f\r\n", measurementFrequency);
+            systemPrintf("GSV output every %d solutions\r\n", gsvRate);
 
-        setMessageRateByName("NMEA_GSV", measurementFrequency); // Update GSV setting in file
-        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey,
-                                       settings.ubxMessageRates[gsvRecordNumber]); // Update rate on module
+        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey, gsvRate); // Update rate on module
     }
 
     response &= _zed->sendCfgValset(); // Closing value - max 4 pairs
@@ -2815,8 +2816,27 @@ void GNSS_ZED::storeMONCOMMSdataRadio(UBX_MON_COMMS_data_t *ubxDataStruct)
 }
 
 //----------------------------------------
+// The library keeps the first TIM-TP received after the last checkCallbacks() as the callback copy, and holds it
+// until the callback runs. Messages read while the main loop is busy (boot, VALSET waits during configuration) only
+// update the library's own copy. So the callback can be handed a TIM-TP that is seconds old, and tpISR() would set
+// the clock to it. Compare it with the latest TIM-TP the library has read.
+bool GNSS_ZED::timTpIsLatest(const UBX_TIM_TP_data_t *ubxDataStruct)
+{
+    if ((_zed == nullptr) || (_zed->packetUBXTIMTP == nullptr))
+        return false;
+    return ((ubxDataStruct->towMS == _zed->packetUBXTIMTP->data.towMS) &&
+            (ubxDataStruct->week == _zed->packetUBXTIMTP->data.week));
+}
+
+//----------------------------------------
 void storeTIMTPdata(UBX_TIM_TP_data_t *ubxDataStruct)
 {
+    GNSS_ZED *zed = (GNSS_ZED *)gnss;
+
+    // An old TIM-TP would set the clock to an earlier second at the next time pulse: wait for a current one
+    if (zed->timTpIsLatest(ubxDataStruct) == false)
+        return;
+
     uint32_t tow = ubxDataStruct->week - SFE_UBLOX_JAN_1ST_2020_WEEK; // Calculate the number of weeks since Jan 1st
                                                                       // 2020
     tow *= SFE_UBLOX_SECS_PER_WEEK;                                   // Convert weeks to seconds

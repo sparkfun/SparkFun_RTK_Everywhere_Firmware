@@ -248,3 +248,44 @@ def heap_soak(ctx):
         drop = samples[1] - samples[-1]  # skip the first: one-time allocations
         ctx.metric("heap_drop_bytes", drop)
         ctx.check(drop < 4096, f"free heap in rover dropped {drop} bytes over {len(samples) - 1} cycles")
+
+
+@test("D-PANIC-01", "A panic reboots the unit and reports ESP_RST_PANIC", suite="deep", timeout_s=180)
+def panic_reboots(ctx):
+    """F-003: after a panic the unit must reboot on its own (not hang) and report the reason at the next
+    boot. Crashes the unit on purpose with $SPEXE,PANIC, which only developer builds have."""
+    dev = ctx.dev
+    from rtk_device import BOOT_START_PATTERN
+    try:
+        halt = dev.get("haltOnPanic")
+    except CommandError:
+        halt = None  # Not exposed over the CLI in every build
+    if halt in ("1", "true"):
+        ctx.skip("haltOnPanic is on: the unit halts after a panic by design")
+    dev.enter_cli()
+    since = dev.mark()
+    dev.write(frame("SPEXE,PANIC") + "\r")
+    idx, m = dev.wait_for(r"^\$SPEXE,PANIC,(OK|ERROR)", 5, since, raise_on_timeout=False)
+    if idx is not None and m.group(1) == "ERROR":
+        ctx.skip("$SPEXE,PANIC not in this build (release builds leave it out)")
+    ctx.require(idx is not None, "$SPEXE,PANIC answered")
+    ctx.expected_reboots += 1
+    dev.in_cli = dev.in_menu = False
+    p_idx, _ = dev.wait_for(r"Guru Meditation|Backtrace", 10, since, raise_on_timeout=False)
+    ctx.check(p_idx is not None, "the panic handler reports the crash")
+    b_idx, _ = dev.wait_for(BOOT_START_PATTERN, 30, since, raise_on_timeout=False)
+    ctx.expected_panics_until = dev.lines[b_idx].t if b_idx is not None else time.time()
+    if b_idx is None:
+        ctx.note("possible F-003: no reboot within 30 s of the panic; hardware reset")
+        dev.hardware_reset()
+        ctx.check(False, "reboots on its own within 30 s of the panic")
+        return
+    reboot_s = dev.lines[b_idx].t - dev.lines[idx].t
+    ctx.metric("panic_to_boot_s", round(reboot_s, 1))
+    ctx.check(True, f"reboots on its own ({reboot_s:.1f} s after the panic)")
+    r_idx, m = dev.wait_for(r"Reset reason: (\w+)", 20, b_idx, raise_on_timeout=False)
+    ctx.check(m is not None and m.group(1) == "ESP_RST_PANIC",
+              f"the next boot reports ESP_RST_PANIC ({m.group(1) if m else 'no reset reason line'})")
+    dev.wait_for_boot(b_idx)
+    time.sleep(3)
+    ctx.check(dev.command("SPCMD").raw.startswith("$SPCMD,OK"), "answers commands after the reboot")

@@ -156,10 +156,39 @@ def nmea_ok(line):
     return cs == int(m.group(2), 16)
 
 
+def ethernet_ip(ctx, timeout=30.0):
+    """The unit's Ethernet address while Ethernet is online (EVK with --have ethernet), else None. Ethernet is
+    then the default interface: the network services run over it and the WiFi station is not started."""
+    if not ctx.caps.get("has_ethernet") or "ethernet" not in (ctx.args.have or []):
+        return None
+    deadline = time.time() + timeout
+    while True:
+        in_ethernet, ip = False, None
+        for line in system_status(ctx.dev):
+            text = line.text if hasattr(line, "text") else str(line)
+            if text.startswith("Ethernet:"):
+                in_ethernet = "Online" in text
+            elif in_ethernet:
+                m = re.match(r"^\s+IPv4 Address: ([0-9.]+)", text)
+                if m:
+                    ip = m.group(1)
+                    break
+                if not text.startswith(" "):
+                    in_ethernet = False
+        if ip or time.time() >= deadline:
+            return ip
+        time.sleep(5)
+
+
 def wait_station_ip(ctx, since, timeout=90.0):
-    """The unit's WiFi station IP: the online line after 'since', else the last one before it while WiFi
-    is still up."""
+    """The unit's station IP: on a unit with Ethernet online, its Ethernet address. Otherwise the WiFi station:
+    the online line after 'since', else the last one before it while WiFi is still up."""
     dev = ctx.dev
+    ip = ethernet_ip(ctx)
+    if ip:
+        ctx.note(f"Ethernet online ({ip}): network services run over Ethernet")
+        ctx.metric("unit_ip", ip)
+        return ip
     idx, m = dev.wait_for(STATION_ONLINE_IP, timeout, since, raise_on_timeout=False)
     if idx is None:
         for line in reversed(dev.lines[:since]):
@@ -336,7 +365,8 @@ class LocalCaster:
 # =====================================================================================
 
 
-@test("Q-NTRIPS-01", "Fixed base pushes RTCM to a caster (a local one on this computer)", needs="wifi",
+# A fixed base without a fix never transmits RTCM, so the test needs sky
+@test("Q-NTRIPS-01", "Fixed base pushes RTCM to a caster (a local one on this computer)", needs="sky_wifi",
       timeout_s=360)
 def ntrip_server(ctx):
     dev = ctx.dev
@@ -489,6 +519,113 @@ def tcp_disconnect_keeps_cli(ctx):
     ctx.check(ok, f"the same command mode session still answers ({getattr(r, 'raw', r)})")
     if not ok:
         dev.in_cli = dev.in_menu = False
+
+
+def accept_and_read(listener, accept_s, read_s):
+    """Wait up to accept_s for the unit to connect, then read for read_s. Returns (socket or None, good NMEA
+    sentences, seconds to connect). The socket is left open."""
+    listener.settimeout(accept_s)
+    t0 = time.time()
+    try:
+        conn, _ = listener.accept()
+    except socket.timeout:
+        return None, [], None
+    connect_s = time.time() - t0
+    conn.settimeout(0.5)
+    raw, end = b"", time.time() + read_s
+    while time.time() < end:
+        try:
+            chunk = conn.recv(4096)
+        except socket.timeout:
+            continue
+        except OSError:
+            break
+        if not chunk:
+            break
+        raw += chunk
+    return conn, [l for l in raw.decode(errors="replace").splitlines() if nmea_ok(l)], connect_s
+
+
+def socket_closed_by_peer(conn, timeout):
+    """True once the far end closes (recv returns b'' or the connection resets) within timeout."""
+    end = time.time() + timeout
+    conn.settimeout(0.5)
+    while time.time() < end:
+        try:
+            if not conn.recv(4096):
+                return True
+        except socket.timeout:
+            continue
+        except OSError:
+            return True
+    return False
+
+
+@test("Q-TCP-03", "TCP client streams NMEA to this computer, reconnects, and stops cleanly", needs="wifi",
+      timeout_s=420)
+def tcp_client(ctx):
+    """The unit as a TCP client of a server on this computer. This computer closing the connection must
+    lead to a reconnect, and turning the client off mid-stream (the main loop frees the connection while
+    the GNSS data task may be writing to it) must not crash the unit."""
+    dev = ctx.dev
+    port = int(ctx.config.get("local_tcp_client_port", 2949))
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    host = local_ip_for(unit_ip)
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("", port))
+    listener.listen(1)
+    conn = None
+    try:
+        ctx.note(f"TCP server {host}:{port}, unit {unit_ip}")
+        ctx.set_temp("tcpClientHost", f'"{host}"')
+        ctx.set_temp("tcpClientPort", port)
+        ctx.set_temp("enableTcpClient", 1)
+        dev.exit_cli()
+
+        conn, good, connect_s = accept_and_read(listener, 60, 10)
+        if conn is None:
+            ctx.note(f"no connection from the unit: this computer's firewall must let Python accept on port {port}")
+        ctx.require(conn is not None, "the unit connects within 60 s")
+        ctx.metric("first_connect_s", round(connect_s, 1))
+        ctx.check(len(good) >= 10, f"NMEA streams over the client connection ({len(good)} good sentences in 10 s)")
+        ctx.check(any(l[3:6] == "GGA" for l in good), "GGA present")
+
+        # This computer closes the connection: the unit must notice and connect again
+        reconnects = []
+        for i in range(4):
+            conn.close()
+            conn, good, connect_s = accept_and_read(listener, 45, 3)
+            ctx.check(conn is not None and good, f"cycle {i}: reconnects and streams after this computer closed "
+                      f"({len(good)} sentences)")
+            if conn is None:
+                break
+            reconnects.append(round(connect_s, 1))
+        ctx.metric("reconnect_s", reconnects)
+
+        # Turn the client off mid-stream, then back on
+        for i in range(4):
+            if conn is None:
+                conn, _, _ = accept_and_read(listener, 45, 2)
+            ctx.require(conn is not None, f"stop cycle {i}: connected before the stop")
+            since = dev.mark()
+            panics_before = len(dev.events.panics)  # Earlier tests may have crashed the unit on purpose
+            dev.set("enableTcpClient", 0)
+            dev.exit_cli()  # The client is stopped by the main loop, once command mode is left
+            ctx.check(socket_closed_by_peer(conn, 15), f"stop cycle {i}: the unit closes the connection")
+            conn.close()
+            conn = None
+            ctx.check(len(dev.events.panics) == panics_before, f"stop cycle {i}: no panic")
+            ctx.check(dev.command("SPCMD").raw.startswith("$SPCMD,OK"), f"stop cycle {i}: the unit still answers")
+            ctx.note(f"stop cycle {i}: " + "; ".join(l for l in dev.lines_since(since) if "TCP client" in l)[:200])
+            dev.set("enableTcpClient", 1)
+            dev.exit_cli()
+        conn, good, _ = accept_and_read(listener, 45, 3)
+        ctx.check(conn is not None and good, f"streams again after the last stop ({len(good)} sentences)")
+    finally:
+        if conn is not None:
+            conn.close()
+        listener.close()
 
 
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)

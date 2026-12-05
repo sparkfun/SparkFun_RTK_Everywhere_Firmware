@@ -102,6 +102,39 @@ Planned for the deep test:
 
 Findings go in [FINDINGS.md](FINDINGS.md), each with steps to reproduce.
 
+## NTP suite (EVK)
+
+NTP server mode runs only on the EVK: it needs the W5500 Ethernet (`present.ethernet_ws5500`), and it answers SNTP on UDP port 123 (`ethernetNtpPort`) over Ethernet only. The ESP32 system clock serves the time; the ZED-F9P time pulse sets it once a minute (`tpISR()`, after a UBX-TIM-TP with tAcc under 5 us). The server answers only in STATE_NTPSERVER_SYNC, which follows `rtcSyncd`: set by the first time pulse sync after boot, cleared only by a time zone change.
+
+```
+python hwtest.py --port COM24 --suite ntp --have ethernet --have sky --zed-usb COM25
+```
+
+This computer is not a time reference. The timing tests also query a public NTP server (`ntp_reference_servers` in `hwtest_config.json`; default time.cloudflare.com, pool.ntp.org, time.windows.com) with a plain SNTP request to estimate this computer's own offset, and report the unit against both. A public server over the internet is good to a few milliseconds, so it can show a gross error (a second, a leap second, a time zone) but not sub-millisecond accuracy; the resync steps in N-NTP-04 measure that.
+
+| ID | Needs | What it checks |
+|---|---|---|
+| N-NTP-01 | ethernet | `setState 2` enters NTP mode and `lastState` remembers it; a reboot comes back in NTP mode; `setState 0` returns to rover and the port stops answering; the System menu's `N` enters NTP mode |
+| N-NTP-02 | ethernet | Rebooted in NTP mode, requests sent from the moment Ethernet is up get no reply until STATE_NTPSERVER_SYNC (Debug NTP shows them ignored). Without sky: silent for 60 s |
+| N-NTP-03 | sky, ethernet | One reply in detail: LI 0, version 4, mode 4, stratum 1, poll, precision, root delay and dispersion and reference ID from the settings, originate = our transmit timestamp, receive <= transmit, reference timestamp on a time pulse and under 65 s old, round trip, offset against this computer and a public server. A version 3 request gets a version 3 reply |
+| N-NTP-04 | sky, ethernet | 100 queries 2 s apart, a public server every 10th: offset, jitter, delay, server processing time, drift against the public server, and the step at each once-a-minute resync (the ESP32 clock's drift between time pulse syncs) |
+| N-NTP-05 | sky, ethernet | Three bursts of 50 requests back to back, 50 paced 1 ms and 10 ms apart, then 8 clients x 25 queries at once: every reply valid, how many answered, the server still answers and USB commands still work |
+| N-NTP-06 | sky, ethernet | Each NTP setting changes the reply and reads back; SPSET refuses values the NTP menu refuses; a new `ethernetNtpPort` takes effect when NTP mode restarts |
+| N-NTP-07 | sky, ethernet | Empty, short, long, random and wrong-mode packets (0, 2, 4, 5, 6, 7) and old versions: no crash, client requests answered, the rest ignored |
+| N-NTP-08 | sky, ethernet | Debug NTP (System > Debug Network > 20) prints the client address and port, and timestamps equal to the reply's; a short packet prints `Invalid size` |
+| N-NTP-09 | sky, ethernet | A -07:30 time zone (System menu `z`) drops to NO_SYNC, resynchronizes, and the time served stays UTC |
+| N-NTP-10 | sky, ethernet, `--zed-usb` | The ZED's GNSS is stopped (UBX-CFG-RST controlled stop over its own USB) for 4 minutes: does the server stop claiming stratum 1? Holdover drift; then the GNSS is started again and the server resyncs |
+
+Manual, once per NTP change (they need hands on the bench):
+
+1. **Ethernet cable out and back in** (NTP mode, synchronized): the server stops (`NTP_STATE_WAIT_NETWORK` with Debug NTP), no crash; with the cable back the server answers again within a minute, at the same address (DHCP) or the new one shown on the display.
+2. **Antenna unplugged for 10 minutes** (the real version of N-NTP-10): what the display and the replies show; then plugged back in.
+3. **Power cycle** (not a reset) in NTP mode: comes back in NTP mode and serves once synchronized.
+4. **A real client**: a Raspberry Pi with systemd-timesyncd (setup in the header of NTP.ino), or chrony/ntpd, or Windows `w32tm /stripchart /computer:<EVK IP> /samples:20`, accepts the server and stays within a millisecond.
+5. **Time pulse vs NTP on a scope or a PPS-disciplined PC**: for sub-millisecond accuracy claims.
+6. **`enableNTPFile` with a microSD card**: each answered request is appended to `NTP_Requests_<date>.txt`; check the file, and that a burst of requests (N-NTP-05) still gets answered while the card is written.
+7. **The display** in NO_SYNC (blinking clock) and SYNC, and the Ethernet icon with the cable out.
+
 ## Running
 
 See [README.md](README.md). In short:

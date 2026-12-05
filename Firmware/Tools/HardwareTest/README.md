@@ -24,6 +24,7 @@ python hwtest.py --port COM24 --suite config --have sky --spp COM12 --mosaic-usb
 python hwtest.py --port COM24 --suite radio --have sky --mosaic-usb COM54   # ESP-NOW and LoRa, one unit
 python hwtest.py --port COM24 --suite radio --have sky --peer COM6 --only R-ESPNOW-1 --only R-LORA-1   # two units
 python hwtest.py --port COM24 --suite update --have wifi --firmware RTK_Everywhere.ino.bin   # OTA update, local server
+python hwtest.py --port COM24 --suite ntp --have ethernet --have sky --zed-usb COM25   # NTP server mode (EVK)
 python hwtest.py --port COM24 --only Q-MODE     # tests whose ID starts with Q-MODE
 node webconfig_coordinates_test.js              # Web Config coordinate formats (no unit needed)
 python hwtest.py --port COM24 --echo            # also print the serial log live
@@ -38,11 +39,13 @@ python hwtest.py --port COM24 --echo            # also print the serial log live
 | `wifi` | An access point and caster, set in `hwtest_config.json` |
 | `ethernet` | An Ethernet cable to a DHCP network this computer can reach (EVK) |
 
-Tests whose needs aren't met are skipped.
+Tests whose needs aren't met are skipped. Some tests need two: Q-ETH-01 (NTP mode) needs `sky` and `ethernet`, because the NTP server answers only once GNSS time has set the clock, and Q-NTRIPS-01 needs `sky` and `wifi`, because a fixed base without a fix sends no RTCM.
 
 `--spp` lets the mode tests read what the unit sends over Bluetooth: NMEA in rover, RTCM in base (including a check of the 1005 position). Give the outgoing COM port Windows created when the unit was paired (`COM12`), or `bt:<MAC>` (`bt:AA:BB:CC:DD:EE:FF`) to open an RFCOMM socket directly. The socket also works when the paired COM port has gone stale (`Element not found`), which happened after a firmware update changed the unit's name.
 
 Before the first test each run prints an estimated run time, from each test's median time in `results/history.csv` (this product's runs first; tests that will skip count as zero, tests never run before are guessed from their timeout). Runs of 5 minutes or more also print the expected finish time. `compat.py` adds its install time per version.
+
+`--zed-usb` (EVK) is the ZED-F9P's own USB port. N-NTP-10 stops and restarts the receiver's GNSS through it (UBX-CFG-RST, configuration kept) to see what the NTP server does without GNSS time. It first reads the receiver's unique ID and skips unless it matches the unit's, so a wrong port can't stop another unit's receiver. The NTP suite also queries a public NTP server (`ntp_reference_servers` in `hwtest_config.json`) as a reference for this computer's clock; see TEST_PLAN.md.
 
 `--mosaic-usb` (Facet mosaic and Facet FP) is one of the mosaic-X5's own USB serial ports (`Septentrio Virtual USB COM Port`). The config and radio tests send it read-only `get` commands to check that a setting reached the receiver: elevation and signal masks, tracked constellations, the NMEA streams on COM2.
 
@@ -91,6 +94,7 @@ It also appends every test row to `results/history.csv`, which is the record acr
 | `tests_update.py` | Update suite: firmware check and OTA update against a local server |
 | `compat.py` | Deep, attended: installs each older LoRa, IM19 or GNSS image from the binaries repo with the unit's own updater, runs that subsystem's tests, then restores the starting version (see below) |
 | `gate.py` | Release gate: every applicable suite on every unit on the bench, one report with regressions (see below) |
+| `tests_ntp.py` | NTP suite (EVK): NTP mode, reply fields, accuracy against a public NTP server, load, settings, malformed packets, holdover |
 | `tests_webconfig.py` | Webconfig suite: the real Web Config page in headless Chromium (Playwright), checked over USB |
 | `mosaic_watch.py` | Watches a mosaic-X5 unit for No Fix or SIV 0 and reads the receiver directly when it happens (F-047) |
 | `webconfig_coordinates_test.js` | Web Config coordinate formats, run with node against `main.js` |

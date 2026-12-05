@@ -1632,6 +1632,7 @@ void otaStateFirmwareUpdate()
         {
             systemPrintln("No firmware was updated, not rebooting");
             otaUpdateStop(false);
+            tasksStartGnssUart(); // Stopped above. Without them, no GNSS data reaches the rest of the system
         }
         else if (allUpdatesSucceeded)
             otaSetState(OTA_STATE_REBOOT);
@@ -1639,6 +1640,7 @@ void otaStateFirmwareUpdate()
         {
             systemPrintln("Firmware update failed, not rebooting");
             otaUpdateStop(false);
+            tasksStartGnssUart(); // Stopped above. Without them, no GNSS data reaches the rest of the system
         }
     } while (0);
 }
@@ -1793,7 +1795,7 @@ void otaStateWaitForNetwork(bool connected)
         // only once, stopping the state machine on failure
 
         // Report failed connection to web client
-        webServerSendString((char *)"newFirmwareVersion,NO_INTERNET,");
+        webServerSendString((char *)"newSubsystemFirmware,NO_INTERNET,");
 
         // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
         if (otaRequestFirmwareUpdate)

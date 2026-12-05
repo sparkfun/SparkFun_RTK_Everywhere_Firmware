@@ -3203,7 +3203,7 @@ function checkingNewFirmware() {
     showMsg('firmwareCheckNewMsg', "Checking firmware version");
 }
 
-// Given a firmware version string such as "ELI", show the appropriate update messages and progress bars for each subsystem
+// Given a firmware version string such as "SGLI|S:3.4>3.5;G:2.1.0>2.1.1;", show the appropriate update messages and progress bars for each subsystem
 function newSubsystemFirmware(firmwareVersion) {
     clearMsg('firmwareCheckNewMsg');
     firmwareUpdateCount = 0;
@@ -3261,7 +3261,7 @@ function newSubsystemFirmware(firmwareVersion) {
         { letter: "I", name: "IMU", div: "imuFirmwareUpdateDiv", bar: "imuFirmwareUpdateProgressBar", msg: "imuFirmwareUpdateReadyMsg" },
         { letter: "L", name: "LoRa", div: "loraFirmwareUpdateDiv", bar: "loraFirmwareUpdateProgressBar", msg: "loraFirmwareUpdateReadyMsg" },
         { letter: "G", name: "GNSS", div: "gnssFirmwareUpdateDiv", bar: "gnssFirmwareUpdateProgressBar", msg: "gnssFirmwareUpdateReadyMsg" },
-        { letter: "E", name: "ESP32", div: "espUpdateFirmwareDiv", bar: "espUpdateFirmwareProgressBar", msg: "espUpdateFirmwareReadyMsg" },
+        { letter: "S", name: "ESP32", div: "espUpdateFirmwareDiv", bar: "espUpdateFirmwareProgressBar", msg: "espUpdateFirmwareReadyMsg" },
     ];
 
     for (const s of subsystems) {

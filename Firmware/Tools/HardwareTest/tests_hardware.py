@@ -245,8 +245,11 @@ def display_frames(ctx):
                 recorded.append(f"{number} {name}")
                 continue
             with open(path, encoding="ascii") as f:
-                golden = [l.rstrip("\n") for l in f if not l.startswith("#")]
-            diff = sum(a != b for ga, ra in zip(golden, rows) for a, b in zip(ga, ra))
+                # Only the first line is the "# name" header: pixel rows use '#' for black and can start with it
+                golden = [l.rstrip("\n") for l in f][1:]
+            # Rows 17-18 are the heartbeat line, which grows every 10 s (epPaintHeartbeat): not compared
+            diff = sum(a != b for y, (ga, ra) in enumerate(zip(golden, rows)) if y not in (17, 18)
+                       for a, b in zip(ga, ra))
             if diff == 0:
                 matched += 1
             else:
@@ -281,7 +284,8 @@ def ntp_query(host, timeout=5.0):
     return stratum, secs - 2208988800 + frac / 2**32
 
 
-@test("Q-ETH-01", "Ethernet online and NTP mode serves time", needs="ethernet", timeout_s=300,
+# NTP needs GNSS time: without an antenna the server never answers, so the test needs sky too
+@test("Q-ETH-01", "Ethernet online and NTP mode serves time", needs="sky_ethernet", timeout_s=300,
       requires=lambda c: None if c.get("has_ethernet") else "no Ethernet on this product")
 def ethernet_ntp(ctx):
     dev = ctx.dev
@@ -308,7 +312,8 @@ def ethernet_ntp(ctx):
         ctx.metric("stratum", stratum)
         ctx.metric("offset_s", round(offset, 3))
         ctx.check(stratum == 1, f"stratum 1 (GNSS time) ({stratum})")
-        ctx.check(abs(offset) < 2.0, f"time within 2 s of this computer ({offset:+.3f} s)")
+        # 0.5 s catches a whole-second error (F-069) on a computer kept in step by Windows time
+        ctx.check(abs(offset) < 0.5, f"time within 0.5 s of this computer ({offset:+.3f} s)")
     finally:
         if dev.get("setState") != "0":
             mark = dev.mark()

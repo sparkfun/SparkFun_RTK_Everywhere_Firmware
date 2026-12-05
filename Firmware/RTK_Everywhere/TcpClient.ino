@@ -381,9 +381,16 @@ void tcpClientStop(bool shutdown)
         // Done with the TCP client connection
         ipAddress = tcpClientIpAddress;
         tcpClientIpAddress = IPAddress((uint32_t)0);
+
+        // handleGnssDataTask holds ringBufferSemaphore while it writes to the client. Take it so the client
+        // isn't freed in the middle of a write
+        bool locked = (ringBufferSemaphore != nullptr) &&
+                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
         tcpClient->stop();
         delete tcpClient;
         tcpClient = nullptr;
+        if (locked)
+            xSemaphoreGive(ringBufferSemaphore);
 
         // Notify the user of the TCP client shutdown
         if (!inMainMenu)
