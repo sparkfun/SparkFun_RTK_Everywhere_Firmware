@@ -2816,8 +2816,27 @@ void GNSS_ZED::storeMONCOMMSdataRadio(UBX_MON_COMMS_data_t *ubxDataStruct)
 }
 
 //----------------------------------------
+// The library keeps the first TIM-TP received after the last checkCallbacks() as the callback copy, and holds it
+// until the callback runs. Messages read while the main loop is busy (boot, VALSET waits during configuration) only
+// update the library's own copy. So the callback can be handed a TIM-TP that is seconds old, and tpISR() would set
+// the clock to it. Compare it with the latest TIM-TP the library has read.
+bool GNSS_ZED::timTpIsLatest(const UBX_TIM_TP_data_t *ubxDataStruct)
+{
+    if ((_zed == nullptr) || (_zed->packetUBXTIMTP == nullptr))
+        return false;
+    return ((ubxDataStruct->towMS == _zed->packetUBXTIMTP->data.towMS) &&
+            (ubxDataStruct->week == _zed->packetUBXTIMTP->data.week));
+}
+
+//----------------------------------------
 void storeTIMTPdata(UBX_TIM_TP_data_t *ubxDataStruct)
 {
+    GNSS_ZED *zed = (GNSS_ZED *)gnss;
+
+    // An old TIM-TP would set the clock to an earlier second at the next time pulse: wait for a current one
+    if (zed->timTpIsLatest(ubxDataStruct) == false)
+        return;
+
     uint32_t tow = ubxDataStruct->week - SFE_UBLOX_JAN_1ST_2020_WEEK; // Calculate the number of weeks since Jan 1st
                                                                       // 2020
     tow *= SFE_UBLOX_SECS_PER_WEEK;                                   // Convert weeks to seconds
