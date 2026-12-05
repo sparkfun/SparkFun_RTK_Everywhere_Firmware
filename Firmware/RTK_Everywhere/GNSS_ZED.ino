@@ -2225,11 +2225,11 @@ bool GNSS_ZED::setMessagesNMEA()
     int thisMessageClass;
     const bool sendIndividually = false; // Set true to send each VALSET individually. Useful for debug
 
-    // GSV no faster than 1Hz. Base mode runs at 1Hz. Read the mode here: a getVal while a VALSET is being built
-    // discards the VALSET.
+    // GSV no faster than 1Hz. Base and NTP modes run at 1Hz. Read the mode here: a getVal while a VALSET is being
+    // built discards the VALSET.
     const int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
     const uint32_t msBetweenSolutions =
-        (gnssInBaseSurveyInMode() || gnssInBaseFixedMode()) ? 1000 : settings.measurementRateMs;
+        (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode()) ? 1000 : settings.measurementRateMs;
 
     while (messageNumber < MAX_UBX_MSG)
     {
@@ -2528,9 +2528,9 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
     if (online.gnss == false)
         return (false);
 
-    // In Base mode we force 1Hz, and avoid overwriting the setting
+    // In Base and NTP modes we force 1Hz (NTP: configureNtpMode()), and avoid overwriting the setting
     bool baseOverride = false;
-    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode())
+    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode())
     {
         baseOverride = true;
         secondsBetweenSolutions = 1;
