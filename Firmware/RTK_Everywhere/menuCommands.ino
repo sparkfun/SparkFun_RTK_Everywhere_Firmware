@@ -534,10 +534,15 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"autoFirmwareCheckMinutes", 1, 999999},                            //
     {"correctionsSourcesLifetime", 5, 120},                             // Seconds
     {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
+    {"ethernetNtpPort", 1, 65535},                                      //
     {"loraCoordinationFrequency", 903.0, 927.0},                        // MHz
     {"loraTransmitGain", 0, 13},                                        // dB
     {"minCN0", 0, 60},                                                  // dBHz
     {"minElev", 0, 90},                                                 // Degrees
+    {"ntpPollExponent", 3, 17},                                         // 2^n seconds
+    {"ntpPrecision", -30, 0},                                           // 2^n seconds
+    {"ntpRootDelay", 0, 1000000},                                       // Microseconds
+    {"ntpRootDispersion", 0, 1000000},                                  // Microseconds
     {"observationPositionAccuracy", 1.0, maxObservationPositionAccuracy}, // Meters
     {"observationSeconds", 60, 60 * 10},                                //
     {"pplFixTimeoutS", 0, 3600},                                        //

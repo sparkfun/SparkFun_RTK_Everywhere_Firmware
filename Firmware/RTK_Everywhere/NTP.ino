@@ -177,9 +177,9 @@ void menuNTP()
         }
         else if (incoming == 6)
         {
-            systemPrint("Enter new NTP port: ");
+            systemPrint("Enter new NTP port (1 to 65535): ");
             long newVal = getUserInputNumber();
-            if ((newVal >= 0) && (newVal <= 65535))
+            if ((newVal >= 1) && (newVal <= 65535))
                 settings.ethernetNtpPort = newVal;
             else
                 systemPrintln("Error: port number out of range");
