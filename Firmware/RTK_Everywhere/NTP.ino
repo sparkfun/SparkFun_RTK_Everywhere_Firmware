@@ -596,7 +596,8 @@ bool ntpProcessOneRequest(bool process, const timeval *recTv, const timeval *syn
 
             packet.LI(packet.defaultLeapInd);       // Clear the leap second adjustment. TODO: set this correctly using
                                                     // getLeapSecondEvent from the GNSS
-            packet.VN(packet.defaultVersion);       // Set the version number
+            uint8_t requestVersion = packet.VN(); // Reply with the request's version (RFC 4330), when it is valid
+            packet.VN(((requestVersion >= 1) && (requestVersion <= 4)) ? requestVersion : packet.defaultVersion);
             packet.mode(packet.defaultMode);        // Set the mode
             packet.stratum = packet.defaultStratum; // Set the stratum
             packet.pollExponent = settings.ntpPollExponent;                                  // Set the poll interval
