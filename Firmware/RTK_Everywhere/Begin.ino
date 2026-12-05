@@ -2163,17 +2163,44 @@ void tpISR()
                                 epochSecs += settings.timeZoneMinutes * 60;
                                 epochSecs += settings.timeZoneHours * 60 * 60;
 
-                                // Set the internal system time
-                                rtc.setTime(epochSecs, epochMicros);
+                                // When the main loop is busy (boot, GNSS configuration) a TIM-TP can reach
+                                // storeTIMTPdata() after the pulse it describes, and would set the clock a second
+                                // (or more) behind. So a sync is trusted only when a later pulse agrees with it:
+                                // the clock set at one pulse must read the TIM-TP's second at the next sync.
+                                struct timeval clockNow;
+                                gettimeofday(&clockNow, nullptr);
+                                bool agrees =
+                                    ((uint32_t)(clockNow.tv_sec + ((clockNow.tv_usec >= 500000) ? 1 : 0)) == epochSecs);
 
-                                lastRTCSync = millis();
-                                rtcSyncd = true;
+                                // Set by a time pulse sync within the last few pulses, not yet confirmed
+                                bool confirming = (rtcSyncd == false) && (gnssSyncTv.tv_sec != 0) &&
+                                                  ((millisNow - lastRTCSync) < 2500);
 
-                                gnssSyncTv.tv_sec = epochSecs; // Store the timeval of the sync
-                                gnssSyncTv.tv_usec = epochMicros;
+                                if (rtcSyncd && (agrees == false))
+                                {
+                                    // The clock being served and the time pulse disagree by a whole second. Stop
+                                    // serving time and sync again, with a confirming pulse.
+                                    rtcSyncd = false;
+                                    syncRTCInterval = 1000;
+                                }
+                                else
+                                {
+                                    // Set the internal system time
+                                    rtc.setTime(epochSecs, epochMicros);
 
-                                if (syncRTCInterval < 59000) // From now on, sync every minute
-                                    syncRTCInterval = 59000;
+                                    lastRTCSync = millis();
+
+                                    gnssSyncTv.tv_sec = epochSecs; // Store the timeval of the sync
+                                    gnssSyncTv.tv_usec = epochMicros;
+
+                                    if (rtcSyncd || (confirming && agrees))
+                                    {
+                                        rtcSyncd = true;
+
+                                        if (syncRTCInterval < 59000) // From now on, sync every minute
+                                            syncRTCInterval = 59000;
+                                    }
+                                }
                             }
                         }
                     }
