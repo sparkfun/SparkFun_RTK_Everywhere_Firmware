@@ -312,7 +312,8 @@ def ethernet_ntp(ctx):
         ctx.metric("stratum", stratum)
         ctx.metric("offset_s", round(offset, 3))
         ctx.check(stratum == 1, f"stratum 1 (GNSS time) ({stratum})")
-        ctx.check(abs(offset) < 2.0, f"time within 2 s of this computer ({offset:+.3f} s)")
+        # 0.5 s catches a whole-second error (F-069) on a computer kept in step by Windows time
+        ctx.check(abs(offset) < 0.5, f"time within 0.5 s of this computer ({offset:+.3f} s)")
     finally:
         if dev.get("setState") != "0":
             mark = dev.mark()
