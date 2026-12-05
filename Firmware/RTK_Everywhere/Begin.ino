@@ -2200,6 +2200,8 @@ void tpISR()
                                         if (syncRTCInterval < 59000) // From now on, sync every minute
                                             syncRTCInterval = 59000;
                                     }
+                                    else
+                                        syncRTCInterval = 1000; // Confirm at the next pulses
                                 }
                             }
                         }
