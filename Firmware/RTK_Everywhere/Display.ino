@@ -3138,10 +3138,25 @@ void displaySivVsOpenShort(std::vector<iconPropertyBlinking> *iconList)
 uint8_t displayBaseSiv(std::vector<iconPropertyBlinking> *iconList)
 {
     // Display SIV during Base - but only on 128x64 / 184x88 displays. 64x48 has no room.
-    // No support for short / open.
     if ((present.display_type == DISPLAY_128x64) || (present.display_type == DISPLAY_184x88))
     {
         displayCoords textCoords = paintSIVIcon(iconList, &BaseSIVIconProperties, 0b11111111);
+
+        // 128x64: a blinking antenna short / open icon takes the satellite dish's place. At the rover SIV
+        // position, where the Time: and RTCM: labels are, it would overlap the dish.
+        if ((present.display_type == DISPLAY_128x64) && dtSupportsAntennaShortOpen())
+        {
+            if (dtAntennaShorted())
+            {
+                iconList->back().icon.bitmap = ShortIconProperties.iconDisplay[DISPLAY_128x64].bitmap;
+                iconList->back().duty = 0b01010101;
+            }
+            else if (dtAntennaOpen())
+            {
+                iconList->back().icon.bitmap = OpenIconProperties.iconDisplay[DISPLAY_128x64].bitmap;
+                iconList->back().duty = 0b01010101;
+            }
+        }
         return paintSIVText(textCoords);
     }
     return 0;
@@ -3750,7 +3765,8 @@ void paintBaseTempSurveyStarted(std::vector<iconPropertyBlinking> *iconList)
 
     baseStats = getPaintBaseStats("Time:");
 
-    if (dtSupportsAntennaShortOpen() == false)
+    // 128x64 shows antenna short / open in place of the base SIV icon (displayBaseSiv())
+    if ((dtSupportsAntennaShortOpen() == false) || (present.display_type == DISPLAY_128x64))
     {
         theDisplay->setCursor(baseStats->xPos, baseStats->yPos); // x, y
         theDisplay->setFont(baseStats->theFont, baseStats->theEpFont);
@@ -3887,7 +3903,8 @@ void paintRTCM(std::vector<iconPropertyBlinking> *iconList, uint8_t sivEndX)
 
     baseStats = getPaintBaseStats((present.display_type == DISPLAY_64x48) ? "RTCM" : "RTCM:");
 
-    if (gnss->supportsAntennaShortOpen() == false)
+    // 128x64 shows antenna short / open in place of the base SIV icon (displayBaseSiv())
+    if ((gnss->supportsAntennaShortOpen() == false) || (present.display_type == DISPLAY_128x64))
     {
         printRtcmLabel(baseStats);
     }
