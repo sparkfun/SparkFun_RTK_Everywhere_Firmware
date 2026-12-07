@@ -621,12 +621,12 @@ function parseIncoming(msg) {
             ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
             ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
             ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
+            ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
             if (facetFPGNSS == "Mosaic-X5") {
-                // The mosaic-X5 outputs GNSS data on its own USB port, not through the ESP32 serial console
-                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. Status messages continue on the main USB serial port. Default: Disabled");
+                // The mosaic-X5 outputs GNSS data on its own USB port. The ESP32 forwards it to the EXT connector.
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. When 'Enable Serial Console on EXT' is on, it is also sent over the EXT connector instead of status messages. Default: Disabled");
             }
             else {
-                ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
                 setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) over the selected connection (USB, or EXT when 'Enable Serial Console on EXT' is on) instead of status messages. Default: Disabled");
             }
             setInfoText("radioPortBaudInfoText", "The baud rate of the DATA connector (JST, 3.3V TTL serial) under the microSD cover. The DATA connector is disconnected while LoRa is enabled. Default: 57600bps");

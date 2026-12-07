@@ -189,9 +189,12 @@ void menuMain()
     // Change the USB serial output behavior if necessary
     //
     // The mosaic-X5 has separate USB COM ports. NMEA and RTCM will be output on USB1 if
-    // settings.enableGnssToUsbSerial is true. forwardGnssDataToUsbSerial is never set true.
-    if (!present.gnss_mosaicX5)
+    // settings.enableGnssToUsbSerial is true. The ESP32 forwards GNSS data only when the
+    // serial console is on the Facet FP EXT connector, which the mosaic-X5 can't reach.
+    if ((!present.gnss_mosaicX5) || extPortIsSelected())
         forwardGnssDataToUsbSerial = settings.enableGnssToUsbSerial;
+    else
+        forwardGnssDataToUsbSerial = false; // ie, the console just moved back to USB
 
     // While in LoRa mode, we need to know when the last serial interaction was
     loraLastIncomingSerial = millis();
