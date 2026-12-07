@@ -1,0 +1,9 @@
+{
+    "wifi_ssid": "your-ssid",
+    "wifi_password": "your-password",
+    "caster_host": "rtk2go.com",
+    "caster_port": 2101,
+    "caster_mountpoint": "your_mountpoint",
+    "caster_user": "you@example.com",
+    "soak_cycles": 10
+}

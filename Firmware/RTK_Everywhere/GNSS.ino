@@ -194,6 +194,10 @@ static const int gnssConfigStateEntries = sizeof(gnssConfigDisplayNames) / sizeo
 
 volatile bool gnssConfigureInProgress = false;
 
+// Set by $SPEXE,APPLY: service the pending GNSS configuration requests without waiting for the BLE
+// command channel to go idle. Cleared once all requests are complete.
+volatile bool gnssConfigureApplyRequested = false;
+
 // On platforms that support / need it (i.e. mosaic-X5), refresh the
 // COM port by sending an escape sequence or similar to make the
 // GNSS snap out of it...
@@ -267,6 +271,8 @@ void gnssUpdate()
 
     if (gnssConfigureComplete() == true)
     {
+        gnssConfigureApplyRequested = false; // Nothing left to apply
+
         // We need to establish the logging type:
         //  After a device has completed boot up (the GNSS may or may not have been reconfigured)
         //  After a user changes the message configurations (NMEA, RTCM, or OTHER).
@@ -280,8 +286,11 @@ void gnssUpdate()
     // Only update the GNSS receiver once the CLI, serial menu, and Web Config interfaces are disconnected
     // This is to avoid multiple reconfigure delays when multiple commands are received, ie enable GPS, disable Galileo,
     // should only trigger one GNSS reconfigure
+    // A mode change (ie, $SPSET,setState) blocks the state machine until the GNSS is configured. Don't wait for
+    // the BLE command channel to go idle: the app may keep polling (ie, $SPGET,setState) and the idle timeout
+    // would never expire. Likewise, $SPEXE,APPLY asks for the pending changes to be applied now.
     if ((inMainMenu == false) && (inWebConfigMode() == false) &&
-        (bluetoothCommandIsConnected() == false))
+        ((bluetoothCommandIsConnected() == false) || gnssModeChangePending() || gnssConfigureApplyRequested))
     {
         gnssConfigureInProgress = true; // Set the 'semaphore'
         bool result = true;
@@ -329,6 +338,25 @@ void gnssUpdate()
             }
         }
 
+        // Starting a survey-in or a fixed base only makes sense in the matching base states. A request can be left
+        // over if the mode changed before it was serviced (ie, coordinates changed, then System menu 'R' to Rover,
+        // or a request bit restored from NVM at power on). Servicing it would put the receiver into base mode while
+        // the system is a rover. The state machine requests these again when it enters the base states.
+        if (gnssConfigurePending(GNSS_CONFIG_BASE_SURVEY) && (systemState != STATE_BASE_TEMP_SETTLE) &&
+            (systemState != STATE_BASE_TEMP_SURVEY_STARTED))
+        {
+            if (settings.debugGnssConfig)
+                systemPrintln("Ignoring BASE SURVEY request: not in survey-in base mode");
+            gnssConfigureClear(GNSS_CONFIG_BASE_SURVEY);
+        }
+        if (gnssConfigurePending(GNSS_CONFIG_BASE_FIXED) && (systemState != STATE_BASE_FIXED_NOT_STARTED) &&
+            (systemState != STATE_BASE_FIXED_TRANSMITTING))
+        {
+            if (settings.debugGnssConfig)
+                systemPrintln("Ignoring BASE FIXED request: not in fixed base mode");
+            gnssConfigureClear(GNSS_CONFIG_BASE_FIXED);
+        }
+
         if (gnssConfigureRequested(GNSS_CONFIG_BASE_SURVEY))
         {
             if (gnss->surveyInStart() == true)
@@ -342,6 +370,7 @@ void gnssUpdate()
         {
             if (gnss->fixedBaseStart() == true)
             {
+                gnssFixedBaseMarkApplied(); // Record the coordinates now in use by the receiver
                 gnssConfigureClear(GNSS_CONFIG_BASE_FIXED);
                 gnssConfigure(GNSS_CONFIG_SAVE); // Request receiver commit this change to NVM
             }
@@ -379,6 +408,14 @@ void gnssUpdate()
 
         if (gnssConfigureRequested(GNSS_CONFIG_FIX_RATE))
         {
+            // Backstop for the interfaces: never apply a rate that breaks tilt compensation (ie, a Web Config
+            // save that turned tilt compensation back on, or a rate set before tilt was enabled)
+            if (gnssMeasurementRateAllowed(settings.measurementRateMs) == false)
+            {
+                systemPrintf("%s. Using 5Hz.\r\n", TILT_MEASUREMENT_RATE_ERROR);
+                settings.measurementRateMs = TILT_MEASUREMENT_RATE_MS_MAX;
+            }
+
             if (gnss->setRate(settings.measurementRateMs / 1000.0) == true)
             {
                 gnssConfigureClear(GNSS_CONFIG_FIX_RATE);
@@ -627,6 +664,25 @@ bool gnssConfigureRequested(uint32_t configureBit)
     return (settings.gnssConfigureRequest & mask);
 }
 
+// Return true if a given bit is set. Unlike gnssConfigureRequested(), does not print a debug message, so it can be
+// polled (ie, by the state machine) without flooding the output.
+bool gnssConfigurePending(uint32_t configureBit)
+{
+    uint32_t mask = (1 << configureBit);
+    return (settings.gnssConfigureRequest & mask);
+}
+
+//----------------------------------------
+// Returns true if this measurement rate (milliseconds between measurements) can be used. With a tilt sensor
+// online and tilt compensation enabled, the rate must be 5Hz or faster.
+//----------------------------------------
+bool gnssMeasurementRateAllowed(double rateMs)
+{
+    if (present.imu_im19 && settings.enableTiltCompensation && (rateMs > TILT_MEASUREMENT_RATE_MS_MAX))
+        return (false);
+    return (true);
+}
+
 // Set all bits in the request bitfield to cause the GNSS receiver to go through a full (re)configuration
 void gnssConfigureDefaults()
 {
@@ -649,6 +705,76 @@ bool gnssConfigureComplete()
     return (false);
 }
 
+// GSV is large and changes slowly, so it is never output faster than once per second. A slower rate set by the
+// user is kept. rate is the number of solutions between outputs (ZED, LG290P), 0 is off. The setting itself is
+// not changed, only the rate sent to the receiver.
+uint8_t gnssLimitGsvRate(uint8_t rate, uint32_t msBetweenSolutions)
+{
+    if ((rate == 0) || (msBetweenSolutions == 0))
+        return (rate);
+
+    uint32_t minimumRate = (1000 + msBetweenSolutions - 1) / msBetweenSolutions; // Solutions per second, rounded up
+    if (minimumRate > 255)
+        minimumRate = 255;
+    if (rate < minimumRate)
+        rate = minimumRate;
+    return (rate);
+}
+
+// Returns true if the state machine is waiting on the GNSS to complete a mode change (Rover, Base, Survey-in,
+// Fixed base). These requests are serviced immediately rather than waiting for the BLE command channel to go idle.
+bool gnssModeChangePending()
+{
+    switch (systemState)
+    {
+    case STATE_ROVER_CONFIG_WAIT:
+    case STATE_BASE_CONFIG_WAIT:
+    case STATE_BASE_FIXED_NOT_STARTED:
+        return (true);
+    case STATE_BASE_TEMP_SURVEY_STARTED:
+        return (gnssConfigureRequested(GNSS_CONFIG_BASE_SURVEY));
+    default:
+        return (false);
+    }
+}
+
+//----------------------------------------
+// Request the GNSS configuration for a single-value GNSS setting following a set command
+// (ie, $SPSET,minElev,15). The serial menus request these directly.
+//----------------------------------------
+bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settingType)
+{
+    if (strcmp(settingName, "minElev") == 0)
+        gnssConfigure(GNSS_CONFIG_ELEVATION);
+    else if (strcmp(settingName, "minCN0") == 0)
+        gnssConfigure(GNSS_CONFIG_CN0);
+    else if (strcmp(settingName, "measurementRateMs") == 0)
+        gnssConfigure(GNSS_CONFIG_FIX_RATE);
+    else if (strcmp(settingName, "dynamicModel") == 0)
+        gnssConfigure(GNSS_CONFIG_MODEL);
+    else if (strcmp(settingName, "enableMultipathMitigation") == 0)
+        gnssConfigure(GNSS_CONFIG_MULTIPATH);
+    else if (strcmp(settingName, "dataPortBaud") == 0) // Range checked in processCommand()
+        gnssConfigure(GNSS_CONFIG_BAUD_RATE_DATA);
+    else if (strcmp(settingName, "radioPortBaud") == 0) // Range checked in processCommand()
+        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+    else if (strncmp(settingName, "ppp", 3) == 0) // pppMode, pppDatum, pppTimeout, ppp*Convergence
+        gnssConfigure(GNSS_CONFIG_PPP);
+    else if (strcmp(settingName, "enableNmeaOnRadio") == 0) // Same as the Ports menu
+    {
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);  // Enable / disable NMEA on the radio or DATA port
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER); // Make sure PQTMRTCMIS is enabled on LG290P
+    }
+    else if (strcmp(settingName, "enableExtCorrRadio") == 0) // Same as the Ports menu
+    {
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER);
+        gnssConfigure(GNSS_CONFIG_EXT_CORRECTIONS);
+    }
+
+    return (true);
+}
+
 //----------------------------------------
 // Update the constellations following a set command
 //----------------------------------------
@@ -656,6 +782,18 @@ bool gnssCmdUpdateConstellations(const char *settingName, void *settingData, int
 {
     gnssConfigure(GNSS_CONFIG_CONSTELLATION); // Request receiver to use new settings
 
+    return (true);
+}
+
+//----------------------------------------
+// Reconfigure the GNSS after enableLora changes, as the Radio menu does: NMEA, other messages and
+// the corrections input depend on it
+//----------------------------------------
+bool gnssCmdUpdateLora(const char *settingName, void *settingData, int settingType)
+{
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_OTHER);
+    gnssConfigure(GNSS_CONFIG_EXT_CORRECTIONS);
     return (true);
 }
 
@@ -708,6 +846,149 @@ bool gnssCmdUpdateMessageRates(const char *settingName, void *settingData, int s
     if (requested == false)
         gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER);
 
+    return (true);
+}
+
+//----------------------------------------
+// Fixed base coordinate tracking
+//
+// The GNSS receivers store their fixed base mode and coordinates in their own NVM. fixedBaseStart() skips
+// reconfiguration when the receiver is already in fixed base mode to avoid needless (and on some platforms,
+// ie LG290P, slow) resets. To detect when the user has entered new coordinates, a fingerprint (CRC32) of all the
+// settings used by fixedBaseStart() is recorded once the coordinates are applied. If the current fingerprint does
+// not match the recorded one, the coordinates are re-applied even if the receiver is already in fixed base mode.
+//
+// The fingerprint is stored in its own LittleFS file (not in settings) because it describes the state of the
+// receiver, which is shared by all profiles.
+//----------------------------------------
+static const char *fixedBaseAppliedFileName = "/fixedBaseApplied.txt";
+static uint32_t fixedBaseAppliedFingerprint = 0;
+static bool fixedBaseAppliedFingerprintLoaded = false;
+
+// Compute a fingerprint of all the settings that fixedBaseStart() sends to the receiver
+uint32_t gnssFixedBaseFingerprint()
+{
+    uint32_t crc = 0;
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedBaseCoordinateType, sizeof(settings.fixedBaseCoordinateType));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedEcefX, sizeof(settings.fixedEcefX));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedEcefY, sizeof(settings.fixedEcefY));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedEcefZ, sizeof(settings.fixedEcefZ));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedLat, sizeof(settings.fixedLat));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedLong, sizeof(settings.fixedLong));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.fixedAltitude, sizeof(settings.fixedAltitude));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.antennaHeight_mm, sizeof(settings.antennaHeight_mm));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.antennaPhaseCenter_mm, sizeof(settings.antennaPhaseCenter_mm));
+    crc = crc32Compute(crc, (const uint8_t *)&settings.um980FixedBaseLLHSubtractSeparation,
+                       sizeof(settings.um980FixedBaseLLHSubtractSeparation));
+    return (crc);
+}
+
+// Returns true if the current fixed base settings match those last applied to the receiver
+bool gnssFixedBaseCoordinatesApplied()
+{
+    if (fixedBaseAppliedFingerprintLoaded == false)
+    {
+        fixedBaseAppliedFingerprintLoaded = true;
+        fixedBaseAppliedFingerprint = 0;
+
+        if (LittleFS.exists(fixedBaseAppliedFileName))
+        {
+            File file = LittleFS.open(fixedBaseAppliedFileName, FILE_READ);
+            if (file)
+            {
+                uint32_t value;
+                if (file.read((uint8_t *)&value, sizeof(value)) == sizeof(value))
+                    fixedBaseAppliedFingerprint = value;
+                file.close();
+            }
+        }
+    }
+
+    bool applied = (fixedBaseAppliedFingerprint == gnssFixedBaseFingerprint());
+    if (settings.debugGnssConfig && (applied == false))
+        systemPrintln("Fixed base coordinates have changed and need to be applied");
+    return (applied);
+}
+
+// Record that the current fixed base settings have been applied to the receiver
+void gnssFixedBaseMarkApplied()
+{
+    uint32_t fingerprint = gnssFixedBaseFingerprint();
+    fixedBaseAppliedFingerprintLoaded = true;
+    if (fingerprint == fixedBaseAppliedFingerprint)
+        return; // Nothing changed, avoid a needless flash write
+
+    fixedBaseAppliedFingerprint = fingerprint;
+
+    File file = LittleFS.open(fixedBaseAppliedFileName, FILE_WRITE);
+    if (!file)
+    {
+        if (settings.debugGnssConfig)
+            systemPrintf("%s failed to open\r\n", fixedBaseAppliedFileName);
+        return;
+    }
+    file.write((const uint8_t *)&fingerprint, sizeof(fingerprint));
+    file.close();
+}
+
+// Call after any setting used by fixedBaseStart() is changed (coordinates, coordinate type, antenna height, APC).
+// If the system is operating as a fixed base, request the receiver use the new settings. Otherwise, just change the
+// setting: this prevents a user, while in Rover mode but changing a Base setting, from entering Base mode. The new
+// settings are applied the next time fixed base mode starts.
+void gnssFixedBaseSettingsChanged()
+{
+    if ((settings.fixedBase == true) &&
+        ((systemState == STATE_BASE_FIXED_NOT_STARTED) || (systemState == STATE_BASE_FIXED_TRANSMITTING)))
+    {
+        gnssConfigure(GNSS_CONFIG_BASE_FIXED); // Request receiver to use new settings
+
+        // Return to STATE_BASE_FIXED_NOT_STARTED until the new coordinates are applied. This shows the base as
+        // starting rather than transmitting, and applies the fixed base start timeout: if the new coordinates
+        // can't be applied, the unit returns to Rover rather than continue to transmit the old coordinates.
+        if (systemState == STATE_BASE_FIXED_TRANSMITTING)
+            stateRequestFixedBaseReapply();
+    }
+}
+
+// Call after settings.fixedBase is changed (Survey-In <-> Fixed). Switching between Survey-In and Fixed requires
+// walking the base state machine again: STATE_BASE_NOT_STARTED requests configureBase() for the new base type, then
+// STATE_BASE_CONFIG_WAIT starts either the survey-in (STATE_BASE_TEMP_SETTLE) or the fixed base
+// (STATE_BASE_FIXED_NOT_STARTED). Simply requesting GNSS_CONFIG_BASE does not do this because the state machine
+// stays in the old base state. If not operating as a base, just change the setting: this prevents a user, while in
+// Rover mode but changing a Base setting, from entering Base mode.
+void gnssBaseTypeChanged()
+{
+    bool runningSurveyIn = (systemState >= STATE_BASE_TEMP_SETTLE) && (systemState <= STATE_BASE_TEMP_TRANSMITTING);
+    bool runningFixed = (systemState >= STATE_BASE_FIXED_NOT_STARTED) && (systemState <= STATE_BASE_FIXED_TRANSMITTING);
+    bool configuring = (systemState == STATE_BASE_NOT_STARTED) || (systemState == STATE_BASE_CONFIG_WAIT);
+
+    // Only restart if the running base type no longer matches the setting. This avoids interrupting a running
+    // base when the setting is re-sent with the same value (ie, the menu toggled twice, or an app re-sending
+    // all its settings). While configuring, the base type may already have been used, so restart to be safe.
+    if ((runningSurveyIn && settings.fixedBase) || (runningFixed && !settings.fixedBase) || configuring)
+    {
+        if (settings.debugGnssConfig)
+            systemPrintf("Base type changed to %s, restarting Base mode\r\n",
+                         settings.fixedBase ? "Fixed" : "Survey-In");
+        stateRequestBaseRestart();
+    }
+}
+
+//----------------------------------------
+// Restart Base mode following a base type change from a set command (ie, $SPSET,fixedBase,1)
+//----------------------------------------
+bool gnssCmdUpdateBaseType(const char *settingName, void *settingData, int settingType)
+{
+    gnssBaseTypeChanged();
+    return (true);
+}
+
+//----------------------------------------
+// Apply new fixed base coordinates following a set command (ie, $SPSET,fixedEcefX,-1280206.568)
+//----------------------------------------
+bool gnssCmdUpdateFixedBase(const char *settingName, void *settingData, int settingType)
+{
+    gnssFixedBaseSettingsChanged();
     return (true);
 }
 

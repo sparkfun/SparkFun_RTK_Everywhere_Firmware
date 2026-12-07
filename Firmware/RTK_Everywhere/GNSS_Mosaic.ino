@@ -683,6 +683,8 @@ bool GNSS_MOSAIC::configureOnce()
 //----------------------------------------
 bool GNSS_MOSAIC::configureRover()
 {
+    _surveyInAveraging = false; // Leaving survey-in
+
     if (gnssInRoverMode())
         return (true); // No changes needed
 
@@ -819,12 +821,14 @@ uint16_t GNSS_MOSAIC::fileBufferExtractData(uint8_t *fileBuffer, int fileBytesTo
 //----------------------------------------
 bool GNSS_MOSAIC::fixedBaseStart()
 {
-    // If we are already in the appropriate base mode, no changes needed
+    _surveyInAveraging = false; // Leaving survey-in
+
+    // If we are already in the appropriate base mode, using the current coordinates, no changes needed
     // 0 - Unknown, 1 - Rover, 2 - Base Survey In, 3 - Base Fixed Geodetic, 4 - Base Fixed Cartesian
     int currentMode = getMode();
-    if (currentMode == 3 && settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
-        return (true); // No changes needed
-    if (currentMode == 4 && settings.fixedBaseCoordinateType == COORD_TYPE_ECEF)
+    bool modeMatches = (currentMode == 3 && settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC) ||
+                       (currentMode == 4 && settings.fixedBaseCoordinateType == COORD_TYPE_ECEF);
+    if (modeMatches && gnssFixedBaseCoordinatesApplied())
         return (true); // No changes needed
 
     bool response = true;
@@ -1516,9 +1520,33 @@ bool GNSS_MOSAIC::isRTKFloat()
 //----------------------------------------
 bool GNSS_MOSAIC::isSurveyInComplete()
 {
-    // PVTGeodetic Mode Bit 6 is set if the user has entered the command
-    // "setPVTMode, Static, , auto" and the receiver is still in the process of determining its fixed position.
-    return (!_determiningFixedPosition);
+    if (_surveyInAveraging == false)
+        return (true); // Not averaging: nothing left to wait for
+
+    // Wait for the observation time and the accuracy, as the other receivers do
+    if ((getSurveyInObservationTime() < settings.observationSeconds) || (_surveyInSamples == 0))
+        return (false);
+    if ((_horizontalAccuracy <= 0.0) || (_horizontalAccuracy > settings.observationPositionAccuracy))
+        return (false);
+
+    // Use the mean position as the static base position. The receiver's own "auto" static mode
+    // (spm,Static,,auto) fixes its position within a second, so it can't be used to average.
+    double x = _surveyInSumX / _surveyInSamples;
+    double y = _surveyInSumY / _surveyInSamples;
+    double z = _surveyInSumZ / _surveyInSamples;
+    char pos[100];
+    snprintf(pos, sizeof(pos), "sspc,Cartesian1,%.4f,%.4f,%.4f,WGS84\n\r", x, y, z);
+    bool response = sendWithResponse(pos, "StaticPosCartesian");
+    response &= sendWithResponse("spm,Static,,Cartesian1\n\r", "PVTMode");
+    if (response == false)
+    {
+        systemPrintln("Survey-in: failed to set the base position, retrying");
+        return (false);
+    }
+
+    systemPrintf("Survey-in: mean of %d positions: %.4f, %.4f, %.4f (ECEF)\r\n", _surveyInSamples, x, y, z);
+    _surveyInAveraging = false;
+    return (true);
 }
 
 //----------------------------------------
@@ -2737,8 +2765,20 @@ void GNSS_MOSAIC::storeBlock4007(SEMP_PARSE_STATE *parse)
     //    _satellitesInView = 0;
 
     _fixType = sempSbfGetU1(parse, 14) & 0x0F;
+    _pvtError = sempSbfGetU1(parse, 15);
     _determiningFixedPosition = (sempSbfGetU1(parse, 14) >> 6) & 0x01;
     _clkBias_ms = sempSbfGetF8(parse, 60);
+
+    // Survey-in: average the rover positions. Mode 0 is no PVT, mode 3 is a fixed (static) position.
+    if (_surveyInAveraging && (_fixType != 0) && (_fixType != 3))
+    {
+        double x, y, z;
+        geodeticToEcef(_latitude, _longitude, _altitude, &x, &y, &z);
+        _surveyInSumX += x;
+        _surveyInSumY += y;
+        _surveyInSumZ += z;
+        _surveyInSamples++;
+    }
     _pvtArrivalMillis = millis();
     _pvtUpdated = true;
 }
@@ -2811,6 +2851,7 @@ void GNSS_MOSAIC::storeBlock4013(SEMP_PARSE_STATE *parse)
     }
 
     _satellitesInView = (uint8_t)std::distance(svInTracking.begin(), svInTracking.end());
+    _channelStatusArrivalMillis = millis();
 
     // if (settings.debugGnss && !inMainMenu)
     //     systemPrintf("ChannelStatus: InTracking %d\r\n", _satellitesInView);
@@ -2879,6 +2920,7 @@ void GNSS_MOSAIC::storeBlock4090(SEMP_PARSE_STATE *parse)
         if (CD == 2) // COM2
         {
             uint32_t NrBytesReceived = sempSbfGetU4(parse, 16 + (i * SBLength) + 4);
+            _com2BytesReceived = NrBytesReceived;
 
             // if (settings.debugCorrections && !inMainMenu)
             //     systemPrintf("Radio Ext (COM2) NrBytesReceived is %d\r\n", NrBytesReceived);
@@ -2941,21 +2983,25 @@ bool GNSS_MOSAIC::surveyInReset()
 //----------------------------------------
 bool GNSS_MOSAIC::surveyInStart()
 {
-    _determiningFixedPosition = true; // Ensure flag is set initially
+    // The receiver computes a position every epoch in rover mode (with the static dynamic model set by
+    // configureBase()). storeBlock4007() averages those positions and isSurveyInComplete() sets the mean as
+    // the base position.
+    if (gnssInRoverMode() == false)
+    {
+        if (sendWithResponse("spm,Rover,all,auto\n\r", "PVTMode") == false)
+        {
+            systemPrintln("Survey start failed");
+            return (false);
+        }
+    }
 
+    _surveyInSumX = 0;
+    _surveyInSumY = 0;
+    _surveyInSumZ = 0;
+    _surveyInSamples = 0;
+    _surveyInAveraging = true;
     _autoBaseStartTimer = millis(); // Stamp when averaging began
-
-    // If we are already in the appropriate base mode, no changes needed
-    if (gnssInBaseSurveyInMode())
-        return (true); // No changes needed
-
-    // Start a Self-optimizing Base Station
-    bool response = sendWithResponse("spm,Static,,auto\n\r", "PVTMode");
-
-    if (response == false)
-        systemPrintln("Survey start failed");
-
-    return (response);
+    return (true);
 }
 
 //----------------------------------------
@@ -2964,6 +3010,8 @@ bool GNSS_MOSAIC::surveyInStart()
 //----------------------------------------
 void GNSS_MOSAIC::update()
 {
+    reportSbfHealth();
+
     // The mosaic-X5 supports microSD logging. But the microSD is connected directly to the X5, not the ESP32.
     // present.microSd is false, but present.microSdCardDetectLow is true.
     // If the microSD card is not inserted at power-on, the X5 does not recognise it if it is inserted later.
@@ -3032,6 +3080,70 @@ void GNSS_MOSAIC::update()
             configureLBand(pointPerfectLbandNeeded()); // Restart L-Band using stored frequency
             spartnCorrectionsReceived = false;
         }
+    }
+}
+
+//----------------------------------------
+// Report the SBF blocks the fix, position and satellite count depend on. If PVTGeodetic or ChannelStatus stop
+// arriving, the display and the CLI keep their last values (or zero) while the receiver itself may be fine, so
+// say so. With debugGnss, also print the PVT mode and error, the block ages, the COM2 (radio / LoRa) byte count
+// and the number of SBF blocks rejected by the ID and length checks.
+//----------------------------------------
+void GNSS_MOSAIC::reportSbfHealth()
+{
+    static const char *const pvtErrors[] = {
+        "none",
+        "not enough measurements",
+        "not enough ephemerides",
+        "DOP too large",
+        "residuals too large",
+        "no convergence",
+        "not enough measurements after outlier rejection",
+        "export laws",
+        "not enough differential corrections",
+        "base station coordinates unavailable",
+        "ambiguities not fixed and fixed-only output requested",
+    };
+    static uint32_t lastReport = 0;
+
+    // Allow time for the receiver to start and be configured
+    if ((online.gnss == false) || (millis() < 60000) || inMainMenu)
+        return;
+    if ((millis() - lastReport) < 10000)
+        return;
+    lastReport = millis();
+
+    uint32_t pvtAge = millis() - _pvtArrivalMillis;
+    uint32_t channelAge = millis() - _channelStatusArrivalMillis;
+    bool pvtStale = (_pvtArrivalMillis == 0) || (pvtAge > 5000);       // Expected every 500 ms
+    bool channelStale = (_channelStatusArrivalMillis == 0) || (channelAge > 10000); // Expected every 2 s
+
+    if (pvtStale)
+    {
+        if (_pvtArrivalMillis == 0)
+            systemPrintln("mosaic-X5: no SBF PVTGeodetic received: fix and position are not being updated");
+        else
+            systemPrintf("mosaic-X5: no SBF PVTGeodetic for %d s: fix and position are not being updated\r\n",
+                         pvtAge / 1000);
+    }
+    if (channelStale)
+    {
+        if (_channelStatusArrivalMillis == 0)
+            systemPrintln("mosaic-X5: no SBF ChannelStatus received: satellites in view is not being updated");
+        else
+            systemPrintf("mosaic-X5: no SBF ChannelStatus for %d s: satellites in view is not being updated\r\n",
+                         channelAge / 1000);
+    }
+
+    if (settings.debugGnss)
+    {
+        const char *errorText =
+            (_pvtError < (sizeof(pvtErrors) / sizeof(pvtErrors[0]))) ? pvtErrors[_pvtError] : "unknown";
+        systemPrintf("mosaic-X5 SBF: PVT mode %d error %d (%s), PVTGeodetic %ld ms ago, ChannelStatus %ld ms ago, "
+                     "SIV %d, COM2 received %lu bytes, SBF blocks rejected %lu\r\n",
+                     _fixType, _pvtError, errorText, (_pvtArrivalMillis == 0) ? -1L : (long)pvtAge,
+                     (_channelStatusArrivalMillis == 0) ? -1L : (long)channelAge, _satellitesInView,
+                     (unsigned long)_com2BytesReceived, (unsigned long)_sbfBlocksRejected);
     }
 }
 
@@ -3513,7 +3625,7 @@ bool mosaicCommandList(RTK_Settings_Types type, int settingsIndex, bool inComman
             snprintf(settingName, settingNameSize, "%s%d", rtkSettingsEntries[settingsIndex].name, x);
 
             getSettingValue(inCommands, settingName, settingValue);
-            commandSendExecuteListResponse(settingName, "tMosaicSINmea", mosaicMsgRates[atoi(settingValue)].humanName);
+            commandSendExecuteListResponse(settingName, "tMosaicSINmea", settingValue);
         }
     }
     break;
@@ -3802,9 +3914,14 @@ bool mosaicGetSettingValue(RTK_Settings_Types type, const char *suffix, int sett
     break;
     case tMosaicSINmea: {
         int stream;
-        if (sscanf(suffix, "%d", &stream) == 1)
+        if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
         {
-            writeToString(settingValueStr, settings.mosaicStreamIntervalsNMEA[stream]);
+            // The interval name ("500ms"), as LIST shows it. SET accepts the name or the index.
+            uint8_t interval = settings.mosaicStreamIntervalsNMEA[stream];
+            if (interval < MAX_MOSAIC_MSG_RATES)
+                writeToString(settingValueStr, (char *)mosaicMsgRates[interval].humanName);
+            else
+                writeToString(settingValueStr, interval);
             return true;
         }
     }
@@ -3967,9 +4084,9 @@ static HardwareSerial *mosaicFirmwareUpdatePort()
         return serialGNSS;
 
     if (productVariant == RTK_FACET_MOSAIC)
-        systemPrintln("mosaic-X5 firmware update over WiFi is not yet supported on Facet mosaic - see "
-                     "mosaicFirmwareUpdatePort()'s comment. Use Test Sketches/Flash_Update/Mosaic_Update "
-                     "connected directly to this unit, or the mosaic-X5's own web page over USB-C "
+        systemPrintln("mosaic-X5 firmware update over WiFi is not yet supported on Facet mosaic - see\r\n"
+                     "mosaicFirmwareUpdatePort()'s comment. Use Test Sketches/Flash_Update/Mosaic_Update\r\n"
+                     "connected directly to this unit, or the mosaic-X5's own web page over USB-C\r\n"
                      "(docs/firmware_update_mosaicX5.md), instead.");
     else
         systemPrintln("mosaic-X5 firmware update is not supported on this platform");
@@ -4166,78 +4283,97 @@ static void mosaicFinishUpdate(HardwareSerial &serialPort)
         mosaicFindCommandPrompt(serialPort);
 }
 
-bool mosaicFirmwareUpdate(const OTA_TARGET *target, const OTA_SUBSYSTEM_INFO *subsystemInfo, uint8_t *buffer,
+//----------------------------------------
+// Reads packetBytes from an already-open HTTP stream and feeds them to the device,
+// reporting progress as it goes.
+//
+// The generic process is:
+// 1) Call the mosaicEnterBootloaderMode function to increase the baudrate
+//    and request firmware upload mode
+// 2) Call firmwareUpdateProgressReset to initialize the progress bar and set
+//    the file size
+// 3) Loop reading firmware from the stream and writing it to the device, call
+//    firmwareUpdateProgressCallback to update the progress bar
+// 4) Call the mosaicFinishUpdate function to complete the flash write operation
+// 5) Display any error message
+// 6) Return the flash update success status (true/false) to the flash update
+//    routine
+// 7) The flash update routine display the final flash update operation status
+//----------------------------------------
+bool mosaicStreamFirmware(const char * subsystem,
+                          const char * chip,
+                          NetworkClient * stream,
+                          size_t fileBytes,
+                          uint32_t expectedCrc,
+                          uint8_t * buffer,
                           size_t packetBytes)
 {
-    (void)subsystemInfo;
-
-    const char *cert;
-    uint32_t crc = 0;
-    size_t fileBytes;
-    HTTPClient *https = nullptr;
-    NetworkClientSecure *secureClient = nullptr;
-    NetworkClient *stream = nullptr;
-    String server;
-    uint32_t startMsec;
-    bool success = false;
-    HardwareSerial *serialPort = mosaicFirmwareUpdatePort();
-
-    // mosaicFirmwareUpdatePort() returns nullptr for any platform the update sequence isn't
-    // supported on - currently Facet mosaic (see its comment) plus anything else that isn't
-    // Facet FP. Report it the same way OTA.ino's dispatch loop reports a subsystem with no
-    // _firmwareUpdate/_streamFirmware at all (e.g. UM980, ZED-F9P): "Not currently available"
-    // on the web config page (green - isFirmwareStatusError() only flags "failed" and "not
-    // yet supported", so this text doesn't read as an error), and return false so the caller
-    // moves on to other subsystems (e.g. the ESP32) without starting anything here.
-    if (serialPort == nullptr)
-    {
-        firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "Not currently available");
-        return false;
-    }
+    HardwareSerial * serialPort;
+    size_t remainingBytes;
+    bool success;
 
     do
     {
+        remainingBytes = fileBytes;
+        success = false;
+
+        // Display the parameters
         if (settings.debugFirmwareUpdate && otaDebugVerbose)
+        {
+            systemPrintf("fileBytes: %d\r\n", fileBytes);
             systemPrintf("packetBytes: %d\r\n", packetBytes);
+        }
 
-        systemPrintln("Starting mosaic-X5 firmware update...");
-        firmwareUpdateProgressReset(target->_fileBytes);
+        // mosaicFirmwareUpdatePort() returns nullptr for any platform the update sequence isn't
+        // supported on - currently Facet mosaic (see its comment) plus anything else that isn't
+        // Facet FP. Report it the same way OTA.ino's dispatch loop reports a subsystem with no
+        // _firmwareUpdate/_streamFirmware at all (e.g. UM980, ZED-F9P): "Not currently available"
+        // on the web config page (green - isFirmwareStatusError() only flags "failed" and "not
+        // yet supported", so this text doesn't read as an error), and return false so the caller
+        // moves on to other subsystems (e.g. the SOC) without starting anything here.
+        serialPort = mosaicFirmwareUpdatePort();
+        if (serialPort == nullptr)
+        {
+            firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "Not currently available");
+            break;
+        }
 
+        // Initialize the progress bar
+        firmwareUpdateProgressReset(fileBytes);
+
+        systemPrintf("Starting %s (%s) firmware update...\r\n", subsystem, chip);
         if (mosaicEnterBootloaderMode(*serialPort) == false)
         {
             systemPrintln("Failed to enter mosaic-X5 upgrade mode.");
             break;
         }
+        systemPrintf("%s (%s) is in upgrade mode.\r\n", subsystem, chip);
 
-        systemPrintln("mosaic-X5 is in upgrade mode.");
+        // Compute the CRC across the entire file
+        uint32_t crc = 0;
+
+        // Loop until all data has been transferred or another error occurs.
+        // HTTPS conections remain open even after the data has been transferred
+        // and HTTP connections close after data has been transferred but some
+        // may still be available.  Only test the network connection when no
+        // data is available.
         systemPrintf("Streaming .suf file at %lu baud...\r\n", (unsigned long)mosaicKnownBaud);
-
-        cert = getCertFromUrl(target->_url);
-        if (openUrl(target->_url, cert, server, https, &fileBytes, &stream, &secureClient, &startMsec,
-                    settings.debugFirmwareUpdate) == false)
-            break;
-
-        if ((fileBytes != target->_fileBytes) && (fileBytes != (size_t)-1))
-        {
-            systemPrintf("ERROR: URL file size (%d) is different than CSV file size (%d)!\r\n", fileBytes,
-                         target->_fileBytes);
-            break;
-        }
-
-        size_t remainingBytes = target->_fileBytes;
         unsigned long lastDataTime = millis();
         size_t validData = 0;
         while (remainingBytes > 0)
         {
+            // Wait until some data is available
             size_t availableBytes = stream->available();
             if (availableBytes == 0)
             {
+                // Verify network connection
                 if (stream->connected() == false)
                 {
                     systemPrintln("ERROR: lost connection to network server");
                     break;
                 }
 
+                // Check for network timeout
                 if ((millis() - lastDataTime) > OTA_DATA_TIMEOUT)
                 {
                     systemPrintln("ERROR: Timed out waiting for mosaic-X5 firmware data");
@@ -4246,66 +4382,238 @@ bool mosaicFirmwareUpdate(const OTA_TARGET *target, const OTA_SUBSYSTEM_INFO *su
                 yield();
                 continue;
             }
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("availableBytes: %d\r\n", availableBytes);
 
-            size_t bytesToRead = availableBytes;
-            if (bytesToRead > (packetBytes - validData))
-                bytesToRead = packetBytes - validData;
-            if (bytesToRead > (remainingBytes - validData))
-                bytesToRead = remainingBytes - validData;
+            // Read the received data
+            size_t bytesToRead = min(availableBytes, packetBytes - validData);
             int bytesRead = stream->readBytes(&buffer[validData], bytesToRead);
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("bytesRead: %d\r\n", bytesRead);
             if (bytesRead <= 0)
             {
-                systemPrintln("ERROR: Failed reading mosaic-X5 firmware data from network");
+                systemPrintln("ERROR: Failed reading data from network");
                 break;
             }
             validData += bytesRead;
 
+            // Fill the packet
+//            if ((validData < packetBytes) && (validData != remainingBytes))
+//                continue;
+
+            // Compute the CRC
+            crc = crc32Compute(crc, buffer, validData);
+
+            // Validate the computed CRC matches the expected CRC
+            if ((validData >= remainingBytes) && (crc != expectedCrc))
+            {
+                systemPrintf("Expected CRC: 0x%08x, File CRC: 0x%08x\r\n", expectedCrc, crc);
+                systemPrintln("ERROR: File has changed, CRC does not match!");
+                break;
+            }
+
+            // Update this portion of the firmware
+            if (mosaicUpdateFirmware(*serialPort, buffer, validData) == false)
+            {
+                systemPrintf("%s (%s) firmware update failed during write\r\n", subsystem, chip);
+                break;
+            }
+
+            // Display the progress
+            firmwareUpdateProgressCallback(subsystem, chip, (uint16_t)validData);
+
+            // Account for this data
+            remainingBytes -= validData;
+            lastDataTime = millis();
+            validData = 0;
+        }
+        if (remainingBytes)
+            break;
+
+        mosaicFinishUpdate(*serialPort);
+        success = true;
+    } while (0);
+
+    // Display the number of bytes remaining
+    if (remainingBytes && settings.debugFirmwareUpdate)
+        systemPrintf("remainingBytes: %d\r\n", remainingBytes);
+
+    return success;
+}
+
+bool mosaicFirmwareUpdate(const char * subsystem,
+                          const char * chip,
+                          const char * url,
+                          const OTA_TARGET * target,
+                          const OTA_SUBSYSTEM_INFO * subsystemInfo,
+                          uint8_t * buffer,
+                          size_t packetBytes)
+{
+    (void)subsystemInfo;
+
+    size_t fileBytes;
+    uint32_t expectedCrc;
+    HTTPClient https;
+    size_t remainingBytes;
+    NetworkClientSecure secureClient;
+    HardwareSerial * serialPort;
+    NetworkClient * stream;
+    uint32_t startMsec;
+    bool success = false;
+
+    // mosaicFirmwareUpdatePort() returns nullptr for any platform the update sequence isn't
+    // supported on - currently Facet mosaic (see its comment) plus anything else that isn't
+    // Facet FP. Report it the same way OTA.ino's dispatch loop reports a subsystem with no
+    // _firmwareUpdate/_streamFirmware at all (e.g. UM980, ZED-F9P): "Not currently available"
+    // on the web config page (green - isFirmwareStatusError() only flags "failed" and "not
+    // yet supported", so this text doesn't read as an error), and return false so the caller
+    // moves on to other subsystems (e.g. the SOC) without starting anything here.
+    serialPort = mosaicFirmwareUpdatePort();
+    if (serialPort == nullptr)
+    {
+        firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "Not currently available");
+        return false;
+    }
+
+    do
+    {
+        expectedCrc = target->_crc;
+        remainingBytes = target->_fileBytes;
+
+        if (settings.debugFirmwareUpdate && otaDebugVerbose)
+            systemPrintf("packetBytes: %d\r\n", packetBytes);
+
+        // Initialize the progress bar
+        firmwareUpdateProgressReset(target->_fileBytes);
+
+        systemPrintf("Starting %s (%s) firmware update...\r\n", subsystem, chip);
+        if (mosaicEnterBootloaderMode(*serialPort) == false)
+        {
+            systemPrintln("Failed to enter mosaic-X5 upgrade mode.");
+            break;
+        }
+        systemPrintf("%s (%s) is in upgrade mode.\r\n", subsystem, chip);
+
+        // Connect to the web server and get the file size and stream
+        if (serverConnectUsingUrl(subsystem,
+                                  chip,
+                                  url,
+                                  secureClient,
+                                  stream,
+                                  https,
+                                  nullptr,
+                                  HTTP_CODE_OK,
+                                  fileBytes) == false)
+        {
+            break;
+        }
+
+        // Verify the file size
+        if (fileBytes != target->_fileBytes)
+        {
+            systemPrintf("ERROR: URL file size (%d) is different than CSV file size (%d)!\r\n", fileBytes,
+                         target->_fileBytes);
+            break;
+        }
+
+        // Compute the CRC across the entire file
+        uint32_t crc = 0;
+
+        // Loop until all data has been transferred or another error occurs.
+        // HTTPS conections remain open even after the data has been transferred
+        // and HTTP connections close after data has been transferred but some
+        // may still be available.  Only test the network connection when no
+        // data is available.
+        systemPrintf("Streaming .suf file at %lu baud...\r\n", (unsigned long)mosaicKnownBaud);
+        unsigned long lastDataTime = millis();
+        size_t validData = 0;
+        while (remainingBytes > 0)
+        {
+            // Wait until some data is available
+            size_t availableBytes = stream->available();
+            if (availableBytes == 0)
+            {
+                // Verify network connection
+                if (stream->connected() == false)
+                {
+                    systemPrintln("ERROR: lost connection to network server");
+                    break;
+                }
+
+                // Check for network timeout
+                if ((millis() - lastDataTime) > OTA_DATA_TIMEOUT)
+                {
+                    systemPrintln("ERROR: Timed out waiting for mosaic-X5 firmware data");
+                    break;
+                }
+                yield();
+                continue;
+            }
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("availableBytes: %d\r\n", availableBytes);
+
+            // Read the received data
+            size_t bytesToRead = min(availableBytes, packetBytes - validData);
+            int bytesRead = stream->readBytes(&buffer[validData], bytesToRead);
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("bytesRead: %d\r\n", bytesRead);
+            if (bytesRead <= 0)
+            {
+                systemPrintln("ERROR: Failed reading data from network");
+                break;
+            }
+            validData += bytesRead;
+
+            // Fill the packet
             if ((validData < packetBytes) && (validData != remainingBytes))
                 continue;
 
+            // Compute the CRC
             crc = crc32Compute(crc, buffer, validData);
-            if ((validData >= remainingBytes) && (crc != target->_crc))
+
+            // Validate the computed CRC matches the expected CRC
+            if ((validData >= remainingBytes) && (crc != expectedCrc))
             {
                 systemPrintf("Expected CRC: 0x%08x, File CRC: 0x%08x\r\n", target->_crc, crc);
                 systemPrintln("ERROR: File has changed, CRC does not match!");
                 break;
             }
 
+            // Update this portion of the firmware
             if (mosaicUpdateFirmware(*serialPort, buffer, validData) == false)
             {
-                systemPrintln("mosaic-X5 firmware update failed during write");
+                systemPrintf("%s (%s) firmware update failed during write\r\n", subsystem, chip);
                 break;
             }
 
-            firmwareUpdateProgressCallback("Mosaic-X5", (uint16_t)validData);
+            // Display the progress
+            firmwareUpdateProgressCallback(subsystem, chip, (uint16_t)validData);
 
+            // Account for this data
             remainingBytes -= validData;
             lastDataTime = millis();
             validData = 0;
         }
+        if (remainingBytes)
+            break;
 
-        success = (remainingBytes == 0);
+        mosaicFinishUpdate(*serialPort);
+        success = true;
     } while (0);
 
-    // Release the connection - previously leaked the secure client and its open socket
-    if (https)
-    {
-        https->end();
-        delete https;
-    }
-    if (secureClient)
-        delete secureClient;
+    // Display the number of bytes remaining
+    if (remainingBytes && settings.debugFirmwareUpdate)
+        systemPrintf("remainingBytes: %d\r\n", remainingBytes);
 
     systemPrintln(otaEqualSigns);
     if (success)
-    {
-        systemPrintln("mosaic-X5 update successfully streamed.");
-        mosaicFinishUpdate(*serialPort);
-    }
+        systemPrintf("%s (%s) update successfully streamed.\r\n", subsystem, chip);
     else
-        systemPrintln("mosaic-X5 firmware update failed.");
+        systemPrintf("%s (%s) firmware update failed.\r\n", subsystem, chip);
     systemPrintln(otaEqualSigns);
 
+    // Release the connection - previously leaked the secure client and its open socket
+    https.end();
     return success;
 }
 #endif // COMPILE_FIRMWARE_UPDATE
@@ -4346,7 +4654,7 @@ bool mosaicNewSettingValue(struct Settings *tempSettings, RTK_Settings_Types typ
     break;
     case tMosaicSINmea: {
         int stream;
-        if (sscanf(suffix, "%d", &stream) == 1)
+        if (commandSuffixIndex(suffix, "%d", qualifier, &stream))
         {
             tempSettings->mosaicStreamIntervalsNMEA[stream] = d;
             return true;

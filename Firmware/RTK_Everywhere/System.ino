@@ -17,28 +17,6 @@ static uint32_t lastHeapReport;      // Report heap every 1s if option enabled
 //====================== Firmware Update Support ======================
 
 //----------------------------------------
-// Convert firmware update device/chip names into OLED subsystem labels
-//----------------------------------------
-const char * firmwareUpdateDisplayName(const char * chipOrSubsystemName)
-{
-    if (strcmp(chipOrSubsystemName, "ESP32") == 0)
-        return "System";
-    if ((strcmp(chipOrSubsystemName, "LG290P") == 0)
-        || (strcmp(chipOrSubsystemName, "Mosaic-X5") == 0)
-        || (strcmp(chipOrSubsystemName, "UM980") == 0)
-        || (strcmp(chipOrSubsystemName, "ZED-F9P") == 0)
-        || (strcmp(chipOrSubsystemName, "X20P") == 0)
-        || (strcmp(chipOrSubsystemName, "ZED-X20P") == 0))
-        return "GNSS";
-    if ((strcmp(chipOrSubsystemName, "LoRa/STM32") == 0)
-        || (strcmp(chipOrSubsystemName, "LoRa-STM32WL") == 0))
-        return "LoRa";
-    if (strcmp(chipOrSubsystemName, "IM19") == 0)
-        return "IMU";
-    return chipOrSubsystemName;
-}
-
-//----------------------------------------
 // Resets the progress-bar state. Must be called once at the start of each
 // firmware update - these otherwise carry over from the previous update
 // (bytesProcessed and lastPercent both already at their prior-run end
@@ -69,7 +47,8 @@ void firmwareUpdateStatusWebsocket(const char * status, const char * message)
 // Callback for all firmware update targets. Called with the number of
 // bytes just written to flash. Used to track and print progress.
 //----------------------------------------
-void firmwareUpdateProgressCallback(const char * chipOrSubsystemName,
+void firmwareUpdateProgressCallback(const char * subsystem,
+                                    const char * chip,
                                     uint16_t bytesProcessed)
 {
     const uint8_t progressBarWidth = 20;
@@ -91,7 +70,11 @@ void firmwareUpdateProgressCallback(const char * chipOrSubsystemName,
 
     firmwareUpdateLastPercent = progressPercent;
 
-    systemPrintf("%s Update Progress: [", chipOrSubsystemName);
+    // Report progress to $SPGET,updateStatus (OTA_Local.ino)
+    otaLocalProgress(progressPercent);
+
+    systemPrintf("%s (%s) Update Progress: [", subsystem, chip);
+
     for (uint8_t i = 0; i < progressBarWidth; i++)
         systemWrite(i < filled ? '#' : '-');
 
@@ -100,25 +83,20 @@ void firmwareUpdateProgressCallback(const char * chipOrSubsystemName,
     systemPrintln("%");
 
     // Update the display
-    displayFirmwareUpdateProgress(firmwareUpdateDisplayName(chipOrSubsystemName), progressPercent);
+    displayFirmwareUpdateProgress(subsystem, progressPercent);
 
     // Report progress to the Web Config socket
     if (apConfigFirmwareUpdateInProcess == true)
     {
         char myProgress[50];
 
-        if (strcmp(chipOrSubsystemName, "ESP32") == 0)
+        if (strcmp(subsystem, "SOC") == 0)
             snprintf(myProgress, sizeof(myProgress), "espOtaFirmwareStatus,%d,", progressPercent);
-        else if ((strcmp(chipOrSubsystemName, "LG290P") == 0)
-                 || (strcmp(chipOrSubsystemName, "Mosaic-X5") == 0)
-                 || (strcmp(chipOrSubsystemName, "UM980") == 0)
-                 || (strcmp(chipOrSubsystemName, "ZED-F9P") == 0)
-                  || (strcmp(chipOrSubsystemName, "X20P") == 0)
-                 || (strcmp(chipOrSubsystemName, "ZED-X20P") == 0))
+        else if (strcmp(subsystem, "GNSS") == 0)
             snprintf(myProgress, sizeof(myProgress), "gnssOtaFirmwareStatus,%d,", progressPercent);
-        else if (strcmp(chipOrSubsystemName, "LoRa/STM32") == 0)
+        else if (strcmp(subsystem, "LoRa") == 0)
             snprintf(myProgress, sizeof(myProgress), "loraOtaFirmwareStatus,%d,", progressPercent);
-        else if (strcmp(chipOrSubsystemName, "IM19") == 0)
+        else if (strcmp(subsystem, "IMU") == 0)
             snprintf(myProgress, sizeof(myProgress), "imuOtaFirmwareStatus,%d,", progressPercent);
         else
             myProgress[0] = 0;
@@ -301,16 +279,175 @@ bool securelyConnectToServer(const char * url,
     client.stop();
     return true;
 }
+
+//----------------------------------------
+// Connect to the remote web server specified by the URL.
+// Return the file length if possible.
+//----------------------------------------
+bool serverConnectUsingUrl(const char * subsystem,
+                           const char * chip,
+                           const char * url,
+                           NetworkClientSecure &secureClient,
+                           NetworkClient * &stream,
+                           HTTPClient &https,
+                           void (*addHeaders)(HTTPClient &https),
+                           t_http_codes expectedResponseCode,
+                           size_t &fileBytes)
+{
+    int attempt;
+    int httpResponseCode;
+    bool success;
+
+    do
+    {
+        success = false;
+        stream = nullptr;
+        fileBytes = 0;
+
+        // Verify that a URL was specified
+        if(settings.debugFirmwareUpdate)
+            systemPrintf("URL: %s\r\n", url ? url : "[nullptr]");
+        if ((url == nullptr) || (strlen(url) == 0))
+        {
+            systemPrintln("ERROR: No URL was specified!");
+            break;
+        }
+
+        // Locate the server for this URL
+        String serverString = getServerFromUrl(url);
+        if (serverString.length() == 0)
+        {
+            systemPrintln("ERROR: Failed to find server name in URL string");
+            break;
+        }
+        const char * server = serverString.c_str();
+
+        // Translate the server name into an IP address
+        String ipAddressString = getServerIpAddress(server);
+        if (ipAddressString.length() == 0)
+        {
+            systemPrintln("Failed to get the IP address for the server");
+            break;
+        }
+        const char * ipAddress = ipAddressString.c_str();
+
+        // Determine if the certificate is known for this server
+        const char * cert = getCertFromUrl(url);
+        if(settings.debugFirmwareUpdate)
+            systemPrintf("Certificate: %s\r\n", cert ? "available" : "none");
+
+        // Verify the server using the certificate
+        if (cert)
+        {
+            // Bound the connect/read/write and TLS handshake time. HTTPClient's
+            // defaults (30 s socket / 120 s handshake) mean a stalled server can
+            // block a single attempt for up to two minutes, times 3 retries below.
+            secureClient.setTimeout(10000);       // milliseconds: TCP connect + socket read/write
+            secureClient.setHandshakeTimeout(15); // seconds: TLS handshake
+
+            // Set the certificate
+            secureClient.setCACert(cert);
+
+            // Hand the not-yet-connected client straight to HTTPClient rather than
+            // preflighting a connect() here: HTTPClient::begin() unconditionally
+            // stops any already-connected socket it's handed (beginInternal() in
+            // arduino-esp32's HTTPClient.cpp forces _canReuse = false and calls
+            // disconnect() the first time a client is bound), so a separate
+            // connect-then-stop pass here would just pay for the TLS handshake
+            // twice. The GET retry loop below performs the (single) real connect
+            // and already retries 3x on failure.
+        }
+
+        // Retry the connection up to 3 times
+        const int attemptMax = 3;
+        for (int attempt = 1; attempt <= attemptMax; attempt++)
+        {
+            bool beginSuccess;
+
+            // Build the request for the web server
+            beginSuccess = cert ? https.begin(secureClient, url) : https.begin(url);
+            if (beginSuccess == false)
+            {
+                systemPrintln("ERROR: Failed to set the URL for the web server!\r\n");
+                break;
+            }
+
+            // Tell the HTTP layer to follow redirect links returned by the web server
+            https.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+            // Add additional request headers
+            if (addHeaders)
+                addHeaders(https);
+
+            // Send the request to the web server and get the web server's response
+            httpResponseCode = https.GET();
+            if (httpResponseCode >= 0)
+                break;
+
+            // Display the error message
+            if (settings.debugFirmwareUpdate)
+            {
+                systemPrintf("ERROR: HTTP GET failed, attempt %d of 3: %d (%s)\r\n",
+                             attempt, httpResponseCode,
+                             https.errorToString(httpResponseCode).c_str());
+                if (attempt < 3)
+                    delay(500);
+            }
+
+            // Handle the error
+            https.end();
+            secureClient.stop();
+        }
+        if (attempt > attemptMax)
+            break;
+
+        // Display the error
+        if ((httpResponseCode == expectedResponseCode) && settings.debugFirmwareUpdate)
+            systemPrintf("HTTP Response code: %d (%s)\r\n", httpResponseCode,
+                         https.errorToString(httpResponseCode).c_str());
+
+        // Handle the error from the web server
+        if (httpResponseCode != expectedResponseCode)
+        {
+            systemPrintf("Web server response %d: %s\r\n", httpResponseCode,
+                         https.errorToString(httpResponseCode).c_str());
+            if (httpResponseCode == HTTP_CODE_OK)
+                // A 200 here means the server ignored our Range request and is about to send
+                // the whole file from byte 0 - streaming that into this offset would corrupt
+                // the image, so bail rather than guess.
+                systemPrintf("HTTP range request failed, code: %d, fileBytes: %d\r\n",
+                             httpResponseCode, https.getSize());
+            break;
+        }
+
+        // Get the file size
+        fileBytes = https.getSize();
+        if (settings.debugFirmwareUpdate)
+            systemPrintf("File size: %d (0x%08x) bytes\r\n", fileBytes, fileBytes);
+        if ((ssize_t)fileBytes <= 0)
+        {
+            systemPrintln("ERROR: Web server did not report a file size.");
+            break;
+        }
+
+        // Get the stream
+        stream = https.getStreamPtr();
+        success = true;
+    } while (0);
+
+    return success;
+}
+
 #endif // COMPILE_NETWORK
 
 //----------------------------------------
-// Extract the web server from the URL
+// Extract the web server from the URL, without any port number
 //----------------------------------------
 String getServerFromUrl(const char * url)
 {
     const char * http = "http://";
     const char * https = "https://";
-    int index;
+    size_t index;
     size_t length;
     size_t pos;
 
@@ -319,7 +456,8 @@ String getServerFromUrl(const char * url)
         return String("");
 
     index = 0;
-    length = strlen(url) - pos;
+    pos = 0;
+    length = strlen(url);
     char server[length + 1];
     if (strncmp(url, https, strlen(https)) == 0)
         pos = strlen(https);
@@ -332,7 +470,7 @@ String getServerFromUrl(const char * url)
         {
             if (server[index] == 0)
                 break;
-            if (server[index] == '/')
+            if ((server[index] == '/') || (server[index] == ':')) // End of the host name
                 break;
         }
     }
@@ -778,7 +916,7 @@ void rtkValidateHeap(const char *string)
         heap_caps_check_integrity(MALLOC_CAP_INTERNAL, true);
         systemPrintf("Checking PSRAM heap\r\n");
         heap_caps_check_integrity(MALLOC_CAP_SPIRAM, true);
-        reportFatalError("Corrupt heap!");
+        reportCorruptHeap("Corrupt heap!");
     }
 }
 
@@ -961,7 +1099,7 @@ void finishDisplay()
     {
         // Skip splash delay
     }
-    else if (online.display == true)
+    else if ((online.display == true) && (present.display_type != DISPLAY_184x88)) // e-paper: STARTING, no wait
     {
         displaySplashNameKnown(); // Display the full RTK product name and firmware version
 
@@ -1032,12 +1170,104 @@ bool readAnalogPinAsDigital(int pin)
 }
 
 //----------------------------------------
+// Facet FP: GPIO36 is CHARGE_STATUS_OUT, the MP2672A charger's STAT output (through level
+// shifter U12), the same net that drives the red charge LED on the front panel. It is not a
+// USB detect. STAT is low while charging and high when charging is done, disabled or there is
+// no input power. It toggles about once a second when the charger has stopped on a fault
+// (NTC out of range, safety timer expired, no battery, input or thermal fault).
+// Sample it every 50 ms and count edges over 4 s to tell a steady level from the fault blink.
+//----------------------------------------
+#define CHARGER_STAT_UNKNOWN 0
+#define CHARGER_STAT_LOW 1      // Charging
+#define CHARGER_STAT_HIGH 2     // Charge done, disabled, or no input power
+#define CHARGER_STAT_TOGGLING 3 // Charger stopped on a fault
+
+#define CHARGER_STAT_SAMPLE_MS 50
+#define CHARGER_STAT_WINDOW_MS 4000
+#define CHARGER_STAT_FAULT_EDGES 4 // A 1 Hz blink gives about 8 edges per window
+
+static uint8_t chargerStatState = CHARGER_STAT_UNKNOWN;
+
+bool chargerStatPresent()
+{
+    return ((productVariant == RTK_FACET_FP) && (pin_powerAdapterDetect != PIN_UNDEFINED));
+}
+
+const char *chargerStatName()
+{
+    switch (chargerStatState)
+    {
+    case CHARGER_STAT_LOW:
+        return "Charging";
+    case CHARGER_STAT_HIGH:
+        return "Not charging";
+    case CHARGER_STAT_TOGGLING:
+        return "Fault (toggling)";
+    }
+    return "Unknown";
+}
+
+void chargerStatUpdate()
+{
+    static unsigned long lastSample;
+    static unsigned long windowStart;
+    static bool lastLevel;
+    static uint8_t samples;
+    static uint8_t lowSamples;
+    static uint8_t edges;
+
+    if (chargerStatPresent() == false)
+        return;
+
+    if ((millis() - lastSample) < CHARGER_STAT_SAMPLE_MS)
+        return;
+    lastSample = millis();
+
+    bool level = readAnalogPinAsDigital(pin_powerAdapterDetect);
+    if (samples == 0)
+        windowStart = millis();
+    else if (level != lastLevel)
+        edges++;
+    lastLevel = level;
+    samples++;
+    if (level == LOW)
+        lowSamples++;
+
+    if ((millis() - windowStart) < CHARGER_STAT_WINDOW_MS)
+        return;
+
+    uint8_t newState;
+    if (edges >= CHARGER_STAT_FAULT_EDGES)
+        newState = CHARGER_STAT_TOGGLING;
+    else if (lowSamples > (samples / 2))
+        newState = CHARGER_STAT_LOW;
+    else
+        newState = CHARGER_STAT_HIGH;
+
+    if (newState != chargerStatState)
+    {
+        if (newState == CHARGER_STAT_TOGGLING)
+            systemPrintf("Charger fault: STAT (GPIO %d) toggled %d times in %d s\r\n", pin_powerAdapterDetect, edges,
+                         CHARGER_STAT_WINDOW_MS / 1000);
+        else if (chargerStatState == CHARGER_STAT_TOGGLING)
+            systemPrintf("Charger fault cleared, STAT: %s\r\n", (newState == CHARGER_STAT_LOW) ? "Charging" : "Not charging");
+        chargerStatState = newState;
+    }
+
+    samples = 0;
+    lowSamples = 0;
+    edges = 0;
+}
+
+//----------------------------------------
 // Update battery levels every 5 seconds
 // Update battery charger as needed
 // Output serial message if enabled
 //----------------------------------------
 void updateBattery()
 {
+    chargerStatUpdate();
+
     if (online.batteryFuelGauge == true)
     {
         static unsigned long lastBatteryFuelGaugeUpdate = 0;
@@ -1048,6 +1278,24 @@ void updateBattery()
             checkBatteryLevels();
 
             bluetoothSendBatteryPercent(batteryLevelPercent); // Send over dedicated BLE service
+
+            // e-paper units that can switch themselves off: after 30 s at 1 % without charging or
+            // USB power, leave CHARGE BATTERY on the panel and power down instead of freezing on
+            // the last fix
+            if ((present.display_type == DISPLAY_184x88) && (present.fastPowerOff == true))
+            {
+                static uint8_t emptyReadings = 0;
+                if ((batteryLevelPercent <= 1) && (isCharging() == false) && (isUsbAttached() == false))
+                    emptyReadings++;
+                else
+                    emptyReadings = 0;
+                if (emptyReadings >= 6) // 6 readings, 5 s apart
+                {
+                    systemPrintln("Battery empty. Shutting down...");
+                    powerOffWord = "CHARGE BATTERY";
+                    powerDown(false);
+                }
+            }
 
             // Display the battery data
             if (settings.enablePrintBatteryMessages && !inMainMenu)
@@ -1123,6 +1371,7 @@ void updateBattery()
                 if (minutesSinceLastCharge > settings.shutdownNoChargeTimeoutMinutes)
                 {
                     systemPrintln("Shutting down (no charge)...");
+                    powerOffWord = "AUTO OFF";
                     powerDown(true);
                 }
             }
@@ -1146,6 +1395,8 @@ void checkBatteryLevels()
     if (present.fuelgauge_max17048 == true)
     {
         batteryLevelPercent = lipo.getSOC();
+        if (batteryLevelPercent > 100) // The MAX17048 reports more than 100% on a fully charged cell
+            batteryLevelPercent = 100;
         batteryVoltage = lipo.getVoltage();
         batteryChargingPercentPerHour = lipo.getChangeRate();
     }
@@ -1251,8 +1502,9 @@ void createNMEASentence(customNmeaType_e textID, char *nmeaMessage, size_t sizeO
 //----------------------------------------
 void getDefaultSettings(struct Settings *tempSettings)
 {
-    static const Settings defaultSettings;
-    memcpy(tempSettings, &defaultSettings, sizeof(defaultSettings));
+    // Construct the defaults directly in the destination. A static copy of the defaults would keep a second
+    // Settings struct (over 4KB) in internal RAM
+    new (tempSettings) Settings();
 }
 
 //----------------------------------------
@@ -1347,14 +1599,52 @@ void printReports()
 CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, double *coordinate)
 {
     char userEntry[50];
-    strncpy(userEntry, userEntryOriginal,
-            sizeof(userEntry) - 1); // strtok modifies the message so make copy into userEntry
-
-    trim(userEntry); // Remove any leading/trailing whitespace
 
     *coordinate = 0.0; // Clear what is given to us
 
+    // Reject entries that do not fit rather than truncating them: a truncated entry is unterminated
+    // (strncpy does not add the zero) and could also parse as a different, but valid, coordinate
+    if ((userEntryOriginal == nullptr) || (strlen(userEntryOriginal) >= sizeof(userEntry)))
+        return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+    strcpy(userEntry, userEntryOriginal); // strtok modifies the message so make copy into userEntry
+
+    // Accept the symbol formats that are offered for display: DD°MM.mmmmmmm' and DD°MM'SS.ssssss"
+    // The degree symbol becomes a space, as does the minute symbol, and the second symbol is dropped.
+    // Runs of spaces are reduced to one, so 40° 05' 25.2" is also accepted.
+    bool symbolFound = false;
+    int length = 0;
+    for (int x = 0; userEntry[x] != 0; x++)
+    {
+        char c = userEntry[x];
+        if (((uint8_t)c == 0xC2) && ((uint8_t)userEntry[x + 1] == 0xB0)) // UTF-8 degree symbol
+        {
+            x++;
+            c = ' ';
+            symbolFound = true;
+        }
+        else if (((uint8_t)c == 0xB0) || (c == '\'')) // Latin-1 degree symbol, minute symbol
+        {
+            c = ' ';
+            symbolFound = true;
+        }
+        else if (c == '"')
+        {
+            symbolFound = true;
+            continue;
+        }
+        if ((c == ' ') && (length > 0) && (userEntry[length - 1] == ' '))
+            continue;
+        userEntry[length++] = c;
+    }
+    userEntry[length] = 0;
+
+    trim(userEntry); // Remove any leading/trailing whitespace
+
     CoordinateInputType coordinateInputType = COORDINATE_INPUT_TYPE_INVALID_UNKNOWN;
+
+    // Minutes and seconds found in the entry. Checked before returning: 40 75.0 or 40 05 99 are not valid.
+    double minutesFound = 0.0;
+    double secondsFound = 0.0;
 
     int dashCount = 0;
     int spaceCount = 0;
@@ -1427,6 +1717,8 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         double seconds = atof(userEntry); // Get DDDMMSS.ssssss
         seconds -= (decimal * 10000);     // Remove DDD
         seconds -= (minutes * 100);       // Remove MM
+        minutesFound = minutes;
+        secondsFound = seconds;
         *coordinate = decimal + (minutes / (double)60) + (seconds / (double)3600);
 
         if (negativeSign)
@@ -1442,6 +1734,7 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         intPortion -= (decimal * 100L);
         double minutes = atof(userEntry); // Get DDDMM.mmmmmmm
         minutes -= (decimal * 100L);      // Remove DDD
+        minutesFound = minutes;
         *coordinate = decimal + (minutes / (double)60);
         if (negativeSign)
             *coordinate *= -1;
@@ -1455,7 +1748,10 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         // We trust that token points at something because the dashCount is > 0
         int decimal = atoi(token); // Get DD
         token = strtok_r(nullptr, "-", &preservedPointer);
+        if (token == nullptr) // ie, "40-"
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
         double minutes = atof(token); // Get MM.mmmmmmm
+        minutesFound = minutes;
         *coordinate = decimal + (minutes / 60.0);
         if (negativeSign)
             *coordinate *= -1;
@@ -1469,8 +1765,12 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         // We trust that token points at something because the spaceCount is > 0
         int decimal = atoi(token); // Get DD
         token = strtok_r(nullptr, "-", &preservedPointer);
+        if (token == nullptr) // ie, "40--"
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
         int minutes = atoi(token); // Get MM
         token = strtok_r(nullptr, "-", &preservedPointer);
+        if (token == nullptr) // ie, "40-05-"
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
 
         // Find '.'
         char *decimalPtr = strchr(token, '.');
@@ -1478,6 +1778,8 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
             coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL;
 
         double seconds = atof(token); // Get SS.ssssss
+        minutesFound = minutes;
+        secondsFound = seconds;
         *coordinate = decimal + (minutes / (double)60) + (seconds / (double)3600);
         if (negativeSign)
             *coordinate *= -1;
@@ -1498,7 +1800,10 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         // We trust that token points at something because the spaceCount is > 0
         int decimal = atoi(token); // Get DD
         token = strtok_r(nullptr, " ", &preservedPointer);
+        if (token == nullptr)
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
         double minutes = atof(token); // Get MM.mmmmmmm
+        minutesFound = minutes;
         *coordinate = decimal + (minutes / 60.0);
         if (negativeSign)
             *coordinate *= -1;
@@ -1512,8 +1817,12 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
         // We trust that token points at something because the spaceCount is > 0
         int decimal = atoi(token); // Get DD
         token = strtok_r(nullptr, " ", &preservedPointer);
+        if (token == nullptr)
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
         int minutes = atoi(token); // Get MM
         token = strtok_r(nullptr, " ", &preservedPointer);
+        if (token == nullptr)
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
 
         // Find '.'
         char *decimalPtr = strchr(token, '.');
@@ -1521,10 +1830,34 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
             coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL;
 
         double seconds = atof(token); // Get SS.ssssss
+        minutesFound = minutes;
+        secondsFound = seconds;
 
         *coordinate = decimal + (minutes / (double)60) + (seconds / (double)3600);
         if (negativeSign)
             *coordinate *= -1;
+    }
+
+    // Minutes and seconds must be 0 to < 60. Otherwise a typo (ie, 40 75.0) becomes a plausible but wrong coordinate
+    if ((minutesFound < 0.0) || (minutesFound >= 60.0) || (secondsFound < 0.0) || (secondsFound >= 60.0))
+    {
+        *coordinate = 0.0;
+        return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+    }
+
+    // Symbols are only valid in the space separated forms
+    if (symbolFound)
+    {
+        if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM)
+            coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SYMBOL;
+        else if ((coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS) ||
+                 (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL))
+            coordinateInputType = COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL;
+        else
+        {
+            *coordinate = 0.0;
+            return (COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+        }
     }
 
     return (coordinateInputType);
@@ -1537,74 +1870,83 @@ CoordinateInputType coordinateIdentifyInputType(const char *userEntryOriginal, d
 void coordinateConvertInput(double coordinate, CoordinateInputType coordinateInputType, char *coordinateString,
                             int sizeOfCoordinateString)
 {
-    if (coordinateInputType == COORDINATE_INPUT_TYPE_DD)
+    // Split the magnitude and put the sign in front. Taking the sign from the degrees loses it for
+    // coordinates between -1 and 0 (ie, longitudes near the prime meridian): (int)-0.5 is 0.
+    const char *sign = (coordinate < 0) ? "-" : "";
+    double magnitude = fabs(coordinate);
+
+    // Round to the printed resolution before splitting into degrees, minutes and seconds. Otherwise
+    // 59.9999999999 seconds prints as 60.000000, which is not a valid entry.
+    switch (coordinateInputType)
     {
+    default: // Unknown types print as DD.ddddddddd so that the string is always written
+    case COORDINATE_INPUT_TYPE_DD:
         snprintf(coordinateString, sizeOfCoordinateString, "%0.9f", coordinate);
-    }
-    else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM || coordinateInputType == COORDINATE_INPUT_TYPE_DDMM ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDDMM ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_DASH ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-    {
-        int longitudeDegrees = (int)coordinate;
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 0)
-            coordinate *= -1;
+        break;
+
+    case COORDINATE_INPUT_TYPE_DDMM:
+    case COORDINATE_INPUT_TYPE_DDDMM:
+    case COORDINATE_INPUT_TYPE_DD_MM:
+    case COORDINATE_INPUT_TYPE_DD_MM_DASH:
+    case COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: {
+        const int64_t unitsPerMinute = 100000000LL; // 8 decimal places of minutes
+        int64_t units = llround(magnitude * 60.0 * unitsPerMinute);
+        int degrees = (int)(units / (60 * unitsPerMinute));
+        double minutes = (double)(units - degrees * 60 * unitsPerMinute) / unitsPerMinute;
 
         if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DDDMM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%03d%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%03d%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_DASH)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%011.8f", sign, degrees, minutes);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d°%011.8f'", longitudeDegrees, coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %011.8f", longitudeDegrees, coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d°%011.8f'", sign, degrees, minutes);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %011.8f", sign, degrees, minutes);
     }
-    else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL ||
-             coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-    {
-        int longitudeDegrees = (int)coordinate;
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 0)
-            coordinate *= -1;
+    break;
 
-        int longitudeMinutes = (int)coordinate;
-        coordinate -= longitudeMinutes;
-        coordinate *= 60;
+    case COORDINATE_INPUT_TYPE_DDMMSS:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_DASH:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: {
+        const int64_t unitsPerSecond = 1000000LL; // 6 decimal places of seconds
+        int64_t units = llround(magnitude * 3600.0 * unitsPerSecond);
+        int degrees = (int)(units / (3600 * unitsPerSecond));
+        units -= degrees * 3600 * unitsPerSecond;
+        int minutes = (int)(units / (60 * unitsPerSecond));
+        double seconds = (double)(units - minutes * 60 * unitsPerSecond) / unitsPerSecond;
+
         if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%02d%09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%02d%09.6f", sign, degrees, minutes, seconds);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%02d-%09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%02d-%09.6f", sign, degrees, minutes, seconds);
         else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d°%02d'%09.6f\"", longitudeDegrees, longitudeMinutes,
-                     coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %02d %09.6f", longitudeDegrees, longitudeMinutes,
-                     coordinate);
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d%02d%02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d %02d %02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
-        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-            snprintf(coordinateString, sizeOfCoordinateString, "%02d-%02d-%02d", longitudeDegrees, longitudeMinutes,
-                     (int)round(coordinate));
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d°%02d'%09.6f\"", sign, degrees, minutes,
+                     seconds);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %02d %09.6f", sign, degrees, minutes, seconds);
     }
-    else
-    {
-        log_d("Unknown coordinate input type");
+    break;
+
+    case COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL:
+    case COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: {
+        long units = lround(magnitude * 3600.0); // Whole seconds
+        int degrees = (int)(units / 3600);
+        units -= degrees * 3600L;
+        int minutes = (int)(units / 60);
+        int seconds = (int)(units - minutes * 60L);
+
+        if (coordinateInputType == COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d%02d%02d", sign, degrees, minutes, seconds);
+        else if (coordinateInputType == COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d %02d %02d", sign, degrees, minutes, seconds);
+        else
+            snprintf(coordinateString, sizeOfCoordinateString, "%s%02d-%02d-%02d", sign, degrees, minutes, seconds);
+    }
+    break;
     }
 }
 
@@ -1669,7 +2011,10 @@ void systemReset()
 }
 
 //----------------------------------------
-// Print the error message every 15 seconds
+// Print the error message every 15 seconds. Used for all fatal errors except
+// heap corruption (see reportCorruptHeap below) - these are "should never
+// happen" conditions (bad pin config, table mismatches, etc) where we'd
+// rather freeze for inspection than reboot into an unknown state.
 //----------------------------------------
 void reportFatalError(const char *errorMsg)
 {
@@ -1699,6 +2044,94 @@ void reportFatalError(const char *errorMsg)
         if (Serial.available() && (Serial.read() == '\r'))
             systemReset();
     }
+}
+
+//----------------------------------------
+// RTC memory survives ESP.restart() (a software reboot) but is cleared by a
+// power-cycle or brownout. Used to notice when the unit keeps hitting heap
+// corruption before ever finishing setup() - a boot loop - so we can stop
+// rebooting into the same corrupt state and factory reset instead.
+//----------------------------------------
+#define HEAP_ERROR_BOOT_LOOP_MAGIC 0x52544B31 // 'RTK1' - marks the RTC fields below as valid
+#define HEAP_ERROR_BOOT_LOOP_LIMIT 3          // Consecutive heap-corruption halts before we auto factory reset
+#define HEAP_ERROR_REBOOT_SECONDS 5           // Seconds to show the halt message before auto-rebooting
+
+RTC_NOINIT_ATTR uint32_t heapErrorBootLoopMagic;
+RTC_NOINIT_ATTR uint32_t heapErrorBootLoopCount;
+
+//----------------------------------------
+// Call once setup() completes successfully so only heap corruption that
+// keeps recurring before we get that far is treated as a boot loop
+//----------------------------------------
+void fatalErrorBootLoopClear()
+{
+    heapErrorBootLoopMagic = HEAP_ERROR_BOOT_LOOP_MAGIC;
+    heapErrorBootLoopCount = 0;
+}
+
+//----------------------------------------
+// Heap corruption is unlike the other fatal errors above: continuing to run
+// risks further corruption, but freezing forever bricks an unattended unit,
+// and a corrupt heap is often a symptom of corrupt settings/LFS that will
+// reproduce on every boot. So: display the error, give a connected user a
+// few seconds to intervene over serial, then auto-reboot. If we keep
+// landing back here without a clean boot in between, factory reset instead
+// of looping on the same failure forever.
+//----------------------------------------
+void reportCorruptHeap(const char *errorMsg)
+{
+    displayHalt();
+
+    // Settings may be corrupt, so give the recovery prompt at the default rate
+    usbSerialSetBaud(115200);
+
+    // Empty the FIFO of any incoming data
+    serialInputClear(&Serial);
+
+    // Uninitialized RTC memory (power-on/brownout) looks random - only trust
+    // the counter when our marker is present
+    if (heapErrorBootLoopMagic != HEAP_ERROR_BOOT_LOOP_MAGIC)
+    {
+        heapErrorBootLoopMagic = HEAP_ERROR_BOOT_LOOP_MAGIC;
+        heapErrorBootLoopCount = 0;
+    }
+    heapErrorBootLoopCount++;
+
+    systemPrintf("HALTED: %s\r\n", errorMsg);
+
+    // Repeated heap corruption with no successful boot in between points to
+    // corrupt settings/LFS rather than a one-off glitch
+    if (heapErrorBootLoopCount >= HEAP_ERROR_BOOT_LOOP_LIMIT)
+    {
+        systemPrintf("Corrupt heap %d times in a row without a successful boot - factory resetting\r\n",
+                     heapErrorBootLoopCount);
+        factoryReset(false); // Erases settings and reboots - does not return
+    }
+
+    systemPrintf("Rebooting in %d seconds. Press any key to pause, then 'f' to factory reset.\r\n",
+                 HEAP_ERROR_REBOOT_SECONDS);
+
+    // Countdown to auto-reboot, but let a connected user pause and choose a factory reset
+    uint32_t countdownStartMsec = millis();
+    while ((millis() - countdownStartMsec) < (HEAP_ERROR_REBOOT_SECONDS * MILLISECONDS_IN_A_SECOND))
+    {
+        if (Serial.available())
+        {
+            Serial.read(); // Consume the key that paused the countdown
+            systemPrintln("Paused. Press 'f' to factory reset, or any other key to reboot now.");
+
+            while (!Serial.available())
+                delay(10); // Wait for the user's decision
+
+            if (Serial.read() == 'f')
+                factoryReset(false); // Does not return
+
+            break; // Any other key: stop waiting and reboot below
+        }
+        delay(10);
+    }
+
+    systemReset(); // Soft reboot
 }
 
 //----------------------------------------
@@ -1755,6 +2188,11 @@ const char *getHpaUnits(double hpa, char *buffer, int length, int decimals, bool
 //----------------------------------------
 bool isUsbAttached()
 {
+    // Facet FP: the charger only drives STAT low or toggling when it has input power. A steady
+    // high is ambiguous (charge done on USB, or no USB), so it reads as not attached.
+    if (chargerStatPresent() && (chargerStatState != CHARGER_STAT_UNKNOWN))
+        return ((chargerStatState == CHARGER_STAT_LOW) || (chargerStatState == CHARGER_STAT_TOGGLING));
+
     if (pin_powerAdapterDetect != PIN_UNDEFINED)
     {
         // Pin goes low when wall adapter is detected
@@ -1920,9 +2358,13 @@ void muxSelectUsb()
         //                    .--(1) <--> U11 (0) <--> LoRa UART 2
         // ESP32 UART 0 <--> U18 (0) <--> CH340 <--> USB serial
         //
+        Serial.flush(); // Finish any LoRa transmission before changing the mux
+
         pinMode(pin_muxB, OUTPUT); // Make really sure we can control this pin
         digitalWrite(pin_muxA, LOW); // ESP UART1 <--> UM980 UART3
         digitalWrite(pin_muxB, LOW); // ESP UART0 <--> CH340 <--> USB serial
+
+        uart0SetBaud(usbSerialBaudActive, SERIAL_8N1); // LoRa runs at loraUart0Baud, USB may differ
 
         usbSerialIsSelected = true; // Let other print operations know we are connected to the CH34x
     }
@@ -1933,7 +2375,7 @@ void muxSelectUsb()
 //        Connect ESP UART 1 to UM980 UART 3
 // On Facet, startLoRaConfigureCommunicationOnFacet() is called separately
 //----------------------------------------
-void muxSelectLoRaCommunication()
+void muxSelectLoRaCommunication(uint32_t serialConfig)
 {
     if (productVariant == RTK_TORCH)
     {
@@ -1946,9 +2388,13 @@ void muxSelectLoRaCommunication()
         //                    .--(1) <--> U11 (0) <--> LoRa UART 2
         // ESP32 UART 0 <--> U18 (0) <--> CH340 <--> USB serial
         //
+        Serial.flush(); // Finish any USB prints before changing the mux
+
         pinMode(pin_muxB, OUTPUT); // Make really sure we can control this pin
         digitalWrite(pin_muxA, LOW);  // ESP UART1 <--> UM980 UART3
         digitalWrite(pin_muxB, HIGH); // ESP UART0 <--> LoRa UART2
+
+        uart0SetBaud(loraUart0Baud, serialConfig); // USB may be running at a different rate
 
         usbSerialIsSelected = false; // Let other print operations know we are not connected to the CH34x
     }
@@ -1981,15 +2427,19 @@ void muxSelectLoRaConfigure()
 //----------------------------------------
 // Display the MUX configuration
 //----------------------------------------
-void muxDisplayConfiguration()
+void muxDisplayConfiguration(int muxA, int muxB)
 {
-    int muxA = digitalRead(pin_muxA);
-    int muxB = digitalRead(pin_muxB);
-
     if (productVariant == RTK_TORCH)
     {
         const char * uart0;
         const char * uart1;
+
+        // Connect ESP32 UART 0 to the CH340 (USB)
+        if (muxB)
+        {
+            Serial.flush();
+            digitalWrite(pin_muxB, LOW);
+        }
 
         //                      MUX A
         //                    .--(1) <--> LoRa UART 1
@@ -2009,6 +2459,13 @@ void muxDisplayConfiguration()
         // Display the UART configuration
         systemPrintf("ESP32 UART 0: %s\r\n", uart0);
         systemPrintf("ESP32 UART 1: %s\r\n", uart1);
+
+        // Restore the ESP32 UART 0 connection
+        if (muxB)
+        {
+            Serial.flush();
+            digitalWrite(pin_muxB, muxB);
+        }
     }
     else if (productVariant == RTK_FACET_MOSAIC)
     {
@@ -2290,6 +2747,10 @@ void gpioExpanderGnssResetFast()
 //----------------------------------------
 void gpioExpanderSelectImu()
 {
+    //                       SW3
+    //                    .--(1) <--> LoRa UART 1
+    // ESP32 UART 1 <--> U12 (0) <--> IMU UART 1
+    //
     if (online.gpioExpanderSwitches == true)
         gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S3, LOW);
 }
@@ -2299,6 +2760,10 @@ void gpioExpanderSelectImu()
 //----------------------------------------
 void gpioExpanderSelectLoraConfigure()
 {
+    //                       SW3
+    //                    .--(1) <--> LoRa UART 1
+    // ESP32 UART 1 <--> U12 (0) <--> IMU UART 1
+    //
     if (online.gpioExpanderSwitches == true)
         gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S3, HIGH);
 }
@@ -2386,6 +2851,33 @@ void gpioExpanderConnectGNSSToESP32()
 {
     if (online.gpioExpanderSwitches == true)
         gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S5, LOW);
+}
+
+//----------------------------------------
+// Facet FP: connect ESP32 UART0 (serial console) to the EXT connector (RS232)
+//   ESP32 UART 0 -> SW1 (1) -> SW2 (0) -> RS232
+// This disconnects the ESP32 from the USB serial port
+//----------------------------------------
+void gpioExpanderSelectExtPort()
+{
+    if (online.gpioExpanderSwitches == true)
+    {
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S2, LOW);
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S1, HIGH);
+    }
+}
+
+//----------------------------------------
+// Facet FP: connect ESP32 UART0 (serial console) to the CH342 (USB serial). Default.
+//   ESP32 UART 0 -> SW1 (0) -> CH342
+//----------------------------------------
+void gpioExpanderSelectUsbSerial()
+{
+    if (online.gpioExpanderSwitches == true)
+    {
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S1, LOW);
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S2, LOW);
+    }
 }
 
 //----------------------------------------
@@ -2696,7 +3188,7 @@ void systemDisplayConfiguration()
         gpioExpanderDisplay();
 
     // Display the MUX configuration
-    muxDisplayConfiguration();
+    muxDisplayConfiguration(digitalRead(pin_muxA), digitalRead(pin_muxB));
 
     // Display the microSD support
     if (present.microSd)
@@ -2730,8 +3222,10 @@ void systemDisplayConfiguration()
         systemPrintf("Bluetooth Status LED: %d, %s\r\n", pin_bluetoothStatusLED,
                      digitalRead(pin_bluetoothStatusLED) ? "On" : "Off");
 
-    // Display USB power detect
-    if (pin_powerAdapterDetect != PIN_UNDEFINED)
+    // Display USB power detect, or the charger STAT on the Facet FP
+    if (chargerStatPresent())
+        systemPrintf("Charger STAT: %d, %s\r\n", pin_powerAdapterDetect, chargerStatName());
+    else if (pin_powerAdapterDetect != PIN_UNDEFINED)
         systemPrintf("USB power detect: %d, %s\r\n", pin_powerAdapterDetect,
                      digitalRead(pin_powerAdapterDetect) ? "USB Power" : "Disconnected");
 

@@ -730,6 +730,9 @@ class GNSS_ZED : GNSS
     // Callback to save the PVT data
     void storePVTdataRadio(UBX_NAV_PVT_data_t *ubxDataStruct);
 
+    // Returns true when a TIM-TP callback copy is the latest TIM-TP received from the receiver
+    bool timTpIsLatest(const UBX_TIM_TP_data_t *ubxDataStruct);
+
     // Callback to store MON-COMMS information
     void storeMONCOMMSdataRadio(UBX_MON_COMMS_data_t *ubxDataStruct);
 

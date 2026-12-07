@@ -9,6 +9,32 @@ States.ino
 
 static uint32_t lastStateTime = 0;
 
+// Fixed base start timeout. If the receiver can't be put into fixed base mode within this time, give up and return
+// to Rover rather than retry forever (each failed LG290P attempt includes a save and reset). Generous because the
+// UM980 waits for a fix before applying geodetic coordinates with the geoidal separation subtracted.
+static const uint32_t maxFixedBaseStartWait_ms = 5 * 60 * 1000;
+static uint32_t fixedBaseStartWait_ms = 0;  // Time spent in STATE_BASE_FIXED_NOT_STARTED
+static uint32_t fixedBaseStartLastTick = 0; // millis() of the last STATE_BASE_FIXED_NOT_STARTED update
+
+// Base restart requests made when a base setting changes (ie, from the serial menu or the CLI). These are not made
+// with requestChangeState() because they only make sense if the unit is still operating as a base when the state
+// machine runs again: the user may have switched modes (ie, System menu 'R') before leaving the menu. A generic state
+// request would be applied anyway and pull the unit back into Base mode.
+static volatile bool baseRestartRequested = false;       // Survey-In <-> Fixed change: restart Base mode
+static volatile bool fixedBaseReapplyRequested = false;  // Fixed base coordinates changed while transmitting
+
+// Restart Base mode (STATE_BASE_NOT_STARTED) if still operating as a base when the state machine next runs
+void stateRequestBaseRestart()
+{
+    baseRestartRequested = true;
+}
+
+// Return to STATE_BASE_FIXED_NOT_STARTED if still transmitting as a fixed base when the state machine next runs
+void stateRequestFixedBaseReapply()
+{
+    fixedBaseReapplyRequested = true;
+}
+
 // Given the current state, see if conditions have moved us to a new state
 // A user pressing the mode button (change between rover/base) is handled by buttonCheckTask()
 void stateUpdate()
@@ -27,6 +53,20 @@ void stateUpdate()
                 changeState(requestedSystemState);
                 lastStateTime = millis();
             }
+        }
+
+        // Base setting changes. Ignored if the unit is no longer in the matching base state.
+        if (baseRestartRequested == true)
+        {
+            baseRestartRequested = false;
+            if ((systemState >= STATE_BASE_NOT_STARTED) && (systemState <= STATE_BASE_FIXED_TRANSMITTING))
+                changeState(STATE_BASE_NOT_STARTED);
+        }
+        if (fixedBaseReapplyRequested == true)
+        {
+            fixedBaseReapplyRequested = false;
+            if (systemState == STATE_BASE_FIXED_TRANSMITTING)
+                changeState(STATE_BASE_FIXED_NOT_STARTED);
         }
 
         if (settings.enablePrintStates && ((millis() - lastStateTime) > 15000))
@@ -232,6 +272,12 @@ void stateUpdate()
             if (online.gnss == false)
                 return;
 
+            // The current position becomes the fixed base position, so wait for a fix. Without one the position is
+            // zero: the receiver refuses it, and the zeros would overwrite the saved fixed base coordinates.
+            // changeState() says so once on entry
+            if (gnss->isFixed() == false)
+                return;
+
             // Copy current position into fixed base position
             settings.fixedBase = true;
             if (settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
@@ -323,7 +369,8 @@ void stateUpdate()
                 {
                     gnssConfigure(GNSS_CONFIG_BASE_FIXED); // Request start of fixed base
                     changeState(STATE_BASE_FIXED_NOT_STARTED);
-                    RTK_MODE(RTK_MODE_BASE_FIXED); // Now allow NTRIP Server to start
+                    // RTK_MODE_BASE_FIXED (which allows the NTRIP Server and Base Caster to start) is set once
+                    // the fixed base has been started. See STATE_BASE_FIXED_NOT_STARTED.
                 }
             }
         }
@@ -451,10 +498,32 @@ void stateUpdate()
         // User has switched to base with fixed option enabled. Let's configure and try to get there.
         // If fixed base fails, gnssConfigure() will attempt again
         case (STATE_BASE_FIXED_NOT_STARTED): {
-            if (gnssConfigureComplete())
+            // Only wait for the requests needed to transmit as a fixed base. Waiting for every request
+            // (gnssConfigureComplete()) would leave the base stuck here if an unrelated request kept failing.
+            if ((gnssConfigurePending(GNSS_CONFIG_BASE) == false) &&
+                (gnssConfigurePending(GNSS_CONFIG_BASE_FIXED) == false) &&
+                (gnssConfigurePending(GNSS_CONFIG_MESSAGE_RATE_RTCM_BASE) == false))
             {
-                baseStatusLedOn(); // Turn on the base/status LED
+                baseStatusLedOn();             // Turn on the base/status LED
+                RTK_MODE(RTK_MODE_BASE_FIXED); // Now allow NTRIP Server to start
                 changeState(STATE_BASE_FIXED_TRANSMITTING);
+                break;
+            }
+
+            // Accumulate the time spent waiting. Gaps (ie, while the serial menu is open, during which neither the
+            // state machine nor gnssUpdate() run) are capped so they don't count against the timeout.
+            uint32_t elapsed = millis() - fixedBaseStartLastTick;
+            fixedBaseStartLastTick = millis();
+            fixedBaseStartWait_ms += (elapsed > 1000) ? 1000 : elapsed;
+
+            if (fixedBaseStartWait_ms > maxFixedBaseStartWait_ms)
+            {
+                systemPrintf("ERROR: Failed to start fixed base within %d seconds. Returning to Rover mode.\r\n",
+                             (int)(maxFixedBaseStartWait_ms / 1000));
+                displayBaseFail(1000);
+                gnssConfigureClear(GNSS_CONFIG_BASE_FIXED); // Stop retrying
+                gnssConfigureClear(GNSS_CONFIG_MESSAGE_RATE_RTCM_BASE);
+                changeState(STATE_ROVER_NOT_STARTED);
             }
         }
         break;
@@ -486,8 +555,14 @@ void stateUpdate()
 
             displayWebConfigNotStarted(); // Display immediately while we wait for server to start
 
-            bluetoothEnd();                    // Bluetooth must end to allow enough RAM for AP+STA (firmware check)
-            wifiEspNowOff(__FILE__, __LINE__); // We don't need ESP-NOW during web config
+            bluetoothEnd(); // Bluetooth must end to allow enough RAM for AP+STA (firmware check)
+
+            // We don't need ESP-NOW during web config, other than to support pairing from the
+            // Web Config page itself - remember whether it was already running so that a
+            // pairing attempt that doesn't succeed can restore this instead of leaving
+            // ESP-NOW silently enabled (see ESPNOW.ino's ESPNOW_PAIRING case).
+            espNowEnabledBeforeWebConfig = settings.enableEspNow;
+            wifiEspNowOff(__FILE__, __LINE__);
 
             // The GNSS UART task is left running to allow GNSS receivers to obtain LLh data for 1Hz page updates
             // Stop any running NTRIP Client or Server
@@ -594,10 +669,16 @@ void stateUpdate()
         break;
 
         case (STATE_ESPNOW_PAIRING): {
-            // The ESP-NOW state machine handles the pairing process
-            // Once it exits the pairing process, return to last system state
-            if (espNowIsPairing())
-                // Return to the previous state
+            // The ESP-NOW state machine handles the pairing process. Watch espnowRequestPair
+            // (not espNowIsPairing()) to decide when to leave this screen: turning on the
+            // ESP-NOW radio from cold (as happens when pairing is started from the display or
+            // serial menu, rather than Web Config where WiFi is already running) can take longer
+            // than one state-machine tick, so espNowIsPairing() may still read false for a bit
+            // after pairing has been requested. espnowRequestPair stays true for the whole
+            // attempt and is only cleared on success or explicit cancellation (display, serial
+            // menu, or Web Config), so it doesn't race with ESPNOW.ino's startup.
+            if (espnowRequestPair == false)
+                // Pairing finished (paired) or was canceled - return to the previous state
                 changeState(lastSystemState);
         }
         break;
@@ -655,6 +736,16 @@ void stateUpdate()
         break;
 
         case (STATE_NTPSERVER_SYNC): {
+            // The time pulse resyncs the clock every ~59 s. Without GNSS time the clock runs free: stop serving
+            // time once the last sync is older than three resyncs. tpISR() sets rtcSyncd again at the next good
+            // pulse.
+            if (rtcSyncd && ((millis() - lastRTCSync) > (3 * 60 * 1000)))
+            {
+                rtcSyncd = false;
+                if (settings.debugNtp)
+                    systemPrintln("NTP Server: no time pulse sync for 3 minutes");
+            }
+
             if (!rtcSyncd)
             {
                 if (settings.debugNtp)
@@ -776,6 +867,16 @@ void changeState(SystemState newState)
     if ((!settings.enablePrintDuplicateStates) && (newState == systemState))
         return;
 
+    // If an ESP-NOW pairing attempt is still in progress and the user is navigating to an
+    // unrelated mode (Rover, Base, Config, etc), cancel it so ESPNOW.ino stops scanning in the
+    // background. STATE_DISPLAY_SETUP and the ESP-NOW pairing states themselves are transient/
+    // related, so passing through them does not cancel an in-progress pairing attempt.
+    // Moving within a mode (ie, rover gaining or losing a fix, or a survey-in completing) is not navigating
+    // away, so it does not cancel: otherwise a pairing started in rover ends at the next fix change.
+    if (espnowRequestPair && newState != STATE_DISPLAY_SETUP && newState != STATE_ESPNOW_PAIRING_NOT_STARTED &&
+        newState != STATE_ESPNOW_PAIRING && (stateModeGroup(newState) != stateModeGroup(systemState)))
+        espnowRequestPair = false;
+
     if (settings.enablePrintStates)
     {
         arrow = "";
@@ -788,6 +889,18 @@ void changeState(SystemState newState)
             initialState = getState(systemState);
             arrow = " --> ";
         }
+    }
+
+    // Base Assist uses the current position, so it waits in STATE_BASE_ASSIST_NOT_STARTED for a fix
+    if ((newState == STATE_BASE_ASSIST_NOT_STARTED) && (systemState != STATE_BASE_ASSIST_NOT_STARTED) &&
+        online.gnss && (gnss->isFixed() == false))
+        systemPrintln("Base Assist: waiting for a GNSS fix");
+
+    // Start the fixed base start timeout
+    if ((newState == STATE_BASE_FIXED_NOT_STARTED) && (systemState != STATE_BASE_FIXED_NOT_STARTED))
+    {
+        fixedBaseStartWait_ms = 0;
+        fixedBaseStartLastTick = millis();
     }
 
     // Set the new state
@@ -850,6 +963,20 @@ const char *stateToRtkMode(SystemState state)
     return (const char *)modeName;
 }
 
+// The mode a state belongs to: rover, base, Web Config or NTP. Every other state is its own group.
+int stateModeGroup(SystemState state)
+{
+    if ((state >= STATE_ROVER_NOT_STARTED) && (state <= STATE_ROVER_RTK_FIX))
+        return (-1);
+    if ((state >= STATE_BASE_CASTER_NOT_STARTED) && (state <= STATE_BASE_FIXED_TRANSMITTING))
+        return (-2);
+    if ((state >= STATE_WEB_CONFIG_NOT_STARTED) && (state <= STATE_WEB_CONFIG))
+        return (-3);
+    if ((state >= STATE_NTPSERVER_NOT_STARTED) && (state <= STATE_NTPSERVER_SYNC))
+        return (-4);
+    return ((int)state);
+}
+
 bool inRoverMode()
 {
     if ((systemState >= STATE_ROVER_NOT_STARTED) && (systemState <= STATE_ROVER_RTK_FIX))
@@ -892,14 +1019,13 @@ void constructSetupDisplay(std::vector<setupButton> *buttons)
     buttons->clear();
 
     // Can't use inBaseMode() or inRoverMode() here because we are in STATE_DISPLAY_SETUP
+    addSetupButton(buttons, "Rover", STATE_ROVER_NOT_STARTED);
     addSetupButton(buttons, "Base", STATE_BASE_NOT_STARTED);
     addSetupButton(buttons, "BaseCast", STATE_BASE_CASTER_NOT_STARTED);
     if (present.display_type == DISPLAY_128x64)
         addSetupButton(buttons, "BaseAssist", STATE_BASE_ASSIST_NOT_STARTED);
     else
         addSetupButton(buttons, "BaseAsst", STATE_BASE_ASSIST_NOT_STARTED);
-
-    addSetupButton(buttons, "Rover", STATE_ROVER_NOT_STARTED);
 
     if (present.ethernet_ws5500 == true)
     {

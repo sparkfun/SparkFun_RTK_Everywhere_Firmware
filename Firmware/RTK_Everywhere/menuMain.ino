@@ -159,7 +159,11 @@ void menuMain()
             break; // Exit config menu
         }
         else if (incoming == '+')
+        {
             menuCommands();
+            if (forceMenuExit) // $SPEXE,EXIT, a Bluetooth disconnect, etc.
+                break;
+        }
         else if (incoming == 'x')
             break;
         else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_EMPTY)
@@ -185,9 +189,12 @@ void menuMain()
     // Change the USB serial output behavior if necessary
     //
     // The mosaic-X5 has separate USB COM ports. NMEA and RTCM will be output on USB1 if
-    // settings.enableGnssToUsbSerial is true. forwardGnssDataToUsbSerial is never set true.
-    if (!present.gnss_mosaicX5)
+    // settings.enableGnssToUsbSerial is true. The ESP32 forwards GNSS data only when the
+    // serial console is on the Facet FP EXT connector, which the mosaic-X5 can't reach.
+    if ((!present.gnss_mosaicX5) || extPortIsSelected())
         forwardGnssDataToUsbSerial = settings.enableGnssToUsbSerial;
+    else
+        forwardGnssDataToUsbSerial = false; // ie, the console just moved back to USB
 
     // While in LoRa mode, we need to know when the last serial interaction was
     loraLastIncomingSerial = millis();
@@ -508,7 +515,8 @@ void menuRadio()
                     systemPrintln("2) Pairing stopped");
             }
 
-            systemPrintln("3) Forget all radios");
+            if (settings.espnowPeerCount > 0)
+                systemPrintln("3) Forget all paired radios");
 
             if (settings.debugEspNow == true)
             {
@@ -588,6 +596,18 @@ void menuRadio()
             if (espNowIsBroadcasting() == true || espNowIsPaired() == true)
             {
                 espnowRequestPair ^= 1;
+
+                if (espnowRequestPair == true)
+                {
+                    // Drive the system state machine the same way the display's E-Pair
+                    // button does, so the display reflects "ESP-NOW Pairing" (instead of
+                    // staying on whatever was running) once we exit this menu - stateUpdate()
+                    // doesn't run while the menu is open, so this takes effect on exit. The
+                    // shared 30s pairing timeout (ESPNOW.ino's ESPNOW_PAIRING case) applies
+                    // here the same as it does for the display and Web Config.
+                    lastSystemState = systemState; // Remember this state to return to once pairing ends
+                    requestChangeState(STATE_ESPNOW_PAIRING_NOT_STARTED);
+                }
             }
             else if (espNowIsPairing() == true)
             {
@@ -609,6 +629,7 @@ void menuRadio()
                     espNowStart(); // Restart ESP-NOW to enable broadcastMAC
                 }
                 settings.espnowPeerCount = 0;
+                memset(settings.espnowPeers, 0, sizeof(settings.espnowPeers)); // Clear stored MACs, not just the count
                 systemPrintln("Radios forgotten");
             }
         }
@@ -621,6 +642,8 @@ void menuRadio()
 #ifdef COMPILE_ESPNOW
             if (esp_now_is_peer_exist(peer1) == true)
                 log_d("Peer already exists");
+            else if (settings.espnowPeerCount >= ESPNOW_MAX_PEERS)
+                systemPrintf("%d radios are already paired\r\n", ESPNOW_MAX_PEERS);
             else
             {
                 // Add new peer to system
@@ -629,7 +652,6 @@ void menuRadio()
                 // Record this MAC to peer list
                 memcpy(settings.espnowPeers[settings.espnowPeerCount], peer1, 6);
                 settings.espnowPeerCount++;
-                settings.espnowPeerCount %= ESPNOW_MAX_PEERS;
                 recordSystemSettings();
             }
 

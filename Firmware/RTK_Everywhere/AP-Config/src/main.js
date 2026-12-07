@@ -22,6 +22,7 @@ var fixedLat = 0;
 var fixedLong = 0;
 var platformPrefix = "";
 var facetFPGNSS = "";
+var tiltOnline = false; // A tilt sensor is online: with tilt compensation the rate must stay at 5Hz or faster
 var geodeticLat = 40.01;
 var geodeticLon = -105.19;
 var geodeticAlt = 1500.1;
@@ -63,20 +64,22 @@ var correctionsSourcePriorities = [];
 
 // Note: if you add a new array here, add it to initializeArrays() too
 
+// Must match CoordinateInputType in settings.h: the firmware sends coordinateInputType as this number
 const CoordinateTypes = {
     COORDINATE_INPUT_TYPE_DD: 0, //Default DD.ddddddddd
     COORDINATE_INPUT_TYPE_DDMM: 1, //DDMM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM: 2, //DD MM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM_DASH: 3, //DD-MM.mmmmm
-    COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: 4, //DD°MM.mmmmmmm'
-    COORDINATE_INPUT_TYPE_DDMMSS: 5, //DD MM SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS: 6, //DD MM SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH: 7, //DD-MM-SS.ssssss
-    COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: 8, //DD°MM'SS.ssssss"
-    COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL: 9, //DDMMSS - No decimal
-    COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL: 10, //DD MM SS - No decimal
-    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: 11, //DD-MM-SS - No decimal
-    COORDINATE_INPUT_TYPE_INVALID_UNKNOWN: 12,
+    COORDINATE_INPUT_TYPE_DDDMM: 2, //DDDMM.mmmmm - longitude only
+    COORDINATE_INPUT_TYPE_DD_MM: 3, //DD MM.mmmmm
+    COORDINATE_INPUT_TYPE_DD_MM_DASH: 4, //DD-MM.mmmmm
+    COORDINATE_INPUT_TYPE_DD_MM_SYMBOL: 5, //DD°MM.mmmmmmm'
+    COORDINATE_INPUT_TYPE_DDMMSS: 6, //DDMMSS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS: 7, //DD MM SS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH: 8, //DD-MM-SS.ssssss
+    COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL: 9, //DD°MM'SS.ssssss"
+    COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL: 10, //DDMMSS - No decimal
+    COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL: 11, //DD MM SS - No decimal
+    COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL: 12, //DD-MM-SS - No decimal
+    COORDINATE_INPUT_TYPE_INVALID_UNKNOWN: 13,
 }
 
 var convertedCoordinate = 0.0;
@@ -85,6 +88,12 @@ var coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DD;
 var initialSettings = {};
 
 var receivedSettings = [];
+
+// Set by applyPlatformModel() as soon as the "platformModel" field arrives (see
+// settingsDefaults.js). Used by showHideDivs() below so that a setting's wrapper div
+// still shows correctly even when the ESP32 omitted that setting from the CSV because
+// it's sitting at its default value.
+var platformModel = "";
 
 var divTables = {
     lg290pGnssSettings: ["useMSM7", "rtcmMinElev"],
@@ -119,6 +128,13 @@ function showHideDivs() {
                         showMe = true;
                     }
                 }
+                // A setting the ESP32 omitted (because it's at its default value) won't
+                // be in receivedSettings above - fall back to the generated platform
+                // table so the div still shows correctly on platforms that support it.
+                if (typeof SETTINGS_DEFAULTS !== 'undefined' && SETTINGS_DEFAULTS[settings[j]] &&
+                    SETTINGS_DEFAULTS[settings[j]].platforms.includes(platformModel)) {
+                    showMe = true;
+                }
             }
             if (showMe == true) {
                 //console.log("showing: " + key);
@@ -142,6 +158,91 @@ function initializeArrays() {
     correctionsSourceNames.length = 0;
     correctionsSourcePriorities.length = 0;
     receivedSettings.length = 0;
+    pairedPeerMacs.length = 0;
+
+    // Seed corrections priorities with their firmware default (identity) order, since
+    // the priority list UI is built entirely from received correctionsPriority_* CSV
+    // entries with no static markup to fall back on - if the ESP32 omits all of them
+    // (every priority is at default), this is what keeps the list correct instead of
+    // empty. Any real entries that do arrive update these in place - see the
+    // "correctionsPriority" branch in parseIncoming(). Defined in settingsDefaults.js.
+    if (typeof CORRECTIONS_SOURCE_DEFAULT_ORDER !== 'undefined') {
+        for (let i = 0; i < CORRECTIONS_SOURCE_DEFAULT_ORDER.length; i++) {
+            correctionsSourceNames.push(CORRECTIONS_SOURCE_DEFAULT_ORDER[i]);
+            correctionsSourcePriorities.push(i);
+        }
+    }
+
+    // Pre-fill each profile label with its default "N: " (empty name) text. The ESP32
+    // now omits an unused profile slot's profileXName entry entirely (see
+    // createSettingsString() in menuCommands.ino), so without this the label would be
+    // left showing whatever placeholder text is baked into index.html instead of the
+    // correct empty-slot format.
+    for (let i = 0; i < 8; i++) { // Must match MAX_PROFILE_COUNT in RTK_Everywhere.ino
+        var profileLabel = ge("profile" + i + "Name");
+        if (profileLabel)
+            profileLabel.innerHTML = (i + 1) + ": ";
+    }
+}
+
+// Runs as soon as the "platformModel" field arrives - always the first field in the
+// dump, ahead of every other setting. Uses the generated SETTINGS_DEFAULTS table
+// (src/settingsDefaults.js, built from settings.h by
+// Firmware/Tools/generate_settings_defaults_js.py) to hide controls this platform
+// doesn't support and pre-fill the rest with their firmware default, so that a
+// setting the ESP32 omits from the CSV (because it's already at default) still shows
+// the correct value. Runs before the rest of parseIncoming() so later, more specific
+// per-platform handling (e.g. rebuilding dynamicModel's option list) still wins where
+// both touch the same element.
+function applyPlatformModel(model) {
+    platformModel = model;
+
+    if (typeof SETTINGS_DEFAULTS === 'undefined')
+        return;
+
+    for (const key in SETTINGS_DEFAULTS) {
+        const entry = SETTINGS_DEFAULTS[key];
+        const el = ge(key);
+        if (!el)
+            continue;
+
+        const wrapper = el.closest('.form-check, .mb-2, .form-group') || el;
+        const visible = entry.platforms.includes(model);
+        wrapper.style.display = visible ? "" : "none";
+
+        if (visible && entry.default !== null) {
+            if (el.type == "checkbox" || el.type == "radio")
+                el.checked = !!entry.default;
+            else
+                el.value = String(entry.default);
+        }
+    }
+}
+
+// Runs once the full settings dump has been parsed. applyPlatformModel() pre-fills
+// defaults before any per-platform code runs, but several dropdowns (pppMode,
+// radioPortBaud, dynamicModel, ...) have their option lists cleared and rebuilt
+// afterwards by the platformPrefix / facetFPGNSS / gnssFirmwareVersionInt handlers.
+// Assigning a value to a <select> that has no matching option is discarded, and
+// rebuilding the list selects the first option, so a setting the ESP32 omitted
+// (because it is at its default) would display as the first option ("Disabled")
+// and be written back that way on the next save. Re-apply the default to every
+// omitted dropdown now that its final option list exists.
+function reapplyOmittedSelectDefaults() {
+    if (typeof SETTINGS_DEFAULTS === 'undefined')
+        return;
+
+    for (const key in SETTINGS_DEFAULTS) {
+        const entry = SETTINGS_DEFAULTS[key];
+        if (entry.default === null || !entry.platforms.includes(platformModel))
+            continue;
+        if (receivedSettings.includes(key))
+            continue; // The ESP32 sent the real value; leave it alone
+
+        const el = ge(key);
+        if (el && el.tagName == "SELECT")
+            el.value = String(entry.default);
+    }
 }
 
 function parseIncoming(msg) {
@@ -156,7 +257,10 @@ function parseIncoming(msg) {
         receivedSettings.push(id);
 
         //Special commands
-        if (id.includes("sdMounted")) {
+        if (id == "platformModel") {
+            applyPlatformModel(val);
+        }
+        else if (id.includes("sdMounted")) {
             //Turn on/off SD area
             if (val == "false") {
                 hide("fileManager");
@@ -190,7 +294,7 @@ function parseIncoming(msg) {
                 show("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                hide("enableNmeaOnRadio");
+                hide("enableNmeaOnRadioConfig");
             }
 
             else if (platformPrefix == "Facet X5") {
@@ -206,7 +310,7 @@ function parseIncoming(msg) {
                 hide("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
                 show("dataPortChannelDropdown"); // Facet mosaic-X5 has a configurable DATA port
 
                 select = ge("dynamicModel");
@@ -230,7 +334,9 @@ function parseIncoming(msg) {
 
                 ge("messageRateInfoText").setAttribute('data-bs-original-title', 'The GNSS can output NMEA and RTCMv3 at different rates. For NMEA: select a stream for each message, and set an interval for each stream. For RTCMv3: set an interval for each message group, and enable individual messages.');
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, MSM4, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0.1 to 600.');
-                ge("enableExtCorrRadioInfoText").setAttribute('data-bs-original-title', 'Enable external radio corrections: RTCMv3 on mosaic COM2. Default: False');
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. Status messages continue on the main USB serial port. Default: Disabled");
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
             }
             else if (platformPrefix == "Torch") {
                 show("baseConfig");
@@ -275,7 +381,14 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
+
+                // Postcard: RADIO is the locking JST connector (LG290P UART3). DATA is the second USB serial port
+                // (LG290P UART1)
+                setInfoText("dataPortBaudInfoText", "The baud rate of the GNSS USB serial port (the second serial port the Postcard shows over USB). Default: 230400bps");
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO connector. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled (Disabled with LG290P firmware older than v2.01)");
+                setInfoText("enableNmeaOnRadioInfoText", "Send NMEA sentences out the RADIO connector. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. Default: Enabled");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1114, 1124, 1134. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -294,6 +407,8 @@ function parseIncoming(msg) {
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('9600', '9600');
                 select.add(newOption, undefined);
+                newOption = new Option('57600', '57600');
+                select.add(newOption, undefined);
                 newOption = new Option('115200', '115200');
                 select.add(newOption, undefined);
                 newOption = new Option('230400', '230400');
@@ -302,6 +417,7 @@ function parseIncoming(msg) {
                 select.add(newOption, undefined);
                 newOption = new Option('921600', '921600');
                 select.add(newOption, undefined);
+                select.value = '57600'; // Firmware default; ESP32 omits this field from the CSV when unchanged
 
                 select = ge("dataPortBaud");
                 select.options.length = 0; //Remove all from list
@@ -315,6 +431,7 @@ function parseIncoming(msg) {
                 select.add(newOption, undefined);
                 newOption = new Option('921600', '921600');
                 select.add(newOption, undefined);
+                select.value = '230400'; // Firmware default; ESP32 omits this field from the CSV when unchanged
 
                 // nav mode - added at firmware v2.01
                 select = ge("dynamicModel");
@@ -344,7 +461,7 @@ function parseIncoming(msg) {
                 show("surveyInSettings");
 
                 hide("useEnableExtCorrRadio"); //No External Radio connector on Torch X2
-                hide("enableNmeaOnRadio");
+                hide("enableNmeaOnRadioConfig");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1124, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -387,7 +504,7 @@ function parseIncoming(msg) {
                 hide("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
 
                 select = ge("dynamicModel");
                 select.options.length = 0; //Remove all from list
@@ -410,7 +527,7 @@ function parseIncoming(msg) {
 
                 ge("messageRateInfoText").setAttribute('data-bs-original-title', 'The GNSS can output NMEA and RTCMv3 at different rates. For NMEA: select a stream for each message, and set an interval for each stream. For RTCMv3: set an interval for each message group, and enable individual messages.');
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, MSM4, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0.1 to 600.');
-                ge("enableExtCorrRadioInfoText").setAttribute('data-bs-original-title', 'Enable external radio corrections: RTCMv3 on mosaic COM2. Default: False');
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
 
             }
             else if (facetFPGNSS == "LG290P") {
@@ -426,7 +543,7 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1114, 1124, 1134. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -445,6 +562,8 @@ function parseIncoming(msg) {
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('9600', '9600');
                 select.add(newOption, undefined);
+                newOption = new Option('57600', '57600');
+                select.add(newOption, undefined);
                 newOption = new Option('115200', '115200');
                 select.add(newOption, undefined);
                 newOption = new Option('230400', '230400');
@@ -453,6 +572,7 @@ function parseIncoming(msg) {
                 select.add(newOption, undefined);
                 newOption = new Option('921600', '921600');
                 select.add(newOption, undefined);
+                select.value = '57600'; // Firmware default; ESP32 omits this field from the CSV when unchanged
 
                 select = ge("dataPortBaud");
                 select.options.length = 0; //Remove all from list
@@ -466,6 +586,7 @@ function parseIncoming(msg) {
                 select.add(newOption, undefined);
                 newOption = new Option('921600', '921600');
                 select.add(newOption, undefined);
+                select.value = '230400'; // Firmware default; ESP32 omits this field from the CSV when unchanged
 
                 // nav mode - added at firmware v2.01
                 select = ge("dynamicModel");
@@ -492,8 +613,28 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                hide("enableNmeaOnRadio"); // ZED UART2 is limited to RTCM
+                hide("enableNmeaOnRadioConfig"); // ZED UART2 is limited to RTCM
             }
+
+            // Facet FP: the Radio Port setting is the DATA connector. The Data Port setting is a GNSS UART with no
+            // connector. The EXT connector (RS232) carries the serial console when enabled.
+            ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
+            ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
+            ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
+            ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
+            if (facetFPGNSS == "Mosaic-X5") {
+                // The mosaic-X5 outputs GNSS data on its own USB port. The ESP32 forwards it to the EXT connector.
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. When 'Enable Serial Console on EXT' is on, it is also sent over the EXT connector instead of status messages. Default: Disabled");
+            }
+            else {
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) over the selected connection (USB, or EXT when 'Enable Serial Console on EXT' is on) instead of status messages. Default: Disabled");
+            }
+            setInfoText("radioPortBaudInfoText", "The baud rate of the DATA connector (JST, 3.3V TTL serial) under the microSD cover. The DATA connector is disconnected while LoRa is enabled. Default: 57600bps");
+            hide("dataPortBaudDropdown");
+            setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio or other device connected to the DATA connector. This source is used when it is the highest-priority active source in Corrections Priorities. The DATA connector is disconnected while LoRa is enabled. Default: Enabled"
+                + ((facetFPGNSS == "LG290P") ? " (Disabled with LG290P firmware older than v2.01)" : ""));
+            setInfoText("enableNmeaOnRadioInfoText", "Send NMEA sentences out the DATA connector. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. NMEA is never sent here while LoRa is enabled. Default: Enabled");
+            show("extPortConfig");
         }
         else if (id.includes("gnssFirmwareVersionInt")) {
             //Modify settings due to firmware limitations
@@ -658,14 +799,24 @@ function parseIncoming(msg) {
             ge(id).innerHTML = val;
         }
         else if (id.includes("espnowPeerCount")) {
-            if (val > 0) {
-                ge("peerMACs").innerHTML = "";
+            if (val > 0)
                 show("forgetRadiosSection");
-            }
+            else
+                pairedPeerMacs.length = 0; // All peers forgotten - clear any stale entries
+            renderPairedPeerMacs();
         }
         else if (id.includes("espnowPeer_")) {
             if (val[0] != "0" && val[1] != "0") {
-                ge("peerMACs").innerHTML += val + "<br>";
+                // Index into pairedPeerMacs by slot so a re-send (the periodic Web Config
+                // update re-transmits every paired peer each time) updates in place rather
+                // than appending a duplicate, and so peers received out of order relative to
+                // espnowPeerCount above still render without leaving the static "None"
+                // placeholder concatenated with a real MAC address.
+                var slot = parseInt(id.substring("espnowPeer_".length), 10);
+                pairedPeerMacs[slot] = val;
+                show("forgetRadiosSection");
+                renderPairedPeerMacs();
+                pairingSucceeded(); // No-op unless a pairing attempt from this page is in progress
             }
         }
         else if (id.includes("stationECEF")) {
@@ -814,7 +965,15 @@ function parseIncoming(msg) {
             var correctionData = correctionName.split('_');
             var correctionNameLabel = correctionData[1];
 
-            if (correctionsSourceNames.length < numCorrectionsSources) {
+            // initializeArrays() may have already pre-seeded these with the default
+            // order (see CORRECTIONS_SOURCE_DEFAULT_ORDER) - update that entry in
+            // place rather than appending, so a received priority always wins over
+            // the pre-seeded default for the same source.
+            var existingIndex = correctionsSourceNames.indexOf(correctionNameLabel);
+            if (existingIndex >= 0) {
+                correctionsSourcePriorities[existingIndex] = correctionPriority;
+            }
+            else if (correctionsSourceNames.length < numCorrectionsSources) {
                 correctionsSourceNames.push(correctionNameLabel);
                 correctionsSourcePriorities.push(correctionPriority);
             }
@@ -907,6 +1066,9 @@ function parseIncoming(msg) {
         else if (id.includes("hasTilt")) {
             show("tiltConfig");
         }
+        else if (id.includes("tiltOnline")) {
+            tiltOnline = true;
+        }
 
         // PointPerfect configuration has been removed from the Web Config interface. It will be restored if u-blox offers
         // the global corrections network.
@@ -944,6 +1106,9 @@ function parseIncoming(msg) {
     //Don't update if all we received was coordinate info
     if (fullPageUpdate == true) {
         fullPageUpdate = false;
+
+        // Must run before the change events below so they see the correct dropdown values
+        reapplyOmittedSelectDefaults();
 
         //Force element updates
         ge("measurementRateHz").dispatchEvent(new CustomEvent('change'));
@@ -1033,6 +1198,11 @@ function show(id) {
     ge(id).style.display = "block";
 }
 
+// Replace the text of an info bubble (tooltip)
+function setInfoText(id, text) {
+    ge(id).setAttribute('data-bs-original-title', text);
+}
+
 function isElementShown(id) {
     if (ge(id).style.display == "block") {
         return (true);
@@ -1049,6 +1219,8 @@ function sendData() {
     var clsElements = document.querySelectorAll(".form-control, .form-dropdown");
     for (let x = 0; x < clsElements.length; x++) {
         var id = clsElements[x].id;
+        // fixedHAEAPC is display only. adjustHAE() converts it into fixedAltitude, which is what the firmware uses.
+        if (id == "fixedHAEAPC") continue;
         var currentValue = clsElements[x].value;
         if (initialSettings[id] !== currentValue) {
             settingCSV += id + "," + currentValue + ",";
@@ -1169,6 +1341,7 @@ function clearMsg(id) {
 }
 
 var errorCount = 0;
+var erroredFields = []; // Field IDs that failed validation - reset and logged in validateFields()
 
 function checkMessageValueUBX(id) {
     checkElementValue(id, 0, 255, "Must be between 0 and 255", "collapseGNSSConfigMsg");
@@ -1223,12 +1396,19 @@ function validateFields() {
     collapseSection("collapseFileManager", "fileManagerCaret");
 
     errorCount = 0;
+    erroredFields = [];
 
     //Profile Config
     checkElementString("profileNameSelected", 1, 49, "Must be 1 to 49 characters", "collapseProfileConfig");
 
     //GNSS Config
     checkElementValue("measurementRateHz", 0.00012, 10, "Must be between 0.00012 and 10Hz", "collapseGNSSConfig");
+    if (tiltOnline && ge("enableTiltCompensation").checked && (ge("measurementRateHz").value < 5)) {
+        ge("measurementRateHzError").innerHTML = 'Error: Tilt compensation needs a measurement rate of 5Hz or faster. Disable tilt compensation to use a slower rate.';
+        ge("collapseGNSSConfig").classList.add('show');
+        errorCount++;
+        erroredFields.push("measurementRateHz");
+    }
     checkConstellations();
 
     checkElementValue("minElev", 0, 90, "Must be between 0 and 90", "collapseGNSSConfig");
@@ -1355,8 +1535,8 @@ function validateFields() {
             checkLatLong(); //Verify Lat/Long input type
             checkElementValue("fixedAltitude", -11034, 8849, "Must be -11034 to 8849", "collapseBaseConfig");
 
-            checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseBaseConfig");
-            checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseBaseConfig");
+            checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseInstrumentConfig");
+            checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseInstrumentConfig");
         }
     }
 
@@ -1430,8 +1610,8 @@ function validateFields() {
     checkElementValue("correctionsSourcesLifetime", 5, 120, "Must be 5 to 120", "collapseCorrectionsPriorityConfig");
 
     //Instrument Config
-    checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseBaseConfig");
-    checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseBaseConfig");
+    checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseInstrumentConfig");
+    checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseInstrumentConfig");
 
     //System Config
     if (ge("enableLogging").checked == true) {
@@ -1471,6 +1651,10 @@ function validateFields() {
         checkElementValue("ntpRootDelay", 0, 10000000, "Must be 0 to 10,000,000", "collapseNTPConfig");
         checkElementValue("ntpRootDispersion", 0, 10000000, "Must be 0 to 10,000,000", "collapseNTPConfig");
         checkElementString("ntpReferenceId", 1, 4, "Must be 1 to 4 chars", "collapseNTPConfig");
+    }
+
+    if (errorCount > 0) {
+        console.log("validateFields: " + errorCount + " error(s) found in field(s): " + erroredFields.join(", "));
     }
 }
 
@@ -1565,6 +1749,7 @@ function checkConstellations() {
         ge("collapseGNSSConfig").classList.add('show');
         showError('gnssConstellations', "Please choose one constellation");
         errorCount++;
+        erroredFields.push("gnssConstellations");
     }
     else
         clearError("gnssConstellations");
@@ -1577,6 +1762,7 @@ function checkBitMapValue(id, min, max, bitMap, errorText, collapseID) {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else {
         clearError(id);
@@ -1595,12 +1781,14 @@ function checkLatLong() {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
-    else if ((convertedCoordinate < -180) || (convertedCoordinate > 180)) {
-        var errorText = "Must be -180 to 180";
+    else if ((convertedCoordinate < -90) || (convertedCoordinate > 90)) {
+        var errorText = "Must be -90 to 90";
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1612,12 +1800,14 @@ function checkLatLong() {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else if ((convertedCoordinate < -180) || (convertedCoordinate > 180)) {
         var errorText = "Must be -180 to 180";
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1627,6 +1817,7 @@ function checkLatLong() {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
         ge("detectedFormatText").innerHTML = printableInputType(CoordinateTypes.COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
     }
     else
@@ -1652,6 +1843,7 @@ function checkElementValue(id, min, max, errorText, collapseID) {
             ge("collapseBaseConfig").classList.add('show');
         }
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1684,6 +1876,7 @@ function checkElementString(id, min, max, errorText, collapseID) {
         else
             ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1697,6 +1890,7 @@ function checkElementStringSpacesNoCommas(id, min, max, errorText, collapseID) {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1713,6 +1907,7 @@ function checkElementIPAddress(id, errorText, collapseID) {
         ge(id + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id);
     }
     else
         clearError(id);
@@ -1725,6 +1920,7 @@ function checkElementCasterUser(host, user, url, errorText, collapseID) {
             ge(user + 'Error').innerHTML = 'Error: ' + errorText;
             ge(collapseID).classList.add('show');
             errorCount++;
+            erroredFields.push(user);
         }
         else
             clearError(user);
@@ -1739,6 +1935,7 @@ function checkCheckboxMutex(id1, id2, errorText, collapseID) {
         ge(id2 + 'Error').innerHTML = 'Error: ' + errorText;
         ge(collapseID).classList.add('show');
         errorCount++;
+        erroredFields.push(id1, id2);
     }
     else {
         clearError(id1);
@@ -2119,6 +2316,66 @@ function forgetPairedRadios() {
     websocket.send("forgetEspNowPeers,1,");
 }
 
+// ESP-NOW pairing: the ESP32 turns ESP-NOW off while Web Config is open (see
+// STATE_WEB_CONFIG_NOT_STARTED in States.ino) other than to support pairing from this
+// button - requesting a pair (espnowRequestPair,1,) makes the firmware turn ESP-NOW
+// back on for the attempt (see ESPNOW.ino), broadcast this unit's MAC, and wait for a
+// remote unit to do the same. There's no dedicated "pairing done" message - a newly
+// paired MAC just shows up as a regular espnowPeer_ entry in the periodic settings
+// refresh Web Config already receives every second, which is what pairingSucceeded()
+// below watches for.
+var espnowPairingActive = false;
+var espnowPairingTimeoutHandle;
+
+// Sparse array indexed by peer slot (espnowPeer_0, espnowPeer_1, ...) - see the
+// espnowPeer_ branch in parseIncoming(). Rendered into #peerMACs by renderPairedPeerMacs().
+var pairedPeerMacs = [];
+
+function renderPairedPeerMacs() {
+    var macList = pairedPeerMacs.filter(function (mac) { return mac; });
+    ge("peerMACs").innerHTML = macList.length ? macList.join("<br>") : "None";
+}
+
+function pairRadios() {
+    if (espnowPairingActive)
+        return;
+
+    espnowPairingActive = true;
+    clearError('btnPairRadios');
+    clearSuccess('btnPairRadios');
+    ge("btnPairRadios").disabled = true;
+    ge("btnPairRadios").textContent = "Pairing...";
+
+    websocket.send("espnowRequestPair,1,");
+
+    // Give up after 30s so a unit with no partner nearby doesn't leave ESP-NOW
+    // enabled (and this button stuck) for the rest of the session - matches the
+    // ESP-NOW state machine's own broadcast-and-wait pairing window.
+    espnowPairingTimeoutHandle = setTimeout(pairingTimedOut, 30000);
+}
+
+function pairingTimedOut() {
+    if (!espnowPairingActive)
+        return;
+
+    websocket.send("espnowCancelPair,1,");
+    espnowPairingActive = false;
+    ge("btnPairRadios").disabled = false;
+    ge("btnPairRadios").textContent = "Pair Radios";
+    showError('btnPairRadios', "No radio found within 30 seconds. Put the other unit into pairing mode too, then try again.");
+}
+
+function pairingSucceeded() {
+    if (!espnowPairingActive)
+        return;
+
+    clearTimeout(espnowPairingTimeoutHandle);
+    espnowPairingActive = false;
+    ge("btnPairRadios").disabled = false;
+    ge("btnPairRadios").textContent = "Pair Radios";
+    showSuccess('btnPairRadios', "Paired!");
+}
+
 function btnResetProfile() {
     if (confirm("Reset selected profile to factory defaults?") == false)
         return;
@@ -2198,6 +2455,9 @@ document.addEventListener("DOMContentLoaded", (event) => {
             else if (platformPrefix == "EVK") {
                 ge("antennaPhaseCenter").value = 42.0; //Average of L1/L2
             }
+            else if (platformPrefix == "Postcard") {
+                ge("antennaPhaseCenter").value = 37.5; //Average of L1/L2
+            }
             else if (platformPrefix.substring(0, 2) == "FP") {
                 ge("antennaPhaseCenter").value = 58.3; //Average of L1/L2
             }
@@ -2235,7 +2495,12 @@ document.addEventListener("DOMContentLoaded", (event) => {
     });
 
     ge("dataPortChannel").addEventListener("change", function () {
-        if (ge("dataPortChannel").value == 0) {
+        if (platformPrefix.substring(0, 2) == "FP") {
+            // Facet FP: the Data Port setting is a GNSS UART with no connector
+            hide("dataPortBaudDropdown");
+            hide("externalPulseConfig");
+        }
+        else if (ge("dataPortChannel").value == 0) {
             show("dataPortBaudDropdown");
             hide("externalPulseConfig");
         }
@@ -2566,8 +2831,8 @@ function addGeodetic() {
     checkElementString("nicknameGeodetic", 1, 49, "Must be 1 to 49 characters", "collapseBaseConfig");
     checkLatLong();
     checkElementValue("fixedAltitude", -11034, 8849, "Must be -11034 to 8849", "collapseBaseConfig");
-    checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseBaseConfig");
-    checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseBaseConfig");
+    checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseInstrumentConfig");
+    checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseInstrumentConfig");
 
     if (errorCount == 0) {
         //Check name against the list
@@ -2607,13 +2872,13 @@ function adjustHAE() {
         ge("fixedHAEAPC").disabled = false;
         ge("fixedAltitude").disabled = true;
         hae = Number(ge("fixedHAEAPC").value) - (Number(ge("antennaHeightM").value) + Number(ge("antennaPhaseCenter").value) / 1000);
-        ge("fixedAltitude").value = hae.toFixed(3);
+        ge("fixedAltitude").value = hae.toFixed(4); //Match the 4 decimal places (0.1mm) the firmware stores
     }
     else {
         ge("fixedHAEAPC").disabled = true;
         ge("fixedAltitude").disabled = false;
         hae = Number(ge("fixedAltitude").value) + (Number(ge("antennaHeightM").value) + Number(ge("antennaPhaseCenter").value) / 1000);
-        ge("fixedHAEAPC").value = hae.toFixed(3);
+        ge("fixedHAEAPC").value = hae.toFixed(4);
     }
 }
 
@@ -2977,7 +3242,7 @@ function checkingNewFirmware() {
     showMsg('firmwareCheckNewMsg', "Checking firmware version");
 }
 
-// Given a firmware version string such as "ELI", show the appropriate update messages and progress bars for each subsystem
+// Given a firmware version string such as "SGLI|S:3.4>3.5;G:2.1.0>2.1.1;", show the appropriate update messages and progress bars for each subsystem
 function newSubsystemFirmware(firmwareVersion) {
     clearMsg('firmwareCheckNewMsg');
     firmwareUpdateCount = 0;
@@ -3035,7 +3300,7 @@ function newSubsystemFirmware(firmwareVersion) {
         { letter: "I", name: "IMU", div: "imuFirmwareUpdateDiv", bar: "imuFirmwareUpdateProgressBar", msg: "imuFirmwareUpdateReadyMsg" },
         { letter: "L", name: "LoRa", div: "loraFirmwareUpdateDiv", bar: "loraFirmwareUpdateProgressBar", msg: "loraFirmwareUpdateReadyMsg" },
         { letter: "G", name: "GNSS", div: "gnssFirmwareUpdateDiv", bar: "gnssFirmwareUpdateProgressBar", msg: "gnssFirmwareUpdateReadyMsg" },
-        { letter: "E", name: "ESP32", div: "espUpdateFirmwareDiv", bar: "espUpdateFirmwareProgressBar", msg: "espUpdateFirmwareReadyMsg" },
+        { letter: "S", name: "ESP32", div: "espUpdateFirmwareDiv", bar: "espUpdateFirmwareProgressBar", msg: "espUpdateFirmwareReadyMsg" },
     ];
 
     for (const s of subsystems) {
@@ -3189,6 +3454,12 @@ function identifyInputType(userEntry) {
     var lengthOfLeadingNumber = 0;
     convertedCoordinate = 0.0; //Clear what is given to us
 
+    //Accept the symbol formats that are offered for display: DD°MM.mmmmmmm' and DD°MM'SS.ssssss"
+    //Matches the firmware's coordinateIdentifyInputType(). Runs of spaces are reduced to one.
+    userEntry = String(userEntry);
+    var symbolFound = /[°'"]/.test(userEntry);
+    userEntry = userEntry.replace(/[°']/g, ' ').replace(/"/g, '').replace(/ +/g, ' ').trim();
+
     //Scan entry for invalid chars
     //A valid entry has only numbers, -, ' ', and .
     for (var x = 0; x < userEntry.length; x++) {
@@ -3249,7 +3520,7 @@ function identifyInputType(userEntry) {
         coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM;
 
         var intPortion = Math.trunc(userEntry); //Get DDDMM
-        var decimal = intPortion / 100; //Get DDD
+        var decimal = Math.trunc(intPortion / 100); //Get DDD
         intPortion -= (decimal * 100);
         var minutes = userEntry; //Get DDDMM.mmmmmmm
         minutes -= (decimal * 100); //Remove DDD
@@ -3328,6 +3599,27 @@ function identifyInputType(userEntry) {
         }
     }
 
+    //Minutes and seconds must be 0 to < 60. Otherwise a typo (ie, 40 75.0) becomes a plausible but wrong coordinate.
+    //Matches the firmware's coordinateIdentifyInputType(). minutes and seconds are undefined for DD.ddddddddd.
+    if (((typeof minutes !== 'undefined') && (isNaN(minutes) || (minutes < 0) || (minutes >= 60))) ||
+        ((typeof seconds !== 'undefined') && (isNaN(seconds) || (seconds < 0) || (seconds >= 60)))) {
+        convertedCoordinate = 0.0;
+        return (CoordinateTypes.COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+    }
+
+    //Symbols are only valid in the space separated forms
+    if (symbolFound) {
+        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM)
+            coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL;
+        else if ((coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
+            || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL))
+            coordinateInputType = CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL;
+        else {
+            convertedCoordinate = 0.0;
+            return (CoordinateTypes.COORDINATE_INPUT_TYPE_INVALID_UNKNOWN);
+        }
+    }
+
     //console.log("convertedCoordinate: " + convertedCoordinate.toFixed(9));
     return (coordinateInputType);
 }
@@ -3335,70 +3627,72 @@ function identifyInputType(userEntry) {
 //Given a coordinate and input type, output a string
 //So DD.ddddddddd can become 'DD MM SS.ssssss', etc
 function convertInput(coordinate, coordinateInputType) {
-    var coordinateString = "";
+    coordinate = Number(coordinate);
+    var t = Number(coordinateInputType);
 
-    if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD) {
-        coordinate = Number(coordinate).toFixed(9);
-        return (coordinate);
-    }
-    else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH
-        || coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL
-    ) {
-        var longitudeDegrees = Math.trunc(coordinate);
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 1)
-            coordinate *= -1;
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD)
+        return (coordinate.toFixed(9));
 
-        coordinate = coordinate.toFixed(7);
+    //Split the magnitude and put the sign in front. Taking the sign from the degrees loses it for
+    //coordinates between -1 and 0 (ie, longitudes near the prime meridian).
+    var sign = (coordinate < 0) ? "-" : "";
+    var magnitude = Math.abs(coordinate);
+    var pad = function (value, width) { return String(value).padStart(width, '0'); };
 
-        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM)
-            coordinateString = longitudeDegrees + "" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH)
-            coordinateString = longitudeDegrees + "-" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
-            coordinateString = longitudeDegrees + "°" + coordinate + "'";
-        else
-            coordinateString = longitudeDegrees + " " + coordinate;
-    }
-    else if ((coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-        || (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)) {
-        var longitudeDegrees = Math.trunc(coordinate);
-        coordinate -= longitudeDegrees;
-        coordinate *= 60;
-        if (coordinate < 1)
-            coordinate *= -1;
+    //Round to the printed resolution before splitting into degrees, minutes and seconds. Otherwise
+    //59.9999999999 seconds prints as 60.000000, which is not a valid entry.
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL) {
+        var unitsPerMinute = 1e7; //7 decimal places of minutes
+        var units = Math.round(magnitude * 60 * unitsPerMinute);
+        var degrees = Math.floor(units / (60 * unitsPerMinute));
+        var minutes = pad(((units - degrees * 60 * unitsPerMinute) / unitsPerMinute).toFixed(7), 10);
 
-        var longitudeMinutes = Math.trunc(coordinate);
-        coordinate -= longitudeMinutes;
-        coordinate *= 60;
-
-        coordinate = coordinate.toFixed(6);
-
-        if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS)
-            coordinateString = longitudeDegrees + "" + longitudeMinutes + "" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH)
-            coordinateString = longitudeDegrees + "-" + longitudeMinutes + "-" + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
-            coordinateString = longitudeDegrees + "°" + longitudeMinutes + "'" + coordinate + "\"";
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS)
-            coordinateString = longitudeDegrees + " " + longitudeMinutes + " " + coordinate;
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
-            coordinateString = longitudeDegrees + "" + longitudeMinutes + "" + Math.round(coordinate);
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL)
-            coordinateString = longitudeDegrees + " " + longitudeMinutes + " " + Math.round(coordinate);
-        else if (coordinateInputType == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
-            coordinateString = longitudeDegrees + "-" + longitudeMinutes + "-" + Math.round(coordinate);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM)
+            return (sign + pad(degrees, 2) + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM)
+            return (sign + pad(degrees, 3) + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH)
+            return (sign + pad(degrees, 2) + "-" + minutes);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL)
+            return (sign + pad(degrees, 2) + "°" + minutes + "'");
+        return (sign + pad(degrees, 2) + " " + minutes);
     }
 
-    return (coordinateString);
+    if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL
+        || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL) {
+        var noDecimal = (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL
+            || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL
+            || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL);
+        var unitsPerSecond = noDecimal ? 1 : 1e6; //Whole seconds or 6 decimal places
+        var units = Math.round(magnitude * 3600 * unitsPerSecond);
+        var degrees = Math.floor(units / (3600 * unitsPerSecond));
+        units -= degrees * 3600 * unitsPerSecond;
+        var minutes = Math.floor(units / (60 * unitsPerSecond));
+        var seconds = (units - minutes * 60 * unitsPerSecond) / unitsPerSecond;
+        seconds = noDecimal ? pad(seconds, 2) : pad(seconds.toFixed(6), 9);
+        var dd = sign + pad(degrees, 2);
+        var mm = pad(minutes, 2);
+
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL)
+            return (dd + mm + seconds);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH || t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH_NO_DECIMAL)
+            return (dd + "-" + mm + "-" + seconds);
+        if (t == CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL)
+            return (dd + "°" + mm + "'" + seconds + "\"");
+        return (dd + " " + mm + " " + seconds);
+    }
+
+    //Unknown type: show DD.ddddddddd rather than an empty box
+    return (coordinate.toFixed(9));
 }
 
 function isdigit(c) { return /\d/.test(c); }
@@ -3417,16 +3711,22 @@ function printableInputType(coordinateInputType) {
             return ("DD.ddddddddd");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMM):
             return ("DDMM.mmmmmmm");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDDMM):
+            return ("DDDMM.mmmmmmm");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM):
             return ("DD MM.mmmmmmm");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_DASH):
             return ("DD-MM.mmmmmmm");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SYMBOL):
+            return ("DD°MM.mmmmmmm'");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS):
             return ("DDMMSS.ssssss");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS):
             return ("DD MM SS.ssssss");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_DASH):
             return ("DD-MM-SS.ssssss");
+        case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_SYMBOL):
+            return ("DD°MM'SS.ssssss\"");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DDMMSS_NO_DECIMAL):
             return ("DDMMSS");
         case (CoordinateTypes.COORDINATE_INPUT_TYPE_DD_MM_SS_NO_DECIMAL):

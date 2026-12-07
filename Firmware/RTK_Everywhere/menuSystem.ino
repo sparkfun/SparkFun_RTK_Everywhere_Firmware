@@ -53,9 +53,9 @@ void menuSystem()
             systemPrint("mosaic-X5 L-Band: ");
 
             if (online.lband_gnss == true)
-                systemPrintln("Online - ");
+                systemPrint("Online - ");
             else
-                systemPrintln("Offline - ");
+                systemPrint("Offline - ");
 
             if (online.ppl == true)
                 systemPrint("Keys Good");
@@ -65,6 +65,7 @@ void menuSystem()
             systemPrint(" / Corrections Received");
             if (spartnCorrectionsReceived == false)
                 systemPrint(" Failed");
+            systemPrintln();
 
             // TODO : do we need to enable SBF LBandTrackerStatus so we can get CN0 ?
         }
@@ -893,7 +894,7 @@ void menuDebugHardware()
         else if (incoming == 'e')
         {
             systemPrintln("Erasing LittleFS and resetting");
-            LittleFS.format();
+            littleFsFormat();
             ESP.restart();
         }
 
@@ -1186,7 +1187,7 @@ void menuDebugSoftware()
         else if (incoming == 'e')
         {
             systemPrintln("Erasing LittleFS and resetting");
-            LittleFS.format();
+            littleFsFormat();
             ESP.restart();
         }
 

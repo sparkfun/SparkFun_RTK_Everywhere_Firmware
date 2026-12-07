@@ -38,11 +38,19 @@ int systemRead()
     return (Serial.read());
 }
 
-// Output a buffer of the specified length to the specified endpoint
+// Output a buffer of the specified length to the current print endpoint
 void systemWrite(const uint8_t *buffer, uint16_t length)
 {
+    systemWriteToEndpoint(printEndpoint, buffer, length);
+}
+
+// Output a buffer of the specified length to the given endpoint. Code running outside the main loop (the
+// Bluetooth command task) uses this rather than changing printEndpoint, which would also redirect whatever
+// the main loop prints at the same time.
+void systemWriteToEndpoint(PrintEndpoint endpoint, const uint8_t *buffer, uint16_t length)
+{
     // Output to only USB serial
-    if (printEndpoint == PRINT_ENDPOINT_SERIAL)
+    if (endpoint == PRINT_ENDPOINT_SERIAL)
     {
         // Suppress output to USB serial if we are forwarding GNSS data to it
         if (forwardGnssDataToUsbSerial == false)
@@ -53,25 +61,25 @@ void systemWrite(const uint8_t *buffer, uint16_t length)
     }
 
     // Output to only TCP server
-    else if (printEndpoint == PRINT_ENDPOINT_TCP_SERVER)
+    else if (endpoint == PRINT_ENDPOINT_TCP_SERVER)
     {
         tcpServerWrite(buffer, length);
     }
 
     // Output to only Bluetooth
-    else if (printEndpoint == PRINT_ENDPOINT_BLUETOOTH)
+    else if (endpoint == PRINT_ENDPOINT_BLUETOOTH)
     {
         bluetoothWrite(buffer, length);
     }
 
     // Output to only BLE Command interface
-    else if (printEndpoint == PRINT_ENDPOINT_BLUETOOTH_COMMAND)
+    else if (endpoint == PRINT_ENDPOINT_BLUETOOTH_COMMAND)
     {
         bluetoothCommandWrite(buffer, length);
     }
 
     // Output data to all endpoints
-    else if (printEndpoint == PRINT_ENDPOINT_ALL)
+    else if (endpoint == PRINT_ENDPOINT_ALL)
     {
         if (forwardGnssDataToUsbSerial == false)
         {
@@ -84,15 +92,9 @@ void systemWrite(const uint8_t *buffer, uint16_t length)
         tcpServerWrite(buffer, length);
     }
 
-    // Count the number of commands, 1 systemPrint call per command
-    else if (printEndpoint == PRINT_ENDPOINT_COUNT_COMMANDS)
-    {
-        systemWriteCounts++;
-    }
-
     else
     {
-        systemPrintf("Unhandled write endpoint: %d\r\n", printEndpoint);
+        Serial.printf("Unhandled write endpoint: %d\r\n", endpoint);
         Serial.write(buffer, length);
     }
 }
@@ -327,7 +329,16 @@ InputResponse getUserInputString(char *userString, uint16_t stringSize)
 
 InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho)
 {
-    clearBuffer();
+    return getUserInputString(userString, stringSize, localEcho, true); // Discard any earlier input
+}
+
+// clearInput: discard anything already received before reading. Command mode passes false, because a
+// client may send its next command as soon as it sees the previous reply, and that command must not be
+// thrown away. A <LF> left over from <CR><LF> then comes back as INPUT_RESPONSE_EMPTY.
+InputResponse getUserInputString(char *userString, uint16_t stringSize, bool localEcho, bool clearInput)
+{
+    if (clearInput)
+        clearBuffer();
 
     long startTime = millis();
     uint8_t spot = 0;
@@ -1517,135 +1528,3 @@ bool removeFileLfs(const char *filename)
     }
     return false;
 }
-
-//----------------------------------------
-// Open the URL
-//----------------------------------------
-#ifdef COMPILE_NETWORK
-bool openUrl(const char * url,
-             const char * cert,
-             String &server,
-             HTTPClient * &https,
-             size_t * fileBytes,
-             NetworkClient ** networkClient,
-             NetworkClientSecure ** secureClient,
-             uint32_t * startMsec,
-             bool debug)
-{
-    NetworkClientSecure * client;
-    const char * crcString;
-    int httpResponseCode;
-    if (debug)
-        systemPrintf("URL: %s\r\n", url);
-
-    // Locate the server
-    server = getServerFromUrl(url);
-    client = nullptr;
-
-    // openUrl() can't free the secure client itself: the returned stream IS that
-    // object, so ownership is handed back to the caller to free once done with it
-    if (secureClient)
-        *secureClient = nullptr;
-
-    // Allocate the HTTP client
-    https = new HTTPClient;
-    if (https == nullptr)
-    {
-        systemPrintf("ERROR: Failed to allocate the HTTP client\r\n");
-        return false;
-    }
-
-    // Use an encrypted connection when possible
-    if (cert == nullptr)
-        https->begin(url);
-    else
-    {
-        // Initialize the secure client
-        client = new NetworkClientSecure;
-        if (client == nullptr)
-        {
-            systemPrintf("ERROR: Failed to allocate network client!\r\n");
-            delete https;
-            https = nullptr;
-            return false;
-        }
-
-        // Set the certificate
-        client->setCACert(cert);
-
-        // Bound the connect/read/write and TLS handshake time. HTTPClient's
-        // defaults (30 s socket / 120 s handshake) mean a stalled server can
-        // block a single attempt for up to two minutes, times 3 retries below.
-        client->setTimeout(10000);       // milliseconds: TCP connect + socket read/write
-        client->setHandshakeTimeout(15); // seconds: TLS handshake
-
-        // Hand the not-yet-connected client straight to HTTPClient rather than
-        // preflighting a connect() here: HTTPClient::begin() unconditionally
-        // stops any already-connected socket it's handed (beginInternal() in
-        // arduino-esp32's HTTPClient.cpp forces _canReuse = false and calls
-        // disconnect() the first time a client is bound), so a separate
-        // connect-then-stop pass here would just pay for the TLS handshake
-        // twice. The GET retry loop below performs the (single) real connect
-        // and already retries 3x on failure.
-        https->begin(*client, url);
-    }
-
-    // Open the connection to the web server
-    httpResponseCode = 0;
-    for (int attempt = 1; attempt <= 3; attempt++)
-    {
-        if (startMsec)
-            *startMsec = millis();
-        https->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-        httpResponseCode = https->GET();
-        if (httpResponseCode >= 0)
-            break;
-
-        if (debug)
-            systemPrintf("HTTP GET failed, attempt %d of 3: %d (%s)\r\n", attempt, httpResponseCode,
-                         https->errorToString(httpResponseCode).c_str());
-        https->end();
-        delay(500);
-        if (cert == nullptr)
-            https->begin(url);
-        else
-            https->begin(*client, url);
-    }
-
-    // Display the error
-    if ((httpResponseCode != 200) || debug)
-        systemPrintf("HTTP Response code: %d (%s)\r\n", httpResponseCode,
-                     https->errorToString(httpResponseCode).c_str());
-
-    // Handle the responses
-    if (httpResponseCode != 200)
-    {
-        systemPrintf("ERROR: Failed to open url: %s, error: %d\r\n", url, httpResponseCode);
-        delete https;
-        https = nullptr;
-        if (client)
-        {
-            delete client;
-            client = nullptr;
-        }
-        return false;
-    }
-
-    // Save the file length
-    if (fileBytes)
-    {
-        *fileBytes = https->getSize();
-        if (debug)
-            systemPrintf("File size: %d (0x%08x) bytes\r\n", *fileBytes, *fileBytes);
-    }
-
-    // Get TCP stream
-    if (networkClient)
-        *networkClient = https->getStreamPtr();
-
-    // Hand the secure client to the caller so it can be freed after https->end()
-    if (secureClient)
-        *secureClient = client;
-    return true;
-}
-#endif // COMPILE_NETWORK

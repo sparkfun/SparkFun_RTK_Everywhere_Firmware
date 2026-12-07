@@ -83,8 +83,10 @@ void bluetoothUpdate()
             // Provide audible feedback when a Bluetooth connection is disconnected
             beepMultiple(3, 100, 50);
 
+            // Leave the menus only when they are running over Bluetooth (SPP). A USB user stays in theirs.
+            if (btPrintEcho)
+                forceMenuExit = true;
             btPrintEcho = false;
-            forceMenuExit = true; // Force exit all config menus and/or command modes
             printEndpoint = PRINT_ENDPOINT_SERIAL;
             readEndpoint = PRINT_ENDPOINT_SERIAL;
             sppAccessoryMode = false;
@@ -562,7 +564,12 @@ void bluetoothStartSkipOnlineCheck()
 void bluetoothStart(bool onlineCheck)
 {
     if (settings.bluetoothRadioType == BLUETOOTH_RADIO_OFF)
+    {
+        // tickerBegin() turns on the BT LED at startup. Turn it off since Bluetooth will not be started.
+        if (pin_bluetoothStatusLED != PIN_UNDEFINED)
+            ledcWrite(pin_bluetoothStatusLED, 0);
         return;
+    }
 
     if (bluetoothEnded)
     {

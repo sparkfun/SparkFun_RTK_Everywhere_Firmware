@@ -626,6 +626,10 @@ bool GNSS_ZED::configureNtpMode()
 //----------------------------------------
 bool GNSS_ZED::configureRover()
 {
+    // Always confirm the measurement rate: setRate() reads the receiver and writes only if it differs. A receiver
+    // already in rover mode can still hold the 1Hz base rate (ie, saved to flash by an earlier base).
+    gnssConfigure(GNSS_CONFIG_FIX_RATE);
+
     if (gnssInRoverMode())
     {
         if (settings.debugGnssConfig)
@@ -749,13 +753,13 @@ bool GNSS_ZED::fixedBaseStart()
     if (online.gnss == false)
         return (false);
 
-    // If we are already in the appropriate base mode, no changes needed
+    // If we are already in the appropriate base mode, using the current coordinates, no changes needed
 
     // 0 - Rover, 1 - Base Survey-In, 2 - Base Fixed ECEF, 3 - Base Fixed LLH
     int currentMode = getMode();
-    if (currentMode == 2 && settings.fixedBaseCoordinateType == COORD_TYPE_ECEF)
-        return (true); // No changes needed
-    if (currentMode == 3 && settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
+    bool modeMatches = (currentMode == 2 && settings.fixedBaseCoordinateType == COORD_TYPE_ECEF) ||
+                       (currentMode == 3 && settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC);
+    if (modeMatches && gnssFixedBaseCoordinatesApplied())
         return (true); // No changes needed
 
     // If a previous Survey-In left the receiver's TMODE survey state active/valid, switching
@@ -1576,7 +1580,7 @@ void GNSS_ZED::menuConstellations()
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
 
-        if (incoming >= 1 && incoming <= MAX_UBX_CONSTELLATIONS)
+        if (incoming >= 1 && incoming <= MAX_UBX_CONSTELLATIONS && constellationSupported(incoming - 1))
         {
             incoming--; // Align choice to constellation array of 0 to 5
 
@@ -1680,11 +1684,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
             systemPrintln("Reset to Surveying Defaults (NMEAx5)");
@@ -1698,11 +1698,7 @@ void GNSS_ZED::menuMessages()
             setMessageRateByName("NMEA_GSA", 1);
             setMessageRateByName("NMEA_GST", 1);
 
-            // We want GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
-            float measurementFrequency = (1000.0 / settings.measurementRateMs);
-            if (measurementFrequency < 1.0)
-                measurementFrequency = 1.0;
-            setMessageRateByName("NMEA_GSV", measurementFrequency); // One report per second
+            setMessageRateByName("NMEA_GSV", 1); // Limited to 1Hz when sent to the receiver
 
             setMessageRateByName("NMEA_RMC", 1);
 
@@ -1973,6 +1969,10 @@ bool GNSS_ZED::setBaudRateRadio(uint32_t baudRate)
     static uint16_t maxWait = 1100;
     if (online.gnss)
     {
+        // Rewriting the rate restarts UART2. On Facet FP that UART feeds the LoRa radio directly.
+        if (getRadioBaudRate() == baudRate)
+            return (true);
+
         bool res = _zed->setVal32(UBLOX_CFG_UART2_BAUDRATE, baudRate, VAL_LAYER_ALL, maxWait);
         if (res)
             maxWait = 1100; // Success - restore maxWait
@@ -2225,6 +2225,12 @@ bool GNSS_ZED::setMessagesNMEA()
     int thisMessageClass;
     const bool sendIndividually = false; // Set true to send each VALSET individually. Useful for debug
 
+    // GSV no faster than 1Hz. Base and NTP modes run at 1Hz. Read the mode here: a getVal while a VALSET is being
+    // built discards the VALSET.
+    const int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
+    const uint32_t msBetweenSolutions =
+        (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode()) ? 1000 : settings.measurementRateMs;
+
     while (messageNumber < MAX_UBX_MSG)
     {
         response &= _zed->newCfgValset(VAL_LAYER_ALL);
@@ -2245,6 +2251,9 @@ bool GNSS_ZED::setMessagesNMEA()
             if (messageSupported(messageNumber) && ubxMessages[messageNumber].msgClass != UBX_RTCM_MSB)
             {
                 uint8_t rate = settings.ubxMessageRates[messageNumber];
+
+                if (messageNumber == gsvRecordNumber)
+                    rate = gnssLimitGsvRate(rate, msBetweenSolutions);
 
                 // Set NMEA messages to user's settings on UART1 interface
                 response &= _zed->addCfgValset(ubxMessages[messageNumber].msgConfigKey,
@@ -2519,9 +2528,9 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
     if (online.gnss == false)
         return (false);
 
-    // In Base mode we force 1Hz, and avoid overwriting the setting
+    // In Base and NTP modes we force 1Hz (NTP: configureNtpMode()), and avoid overwriting the setting
     bool baseOverride = false;
-    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode())
+    if (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode())
     {
         baseOverride = true;
         secondsBetweenSolutions = 1;
@@ -2551,6 +2560,22 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
 
     // systemPrintf("measurementRate / navRate: %d / %d\r\n", measRate, navRate);
 
+    // Read, then write only if the receiver differs. Base mode writes 1Hz to all layers (including flash), so a
+    // rover can find the receiver still at 1Hz.
+    uint16_t currentMeasRate = _zed->getVal16(UBLOX_CFG_RATE_MEAS);
+    uint16_t currentNavRate = _zed->getVal16(UBLOX_CFG_RATE_NAV);
+    if ((currentMeasRate == measRate) && (currentNavRate == navRate))
+    {
+        if (settings.debugGnssConfig)
+            systemPrintf("setRate: receiver already at %d ms (nav rate %d)\r\n", measRate, navRate);
+        if (baseOverride == false)
+            settings.measurementRateMs = secondsBetweenSolutions * 1000;
+        return (true);
+    }
+    if (baseOverride == false)
+        systemPrintf("GNSS measurement rate was %d ms (nav rate %d), setting %d ms (nav rate %d)\r\n",
+                     currentMeasRate, currentNavRate, measRate, navRate);
+
     bool response = true;
     response &= _zed->newCfgValset(VAL_LAYER_ALL);
     response &= _zed->addCfgValset(UBLOX_CFG_RATE_MEAS, measRate);
@@ -2558,19 +2583,15 @@ bool GNSS_ZED::setRate(double secondsBetweenSolutions)
 
     int gsvRecordNumber = getMessageNumberByName("NMEA_GSV");
 
-    // If enabled, adjust GSV NMEA to be reported at 1Hz to avoid swamping SPP connection
+    // GSV is counted in solutions: keep it at or below 1Hz at the new rate
     if (settings.ubxMessageRates[gsvRecordNumber] > 0)
     {
-        float measurementFrequency = (1000.0 / measRate) / navRate;
-        if (measurementFrequency < 1.0)
-            measurementFrequency = 1.0;
+        uint8_t gsvRate = gnssLimitGsvRate(settings.ubxMessageRates[gsvRecordNumber], (uint32_t)measRate * navRate);
 
         if (settings.debugGnss)
-            systemPrintf("Adjusting GSV setting to %f\r\n", measurementFrequency);
+            systemPrintf("GSV output every %d solutions\r\n", gsvRate);
 
-        setMessageRateByName("NMEA_GSV", measurementFrequency); // Update GSV setting in file
-        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey,
-                                       settings.ubxMessageRates[gsvRecordNumber]); // Update rate on module
+        response &= _zed->addCfgValset(ubxMessages[gsvRecordNumber].msgConfigKey, gsvRate); // Update rate on module
     }
 
     response &= _zed->sendCfgValset(); // Closing value - max 4 pairs
@@ -2795,8 +2816,27 @@ void GNSS_ZED::storeMONCOMMSdataRadio(UBX_MON_COMMS_data_t *ubxDataStruct)
 }
 
 //----------------------------------------
+// The library keeps the first TIM-TP received after the last checkCallbacks() as the callback copy, and holds it
+// until the callback runs. Messages read while the main loop is busy (boot, VALSET waits during configuration) only
+// update the library's own copy. So the callback can be handed a TIM-TP that is seconds old, and tpISR() would set
+// the clock to it. Compare it with the latest TIM-TP the library has read.
+bool GNSS_ZED::timTpIsLatest(const UBX_TIM_TP_data_t *ubxDataStruct)
+{
+    if ((_zed == nullptr) || (_zed->packetUBXTIMTP == nullptr))
+        return false;
+    return ((ubxDataStruct->towMS == _zed->packetUBXTIMTP->data.towMS) &&
+            (ubxDataStruct->week == _zed->packetUBXTIMTP->data.week));
+}
+
+//----------------------------------------
 void storeTIMTPdata(UBX_TIM_TP_data_t *ubxDataStruct)
 {
+    GNSS_ZED *zed = (GNSS_ZED *)gnss;
+
+    // An old TIM-TP would set the clock to an earlier second at the next time pulse: wait for a current one
+    if (zed->timTpIsLatest(ubxDataStruct) == false)
+        return;
+
     uint32_t tow = ubxDataStruct->week - SFE_UBLOX_JAN_1ST_2020_WEEK; // Calculate the number of weeks since Jan 1st
                                                                       // 2020
     tow *= SFE_UBLOX_SECS_PER_WEEK;                                   // Convert weeks to seconds
@@ -3057,6 +3097,27 @@ bool constellationSupported(int constellationNumber)
     return (constellationSupported);
 }
 
+// Return true if this constellation is supported by every ZED-F9P and ZED-X20P firmware version.
+// generate_settings_defaults_js.py uses the same rule to give these a static Web Config default.
+bool constellationAlwaysSupported(int constellationNumber)
+{
+    return ((ubxConstellations[constellationNumber].f9pFirmwareVersionSupported == 0) &&
+            (ubxConstellations[constellationNumber].x20pFirmwareVersionSupported == 0));
+}
+
+// Return the index of the first RTCM record (RTCM_1005) in the ubxMessages array.
+// Does not depend on the gnss instance or present flags, so it is safe to use while
+// settings are loaded or recorded before the receiver type is known.
+int zedFirstRtcmRecord()
+{
+    for (int x = 0; x < MAX_UBX_MSG; x++)
+    {
+        if (strcmp(ubxMessages[x].msgTextName, "RTCM_1005") == 0)
+            return (x);
+    }
+    return (0);
+}
+
 // Given a spot in the ubxMsg array, return true if this message is supported on this platform and firmware version
 bool messageSupported(int messageNumber)
 {
@@ -3221,8 +3282,7 @@ bool zedCommandList(RTK_Settings_Types type, int settingsIndex, bool inCommands,
     break;
     case tUbMsgRtb: {
         // Record message settings
-        GNSS_ZED *zed = (GNSS_ZED *)gnss;
-        int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+        int firstRTCMRecord = zedFirstRtcmRecord();
 
         for (int x = 0; x < rtkSettingsEntries[settingsIndex].qualifier; x++)
         {
@@ -3304,6 +3364,13 @@ bool zedCreateString(RTK_Settings_Types type, int settingsIndex, char *newSettin
         // Record constellation settings
         for (int x = 0; x < rtkSettingsEntries[settingsIndex].qualifier; x++)
         {
+            // Constellations supported by every ZED firmware default to enabled, and the browser
+            // knows that default (settingsDefaults.js), so omit them when they are enabled.
+            // Version-gated constellations are always sent: the browser only shows their
+            // checkbox when it receives them.
+            if (constellationAlwaysSupported(x) && settings.ubxConstellationsEnabled[x])
+                continue;
+
             // Only report constellations which are supported on this platform and firmware version
             if (constellationSupported(x) == true)
             {
@@ -3328,8 +3395,7 @@ bool zedCreateString(RTK_Settings_Types type, int settingsIndex, char *newSettin
     break;
     case tUbMsgRtb: {
         // Locate the first record
-        GNSS_ZED *zed = (GNSS_ZED *)gnss;
-        int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+        int firstRTCMRecord = zedFirstRtcmRecord();
 
         // Record message settings
         for (int x = 0; x < rtkSettingsEntries[settingsIndex].qualifier; x++)
@@ -3376,8 +3442,7 @@ bool zedGetSettingValue(RTK_Settings_Types type, const char *suffix, int setting
     }
     break;
     case tUbMsgRtb: {
-        GNSS_ZED *zed = (GNSS_ZED *)gnss;
-        int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+        int firstRTCMRecord = zedFirstRtcmRecord();
 
         for (int x = 0; x < qualifier; x++)
         {
@@ -3403,16 +3468,15 @@ bool zedNewSettingValue(struct Settings *tempSettings, RTK_Settings_Types type, 
     switch (type)
     {
     case tCmnCnst:
+        // Settings are parsed before the receiver type and firmware version are known (Facet FP),
+        // so accept every ZED constellation name. Support is checked when the setting is applied.
         for (int x = 0; x < MAX_UBX_CONSTELLATIONS; x++)
         {
-            if (constellationSupported(x) == true)
+            if ((suffix[0] == ubxConstellations[x].textName[0]) &&
+                (strcmp(suffix, ubxConstellations[x].textName) == 0))
             {
-                if ((suffix[0] == ubxConstellations[x].textName[0]) &&
-                    (strcmp(suffix, ubxConstellations[x].textName) == 0))
-                {
-                    tempSettings->ubxConstellationsEnabled[x] = d;
-                    return true;
-                }
+                tempSettings->ubxConstellationsEnabled[x] = d;
+                return true;
             }
         }
         break;
@@ -3430,8 +3494,7 @@ bool zedNewSettingValue(struct Settings *tempSettings, RTK_Settings_Types type, 
         }
         break;
     case tUbMsgRtb:
-        GNSS_ZED *zed = (GNSS_ZED *)gnss;
-        int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+        int firstRTCMRecord = zedFirstRtcmRecord();
 
         for (int x = 0; x < qualifier; x++)
         {
@@ -3458,17 +3521,14 @@ bool zedSettingsToFile(char *line, size_t lineSize, RTK_Settings_Types type, int
         return false;
 
     case tUbxConst: {
-        // Record constellation settings
+        // Record all constellation settings. The settings file may be written before the receiver
+        // firmware version is known, so filtering by support here would drop saved values.
         for (int x = 0; x < rtkSettingsEntries[settingsIndex].qualifier; x++)
         {
-            // Only record constellations which are supported on this platform and firmware version
-            if (constellationSupported(x) == true)
-            {
-                // constellation_BeiDou=1
-                snprintf(line, lineSize, "%s%s=%d\r\n", rtkSettingsEntries[settingsIndex].name,
-                         ubxConstellations[x].textName, settings.ubxConstellationsEnabled[x]);
-                nvmRecordStringToFile(line);
-            }
+            // constellation_BeiDou=1
+            snprintf(line, lineSize, "%s%s=%d\r\n", rtkSettingsEntries[settingsIndex].name,
+                     ubxConstellations[x].textName, settings.ubxConstellationsEnabled[x]);
+            nvmRecordStringToFile(line);
         }
     }
     break;
@@ -3486,8 +3546,7 @@ bool zedSettingsToFile(char *line, size_t lineSize, RTK_Settings_Types type, int
     case tUbMsgRtb: {
         // Record message settings
 
-        GNSS_ZED *zed = (GNSS_ZED *)gnss;
-        int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+        int firstRTCMRecord = zedFirstRtcmRecord();
 
         for (int x = 0; x < rtkSettingsEntries[settingsIndex].qualifier; x++)
         {
@@ -3825,10 +3884,10 @@ bool x20pPollMsg(HardwareSerial &ser, uint8_t cls, uint8_t id, const uint8_t *pa
 // Assumes ser is already communicating with the module at the correct baud rate
 // (works both in normal application firmware and in the bootloader).
 // Returns true if a version response was received and parsed.
-bool x20pPrintVersion(HardwareSerial &ser)
+bool x20pPrintVersion(const char * subsystem, const char * chip)
 {
     UbxMsg monVer;
-    if (x20pPollMsg(ser, UBX_CLASS_MON, UBX_MON_VER, nullptr, 0, monVer, TIMEOUT_POLL) == false)
+    if (x20pPollMsg(*serialGNSS, UBX_CLASS_MON, UBX_MON_VER, nullptr, 0, monVer, TIMEOUT_POLL) == false)
     {
         systemPrintln("Firmware version: no response from module.");
         return false;
@@ -3847,7 +3906,7 @@ bool x20pPrintVersion(HardwareSerial &ser)
     memcpy(hwVersion, monVer.payload + UBX_MON_VER_SW_BYTES, UBX_MON_VER_HW_BYTES);
     hwVersion[UBX_MON_VER_HW_BYTES] = '\0';
 
-    systemPrint("Firmware version: ");
+    systemPrintf("%s (%s) Firmware version: ", subsystem, chip);
     systemPrint(swVersion);
     systemPrint("  Hardware version: ");
     systemPrintln(hwVersion);
@@ -3972,9 +4031,9 @@ bool x20pWriteChunk(HardwareSerial &ser, uint32_t address, const uint8_t *chunk,
  *
  * Returns true on success (or a no-op success if a prior chunk already failed).
  */
-bool x20pUpdateFirmware(HardwareSerial &ser, const uint8_t *data, uint32_t numBytes)
+bool x20pUpdateFirmware(const uint8_t *data, uint32_t numBytes)
 {
-    if (!x20pWriteChunk(ser, x20pCurrentAddress, data, numBytes))
+    if (!x20pWriteChunk(*serialGNSS, x20pCurrentAddress, data, numBytes))
     {
         systemPrintf("ERROR: X20P write failed at address 0x%08X\r\n", x20pCurrentAddress);
         return false;
@@ -4316,133 +4375,228 @@ bool x20pFirmwareUpdateEnd()
  *
  * Returns true upon successful firmware update and false upon failure.
  */
-bool x20pStreamFirmware(const char *chip, NetworkClient *stream, size_t fileBytes, uint32_t expectedCrc,
-                        uint8_t *buffer, size_t packetBytes)
+
+//----------------------------------------
+// Reads packetBytes from an already-open HTTP stream and feeds them to the device,
+// reporting progress as it goes.
+//
+// The generic process is:
+// 1) Call the updateFirmwareBegin function to erase the flash on the device
+// 2) Call firmwareUpdateProgressReset to initialize the progress bar and set
+//    the file size
+// 3) Loop reading firmware from the stream and writing it to the device, call
+//    firmwareUpdateProgressCallback to update the progress bar
+// 4) Call the updateFirmwareEnd function to complete the flash write operation
+// 5) Display any error message
+// 6) Return the flash update success status (true/false) to the flash update
+//    routine
+// 7) The flash update routine display the final flash update operation status
+//
+// The X20P differs because of the long time it takes to get through the auto-baud
+// testing. This sequence involves two hardware resets and autobaud probing and can
+// take 30+ seconds; opening the HTTPS GET first and leaving it idle that long risked
+// the connection going stale (and a stalled TLS read blocking forever) before a
+// single body byte was ever consumed.
+// 1) The call to x20pFirmwareBegin is done in the x20pFirmwareUpdate routine instead
+//    of in x20pStreamFirmware
+// 2) x20pFirmwareUpdate calls otaFirmwareUpdate to perform the get the HTML link
+//----------------------------------------
+bool x20pStreamFirmware(const char * subsystem,
+                        const char * chip,
+                        NetworkClient * stream,
+                        size_t fileBytes,
+                        uint32_t expectedCrc,
+                        uint8_t * buffer,
+                        size_t packetBytes)
 {
-    // Display the parameters
-    if (settings.debugFirmwareUpdate && otaDebugVerbose)
+    size_t remainingBytes;
+    bool success;
+
+    do
     {
-        systemPrintf("fileBytes: %d\r\n", fileBytes);
-        systemPrintf("expectedCrc: 0x%08x\r\n", expectedCrc);
-        systemPrintf("packetBytes: %d\r\n", packetBytes);
-    }
+        remainingBytes = fileBytes;
+        success = false;
 
-    systemPrintln("Starting X20P firmware update...");
-
-    // Stop tasks that absorb serial data from the GNSS
-    tasksStopGnssUart();
-
-    // Enter the bootloader and erase flash before opening the GitHub connection.
-    // This sequence involves two hardware resets and autobaud probing and can take
-    // 30+ seconds; opening the HTTPS GET first and leaving it idle that long risked
-    // the connection going stale (and a stalled TLS read blocking forever) before a
-    // single body byte was ever consumed.
-    if (x20pFirmwareUpdateBegin() == false)
-    {
-        systemPrintln(otaEqualSigns);
-        systemPrintln("X20P failed to enter bootloader mode.");
-        systemPrintln(otaEqualSigns);
-        return false;
-    }
-    systemPrintln("X20P is in bootloader mode.");
-
-    // Initialize the progress bar
-    firmwareUpdateProgressReset(fileBytes);
-
-    // Compute the CRC across the entire file
-    uint32_t crc = 0;
-
-    unsigned long lastDataTime = millis();
-    size_t validData = 0;
-    if (settings.debugFirmwareUpdate)
-        systemPrintf("stream->connected(): %d\r\n", stream->connected());
-    while (stream->connected() && (fileBytes > 0))
-    {
-        // Wait until some data is available
-        size_t availableBytes = stream->available();
-        if (availableBytes == 0)
+        // Display the parameters
+        if (settings.debugFirmwareUpdate && otaDebugVerbose)
         {
-            if ((millis() - lastDataTime) > OTA_DATA_TIMEOUT)
+            systemPrintf("fileBytes: %d\r\n", fileBytes);
+            systemPrintf("expectedCrc: 0x%08x\r\n", expectedCrc);
+            systemPrintf("packetBytes: %d\r\n", packetBytes);
+        }
+
+        // Initialize the progress bar
+        firmwareUpdateProgressReset(fileBytes);
+
+        // Compute the CRC across the entire file
+        uint32_t crc = 0;
+
+        // Loop until all data has been transferred or another error occurs.
+        // HTTPS conections remain open even after the data has been transferred
+        // and HTTP connections close after data has been transferred but some
+        // may still be available.  Only test the network connection when no
+        // data is available.
+        unsigned long lastDataTime = millis();
+        size_t validData = 0;
+        while (remainingBytes > 0)
+        {
+            // Wait until some data is available
+            size_t availableBytes = stream->available();
+            if (availableBytes == 0)
             {
-                systemPrintf("X20P firmware update timed out waiting for data\r\n");
+                // Verify network connection
+                if (stream->connected() == false)
+                {
+                    systemPrintln("ERROR: lost connection to network server");
+                    break;
+                }
+
+                // Check for network timeout
+                if ((millis() - lastDataTime) > OTA_DATA_TIMEOUT)
+                {
+                    systemPrintln("ERROR: Timed out waiting for data");
+                    break;
+                }
+                yield();
+                continue;
+            }
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("availableBytes: %d\r\n", availableBytes);
+
+            // Read the received data
+            size_t bytesToRead = min(availableBytes, packetBytes - validData);
+            int bytesRead = stream->readBytes(&buffer[validData], bytesToRead);
+            if (settings.debugFirmwareUpdate && otaDebugVerbose)
+                systemPrintf("bytesRead: %d\r\n", bytesRead);
+            if (bytesRead <= 0)
+            {
+                systemPrintln("ERROR: Failed reading data from network");
                 break;
             }
-            delay(1);
-            continue;
+            validData += bytesRead;
+
+            // Fill the packet
+            if ((validData < packetBytes) && (validData != remainingBytes))
+                continue;
+
+            // Compute the CRC
+            crc = crc32Compute(crc, buffer, validData);
+
+            // Validate the computed CRC matches the expected CRC
+            if ((remainingBytes == validData) && (crc != expectedCrc))
+            {
+                systemPrintln("ERROR: File has changed, CRC does not match!");
+                systemPrintf("Expected CRC: 0x%08x, File CRC: 0x%08x\r\n", expectedCrc, crc);
+                break;
+            }
+
+            // Update this portion of the firmware
+            if (x20pUpdateFirmware(buffer, validData) == false)
+            {
+                systemPrintln("ERROR: Failed during write");
+                break;
+            }
+
+            // Display the progress
+            firmwareUpdateProgressCallback(subsystem, chip, validData);
+
+            // Account for this data
+            remainingBytes -= validData;
+            lastDataTime = millis();
+            validData = 0;
         }
-        if (settings.debugFirmwareUpdate && otaDebugVerbose)
-            systemPrintf("availableBytes: %d\r\n", availableBytes);
-
-        // Read the received data
-        size_t bytesToRead = min(availableBytes, packetBytes - validData);
-        int bytesRead = stream->readBytes(&buffer[validData], bytesToRead);
-        if (settings.debugFirmwareUpdate && otaDebugVerbose)
-            systemPrintf("bytesRead: %d\r\n", bytesRead);
-        if (bytesRead <= 0)
+        if (remainingBytes)
             break;
-        validData += bytesRead;
 
-        // Fill the packet
-        if ((validData < packetBytes) && (validData != fileBytes))
-            continue;
-
-        // Compute the CRC
-        crc = crc32Compute(crc, buffer, validData);
-
-        // Validate the computed CRC matches the expected CRC
-        if ((fileBytes == validData) && (crc != expectedCrc))
-        {
-            systemPrintf("ERROR: File has changed, CRC does not match!\r\n");
-            systemPrintf("Expected CRC: 0x%08x, File CRC: 0x%08x\r\n", expectedCrc, crc);
+        // Notify the bootloader that the flash image is uploaded
+        if (x20pFirmwareUpdateEnd() == false)
             break;
-        }
 
-        // Update this portion of the firmware
-        if (x20pUpdateFirmware(*serialGNSS, buffer, validData) == false)
-        {
-            systemPrintln("X20P firmware update failed during write");
-            break;
-        }
+        success = true;
+    } while (0);
 
-        // Display the progress
-        firmwareUpdateProgressCallback("X20P", validData);
-
-        // Account for this data
-        fileBytes -= validData;
-        lastDataTime = millis();
-        validData = 0;
-    }
-
-    systemPrintf("%s\r\n", otaEqualSigns);
-    bool success = (fileBytes == 0) && x20pFirmwareUpdateEnd();
-    if (success)
-        systemPrintln("X20P firmware update successfully completed.");
-    else
-        systemPrintln("X20P firmware update failed.");
+    // Display the number of bytes remaining
+    if (remainingBytes && settings.debugFirmwareUpdate)
+        systemPrintf("remainingBytes: %d\r\n", remainingBytes);
 
     // Reboot (fire-and-forget - device does not send a response)
     if (settings.debugFirmwareUpdate)
-        systemPrintln("Rebooting X20P...");
+        systemPrintf("Rebooting %s (%s)...\r\n", subsystem, chip);
     firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "Waiting for device to reboot...");
     x20pSend(*serialGNSS, UBX_CLASS_UPD, 0x0E, nullptr, 0); // Reboot
 
     // Display the version number
-    if (x20pDisplayVersion())
+    if (x20pDisplayVersion(subsystem, chip))
         firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "100");
-    systemPrintf("%s\r\n", otaEqualSigns);
+
     return success;
 }
 
 // Display the firmware version number
 // Returns true if the module responded after reboot
-bool x20pDisplayVersion()
+bool x20pDisplayVersion(const char * subsystem, const char * chip)
 {
     // Display the version number
     delay(2000);
     serialGNSS->updateBaudRate(38400);
     while (serialGNSS->available())
         serialGNSS->read();
-    return x20pPrintVersion(*serialGNSS);
+    return x20pPrintVersion(subsystem, chip);
+}
+
+//----------------------------------------
+// Update the X20P firmware
+// Owns the full update sequence: enters bootloader mode, streams the image
+// over WiFi, then verifies/reboots - callers only need to call this one
+// function and do not need to know about Begin()/End().
+//
+// Standard Structure:
+//   1. Verify the URL
+//   2. Connect to the web server
+//   3. Get the file size
+//   4. Stream the file to the chip
+//   5. Display the final firmware update status
+//
+// The X20P differs because of the long time it takes to get through the auto-baud
+// testing. This sequence involves two hardware resets and autobaud probing and can
+// take 30+ seconds; opening the HTTPS GET first and leaving it idle that long risked
+// the connection going stale (and a stalled TLS read blocking forever) before a
+// single body byte was ever consumed.
+// 1) The call to x20pFirmwareBegin is done in the x20pFirmwareUpdate routine instead
+//    of in x20pStreamFirmware
+// 2) x20pFirmwareUpdate calls otaFirmwareUpdate to get the HTML file
+//----------------------------------------
+bool x20pFirmwareUpdate(const char * subsystem,
+                        const char * chip,
+                        const char * url,
+                        const OTA_TARGET * target,
+                        const OTA_SUBSYSTEM_INFO * subsystemInfo,
+                        uint8_t * buffer,
+                        size_t packetBytes)
+{
+        // Display the firmware update being attempted
+        systemPrintf("Updating %s (%s)\r\n", subsystem, chip);
+
+        // Enter the bootloader and erase flash before opening the GitHub connection.
+        // This sequence involves two hardware resets and autobaud probing and can take
+        // 30+ seconds; opening the HTTPS GET first and leaving it idle that long risked
+        // the connection going stale (and a stalled TLS read blocking forever) before a
+        // single body byte was ever consumed.
+        systemPrintf("%s (%s) entering bootloader mode...\r\n", subsystem, chip);
+        if (x20pFirmwareUpdateBegin() == false)
+        {
+            systemPrintf("%s (%s) failed to enter bootloader mode.\r\n", subsystem, chip);
+            return false;
+        }
+        systemPrintf("%s (%s) is in bootloader mode.\r\n", subsystem, chip);
+
+        return otaFirmwareUpdate(subsystem,
+                                 chip,
+                                 url,
+                                 target,
+                                 subsystemInfo,
+                                 buffer,
+                                 packetBytes);
 }
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-

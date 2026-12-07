@@ -1,0 +1,51 @@
+id,suite,needs,title,status,EVK,Torch,Facet X5,Postcard,TX2,FPL,FPM,FPX,notes
+Q-ID-01,quick,bench,Product GNSS and firmware identity,implemented,Y,Y,Y,Y,Y,Y,Y,Y,FP name suffix L/M/X checked against GNSS
+Q-BOOT-01,quick,bench,Clean boot from reset,implemented,Y,Y,Y,Y,Y,Y,Y,Y,records I2C list for a per-product golden list
+Q-CLI-01,quick,bench,CLI rejects malformed commands,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-002
+Q-CLI-02,quick,bench,LIST complete and well formed,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-CLI-03,quick,bench,GET matches LIST,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-001
+Q-SET-01,quick,bench,Settings round trip and persist,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-SET-02,quick,bench,Rejected values leave setting unchanged,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-MODE-01,quick,bench,Rover/survey-in/fixed/rover cycle,implemented,Y,Y,Y,Y,Y,Y,Y,Y,mosaic skips the survey HPA wait
+Q-MODE-02,quick,bench,Mode survives reboot,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-GNSS-01,quick,bench,GNSS updates in rover,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-SKY-01,quick,sky,3D fix and TTFF,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-LOG-01,quick,bench,microSD logging,implemented,Y,N,Y,Y,Y,Y,Y,Y,Torch has no logging; needs a card
+Q-HEAP-01,quick,bench,Heap healthy during run,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-BT-01,quick,bench,BLE command channel (ble_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py; needs BT compiled
+Q-WIFI-01,quick,wifi,Wi-Fi station connects (Q-FW-01 and Q-NTRIPC-01),implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-NTRIPC-01,quick,wifi,NTRIP client receives RTCM,implemented,Y,Y,Y,Y,Y,Y,Y,Y,works without a fix
+Q-NTRIPS-01,quick,sky_wifi,Fixed base pushes RTCM to caster,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: local caster on this computer, checks RTCM CRCs"
+Q-TCP-01,quick,wifi,TCP/UDP NMEA output,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: TCP server and UDP broadcast, NMEA checksums"
+Q-WEB-01,quick,wifi,Web Config loads,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: wifiConfigOverAP 0, GET / over the station"
+Q-RTCM-01,quick,rtcm,RTK fix from corrections,implemented,Y,Y,Y,Y,Y,Y,Y,Y,"tests_network.py: NTRIP client with --have wifi, otherwise any correction source"
+Q-TILT-01,quick,bench,Tilt sensor online,implemented,N,Y,N,N,N,Y,Y,Y,"tests_hardware.py: tiltState reaches STARTED, IMU firmware shown"
+Q-LORA-01,quick,bench,LoRa radio online,implemented,N,N,N,N,N,Y,Y,Y,"tests_hardware.py: firmware version read (lora_firmware in config to pin it), no errors when enabled"
+Q-DISP-01,quick,bench,Display golden frames,implemented,N,N,N,N,N,Y,Y,Y,tests_hardware.py: DISPLAYTEST DUMP of every scenario vs golden/display/<product>/
+Q-ETH-01,quick,sky_ethernet,Ethernet and NTP mode,implemented,Y,N,N,N,N,N,N,N,"tests_hardware.py: --have ethernet --have sky (NTP needs GNSS time); Ethernet IP, then NTP mode answers SNTP from this computer"
+Q-PWR-01,quick,bench,Battery and charger readings,implemented,N,Y,Y,Y,Y,Y,Y,Y,tests_hardware.py: fuel gauge GETs and periodic line; FP charger STAT not faulted
+Q-MAN-01,quick,bench,Buttons and LEDs (manual checklist),planned,Y,Y,Y,Y,Y,Y,Y,Y,
+Q-FW-01,quick,wifi,SPEXE CHECKFIRMWARE reports the check,implemented,Y,Y,Y,Y,Y,Y,Y,Y,F-006
+Q-BT-02,quick,bench,BT NMEA stream and RTCM over BLE serial and SPP (bt_stream_test.py),implemented,Y,Y,Y,Y,Y,Y,Y,Y,SPP needs the laptop paired
+Q-MAN-02,quick,bench,SW Maps on a phone (manual once per release),planned,Y,Y,Y,Y,Y,Y,Y,Y,TEST_PLAN.md checklist
+D-CLI-01,deep,bench,Overlong command lines,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-CLI-02,deep,bench,Quotes and escapes in strings,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-SET-01,deep,bench,Fuzz every setting,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-MODE-01,deep,bench,Random mode-change stress,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-SOAK-01,deep,bench,Heap soak across mode cycles,implemented,Y,Y,Y,Y,Y,Y,Y,Y,
+D-PWR-01,deep,bench,Reset during SAVE and GNSS config,planned,Y,Y,Y,Y,Y,Y,Y,Y,RTS reset
+D-PROF-01,deep,bench,Profiles and settings import/export,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-WEB-01,deep,wifi,Every Web Config field,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-NET-01,deep,wifi,Network drop and reconnect,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+D-OTA-01,deep,wifi,Firmware update cycle,planned,Y,Y,Y,Y,Y,Y,Y,Y,ble_cli.py update
+D-MIX-01,deep,bench,USB and BLE commands interleaved,planned,Y,Y,Y,Y,Y,Y,Y,Y,
+N-NTP-01,ntp,ethernet,NTP mode enter/leave (setState and System menu) and reboot,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: lastState, rover afterwards, port silent in rover"
+N-NTP-02,ntp,ethernet,Unsynchronized server serves no time,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: reboot in NTP mode; requests ignored until STATE_NTPSERVER_SYNC"
+N-NTP-03,ntp,sky_ethernet,"Reply fields, offset and delay",implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: header, settings fields, originate echo, timestamps; offset vs this computer and a public NTP server; F-068"
+N-NTP-04,ntp,sky_ethernet,Accuracy and stability (100 queries),implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: jitter, delay, drift vs a public server, ESP32 drift between time pulse resyncs"
+N-NTP-05,ntp,sky_ethernet,Load: bursts and 8 clients,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: replies valid, answered count, unit responsive"
+N-NTP-06,ntp,sky_ethernet,NTP settings change the reply,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: poll, precision, root delay/dispersion, reference ID, port; SPSET limits (F-066)"
+N-NTP-07,ntp,sky_ethernet,Malformed and wrong-mode packets,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: no crash; only client requests answered (F-067)"
+N-NTP-08,ntp,sky_ethernet,Debug NTP diagnostics match the reply,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: System > Debug Network > 20"
+N-NTP-09,ntp,sky_ethernet,Time zone does not change NTP time,implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: System menu z -07:30, restored"
+N-NTP-10,ntp,sky_ethernet,GNSS time lost (holdover),implemented,Y,N,N,N,N,N,N,N,"tests_ntp.py: --zed-usb, UBX-CFG-RST GNSS stop/start; checks the port is this unit's ZED first (F-065)"

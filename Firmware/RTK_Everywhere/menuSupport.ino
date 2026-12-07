@@ -107,11 +107,11 @@ void checkGNSSArrayDefaults(Settings *settingsToCheck, bool recordDefaults)
         {
             defaultsApplied = true;
 
-            // Reset constellations to defaults
+            // Reset constellations to defaults: all enabled. This may run before the receiver
+            // firmware version is known, so don't base the default on constellationSupported().
+            // Unsupported constellations are never displayed or sent to the receiver.
             for (int x = 0; x < MAX_UBX_CONSTELLATIONS; x++)
-            {
-                settings.ubxConstellationsEnabled[x] = constellationSupported(x);
-            }
+                settings.ubxConstellationsEnabled[x] = 1;
         }
 
         if (settings.ubxMessageRates[0] == 254)
@@ -134,8 +134,7 @@ void checkGNSSArrayDefaults(Settings *settingsToCheck, bool recordDefaults)
             defaultsApplied = true;
 
             // Reset Base rates to defaults
-            GNSS_ZED *zed = (GNSS_ZED *)gnss;
-            int firstRTCMRecord = zed->getMessageNumberByName("RTCM_1005");
+            int firstRTCMRecord = zedFirstRtcmRecord();
             for (int x = 0; x < MAX_UBX_MSG_RTCM; x++)
                 settings.ubxMessageRatesBase[x] = ubxMessages[firstRTCMRecord + x].msgDefaultRate;
         }
@@ -416,7 +415,13 @@ void checkGNSSArrayDefaults(Settings *settingsToCheck, bool recordDefaults)
     }
 
     if (defaultsApplied == true && recordDefaults)
+    {
+        // The receiver retains its own configuration (constellations, message rates, minCN0,
+        // fix rate, etc.), so request a full reconfiguration to push the defaulted values.
+        // Otherwise the settings and the receiver disagree until the user changes something.
+        gnssConfigureDefaults();
         recordSystemSettings();
+    }
 }
 
 void checkGNSSArrayDefaults()
@@ -442,7 +447,7 @@ void factoryReset(bool alreadyHasSemaphore)
     tiltSensorFactoryReset();
 
     systemPrintln("Formatting internal file system...");
-    LittleFS.format();
+    littleFsFormat();
 
     if (online.gnss == true)
     {
@@ -458,6 +463,23 @@ void factoryReset(bool alreadyHasSemaphore)
     systemPrintln("Settings erased successfully. Rebooting. Goodbye!");
     delay(2000);
     ESP.restart();
+}
+
+// Format LittleFS without task WDT errors
+// The LittleFS erase loop calls esp_task_wdt_reset() which prints 'task not found' errors
+// if the calling task is not subscribed to the task WDT. Temporarily subscribe it.
+bool littleFsFormat()
+{
+    bool wdtAdded = false;
+    if (esp_task_wdt_status(nullptr) == ESP_ERR_NOT_FOUND)
+        wdtAdded = (esp_task_wdt_add(nullptr) == ESP_OK);
+
+    bool result = LittleFS.format();
+
+    if (wdtAdded)
+        esp_task_wdt_delete(nullptr);
+
+    return result;
 }
 
 // Open the given file and load a given line to the given pointer
@@ -1083,7 +1105,12 @@ void terminalUpdate()
             // Allow regular serial input
             passRtcmToGnss = false;
 
-            if (incoming == '~')
+            if (ENABLE_DEVELOPER && ((incoming == '{') || (incoming == '}')))
+            {
+                // Inject a button release: '{' function button, '}' power button
+                buttonInjectRelease(incoming == '}');
+            }
+            else if (incoming == '~')
             {
                 // Output custom GNTXT message with all current system data
                 printCurrentConditionsNMEA();

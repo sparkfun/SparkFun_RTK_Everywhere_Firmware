@@ -27,13 +27,15 @@ Entering Command line mode
 </figcaption>
 </figure>
 
-For advanced applications, the RTK device can be queried and configured using a command line interface (CLI). This mode can be entered from the main serial menu using '**+**' or over Bluetooth by sending 10 dashes ('**----------**'). To exit CLI, type `exit` or use the `$SPEXE,EXIT*77` command.
+For advanced applications, the RTK device can be queried and configured using a command line interface (CLI). This mode can be entered from the main serial menu using '**+**' or over Bluetooth by sending 10 dashes ('**----------**'). To exit CLI, type `exit` to return to the main serial menu, or use the `$SPEXE,EXIT*77` command, which also leaves the serial menu so the receiver carries on (and applies any changes) without further input.
 
 The commands and their responses are implemented as an extension to the standard NMEA format. This allows the use of the same parser to parse NMEA sentences and the SparkFun commands/replies.
 
 Each command or response sentence begins with the talker id $SP.
 
 The commands end with a * followed by a two hex character checksum, and then a <CR><LF> line terminator. The checksum is in accordance with the NMEA-0183 standard.
+
+Over USB, a command must be shorter than 200 characters. A longer command is not processed, and the receiver responds with `$SP,,,ERROR,Command too long*FF`.
 
 ## Checking For an Active Command Interface
 
@@ -60,6 +62,8 @@ The receiver responds with
 If there was an error in getting the setting value, such as the setting name being unavailable, the receiver responds with the following error message.
 
 	$SPGET,[setting name],,ERROR,[Verbose error description]*FF<CR><LF>
+
+Settings that `$SPEXE,LIST` does not report, such as the debug options, are not available over the command interface: `$SPGET` and `$SPSET` of one of them are answered with `Unknown setting`. The status values described below (for example `changedSettings` and `setState`) can still be read.
 
 !!! example
 	For example, to get the elevation mask:
@@ -98,6 +102,79 @@ To get the current tilt sensor state, send:
 
 The receiver returns the numeric `TiltState` enum value. The response does not include the IM19 navigation-status bitfield.
 
+## Getting Logging State
+
+To get the current microSD logging state, send:
+
+	$SPGET,loggingState*FF<CR><LF>
+
+The receiver returns the numeric `LoggingState` enum value:
+
+| State | Value |
+|-------|-------|
+| No microSD card present | 0 |
+| microSD card present, not logging | 1 |
+| Logging default messages | 2 |
+| Logging PPP messages | 3 |
+| Logging custom messages | 4 |
+| Logging, message type not yet determined | 5 |
+
+On platforms with a mosaic-X5, logging to the internal mosaic microSD card is also reported.
+
+## Getting GNSS Configuration State
+
+To learn whether the receiver has finished configuring its GNSS (after a power on, a mode change, or `$SPEXE,APPLY`), send:
+
+	$SPGET,gnssConfigPending*FF<CR><LF>
+
+The receiver returns 1 while a GNSS configuration is pending or in progress, and 0 once it is complete.
+
+## Changing Modes
+
+To switch the device between Rover, Base, and the other modes without a reset, send:
+
+	$SPSET,setState,[mode]*FF<CR><LF>
+
+| Mode | Value |
+|------|-------|
+| Rover | 0 |
+| Base | 1 |
+| NTP Server (devices with Ethernet only) | 2 |
+| Base Caster | 3 |
+| Base Assist (fixed base at the current position) | 4 |
+| Web Config | 5 |
+
+The device starts the new mode right away and uses it again at the next power on. Web Config is the exception: it is not remembered across a power cycle. An unknown mode, or NTP on a device without Ethernet, returns an error.
+
+!!! note
+	Web Config turns off Bluetooth to free memory for WiFi, so a Bluetooth connection drops after the `OK` response. Connect to the device's WiFi network or web page to continue.
+
+!!! example
+	Switch to Base mode:
+
+	Send:
+
+		$SPSET,setState,1*45<CR><LF>
+
+	Receive:
+
+		$SPSET,setState,1,OK*6D<CR><LF>
+
+	An unsupported mode:
+
+	Send:
+
+		$SPSET,setState,9*4D<CR><LF>
+
+	Receive:
+
+		$SPSET,setState,,ERROR,Unknown or unsupported state*5B<CR><LF>
+
+To read the current mode, send `$SPGET,setState*4C`. The receiver returns one of the values above, or -1 while in another mode (for example, ESP-NOW pairing). For example, `$SPGET,setState,1*51` means Base. Base Assist is reported as 4 only briefly, and then as Base once the fixed base starts.
+
+!!! note
+	The `lastState` setting also selects Rover, Base, NTP, or Base Caster, but only takes effect after a reset. It is deprecated for changing modes; use `setState` instead.
+
 Send:
 
 	$SPGET,ntripClientCasterUserPW*35
@@ -119,6 +196,16 @@ The receiver responds with
 If there was an error in setting the value, such as the setting name being unknown, the receiver responds with the following error message. The previous value is optional and will be blank in case the setting name is not found.
 
 	$SPSET,[setting name],[optional: current value],ERROR,[Verbose error description]*FF<CR><LF>
+
+The new value must fit the type of the setting, or the setting is left unchanged and an error is returned:
+
+| Setting type | Accepted values | Error |
+|---|---|---|
+| bool | `true`, `false`, `1` or `0` | `Must be true, false, 1 or 0` |
+| float, double | A number. `nan` and `inf` are refused | `Not a number` |
+| Integer types (int, uint8_t, ...) | A whole number within the range of the type, or `true` / `false` | `Not a whole number`, `Out of range (0 to 255)` |
+| char[n] | Up to n - 1 characters | `Too long (49 characters max)` |
+| IPAddress | An IPv4 address | `Not an IP address` |
 
 !!! example
 	For example, to set the elevation mask:
@@ -179,6 +266,100 @@ Receive:
 
 *ntripClientCasterUserPW* set to: `a55G"e,e#`
 
+A backslash escapes the character after it, so a backslash within a string is sent as two backslashes. Responses escape backslashes the same way:
+
+Send:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash"*63
+
+Receive:
+
+	$SPSET,ntripClientCasterUserPW,"back\\slash",OK*4B
+
+*ntripClientCasterUserPW* set to: `back\slash`
+
+## Local Firmware Update
+
+A phone app can update the device's subsystems (ESP32, GNSS, LoRa, IMU) without the device having internet access. The app downloads the firmware files, the device starts a Wi-Fi access point for the phone to join, and the device then downloads the files from a small HTTP server run by the app. Any version can be installed, older or newer than the current one.
+
+### 1. Read the current versions
+
+	$SPGET,subsystemVersions*31<CR><LF>
+
+The device replies with `subsystem:chip:version` for each subsystem it has, separated by semicolons:
+
+	$SPGET,subsystemVersions,"ESP32:ESP32:3.1.0.0;GNSS:LG290P:2.1.0.0;LoRa:LoRa-STM32WL:1.2.0.0"*25<CR><LF>
+
+A debug build adds `-rc` to the version, and `unknown` means the chip did not report a version. Use the chip name to pick the firmware file.
+
+### 2. Start the access point
+
+	$SPEXE,UPDATEAP*77<CR><LF>
+
+The device creates a WPA2 access point with a new SSID and password for this session, and replies with both:
+
+	$SPEXE,UPDATEAP,"RTK Update B4E706-9F3A","q7Hk2mPz8xLw4RtN",OK*36<CR><LF>
+
+Sending `UPDATEAP` again returns the same SSID and password. Only one device (the phone) can join. The request is refused with `Soft AP in use` while another feature has an access point running (Web Config, the TCP or UDP server over the access point, or Base Caster mode); switch to Rover first.
+
+### 3. Wait for the access point, then join it
+
+Poll the status until it reports `AP_READY`, then join the network from the phone:
+
+	$SPGET,updateStatus*5C<CR><LF>
+	$SPGET,updateStatus,"AP_READY,,0,"*69<CR><LF>
+
+The status is `state,subsystem,percent,message`:
+
+| State | Meaning |
+|-------|---------|
+| IDLE | No update access point. The message says why it stopped (`Canceled`, `Timed out`, ...) |
+| AP_STARTING | The access point is starting |
+| AP_READY | Ready for `UPDATEFILE` and `UPDATESTART` |
+| UPDATING | Downloading and programming `subsystem`, `percent` complete |
+| FAILED | The update of `subsystem` failed. The access point is still running, so the app can retry with `UPDATESTART` or send `UPDATECANCEL` |
+| COMPLETE | Every file was programmed. The device reboots a moment later |
+
+### 4. Queue the files
+
+Serve each file over HTTP from the phone, then send one command per subsystem:
+
+	$SPEXE,UPDATEFILE,[subsystem],[chip],[url],[file bytes],[CRC32]*FF<CR><LF>
+
+!!! example
+	Send:
+
+		$SPEXE,UPDATEFILE,GNSS,LG290P,http://192.168.4.2:8080/LG290P.pkg,6291456,0x1A2B3C4D*7E<CR><LF>
+
+	Receive:
+
+		$SPEXE,UPDATEFILE,OK*48<CR><LF>
+
+* **subsystem** and **chip** must match `subsystemVersions`. A mismatched chip is refused, for example `$SPEXE,UPDATEFILE,ERROR,Device has LG290P*1A`.
+* **url** must be `http://` and use the phone's address on the device's access point.
+* **file bytes** and **CRC32** (the CRC-32 of the whole file, in decimal or `0x` hex) are checked during the download. Both are listed in the firmware manifest in the binaries repository.
+
+Files stay queued until the update finishes or is canceled; sending a subsystem again replaces its file.
+
+### 5. Start the update
+
+	$SPEXE,UPDATESTART*26<CR><LF>
+	$SPEXE,UPDATESTART,OK*0E<CR><LF>
+
+The phone must be connected to the access point. Keep polling `updateStatus`:
+
+	$SPGET,updateStatus,"UPDATING,GNSS,47,"*42<CR><LF>
+
+The ESP32 is always programmed last. When every file succeeds, the status shows `COMPLETE` and the device reboots, which drops the Bluetooth connection. Reconnect and check `subsystemVersions`. If a file fails, the status shows `FAILED` with the subsystem:
+
+	$SPGET,updateStatus,"FAILED,GNSS,12,Update failed"*47<CR><LF>
+
+### Canceling
+
+	$SPEXE,UPDATECANCEL*60<CR><LF>
+
+This stops the access point and forgets the queued files. It is refused while an update is running. The access point also stops on its own after 5 minutes without any of these commands.
+
 ## Receiver Actions
 
 The $SPEXE command can be used to execute various actions on the receiver.
@@ -197,11 +378,12 @@ If the receiver is unable to carry out the action, the following error message i
 
 The following actions shall be implemented.
 
-- **`APPLY`**: applies the currently stored settings, rebooting if necessary.
+- **`APPLY`**: applies the currently stored settings to the GNSS receiver now. Without `APPLY`, changes are applied once the Bluetooth command interface has been idle for 60 seconds, so that a burst of `$SPSET` commands causes only one reconfiguration. Over USB, the changes are applied when the command interface is exited. Use `$SPGET,gnssConfigPending` to learn when the configuration is complete.
 - **`SAVE`**: Saves current settings to NVM
-- **`EXIT`**: Exits the command interface
+- **`EXIT`**: Exits the command interface. Over USB this also leaves the serial menu.
 - **`REBOOT`**: Restarts the receiver firmware without applying settings.
 - **`LIST`**: List all firmware configuration fields.
+- **`CHECKFIRMWARE`**: Checks online for new firmware. WiFi networks must already be set. The receiver replies `OK` and exits the command interface. The result follows once the check completes: `$SPGET,newSubsystemFirmware,"CURRENT"` when everything is up to date, the subsystems with new firmware otherwise, or `$SPEXE,CHECKFIRMWARE,ERROR,No Internet`. `$SPGET,espNewFirmwareVersion` starts the same check, but is deprecated: a GET should only read a value.
 
 ## LIST Action
 
@@ -211,13 +393,15 @@ Send:
 
 	$SPEXE,LIST*75<CR><LF>
 
-The response is in the form of multiple $SPLST sentences, followed by an acknowledgement of the $SPEXE command.
+The response is in the form of multiple $SPLST sentences, followed by an acknowledgement of the $SPEXE command. The first sentence, `$SPLST,list,int,[count]`, gives the number of $SPLST sentences in the response, including itself. A `$SPCTY` sentence describing the setting types is also sent and is not included in the count.
 
 The $SPLST sentences shall have the following structure:
 
 	$SPLST,[setting name],[data type],[current value]*FF<CR><LF>
 
 The data type contains whether the field is a char[n], int, bool, or float.
+
+Passwords and keys (WiFi passwords, NTRIP Client and Server passwords, and the PointPerfect device profile token) are not sent in the list. A password that is set is shown as `********`, and one that is not set is empty. To read the actual value, use `$SPGET` (for example, `$SPGET,wifiNetwork_0Password`). Responses to `$SPGET` and `$SPSET` for passwords and keys are sent only to the interface that sent the command (Bluetooth or USB), and are not copied to the other interfaces. Setting a password or key to `********` is acknowledged but leaves the stored value unchanged, so writing back a value read from the list does not overwrite it.
 
 !!! example
 	Example response:

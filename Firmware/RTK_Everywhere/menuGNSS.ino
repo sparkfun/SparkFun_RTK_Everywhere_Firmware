@@ -268,7 +268,9 @@ void menuGNSS()
                 INPUT_RESPONSE_VALID)
             {
                 float requestedRateMs = 1000.0 / rateHz; // Convert Hz to milliseconds.
-                if (gnss->fixRateIsAllowed(requestedRateMs))
+                if (gnssMeasurementRateAllowed(requestedRateMs) == false)
+                    systemPrintf("Error: %s\r\n", TILT_MEASUREMENT_RATE_ERROR);
+                else if (gnss->fixRateIsAllowed(requestedRateMs))
                 {
                     settings.measurementRateMs = requestedRateMs;
                     gnssConfigure(GNSS_CONFIG_FIX_RATE);
@@ -286,7 +288,9 @@ void menuGNSS()
             if (getNewSetting("Enter GNSS measurement rate in seconds between measurements", minRateS, maxRateS,
                               &requestedRateS) == INPUT_RESPONSE_VALID)
             {
-                if (gnss->fixRateIsAllowed(requestedRateS * 1000.0)) // Convert S to ms
+                if (gnssMeasurementRateAllowed(requestedRateS * 1000.0) == false) // Convert S to ms
+                    systemPrintf("Error: %s\r\n", TILT_MEASUREMENT_RATE_ERROR);
+                else if (gnss->fixRateIsAllowed(requestedRateS * 1000.0))
                 {
                     settings.measurementRateMs = requestedRateS * 1000.0;
                     gnssConfigure(GNSS_CONFIG_FIX_RATE);

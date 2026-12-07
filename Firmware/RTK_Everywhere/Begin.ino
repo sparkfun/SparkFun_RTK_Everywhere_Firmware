@@ -125,7 +125,7 @@ void identifyBoard()
     if (idValue)
         snprintf(line, sizeof(line), "%s (ADC ID %d mV)", productName, idValue);
     else
-        snprintf(line, sizeof(line), "%s\r\n", productName);
+        snprintf(line, sizeof(line), "%s", productName);
     for (int i = 0; i < strlen(line); i++)
         systemPrint("=");
     systemPrintln();
@@ -620,7 +620,9 @@ void beginBoard()
         pin_IMU_RX = 14; // ESP32 UART2, also connected to LoRa radio through SW3
         pin_IMU_TX = 17;
 
-        pin_powerAdapterDetect = 36; // Goes low when USB cable is plugged in
+        // CHARGE_STATUS_OUT: MP2672A STAT. Low while charging, toggles on a charger fault.
+        // See chargerStatUpdate()
+        pin_powerAdapterDetect = 36;
 
         pin_bluetoothStatusLED = 32;
 
@@ -1120,6 +1122,9 @@ void forceGnssCommunicationRate(uint32_t &platformGnssCommunicationRate)
     {
         systemPrintln("Error: Unhandled GNSS communication rate");
     }
+
+    // Don't copy the rate into settings.dataPortBaud. On Postcard and Torch X2 that setting is the user's
+    // DATA port rate (LG290P UART to the USB hub), not the ESP32 to GNSS rate
 }
 
 //----------------------------------------
@@ -1218,6 +1223,137 @@ bool beginUart2Serial()
     uart2Serial->setRxBufferSize(settings.uartReceiveBufferSize);
     uart2Serial->setTimeout(settings.serialTimeoutGNSS); // Requires serial traffic on the UART pins for detection
     uart2Serial->begin(115200, SERIAL_8N1, pin_IMU_RX, pin_IMU_TX);
+    return true;
+}
+
+//----------------------------------------
+// USB serial (UART0) baud rate
+// Only two rates are allowed so a user who has forgotten the setting has only one other rate to try
+//----------------------------------------
+bool usbSerialBaudIsAllowed(uint32_t baudRate)
+{
+    return ((baudRate == 115200) || (baudRate == 921600));
+}
+
+//----------------------------------------
+// Change the rate UART0 uses while connected to USB
+//----------------------------------------
+void usbSerialSetBaud(uint32_t baudRate)
+{
+    usbSerialBaudActive = baudRate;
+
+    // On Torch, UART0 may be muxed to LoRa. muxSelectUsb() applies the rate when USB is reconnected.
+    // On Facet FP, UART0 may be on the EXT connector. extPortApply() applies the rate when USB is reconnected.
+    if (usbSerialIsSelected && (extPortIsSelected() == false))
+        uart0SetBaud(baudRate, SERIAL_8N1);
+}
+
+//----------------------------------------
+// Change the UART0 rate, if needed
+// Use end() then begin(), as the other UART0 rate changes do, rather than updateBaudRate()
+//----------------------------------------
+void uart0SetBaud(uint32_t baudRate, uint32_t serialConfig)
+{
+    static uint32_t currentSerialConfig = SERIAL_8N1;
+    if ((baudRate == uart0BaudCurrent) && (serialConfig == currentSerialConfig))
+        return;
+
+    Serial.flush(); // Finish sending at the old rate
+    Serial.end();   // We must end before we begin otherwise the UART settings are corrupted
+    Serial.begin(baudRate, serialConfig);
+    serialInputClear(&Serial);
+    uart0BaudCurrent = baudRate;
+    currentSerialConfig = serialConfig;
+}
+
+//----------------------------------------
+// Move UART0 from the 115200bps boot rate to settings.usbSerialBaud
+// Must be called after the direct connect modes, which expect UART0 at their own fixed rates
+//----------------------------------------
+void beginUsbSerial()
+{
+    if (usbSerialBaudIsAllowed(settings.usbSerialBaud) == false)
+        settings.usbSerialBaud = 115200;
+
+    if (settings.usbSerialBaud == usbSerialBaudActive)
+        return;
+
+    // Announce the change at the boot rate so a user who has forgotten the setting can find it
+    systemPrintf("Changing USB serial to %dbps.\r\n",
+                 settings.usbSerialBaud);
+    usbSerialSetBaud(settings.usbSerialBaud);
+}
+
+//----------------------------------------
+// Facet FP EXT connector (RS232)
+// The EXT connector is reached from ESP32 UART0, the serial console, through SW1 and SW2. Moving the console
+// to EXT disconnects it from USB. beginGpioExpanderSwitches() connects UART0 to USB at every boot.
+//----------------------------------------
+static const uint32_t extPortAllowedRates[] = {4800, 9600, 19200, 38400, 57600, 115200, 230400};
+
+bool extPortBaudIsAllowed(uint32_t baudRate)
+{
+    for (int x = 0; x < (int)(sizeof(extPortAllowedRates) / sizeof(extPortAllowedRates[0])); x++)
+        if (extPortAllowedRates[x] == baudRate)
+            return true;
+    return false;
+}
+
+// Returns true when the serial console is on the EXT connector
+bool extPortIsSelected()
+{
+    return (productVariant == RTK_FACET_FP) && online.gpioExpanderSwitches && settings.enableExtPort;
+}
+
+// Connect the serial console to the EXT connector or USB, as settings.enableExtPort selects
+void extPortApply()
+{
+    if ((productVariant != RTK_FACET_FP) || (online.gpioExpanderSwitches == false))
+        return;
+
+    if (extPortBaudIsAllowed(settings.extPortBaud) == false)
+        settings.extPortBaud = 115200;
+
+    // SW1 (expander pin 0) is high while the console is on the EXT connector
+    int switches = gpioExpanderSwitchesRead();
+    bool onExtPort = (switches >= 0) && (switches & (1 << gpioExpanderSwitch_S1));
+
+    if (settings.enableExtPort)
+    {
+        if (onExtPort == false)
+        {
+            // Tell the USB user where the console went before it goes
+            systemPrintf("Serial console moving to the EXT connector at %dbps. Turn off enableExtPort (Web Config, "
+                         "Bluetooth or the EXT connector) to return it to USB.\r\n",
+                         settings.extPortBaud);
+            Serial.flush();
+            gpioExpanderSelectExtPort();
+
+            // Leave all menus and command modes, so the unit runs normally and its buttons work (ie, to enter
+            // Web Config)
+            forceMenuExit = true;
+        }
+        uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
+    }
+    else if (onExtPort)
+    {
+        // Tell the EXT user the connection is ending before it goes
+        systemPrintln("EXT RS232 connection terminated. The serial console is now on USB. To enable the EXT "
+                      "connection again, use Web Config, Bluetooth or USB serial.");
+        Serial.flush();
+        gpioExpanderSelectUsbSerial();
+        uart0SetBaud(usbSerialBaudActive, SERIAL_8N1);
+        systemPrintln("Serial console is on USB");
+
+        // Leave all menus: nobody may be on USB to use them, and the buttons don't work in the menus
+        forceMenuExit = true;
+    }
+}
+
+// Called after enableExtPort or extPortBaud is set from the CLI or Web Config
+bool extPortAfterCommand(const char *settingName, void *settingData, int settingType)
+{
+    extPortApply();
     return true;
 }
 
@@ -2101,17 +2237,46 @@ void tpISR()
                                 epochSecs += settings.timeZoneMinutes * 60;
                                 epochSecs += settings.timeZoneHours * 60 * 60;
 
-                                // Set the internal system time
-                                rtc.setTime(epochSecs, epochMicros);
+                                // When the main loop is busy (boot, GNSS configuration) a TIM-TP can reach
+                                // storeTIMTPdata() after the pulse it describes, and would set the clock a second
+                                // (or more) behind. So a sync is trusted only when a later pulse agrees with it:
+                                // the clock set at one pulse must read the TIM-TP's second at the next sync.
+                                struct timeval clockNow;
+                                gettimeofday(&clockNow, nullptr);
+                                bool agrees =
+                                    ((uint32_t)(clockNow.tv_sec + ((clockNow.tv_usec >= 500000) ? 1 : 0)) == epochSecs);
 
-                                lastRTCSync = millis();
-                                rtcSyncd = true;
+                                // Set by a time pulse sync within the last few pulses, not yet confirmed
+                                bool confirming = (rtcSyncd == false) && (gnssSyncTv.tv_sec != 0) &&
+                                                  ((millisNow - lastRTCSync) < 2500);
 
-                                gnssSyncTv.tv_sec = epochSecs; // Store the timeval of the sync
-                                gnssSyncTv.tv_usec = epochMicros;
+                                if (rtcSyncd && (agrees == false))
+                                {
+                                    // The clock being served and the time pulse disagree by a whole second. Stop
+                                    // serving time and sync again, with a confirming pulse.
+                                    rtcSyncd = false;
+                                    syncRTCInterval = 1000;
+                                }
+                                else
+                                {
+                                    // Set the internal system time
+                                    rtc.setTime(epochSecs, epochMicros);
 
-                                if (syncRTCInterval < 59000) // From now on, sync every minute
-                                    syncRTCInterval = 59000;
+                                    lastRTCSync = millis();
+
+                                    gnssSyncTv.tv_sec = epochSecs; // Store the timeval of the sync
+                                    gnssSyncTv.tv_usec = epochMicros;
+
+                                    if (rtcSyncd || (confirming && agrees))
+                                    {
+                                        rtcSyncd = true;
+
+                                        if (syncRTCInterval < 59000) // From now on, sync every minute
+                                            syncRTCInterval = 59000;
+                                    }
+                                    else
+                                        syncRTCInterval = 1000; // Confirm at the next pulses
+                                }
                             }
                         }
                     }

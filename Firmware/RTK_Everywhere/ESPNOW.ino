@@ -116,6 +116,9 @@ void espNowBeginPairing()
     espNowPrePairingState =
         espNowState; // Once pairing is completed or canceled, we will need to return to the original state
 
+    // Start the shared 30s pairing window - see espNowPairingStartTime's declaration
+    espNowPairingStartTime = millis();
+
     espNowSetState(ESPNOW_PAIRING);
 }
 
@@ -432,8 +435,10 @@ bool espNowStart()
             if (settings.debugEspNow == true)
                 systemPrintf("Adding %d espNow peers\r\n", settings.espnowPeerCount);
 
-            // Loop through peers listed in settings
-            for (index = 0; index < ESPNOW_MAX_PEERS; index++)
+            // Loop through the peers listed in settings. Only the first espnowPeerCount entries are peers: the
+            // rest may hold radios that were forgotten, or nothing (00:00:00:00:00:00).
+            int peerCount = min((int)settings.espnowPeerCount, (int)ESPNOW_MAX_PEERS);
+            for (index = 0; index < peerCount; index++)
             {
                 // Determine if peer exists
                 if (esp_now_is_peer_exist(settings.espnowPeers[index]))
@@ -471,7 +476,7 @@ bool espNowStart()
             }
 
             // Determine if an error occurred
-            if (index < ESPNOW_MAX_PEERS)
+            if (index < peerCount)
                 break;
         }
 
@@ -675,9 +680,33 @@ void espNowUpdate()
             espNowSetState(ESPNOW_OFF);
         }
 
+        // Give up after 30s if no peer has been found - applies the same regardless of
+        // whether pairing was requested from the display, serial menu, or Web Config (Web
+        // Config's page also runs its own independent 30s JS timer, so its UI times out
+        // right along with this).
+        if ((millis() - espNowPairingStartTime) > 30000)
+        {
+            espnowRequestPair = false;
+            if (!inMainMenu)
+                systemPrintln("ESP-NOW pairing timed out");
+            paintEspNowPairingTimeout();
+        }
+
         if (espnowRequestPair == false) // The menuRadio can cancel a pairing request. We also end once paired.
         {
-            espNowSetState(espNowPrePairingState); // Return to the original state
+            // Web Config's "Pair Radios" button relies on the auto-enable at the top of
+            // this function to turn ESP-NOW on just for the attempt. If it didn't
+            // succeed, and ESP-NOW wasn't already running before Web Config started,
+            // turn it back off rather than leaving it silently enabled for the rest of
+            // the session - otherwise, return to the original state as usual.
+            if (inWebConfigMode() && espNowEnabledBeforeWebConfig == false && settings.enableEspNow == true)
+            {
+                settings.enableEspNow = false;
+                wifiEspNowOff(__FILE__, __LINE__);
+                espNowSetState(ESPNOW_OFF);
+            }
+            else
+                espNowSetState(espNowPrePairingState); // Return to the original state
         }
         else
         {
@@ -691,7 +720,8 @@ void espNowUpdate()
                 espNowSendPairMessage(
                     espNowBroadcastAddr); // Send unit's MAC address over broadcast, no ack, no encryption
 
-                systemPrintln("Scanning for other radio...");
+                if(!inMainMenu)
+                    systemPrintf("Scanning for other radio on channel %d...\r\n", wifiChannel);
             }
 
             // Callback espNowOnDataReceived() will change state if a MAC is received
@@ -718,6 +748,16 @@ void espNowUpdate()
             if (settings.debugEspNow == true)
                 systemPrintln("Peer already exists");
         }
+        else if (settings.espnowPeerCount >= ESPNOW_MAX_PEERS)
+        {
+            // The list is full. Adding another radio would overwrite a paired one, so don't pair.
+            systemPrintf("ESP-NOW pairing failed: %d radios are already paired. Forget the paired radios to pair "
+                         "another.\r\n",
+                         ESPNOW_MAX_PEERS);
+            espnowRequestPair = false;
+            espNowSetState(ESPNOW_PAIRED);
+            break;
+        }
         else
         {
             // No, add new peer to system
@@ -726,11 +766,18 @@ void espNowUpdate()
             // Record this MAC to peer list
             memcpy(settings.espnowPeers[settings.espnowPeerCount], espNowReceivedMAC, 6);
             settings.espnowPeerCount++;
-            settings.espnowPeerCount %= ESPNOW_MAX_PEERS;
         }
 
         // Send message directly to the received MAC (not unicast)
         espNowSendPairMessage(espNowReceivedMAC);
+
+        // Let Web Config know a pairing attempt just concluded successfully - it only
+        // watches for peer MAC addresses while a pairing attempt from that page is
+        // active (see main.js's pairingSucceeded()), so this must be a one-shot event
+        // rather than the always-on peer list webServerCreateDynamicDataString() sends
+        // otherwise; a device with a peer from a previous session would falsely report
+        // an immediate "success" the moment the next periodic update went out.
+        espnowNewPeerPaired = true;
 
         // Report success to the CLI
         commandSendStringOkResponse((char *)"SPEXE", (char *)"UPDATEPAIR", (char *)"SUCCESS");

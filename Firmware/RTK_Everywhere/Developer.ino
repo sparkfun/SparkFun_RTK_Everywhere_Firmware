@@ -130,6 +130,7 @@ bool wifiStationOn(const char * fileName, uint32_t lineNumber) {return false;}
 void wifiStationUpdate()                        {}
 void wifiStopAll()                              {}
 void wifiUpdateSettings()                       {}
+bool wifiAfterCommand(const char *settingName, void *settingData, int settingType) {return true;}
 void wifiVerifyTables()                         {}
 
 #endif // COMPILE_WIFI
@@ -184,21 +185,6 @@ void networkVerifyTables() {}
 
 #ifndef COMPILE_FIRMWARE_UPDATE
 
-// dfu
-void beginBuffers() {}
-
-#define DEVICE_FIRMWARE_CTX     int
-#define DFU_BUFFER_DATA         int
-
-bool deviceFirmwareUpdate(uint32_t currentMsec) {return false;}
-bool deviceFirmwareUpdateBegin(bool doAll, bool debugVerbose, size_t saveDataLength) {return false;}
-void deviceFirmwareFileListMenu(DEVICE_FIRMWARE_CTX * ctx) {}
-void deviceFirmwareFileSort(int bufferIndex, int fileCount) {}
-void deviceFirmwareStateSet(DEVICE_FIRMWARE_CTX * ctx, int newState) {}
-
-void dfuNetworkCleanup(DEVICE_FIRMWARE_CTX * ctx, DFU_BUFFER_DATA * bufferData) {}
-ssize_t dfuNetworkRead(DEVICE_FIRMWARE_CTX * ctx, uint8_t * buffer, size_t bytesToRead) {return 0;}
-
 // microSD card
 void microSDMountThenUpdate(const char *firmwareFileName) {}
 void microSDScanForFirmware() {}
@@ -214,8 +200,15 @@ void otaMenuDisplay(OTA_SUBSYSTEM_MASK platformDevices,
 bool otaMenuProcessInput(OTA_SUBSYSTEM_MASK platformDevices,
                          bool * developerOptionsAddr,
                          byte incoming) {return false;}
+void otaForgetUpdatesFound() {}
 void otaUpdate() {}
 void otaUpdateStop() {}
+
+// OTA_Local
+bool otaLocalExecute(char **tokens, int tokenCount, t_cliResult &result) {return false;}
+bool otaLocalGet(const char *command, const char *field) {return false;}
+void otaLocalProgress(int percent) {}
+void otaLocalUpdate() {}
 void otaRequestTypesLoad() {}
 void otaVerifyTables() {}
 

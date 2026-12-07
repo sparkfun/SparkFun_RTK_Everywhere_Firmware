@@ -1476,7 +1476,7 @@
                         <!-- For device with an external DATA port, show full option set -->
                         <div id="externalPortOptions">
                             <div id="radioPortChannelDropdown" class="mb-2">
-                                <label for="radioPortBaud">Radio Port Baud Rate: </label>
+                                <label for="radioPortBaud" id="radioPortBaudLabel">Radio Port Baud Rate: </label>
                                 <select name="radioPortBaud" id="radioPortBaud" class="form-dropdown">
                                     <!-- These are the compatible options for ZED-F9P and mosaic -->
                                     <option value="4800">4800</option>
@@ -1489,8 +1489,8 @@
                                     <option value="460800">460800</option>
                                     <option value="921600">921600</option>
                                 </select>
-                                <span class="tt" data-bs-placement="right"
-                                    title="The baud rate for the RADIO port can be changed to match a user's choice of radio. Default: 57600bps or 115200bps">
+                                <span class="tt" data-bs-placement="right" id="radioPortBaudInfoText"
+                                    title="The baud rate for the RADIO port can be changed to match a user's choice of radio. Default: 57600bps">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                                 <br>
@@ -1523,8 +1523,8 @@
                                     <option value="460800">460800</option>
                                     <option value="921600">921600</option>
                                 </select>
-                                <span class="tt" data-bs-placement="right"
-                                    title="In NMEA mode, the baud rate for the DATA port can be changed to match a user's application. Default: 460800bps">
+                                <span class="tt" data-bs-placement="right" id="dataPortBaudInfoText"
+                                    title="In NMEA mode, the baud rate for the DATA port can be changed to match a user's application. Default: 230400bps">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </div>
@@ -1609,34 +1609,63 @@
 
                             <div id="useEnableExtCorrRadio">
                                 <div class="form-check mt-3">
-                                    <label class="form-check-label" for="enableExtCorrRadio">Enable External Radio
-                                        Corrections</label>
+                                    <label class="form-check-label" for="enableExtCorrRadio" id="enableExtCorrRadioLabel">Enable Corrections on
+                                        GNSS UART2</label>
                                     <input class="form-check-input" type="checkbox" value="" id="enableExtCorrRadio">
                                     <span class="tt" data-bs-placement="right" id="enableExtCorrRadioInfoText"
-                                        title="Enable external radio corrections: RTCM/UBX/SPARTN on ZED-F9P UART2. Default: False">
+                                        title="Accept RTCM corrections from a radio connected to GNSS UART2. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </div>
 
-                                <div class="form-check mt-3">
-                                    <label class="form-check-label" for="enableNmeaOnRadio">Enable NMEA output on
-                                        Radio</label>
+                                <div class="form-check mt-3" id="enableNmeaOnRadioConfig">
+                                    <label class="form-check-label" for="enableNmeaOnRadio" id="enableNmeaOnRadioLabel">Enable NMEA output on
+                                        RADIO Port</label>
                                     <input class="form-check-input" type="checkbox" value="" id="enableNmeaOnRadio">
                                     <span class="tt" data-bs-placement="right" id="enableNmeaOnRadioInfoText"
-                                        title="Enable NMEA output on external radio. Default: True">
+                                        title="Send NMEA sentences out the RADIO port. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. Default: Enabled">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Facet FP: serial console on the EXT connector (RS232) -->
+                        <div id="extPortConfig" style="display:none">
+                            <div class="form-check mt-3">
+                                <label class="form-check-label" for="enableExtPort">Enable Serial Console on EXT</label>
+                                <input class="form-check-input" type="checkbox" value="" id="enableExtPort">
+                                <span class="tt" data-bs-placement="right"
+                                    title="Move the serial console (configuration menus, status messages, and GNSS output when 'Enable GNSS output over USB' is on) from USB to the EXT connector (RS232). While enabled, the USB serial port is silent. Turn this off before updating firmware over USB. Default: Disabled">
+                                    <span class="icon-info-circle text-primary ms-2"></span>
+                                </span>
+                            </div>
+
+                            <div class="mt-2 mb-2">
+                                <label for="extPortBaud">EXT Port Baud Rate: </label>
+                                <select name="extPortBaud" id="extPortBaud" class="form-dropdown">
+                                    <option value="4800">4800</option>
+                                    <option value="9600">9600</option>
+                                    <option value="19200">19200</option>
+                                    <option value="38400">38400</option>
+                                    <option value="57600">57600</option>
+                                    <option value="115200">115200</option>
+                                    <option value="230400">230400</option>
+                                </select>
+                                <span class="tt" data-bs-placement="right"
+                                    title="The baud rate of the EXT connector (RS232) while the serial console is on it. Default: 115200bps">
+                                    <span class="icon-info-circle text-primary ms-2"></span>
+                                </span>
+                            </div>
+                        </div>
+
                         <!-- Always show Enable GNSS output over USB -->
                         <div class="form-check mt-3">
-                            <label class="form-check-label" for="enableGnssToUsbSerial">Enable GNSS output over
-                                USB</label>
+                            <label class="form-check-label" for="enableGnssToUsbSerial" id="enableGnssToUsbSerialLabel">Enable GNSS
+                                output over USB</label>
                             <input class="form-check-input" type="checkbox" value="" id="enableGnssToUsbSerial">
-                            <span class="tt" data-bs-placement="right"
-                                title="Output GNSS serial data (ie, NMEA and RTCM) over the USB port instead of status messages. Default: False">
+                            <span class="tt" data-bs-placement="right" id="enableGnssToUsbSerialInfoText"
+                                title="Output GNSS serial data (ie, NMEA and RTCM) over the USB port instead of status messages. Default: Disabled">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
@@ -1914,11 +1943,13 @@
                     <div class="form-group row">
                         <div style="margin-bottom:5px;">
                             <button type="button" id="btnPairRadios" class="btn btn-primary box-margin20 col-sm-3"
-                                onClick="pairRadios()" disabled="true">Pair Radios</button>
+                                onClick="pairRadios()">Pair Radios</button>
                             <span class="tt" data-bs-placement="right"
-                                title="To connect two devices, exit AP Config mode, and press setup button until 'Pair' is seen. Units will swap MAC addresses and begin communicating at next power on.">
+                                title="Puts this device into pairing mode and waits up to 30 seconds for another nearby unit to also be put into pairing mode (from its own Web Config page, or by pressing its setup button until 'E-Pair' is seen). Units will swap MAC addresses and begin communicating.">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
+                            <p id="btnPairRadiosSuccess" class="inlineSuccess"></p>
+                            <p id="btnPairRadiosError" class="inlineError"></p>
                         </div>
                     </div>
 
@@ -2667,10 +2698,8 @@
                 </table>
 
                 <br>
-                <label class="btn btn-primary">
-                    <input type="file" name="file1" id="file1" onchange="uploadFile()" />
-                    Upload
-                </label>
+                <button type="button" class="btn btn-primary" onclick="ge('file1').click()">Upload</button>
+                <input type="file" name="file1" id="file1" onchange="uploadFile()" />
                 <center><progress id="progressBar" value="0" max="100" style="width:300px;"></progress></center>
                 <p id="uploadStatus"></p>
 
@@ -2695,6 +2724,7 @@
             </div>
         </div>
     </div>
+    <script src="src/settingsDefaults.js"></script>
     <script src="src/main.js"></script>
     </div>
     <script>
