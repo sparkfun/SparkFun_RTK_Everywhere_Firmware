@@ -77,7 +77,7 @@ LoRa.ino
         *,GNSS,ZED-F9P,1,51,0,0,0,UBX_F9_100_HPG151_ZED_F9P.6c43b30ccfed539322eccedfb96ad933.bin,1354632,0xf2fe231a
         *,GNSS,ZED-X20P,2,10,0,0,0,UBX_20_HPG_210_ZED_X20P-01B.512369040097ce18fd3475e71e7c627f.bin,1161860,0x87d9de3f
         *,IMU,IM19,11,4,1,0,0,20260522185649_VH2_B2.2_A11.4.1_131b44ecee0bdad5670c7.enc,260128,0x30ad8ea6
-        *,LoRa,STM32WL,3,0,1,0,0,SparkPNT_LoRa_3.0.1.bin,81424,0xaa992f57
+        *,LoRa,STM32WL,3,0,4,0,0,SparkPNT_LoRa_3.0.4.bin,91580,0x16a1a38f
         #
         *,ESP32,ESP32,3,4,0,0,0,soc/esp32/RTK_Everywhere_Firmware_v3_4.bin,3347248,0x1beb293e
         *,SOC,ESP32,3,4,0,0,0,RTK_Everywhere_Firmware_v3_4.bin,3347248,0x1beb293e
