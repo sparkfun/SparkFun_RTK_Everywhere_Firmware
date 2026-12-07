@@ -69,13 +69,26 @@ void menuPortsNoMux()
         systemPrintln();
         systemPrintln("Menu: Ports");
 
-        systemPrint("1) Set serial baud rate for Radio Port: ");
-        systemPrint(settings.radioPortBaud);
-        systemPrintln(" bps");
+        // Name the GNSS ports by their connectors. nullptr: no connector, the setting is not shown
+        //  Facet FP: radioPortBaud is the JST DATA connector. dataPortBaud is an internal GNSS UART.
+        //  Postcard: radioPortBaud is the JST RADIO connector. dataPortBaud is the GNSS USB serial port.
+        const char *radioPortName = "GNSS UART2";
+        const char *dataPortName = "GNSS UART1";
+        if (productVariant == RTK_FACET_FP)
+        {
+            radioPortName = "DATA port";
+            dataPortName = nullptr;
+        }
+        else if (productVariant == RTK_POSTCARD)
+        {
+            radioPortName = "RADIO port";
+            dataPortName = "DATA port (GNSS USB serial)";
+        }
 
-        systemPrint("2) Set serial baud rate for Data Port: ");
-        systemPrint(settings.dataPortBaud);
-        systemPrintln(" bps");
+        systemPrintf("1) Set serial baud rate for %s: %d bps\r\n", radioPortName, settings.radioPortBaud);
+
+        if (dataPortName)
+            systemPrintf("2) Set serial baud rate for %s: %d bps\r\n", dataPortName, settings.dataPortBaud);
 
         systemPrintf("3) Output GNSS data to USB serial: %s\r\n",
                      settings.enableGnssToUsbSerial ? "Enabled" : "Disabled");
@@ -85,13 +98,13 @@ void menuPortsNoMux()
 
         if (productVariant == RTK_FACET_FP)
         {
-            systemPrintf("4) Allow incoming corrections on Ext Radio: %s\r\n",
+            systemPrintf("4) Allow incoming corrections on DATA port: %s\r\n",
                          settings.enableExtCorrRadio ? "Enabled" : "Disabled");
 
             // X20P / F9P UART2 is limited to RTCM. No need to change settings.enableNmeaOnRadio
             if (present.gnss_lg290p || present.gnss_mosaicX5)
             {
-                systemPrintf("5) Limit Ext Radio and LoRa output to RTCM: %s\r\n",
+                systemPrintf("5) Limit DATA port and LoRa output to RTCM: %s\r\n",
                             settings.enableNmeaOnRadio ? "Disabled"
                                                         : "Enabled"); // Reverse disabled/enabled to align with prompt
             }
@@ -117,9 +130,9 @@ void menuPortsNoMux()
 
         if (productVariant == RTK_FACET_FP)
         {
-            systemPrintf("7) Serial console on the EXT connector (RS232) instead of USB: %s\r\n",
+            systemPrintf("7) Enable EXT RS232 connection (disables USB serial): %s\r\n",
                          settings.enableExtPort ? "Enabled" : "Disabled");
-            systemPrintf("8) Set EXT connector baud rate: %d bps\r\n", settings.extPortBaud);
+            systemPrintf("8) Set serial baud rate for EXT port: %d bps\r\n", settings.extPortBaud);
         }
 
         systemPrintln("x) Exit");
@@ -128,7 +141,8 @@ void menuPortsNoMux()
 
         if (incoming == 1)
         {
-            systemPrintf("Enter baud rate (%d to %d) for Radio Port: ", gnss->baudGetMinimum(), gnss->baudGetMaximum());
+            systemPrintf("Enter baud rate (%d to %d) for %s: ", gnss->baudGetMinimum(), gnss->baudGetMaximum(),
+                         radioPortName);
             int newBaud = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
             if ((newBaud != INPUT_RESPONSE_GETNUMBER_EXIT) && (newBaud != INPUT_RESPONSE_GETNUMBER_TIMEOUT))
             {
@@ -143,9 +157,10 @@ void menuPortsNoMux()
                 }
             }
         }
-        else if (incoming == 2)
+        else if ((incoming == 2) && dataPortName)
         {
-            systemPrintf("Enter baud rate (%d to %d) for Data Port: ", gnss->baudGetMinimum(), gnss->baudGetMaximum());
+            systemPrintf("Enter baud rate (%d to %d) for %s: ", gnss->baudGetMinimum(), gnss->baudGetMaximum(),
+                         dataPortName);
             int newBaud = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
             if ((newBaud != INPUT_RESPONSE_GETNUMBER_EXIT) && (newBaud != INPUT_RESPONSE_GETNUMBER_TIMEOUT))
             {
@@ -188,18 +203,38 @@ void menuPortsNoMux()
             menuPortsToggleUsbSerialBaud();
         else if ((incoming == 7) && (productVariant == RTK_FACET_FP))
         {
-            settings.enableExtPort ^= 1;
-            extPortApply(); // The menu continues on the newly selected connector
+            if (settings.enableExtPort == false)
+            {
+                systemPrintf("Enabling the EXT RS232 connection moves the serial console to the EXT connector at "
+                             "%dbps and disables USB serial, including after a reset or power cycle. Turn it off "
+                             "from the EXT connector, Web Config or Bluetooth. Continue? (y/n) ",
+                             settings.extPortBaud);
+                byte bContinue = getUserInputCharacterNumber();
+                systemPrintln();
+                if ((bContinue == 'y') || (bContinue == 'Y'))
+                {
+                    settings.enableExtPort = true;
+                    recordSystemSettings(); // Keep the EXT connection across resets and power cycles
+                    extPortApply();         // The menu continues on the EXT connector
+                }
+            }
+            else
+            {
+                settings.enableExtPort = false;
+                recordSystemSettings();
+                extPortApply(); // The menu continues on USB
+            }
         }
         else if ((incoming == 8) && (productVariant == RTK_FACET_FP))
         {
-            systemPrint("Enter EXT connector baud rate (4800, 9600, 19200, 38400, 57600, 115200 or 230400): ");
+            systemPrint("Enter EXT port baud rate (4800, 9600, 19200, 38400, 57600, 115200 or 230400): ");
             int newBaud = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
             if ((newBaud != INPUT_RESPONSE_GETNUMBER_EXIT) && (newBaud != INPUT_RESPONSE_GETNUMBER_TIMEOUT))
             {
                 if (extPortBaudIsAllowed(newBaud))
                 {
                     settings.extPortBaud = newBaud;
+                    recordSystemSettings();
                     extPortApply();
                 }
                 else
