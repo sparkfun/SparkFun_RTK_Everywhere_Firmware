@@ -121,6 +121,21 @@ Also tried: a dashed vertical line with a pole reads as a checkmark, and a pole 
 
 **No-output warning, about 15x13:** a filled triangle with a white "!". Used on the base screen (Phase 4).
 
+### Marketing icon revision (2026-12)
+
+Marketing compared the Link app icons with the display's and proposed a shared set. The display took it up as follows. The art is in `render_proposal.py`, and `export_epaper.py` writes it to `icons_epaper.h`.
+
+| Icon | Change |
+|---|---|
+| Satellite (and the PPP and fault versions) | Redrawn after the marketing satellite: outlined solar panels, a dish on the body and two signal arcs. Still 28x28; the P tile and the fault slash sit where they did. |
+| Tilt | Redrawn after the marketing icon: the pole leans from the corner of two axes to a diamond head, with the angle dashed. 17x17, replacing the plumb arrow version above. |
+| LoRa | Redrawn after the marketing tower: a ring with two arcs either side over an A-frame with an X brace. Kept at 19x19 so LoRa and NTRIP still fit side by side on the base screen. |
+| ESP-NOW | The WiFi arcs over "ESP", 21x22. |
+| Logging | An outlined page with a short bar over a long one (the reverse of Juan's page). PPP and custom logging show P and C on the outlined page; an empty page means logging is on but nothing is written. |
+| Fixed base | A house, 21x19, replacing the castle. The temporary base keeps the flag. |
+| Portable model | A solid carry case, 21x17, replacing the 15x13 outline case above, which was too small and thin. |
+| NTRIP, USB | Unchanged. NTRIP keeps the SNIP double diamond. |
+
 ## Phase 4: Base screens
 
 **Status (2026-11-11): implemented** (SENDING / NO OUTPUT / NO RTCM, survey-in, BASECAST IP, 1k/12k/1M). The radio port is not a link yet.
