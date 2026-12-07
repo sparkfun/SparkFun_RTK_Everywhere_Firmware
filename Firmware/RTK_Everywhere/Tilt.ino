@@ -1045,14 +1045,13 @@ void tiltDetect()
     if (settings.testedTilt == true)
         return;
 
-    // Skip test if the FacetFP GNSS is unknown
+    // Skip test if the FacetFP GNSS is unknown. The tilt sensor is reached through the GNSS, so leave testedTilt
+    // clear and test on the next boot that finds the GNSS
     if (productVariant == RTK_FACET_FP)
     {
         if (settings.detectedGnssReceiver == GNSS_RECEIVER_UNKNOWN)
         {
             systemPrintln("FacetFP GNSS is unknown. Skipping tilt autodetection");
-            settings.testedTilt = true;
-            recordSystemSettings();
             return;
         }
     }
