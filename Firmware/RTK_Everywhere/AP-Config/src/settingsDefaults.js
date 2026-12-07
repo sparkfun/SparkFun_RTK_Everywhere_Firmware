@@ -311,6 +311,14 @@ const SETTINGS_DEFAULTS = {
       "Postcard"
     ]
   },
+  "enableExtPort": {
+    "default": false,
+    "platforms": [
+      "FPL",
+      "FPM",
+      "FPX"
+    ]
+  },
   "enableExternalHardwareEventLogging": {
     "default": false,
     "platforms": [
@@ -580,6 +588,14 @@ const SETTINGS_DEFAULTS = {
     "default": null,
     "platforms": [
       "EVK"
+    ]
+  },
+  "extPortBaud": {
+    "default": 115200,
+    "platforms": [
+      "FPL",
+      "FPM",
+      "FPX"
     ]
   },
   "externalEventPolarity": {
