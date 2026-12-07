@@ -90,7 +90,10 @@ void menuPortsNoMux()
         if (dataPortName)
             systemPrintf("2) Set serial baud rate for %s: %d bps\r\n", dataPortName, settings.dataPortBaud);
 
-        systemPrintf("3) Output GNSS data to USB serial: %s\r\n",
+        // On Facet FP (not mosaic-X5) GNSS data goes out the serial console, which may be on the EXT connector
+        systemPrintf("3) Output GNSS data to %s: %s\r\n",
+                     ((productVariant == RTK_FACET_FP) && (present.gnss_mosaicX5 == false)) ? "USB or EXT serial"
+                                                                                             : "USB serial",
                      settings.enableGnssToUsbSerial ? "Enabled" : "Disabled");
 
         // EVK has no mux. Postcard has no mux. Facet FP has no mux.
@@ -215,14 +218,21 @@ void menuPortsNoMux()
                 {
                     settings.enableExtPort = true;
                     recordSystemSettings(); // Keep the EXT connection across resets and power cycles
-                    extPortApply();         // The menu continues on the EXT connector
+                    extPortApply();         // Leaves the menus
                 }
             }
             else
             {
-                settings.enableExtPort = false;
-                recordSystemSettings();
-                extPortApply(); // The menu continues on USB
+                systemPrint("Disabling the EXT RS232 connection moves the serial console back to USB serial and ends "
+                            "this EXT connection. Continue? (y/n) ");
+                byte bContinue = getUserInputCharacterNumber();
+                systemPrintln();
+                if ((bContinue == 'y') || (bContinue == 'Y'))
+                {
+                    settings.enableExtPort = false;
+                    recordSystemSettings();
+                    extPortApply(); // Leaves the menus
+                }
             }
         }
         else if ((incoming == 8) && (productVariant == RTK_FACET_FP))

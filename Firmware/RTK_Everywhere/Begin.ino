@@ -1337,10 +1337,16 @@ void extPortApply()
     }
     else if (onExtPort)
     {
+        // Tell the EXT user the connection is ending before it goes
+        systemPrintln("EXT RS232 connection terminated. The serial console is now on USB. To enable the EXT "
+                      "connection again, use Web Config, Bluetooth or USB serial.");
         Serial.flush();
         gpioExpanderSelectUsbSerial();
         uart0SetBaud(usbSerialBaudActive, SERIAL_8N1);
         systemPrintln("Serial console is on USB");
+
+        // Leave all menus: nobody may be on USB to use them, and the buttons don't work in the menus
+        forceMenuExit = true;
     }
 }
 
