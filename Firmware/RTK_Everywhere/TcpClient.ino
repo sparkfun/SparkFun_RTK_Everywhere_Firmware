@@ -378,18 +378,22 @@ void tcpClientStop(bool shutdown)
         online.tcpClient = false;
         delay(5);
 
+        // handleGnssDataTask holds ringBufferSemaphore while it writes to the client, and a write to a broken
+        // connection can block for seconds. Free the client only while holding the semaphore. Otherwise leave
+        // it for the next pass: tcpClientUpdate() calls this again, and the GNSS data task doesn't start a
+        // new write while online.tcpClient is false
+        if ((ringBufferSemaphore != nullptr) &&
+            (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) != pdPASS))
+            return;
+
         // Done with the TCP client connection
         ipAddress = tcpClientIpAddress;
         tcpClientIpAddress = IPAddress((uint32_t)0);
 
-        // handleGnssDataTask holds ringBufferSemaphore while it writes to the client. Take it so the client
-        // isn't freed in the middle of a write
-        bool locked = (ringBufferSemaphore != nullptr) &&
-                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
         tcpClient->stop();
         delete tcpClient;
         tcpClient = nullptr;
-        if (locked)
+        if (ringBufferSemaphore != nullptr)
             xSemaphoreGive(ringBufferSemaphore);
 
         // Notify the user of the TCP client shutdown
