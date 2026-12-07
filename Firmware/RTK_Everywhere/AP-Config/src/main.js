@@ -294,7 +294,7 @@ function parseIncoming(msg) {
                 show("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                hide("enableNmeaOnRadio");
+                hide("enableNmeaOnRadioConfig");
             }
 
             else if (platformPrefix == "Facet X5") {
@@ -310,7 +310,7 @@ function parseIncoming(msg) {
                 hide("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
                 show("dataPortChannelDropdown"); // Facet mosaic-X5 has a configurable DATA port
 
                 select = ge("dynamicModel");
@@ -334,7 +334,9 @@ function parseIncoming(msg) {
 
                 ge("messageRateInfoText").setAttribute('data-bs-original-title', 'The GNSS can output NMEA and RTCMv3 at different rates. For NMEA: select a stream for each message, and set an interval for each stream. For RTCMv3: set an interval for each message group, and enable individual messages.');
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, MSM4, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0.1 to 600.');
-                ge("enableExtCorrRadioInfoText").setAttribute('data-bs-original-title', 'Enable external radio corrections: RTCMv3 on mosaic COM2. Default: False');
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. Status messages continue on the main USB serial port. Default: Disabled");
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
             }
             else if (platformPrefix == "Torch") {
                 show("baseConfig");
@@ -379,7 +381,14 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
+
+                // Postcard: RADIO is the locking JST connector (LG290P UART3). DATA is the second USB serial port
+                // (LG290P UART1)
+                setInfoText("dataPortBaudInfoText", "The baud rate of the GNSS USB serial port (the second serial port the Postcard shows over USB). Default: 230400bps");
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO connector. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled (Disabled with LG290P firmware older than v2.01)");
+                setInfoText("enableNmeaOnRadioInfoText", "Send NMEA sentences out the RADIO connector. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. Default: Enabled");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1114, 1124, 1134. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -452,7 +461,7 @@ function parseIncoming(msg) {
                 show("surveyInSettings");
 
                 hide("useEnableExtCorrRadio"); //No External Radio connector on Torch X2
-                hide("enableNmeaOnRadio");
+                hide("enableNmeaOnRadioConfig");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1124, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -495,7 +504,7 @@ function parseIncoming(msg) {
                 hide("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
 
                 select = ge("dynamicModel");
                 select.options.length = 0; //Remove all from list
@@ -518,7 +527,7 @@ function parseIncoming(msg) {
 
                 ge("messageRateInfoText").setAttribute('data-bs-original-title', 'The GNSS can output NMEA and RTCMv3 at different rates. For NMEA: select a stream for each message, and set an interval for each stream. For RTCMv3: set an interval for each message group, and enable individual messages.');
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, MSM4, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0.1 to 600.');
-                ge("enableExtCorrRadioInfoText").setAttribute('data-bs-original-title', 'Enable external radio corrections: RTCMv3 on mosaic COM2. Default: False');
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
 
             }
             else if (facetFPGNSS == "LG290P") {
@@ -534,7 +543,7 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                show("enableNmeaOnRadio");
+                show("enableNmeaOnRadioConfig");
 
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, 1074, 1084, 1094, 1114, 1124, 1134. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0 to 20. Note: The measurement rate is overridden to 1Hz when in Base mode.');
 
@@ -604,8 +613,28 @@ function parseIncoming(msg) {
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
-                hide("enableNmeaOnRadio"); // ZED UART2 is limited to RTCM
+                hide("enableNmeaOnRadioConfig"); // ZED UART2 is limited to RTCM
             }
+
+            // Facet FP: the Radio Port setting is the DATA connector. The Data Port setting is a GNSS UART with no
+            // connector. The EXT connector (RS232) carries the serial console when enabled.
+            ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
+            ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
+            ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
+            ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
+            if (facetFPGNSS == "Mosaic-X5") {
+                // The mosaic-X5 outputs GNSS data on its own USB port. The ESP32 forwards it to the EXT connector.
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. When 'Enable Serial Console on EXT' is on, it is also sent over the EXT connector instead of status messages. Default: Disabled");
+            }
+            else {
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) over the selected connection (USB, or EXT when 'Enable Serial Console on EXT' is on) instead of status messages. Default: Disabled");
+            }
+            setInfoText("radioPortBaudInfoText", "The baud rate of the DATA connector (JST, 3.3V TTL serial) under the microSD cover. The DATA connector is disconnected while LoRa is enabled. Default: 57600bps");
+            hide("dataPortBaudDropdown");
+            setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio or other device connected to the DATA connector. This source is used when it is the highest-priority active source in Corrections Priorities. The DATA connector is disconnected while LoRa is enabled. Default: Enabled"
+                + ((facetFPGNSS == "LG290P") ? " (Disabled with LG290P firmware older than v2.01)" : ""));
+            setInfoText("enableNmeaOnRadioInfoText", "Send NMEA sentences out the DATA connector. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. NMEA is never sent here while LoRa is enabled. Default: Enabled");
+            show("extPortConfig");
         }
         else if (id.includes("gnssFirmwareVersionInt")) {
             //Modify settings due to firmware limitations
@@ -1167,6 +1196,11 @@ function hide(id) {
 
 function show(id) {
     ge(id).style.display = "block";
+}
+
+// Replace the text of an info bubble (tooltip)
+function setInfoText(id, text) {
+    ge(id).setAttribute('data-bs-original-title', text);
 }
 
 function isElementShown(id) {
@@ -2461,7 +2495,12 @@ document.addEventListener("DOMContentLoaded", (event) => {
     });
 
     ge("dataPortChannel").addEventListener("change", function () {
-        if (ge("dataPortChannel").value == 0) {
+        if (platformPrefix.substring(0, 2) == "FP") {
+            // Facet FP: the Data Port setting is a GNSS UART with no connector
+            hide("dataPortBaudDropdown");
+            hide("externalPulseConfig");
+        }
+        else if (ge("dataPortChannel").value == 0) {
             show("dataPortBaudDropdown");
             hide("externalPulseConfig");
         }

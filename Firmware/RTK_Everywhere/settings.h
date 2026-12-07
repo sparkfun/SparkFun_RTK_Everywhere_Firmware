@@ -1117,7 +1117,9 @@ struct Settings
     int16_t serialTimeoutGNSS = 1; // In ms - used during serialGNSS->begin. Number of ms to pass of no data before
                                    // hardware serial reports data available.
     bool enableNmeaOnRadio = true; // Depends on the platform and GNSS
+    bool enableExtPort = false;    // Facet FP: serial console (UART0) on the EXT connector (RS232) instead of USB
     uint32_t usbSerialBaud = 115200; // USB serial (UART0) rate. Only 115200 or 921600, so a lost user has one other rate to try
+    uint32_t extPortBaud = 115200;   // Facet FP: UART0 rate while the serial console is on the EXT connector
 
     // Setup Button
     bool disableSetupButton = false;                  // By default, allow setup through the overlay button(s)
@@ -1305,6 +1307,7 @@ typedef enum
 typedef bool (* AFTER_CMD)(const char *settingName, void *settingData, int settingType);
 
 // Forward routines
+bool extPortAfterCommand(const char *settingName, void *settingData, int settingType);
 bool wifiAfterCommand(const char *settingName, void *settingData, int settingType);
 
 typedef struct
@@ -1783,6 +1786,8 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.serialTimeoutGNSS, "serialTimeoutGNSS", nullptr, },
     { 1, 1, 0, 0, 1, 0, 1, ALL, 0, _bool,     0, & settings.enableNmeaOnRadio, "enableNmeaOnRadio", gnssCmdUpdateSetting, },
     { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.usbSerialBaud, "usbSerialBaud", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, ALL, 0, _bool,     0, & settings.enableExtPort, "enableExtPort", extPortAfterCommand, },
+    { 1, 1, 0, 0, 0, 0, 0, ALL, 0, _uint32_t, 0, & settings.extPortBaud, "extPortBaud", extPortAfterCommand, },
 
 //                F
 //    i           a

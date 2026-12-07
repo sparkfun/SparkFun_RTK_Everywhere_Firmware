@@ -1344,6 +1344,7 @@ void setup()
 
     DMW_b("beginUsbSerial");
     beginUsbSerial(); // Change USB serial to settings.usbSerialBaud. Must be after the direct connect modes above.
+    extPortApply();   // Facet FP: move the serial console to the EXT connector if enabled
 
     DMW_b("commandIndexFillActual");
     commandIndexFillActual(); // Shrink the commandIndex table now we're certain what GNSS we have
@@ -1492,8 +1493,9 @@ void setup()
     // to the PC
     //
     // The mosaic-X5 has separate USB COM ports. NMEA and RTCM will be output on USB1 if
-    // settings.enableGnssToUsbSerial is true. forwardGnssDataToUsbSerial is never set true.
-    if (!present.gnss_mosaicX5)
+    // settings.enableGnssToUsbSerial is true. The ESP32 forwards GNSS data only when the
+    // serial console is on the Facet FP EXT connector, which the mosaic-X5 can't reach.
+    if ((!present.gnss_mosaicX5) || extPortIsSelected())
         forwardGnssDataToUsbSerial = settings.enableGnssToUsbSerial;
 }
 
