@@ -2853,6 +2853,33 @@ void gpioExpanderConnectGNSSToESP32()
 }
 
 //----------------------------------------
+// Facet FP: connect ESP32 UART0 (serial console) to the EXT connector (RS232)
+//   ESP32 UART 0 -> SW1 (1) -> SW2 (0) -> RS232
+// This disconnects the ESP32 from the USB serial port
+//----------------------------------------
+void gpioExpanderSelectExtPort()
+{
+    if (online.gpioExpanderSwitches == true)
+    {
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S2, LOW);
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S1, HIGH);
+    }
+}
+
+//----------------------------------------
+// Facet FP: connect ESP32 UART0 (serial console) to the CH342 (USB serial). Default.
+//   ESP32 UART 0 -> SW1 (0) -> CH342
+//----------------------------------------
+void gpioExpanderSelectUsbSerial()
+{
+    if (online.gpioExpanderSwitches == true)
+    {
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S1, LOW);
+        gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S2, LOW);
+    }
+}
+
+//----------------------------------------
 // Read the switches value from the GPIO expander
 //----------------------------------------
 int gpioExpanderSwitchesRead()

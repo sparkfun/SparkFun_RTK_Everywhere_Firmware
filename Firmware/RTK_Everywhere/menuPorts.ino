@@ -115,6 +115,13 @@ void menuPortsNoMux()
 
         systemPrintf("6) Set USB serial baud rate: %d bps\r\n", settings.usbSerialBaud);
 
+        if (productVariant == RTK_FACET_FP)
+        {
+            systemPrintf("7) Serial console on the EXT connector (RS232) instead of USB: %s\r\n",
+                         settings.enableExtPort ? "Enabled" : "Disabled");
+            systemPrintf("8) Set EXT connector baud rate: %d bps\r\n", settings.extPortBaud);
+        }
+
         systemPrintln("x) Exit");
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
@@ -179,6 +186,26 @@ void menuPortsNoMux()
         }
         else if (incoming == 6)
             menuPortsToggleUsbSerialBaud();
+        else if ((incoming == 7) && (productVariant == RTK_FACET_FP))
+        {
+            settings.enableExtPort ^= 1;
+            extPortApply(); // The menu continues on the newly selected connector
+        }
+        else if ((incoming == 8) && (productVariant == RTK_FACET_FP))
+        {
+            systemPrint("Enter EXT connector baud rate (4800, 9600, 19200, 38400, 57600, 115200 or 230400): ");
+            int newBaud = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
+            if ((newBaud != INPUT_RESPONSE_GETNUMBER_EXIT) && (newBaud != INPUT_RESPONSE_GETNUMBER_TIMEOUT))
+            {
+                if (extPortBaudIsAllowed(newBaud))
+                {
+                    settings.extPortBaud = newBaud;
+                    extPortApply();
+                }
+                else
+                    systemPrintln("Error: Unsupported baud rate");
+            }
+        }
         else if (incoming == 'x')
             break;
         else if (incoming == INPUT_RESPONSE_GETNUMBER_EXIT)

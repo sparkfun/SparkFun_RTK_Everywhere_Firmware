@@ -992,6 +992,12 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_BAD_FORMAT);
             }
 
+            if ((strcmp(field, "extPortBaud") == 0) && (extPortBaudIsAllowed(strtoul(value, nullptr, 10)) == false))
+            {
+                commandSendErrorResponse(tokens[0], field, (char *)"Unsupported baud rate (4800 to 230400)");
+                return (CLI_BAD_FORMAT);
+            }
+
             // The GNSS data and radio ports: same range check as the serial menu (menuPorts.ino)
             if ((strcmp(field, "dataPortBaud") == 0) || (strcmp(field, "radioPortBaud") == 0))
             {

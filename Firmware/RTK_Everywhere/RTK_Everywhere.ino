@@ -1344,6 +1344,7 @@ void setup()
 
     DMW_b("beginUsbSerial");
     beginUsbSerial(); // Change USB serial to settings.usbSerialBaud. Must be after the direct connect modes above.
+    extPortApply();   // Facet FP: move the serial console to the EXT connector if enabled
 
     DMW_b("commandIndexFillActual");
     commandIndexFillActual(); // Shrink the commandIndex table now we're certain what GNSS we have

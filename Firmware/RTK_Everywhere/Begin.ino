@@ -1243,7 +1243,8 @@ void usbSerialSetBaud(uint32_t baudRate)
     usbSerialBaudActive = baudRate;
 
     // On Torch, UART0 may be muxed to LoRa. muxSelectUsb() applies the rate when USB is reconnected.
-    if (usbSerialIsSelected)
+    // On Facet FP, UART0 may be on the EXT connector. extPortApply() applies the rate when USB is reconnected.
+    if (usbSerialIsSelected && (extPortIsSelected() == false))
         uart0SetBaud(baudRate, SERIAL_8N1);
 }
 
@@ -1281,6 +1282,69 @@ void beginUsbSerial()
     systemPrintf("Changing USB serial to %dbps.\r\n",
                  settings.usbSerialBaud);
     usbSerialSetBaud(settings.usbSerialBaud);
+}
+
+//----------------------------------------
+// Facet FP EXT connector (RS232)
+// The EXT connector is reached from ESP32 UART0, the serial console, through SW1 and SW2. Moving the console
+// to EXT disconnects it from USB. beginGpioExpanderSwitches() connects UART0 to USB at every boot.
+//----------------------------------------
+static const uint32_t extPortAllowedRates[] = {4800, 9600, 19200, 38400, 57600, 115200, 230400};
+
+bool extPortBaudIsAllowed(uint32_t baudRate)
+{
+    for (int x = 0; x < (int)(sizeof(extPortAllowedRates) / sizeof(extPortAllowedRates[0])); x++)
+        if (extPortAllowedRates[x] == baudRate)
+            return true;
+    return false;
+}
+
+// Returns true when the serial console is on the EXT connector
+bool extPortIsSelected()
+{
+    return (productVariant == RTK_FACET_FP) && online.gpioExpanderSwitches && settings.enableExtPort;
+}
+
+// Connect the serial console to the EXT connector or USB, as settings.enableExtPort selects
+void extPortApply()
+{
+    if ((productVariant != RTK_FACET_FP) || (online.gpioExpanderSwitches == false))
+        return;
+
+    if (extPortBaudIsAllowed(settings.extPortBaud) == false)
+        settings.extPortBaud = 115200;
+
+    // SW1 (expander pin 0) is high while the console is on the EXT connector
+    int switches = gpioExpanderSwitchesRead();
+    bool onExtPort = (switches >= 0) && (switches & (1 << gpioExpanderSwitch_S1));
+
+    if (settings.enableExtPort)
+    {
+        if (onExtPort == false)
+        {
+            // Tell the USB user where the console went before it goes
+            systemPrintf("Serial console moving to the EXT connector at %dbps. Turn off enableExtPort (Web Config, "
+                         "Bluetooth or the EXT connector) to return it to USB.\r\n",
+                         settings.extPortBaud);
+            Serial.flush();
+            gpioExpanderSelectExtPort();
+        }
+        uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
+    }
+    else if (onExtPort)
+    {
+        Serial.flush();
+        gpioExpanderSelectUsbSerial();
+        uart0SetBaud(usbSerialBaudActive, SERIAL_8N1);
+        systemPrintln("Serial console is on USB");
+    }
+}
+
+// Called after enableExtPort or extPortBaud is set from the CLI or Web Config
+bool extPortAfterCommand(const char *settingName, void *settingData, int settingType)
+{
+    extPortApply();
+    return true;
 }
 
 //----------------------------------------
