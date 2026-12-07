@@ -1328,6 +1328,10 @@ void extPortApply()
                          settings.extPortBaud);
             Serial.flush();
             gpioExpanderSelectExtPort();
+
+            // Leave all menus and command modes, so the unit runs normally and its buttons work (ie, to enter
+            // Web Config)
+            forceMenuExit = true;
         }
         uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
     }
