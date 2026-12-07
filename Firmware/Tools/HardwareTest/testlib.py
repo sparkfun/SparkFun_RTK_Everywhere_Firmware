@@ -10,7 +10,9 @@
 #       ctx.check(r.is_error, "unknown command is an error")
 #
 # needs:    what the bench must provide: "bench" (nothing), "sky" (antenna with a sky view),
-#           "rtcm" (sky + a corrections source), "wifi" (an access point in hwtest_config.json)
+#           "rtcm" (sky + a corrections source), "wifi" (an access point in hwtest_config.json),
+#           "ethernet" (a cable to a network this computer can reach), and the pairs "sky_wifi",
+#           "sky_ethernet" and "sky_peer"
 # requires: a function of ctx.caps returning None (ok) or a string (the skip reason)
 # destructive: the test wipes user settings (factory reset); needs --allow-destructive
 #
@@ -151,6 +153,7 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
     reboots_before = len(dev.events.reboots)
     panics_before = len(dev.events.panics)
     ctx.expected_reboots = 0
+    ctx.expected_panics_until = 0.0  # A test that crashes the unit on purpose sets the time its panic ends
     peer = ctx.peer
     if peer:
         peer._result = res
@@ -186,7 +189,7 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
                 res.details.append(f"peer restore failed: {e}")
 
     # Crashes and reboots the test didn't ask for fail any test
-    new_panics = dev.events.panics[panics_before:]
+    new_panics = [p for p in dev.events.panics[panics_before:] if p.t > ctx.expected_panics_until]
     if new_panics:
         res.checks_failed.append("panic: " + new_panics[0].text)
     unexpected = len(dev.events.reboots) - reboots_before - ctx.expected_reboots

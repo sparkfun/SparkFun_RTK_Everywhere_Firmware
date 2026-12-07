@@ -272,6 +272,12 @@ void stateUpdate()
             if (online.gnss == false)
                 return;
 
+            // The current position becomes the fixed base position, so wait for a fix. Without one the position is
+            // zero: the receiver refuses it, and the zeros would overwrite the saved fixed base coordinates.
+            // changeState() says so once on entry
+            if (gnss->isFixed() == false)
+                return;
+
             // Copy current position into fixed base position
             settings.fixedBase = true;
             if (settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
@@ -730,6 +736,16 @@ void stateUpdate()
         break;
 
         case (STATE_NTPSERVER_SYNC): {
+            // The time pulse resyncs the clock every ~59 s. Without GNSS time the clock runs free: stop serving
+            // time once the last sync is older than three resyncs. tpISR() sets rtcSyncd again at the next good
+            // pulse.
+            if (rtcSyncd && ((millis() - lastRTCSync) > (3 * 60 * 1000)))
+            {
+                rtcSyncd = false;
+                if (settings.debugNtp)
+                    systemPrintln("NTP Server: no time pulse sync for 3 minutes");
+            }
+
             if (!rtcSyncd)
             {
                 if (settings.debugNtp)
@@ -874,6 +890,11 @@ void changeState(SystemState newState)
             arrow = " --> ";
         }
     }
+
+    // Base Assist uses the current position, so it waits in STATE_BASE_ASSIST_NOT_STARTED for a fix
+    if ((newState == STATE_BASE_ASSIST_NOT_STARTED) && (systemState != STATE_BASE_ASSIST_NOT_STARTED) &&
+        online.gnss && (gnss->isFixed() == false))
+        systemPrintln("Base Assist: waiting for a GNSS fix");
 
     // Start the fixed base start timeout
     if ((newState == STATE_BASE_FIXED_NOT_STARTED) && (systemState != STATE_BASE_FIXED_NOT_STARTED))

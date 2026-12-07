@@ -313,9 +313,16 @@ void udpServerStop()
         // Stop the UDP server
         if (settings.debugUdpServer && (!inMainMenu))
             systemPrintln("UDP server stopping");
+
+        // handleGnssDataTask holds ringBufferSemaphore while it writes to the UDP server. Take it so the
+        // server isn't freed in the middle of a write
+        bool locked = (ringBufferSemaphore != nullptr) &&
+                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
         udpServer->stop();
         delete udpServer;
         udpServer = nullptr;
+        if (locked)
+            xSemaphoreGive(ringBufferSemaphore);
     }
 
     // Stop using the network

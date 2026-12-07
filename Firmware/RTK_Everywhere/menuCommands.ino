@@ -534,10 +534,15 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"autoFirmwareCheckMinutes", 1, 999999},                            //
     {"correctionsSourcesLifetime", 5, 120},                             // Seconds
     {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
+    {"ethernetNtpPort", 1, 65535},                                      //
     {"loraCoordinationFrequency", 903.0, 927.0},                        // MHz
     {"loraTransmitGain", 0, 13},                                        // dB
     {"minCN0", 0, 60},                                                  // dBHz
     {"minElev", 0, 90},                                                 // Degrees
+    {"ntpPollExponent", 3, 17},                                         // 2^n seconds
+    {"ntpPrecision", -30, 0},                                           // 2^n seconds
+    {"ntpRootDelay", 0, 1000000},                                       // Microseconds
+    {"ntpRootDispersion", 0, 1000000},                                  // Microseconds
     {"observationPositionAccuracy", 1.0, maxObservationPositionAccuracy}, // Meters
     {"observationSeconds", 60, 60 * 10},                                //
     {"pplFixTimeoutS", 0, 3600},                                        //
@@ -1140,6 +1145,14 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 // Force exit all config menus and/or command modes to allow OTA state machine to run
                 forceMenuExit = true;
                 return (CLI_EXIT); // Exit the CLI to allow OTA state machine to run
+            }
+            else if (ENABLE_DEVELOPER && (strcmp(tokens[1], "PANIC") == 0))
+            {
+                // Crash on purpose to test the panic handling: the unit should reboot and report ESP_RST_PANIC
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                delay(50); // Allow for final print
+                volatile uint32_t *badAddress = nullptr;
+                *badAddress = 0; // StoreProhibited
             }
             else if (strcmp(tokens[1], "REBOOT") == 0)
             {

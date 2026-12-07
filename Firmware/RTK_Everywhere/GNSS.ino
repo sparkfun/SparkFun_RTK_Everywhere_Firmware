@@ -705,6 +705,22 @@ bool gnssConfigureComplete()
     return (false);
 }
 
+// GSV is large and changes slowly, so it is never output faster than once per second. A slower rate set by the
+// user is kept. rate is the number of solutions between outputs (ZED, LG290P), 0 is off. The setting itself is
+// not changed, only the rate sent to the receiver.
+uint8_t gnssLimitGsvRate(uint8_t rate, uint32_t msBetweenSolutions)
+{
+    if ((rate == 0) || (msBetweenSolutions == 0))
+        return (rate);
+
+    uint32_t minimumRate = (1000 + msBetweenSolutions - 1) / msBetweenSolutions; // Solutions per second, rounded up
+    if (minimumRate > 255)
+        minimumRate = 255;
+    if (rate < minimumRate)
+        rate = minimumRate;
+    return (rate);
+}
+
 // Returns true if the state machine is waiting on the GNSS to complete a mode change (Rover, Base, Survey-in,
 // Fixed base). These requests are serviced immediately rather than waiting for the BLE command channel to go idle.
 bool gnssModeChangePending()

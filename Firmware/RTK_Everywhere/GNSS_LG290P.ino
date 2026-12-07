@@ -2324,6 +2324,10 @@ bool GNSS_LG290P::setMessagesNMEA()
             {
                 int msgRate = settings.lg290pMessageRatesNMEA[messageNumber];
 
+                // GSV is counted in fixes: no faster than 1Hz
+                if (strcmp(lgMessagesNMEA[messageNumber].msgTextName, "GSV") == 0)
+                    msgRate = gnssLimitGsvRate(msgRate, settings.measurementRateMs);
+
                 // On Postcard: disable NMEA output on UART3 RADIO
                 // On TX2: we are using UART1 as a pseudo radio port, so disable NMEA output there
                 // On Facet FP LG290P with Tilt: UART3 feeds the IMU. GGA/GST/RMC will be enabled below.
@@ -2865,7 +2869,10 @@ bool GNSS_LG290P::setRate(double secondsBetweenSolutions)
             response &= _lg290p->setFixInterval(msBetweenSolutions, false); // resetAfter = false
 
             if (response == true)
-                gnssConfigure(GNSS_CONFIG_RESET); // Reboot receiver to apply changes
+            {
+                gnssConfigure(GNSS_CONFIG_RESET);             // Reboot receiver to apply changes
+                gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA); // GSV limit depends on the fix rate
+            }
         }
         else if (settings.debugGnssConfig)
             systemPrintf("setRate: receiver already at %d ms\r\n", msBetweenSolutions);

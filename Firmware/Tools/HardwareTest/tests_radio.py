@@ -154,7 +154,8 @@ def espnow_pair_timeout(ctx):
         ctx.metric("pairing_s", round(elapsed, 1) if elapsed else None)
         ctx.metric("pair_broadcasts", len(scans))
         ctx.check(idx is not None, "pairing times out")
-        ctx.check(elapsed is not None and 28 <= elapsed <= 40, f"after about 30 s ({elapsed and round(elapsed, 1)} s)")
+        # Measured from the first broadcast, which can come a few seconds into the 30 s pairing window
+        ctx.check(elapsed is not None and 25 <= elapsed <= 40, f"after about 30 s ({elapsed and round(elapsed, 1)} s)")
         ctx.check(len(scans) >= 20, f"pairing broadcasts about once a second ({len(scans)})")
         success = [l for l in dev.lines_since(since) if "Pairing complete" in l or "UPDATEPAIR" in l]
         ctx.check(not success, f"no pairing reported ({success[:1]})")

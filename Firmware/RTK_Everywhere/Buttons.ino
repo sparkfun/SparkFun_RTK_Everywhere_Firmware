@@ -129,10 +129,41 @@ void buttonRead()
     }
 }
 
+// Developer builds: a button release can be injected from the USB serial console, '{' for the function (or only)
+// button and '}' for the power button, to test the display menus without pressing buttons. The pad has five
+// buttons, so the spare entries of gpioExpander_wasReleased[] hold the injected releases: no new RAM.
+const uint8_t buttonInjectFunction = 5;
+const uint8_t buttonInjectPower = 6;
+
+void buttonInjectRelease(bool powerButton)
+{
+    gpioExpander_wasReleased[powerButton ? buttonInjectPower : buttonInjectFunction] = true;
+    systemPrintf("BTN,%s,%lu\r\n", powerButton ? "P" : "F", millis());
+}
+
 // Check if a previously pressed button has been released
 bool buttonReleased()
 {
     bool wasReleased = false;
+
+    if (ENABLE_DEVELOPER)
+    {
+        bool dualButtons = (online.functionButton == true) && (online.powerButton == true);
+        if (gpioExpander_wasReleased[buttonInjectFunction] == true)
+        {
+            gpioExpander_wasReleased[buttonInjectFunction] = false;
+            if (dualButtons)
+                dualButton_lastReleased = dualButton_function;
+            wasReleased = true;
+        }
+        if (gpioExpander_wasReleased[buttonInjectPower] == true)
+        {
+            gpioExpander_wasReleased[buttonInjectPower] = false;
+            if (dualButtons)
+                dualButton_lastReleased = dualButton_power;
+            wasReleased = true;
+        }
+    }
 
     // If this system has only one button (Facet mosaic, Torch, Torch X2) and it
     // was released, return true.

@@ -197,6 +197,13 @@ void updateLora()
         break;
 
     case (LORA_IDLE):
+        // Facet FP: the GNSS UART2 feeds the radio's data port directly. Configure the radio only once the GNSS
+        // has finished changing mode: the LG290P resets when it moves between rover and base, and a glitch on
+        // its UART2 after the radio is configured stops the data port of LoRa firmware 3.0.1 until the radio is
+        // power cycled. The base then transmits nothing while it reports LORA_TX.
+        if ((present.loraDedicatedUart == true) && loraGnssModeChanging())
+            break;
+
         if (inBaseMode() && settings.fixedBase == true)
         {
             if (settings.debugLora == true)
@@ -685,6 +692,33 @@ void loraBeginFirmwareUpdate()
     ESP.restart();
 }
 
+// Facet FP: return true while the GNSS may still reset or reconfigure its UART2 for a mode change
+bool loraGnssModeChanging()
+{
+    switch (systemState)
+    {
+    case STATE_ROVER_NOT_STARTED:
+    case STATE_BASE_CASTER_NOT_STARTED:
+    case STATE_BASE_ASSIST_NOT_STARTED:
+    case STATE_BASE_NOT_STARTED:
+        return (true);
+    default:
+        return (gnssModeChangePending());
+    }
+}
+
+// Facet FP: set the GNSS UART2 baud rate now, before the radio is configured, instead of later from gnssUpdate()
+void loraSetGnssRadioBaud()
+{
+    if (gnss->setBaudRateRadio(getBaudRateForGnssRadio()) == true)
+    {
+        gnssConfigureClear(GNSS_CONFIG_BAUD_RATE_RADIO);
+        gnssConfigure(GNSS_CONFIG_SAVE); // Request receiver commit this change to NVM
+    }
+    else
+        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO); // Try again from gnssUpdate()
+}
+
 void loraSetupTransmit()
 {
     // If platform has a dedicated LoRa UART - i.e. Facet FP
@@ -693,7 +727,7 @@ void loraSetupTransmit()
     if (present.loraDedicatedUart == true)
     {
         gpioExpanderSelectLoraCommunication();
-        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+        loraSetGnssRadioBaud();
     }
 
     loraSetup(true);
@@ -707,7 +741,7 @@ void loraSetupReceive()
     if (present.loraDedicatedUart == true)
     {
         gpioExpanderSelectLoraCommunication();
-        gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
+        loraSetGnssRadioBaud();
     }
 
     loraSetup(false);
@@ -1852,9 +1886,12 @@ HardwareSerial * loraEsp32UartSelect()
     // Select the ESP32 UART that connects to the LoRa chip
     if (productVariant == RTK_TORCH)
     {
-        //Select the serial port
+        // The radio's bootloader UART is muxed with the UM980 on ESP32 UART1. Use the GNSS UART object
+        // when the GNSS is running: the firmware update stops the GNSS tasks first (otaStateFirmwareUpdate)
         if (serialGNSS == nullptr)
             loraSerial = new HardwareSerial(1);
+        else
+            loraSerial = serialGNSS;
     }
     else if (productVariant == RTK_FACET_FP)
     {
@@ -1932,9 +1969,13 @@ void loraEsp32UartRestore(HardwareSerial * loraSerial)
         {
             if (loraSerial != &Serial)
             {
+                // Back to the UM980 at the rate the GNSS UART was started with (beginGnssUart)
+                uint32_t gnssRate = settings.dataPortBaud;
+                forceGnssCommunicationRate(gnssRate);
                 loraSerial->flush();
                 loraSerial->end();
-                loraSerial->begin(settings.dataPortBaud, SERIAL_8N1, pin_GnssUart_RX, pin_GnssUart_TX);
+                loraSerial->begin(gnssRate, SERIAL_8N1, pin_GnssUart_RX, pin_GnssUart_TX);
+                loraSerial->setRxFIFOFull(settings.serialGNSSRxFullThreshold);
             }
         }
         else if (productVariant == RTK_FACET_FP)
@@ -1955,15 +1996,26 @@ void loraSerialCapture(HardwareSerial * loraSerial, uint32_t serialConfig)
     if (productVariant == RTK_TORCH)
     {
         if (loraSerial == &Serial)
+        {
             // Connect ESP32 UART 0 to LoRa / STM32WL UART 2
             muxSelectLoRaCommunication(serialConfig);
-        else
-            // Connect ESP32 UART 1 to LoRa / STM32WL UART 1
-            muxSelectLoRaConfigure();
+            return;
+        }
+
+        // Connect ESP32 UART 1 to LoRa / STM32WL UART 1 (shared with the UM980)
+        muxSelectLoRaConfigure();
     }
     else if (productVariant == RTK_FACET_FP)
-        // Connect ESP32 UART 2 to LoRa / STM32WL UART 2
+        // Connect ESP32 UART 2 to LoRa / STM32WL UART 2 (shared with the IMU)
         gpioExpanderSelectLoraConfigure();
+    else
+        return;
+
+    // While switched to the other device (Torch UM980, Facet FP IMU), its output kept arriving on this UART.
+    // Discard it, so a stale byte isn't taken as the STM32 bootloader's ACK (0x79) or NACK (0x1F). Wait one byte
+    // time first for a byte already on the wire.
+    delayMicroseconds(200);
+    serialInputClear(loraSerial);
 }
 
 //----------------------------------------
@@ -2244,7 +2296,7 @@ bool stm32StreamFirmware(const char * subsystem,
                          uint8_t * buffer,
                          size_t packetBytes)
 {
-    HardwareSerial * loraSerial;
+    HardwareSerial * loraSerial = nullptr;
     size_t remainingBytes;
     bool success;
 
@@ -2263,6 +2315,8 @@ bool stm32StreamFirmware(const char * subsystem,
 
         // Get the ESP32 UART that connects to the LoRa chip
         loraSerial = loraEsp32UartSelect();
+        if (loraSerial == nullptr)
+            break;
         loraEsp32UartConfigure8E1(loraSerial);
 
         // Enter the bootloader and erase flash
@@ -2364,11 +2418,16 @@ bool stm32StreamFirmware(const char * subsystem,
     if (remainingBytes && settings.debugFirmwareUpdate)
         systemPrintf("remainingBytes: %d\r\n", remainingBytes);
 
-    // Display the firmware version
-    loraGetVersion(loraSerial, subsystem, chip);
+    if (loraSerial)
+    {
+        // Display the firmware version. On the Torch the radio answers AT commands on its other UART (shared with
+        // USB), not this one; its version is read at the next boot.
+        if (productVariant != RTK_TORCH)
+            loraGetVersion(loraSerial, subsystem, chip);
 
-    // Restore the UART configuration
-    loraEsp32UartRestore(loraSerial);
+        // Restore the UART configuration
+        loraEsp32UartRestore(loraSerial);
+    }
     return success;
 }
 
