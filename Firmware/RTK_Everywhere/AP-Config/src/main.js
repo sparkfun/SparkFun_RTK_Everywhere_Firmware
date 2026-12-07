@@ -334,6 +334,7 @@ function parseIncoming(msg) {
 
                 ge("messageRateInfoText").setAttribute('data-bs-original-title', 'The GNSS can output NMEA and RTCMv3 at different rates. For NMEA: select a stream for each message, and set an interval for each stream. For RTCMv3: set an interval for each message group, and enable individual messages.');
                 ge("rtcmRateInfoText").setAttribute('data-bs-original-title', 'RTCM is transmitted by the base at a default of 1Hz for messages 1005, MSM4, and 0.1Hz for 1033. This can be lowered for radios with low bandwidth or tailored to transmit any/all RTCM messages. Limits: 0.1 to 600.');
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. Status messages continue on the main USB serial port. Default: Disabled");
                 ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
                 setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
             }
@@ -620,6 +621,14 @@ function parseIncoming(msg) {
             ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
             ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
             ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
+            if (facetFPGNSS == "Mosaic-X5") {
+                // The mosaic-X5 outputs GNSS data on its own USB port, not through the ESP32 serial console
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. Status messages continue on the main USB serial port. Default: Disabled");
+            }
+            else {
+                ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
+                setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) over the selected connection (USB, or EXT when 'Enable Serial Console on EXT' is on) instead of status messages. Default: Disabled");
+            }
             setInfoText("radioPortBaudInfoText", "The baud rate of the DATA connector (JST, 3.3V TTL serial) under the microSD cover. The DATA connector is disconnected while LoRa is enabled. Default: 57600bps");
             hide("dataPortBaudDropdown");
             setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio or other device connected to the DATA connector. This source is used when it is the highest-priority active source in Corrections Priorities. The DATA connector is disconnected while LoRa is enabled. Default: Enabled"
