@@ -1502,8 +1502,9 @@ void createNMEASentence(customNmeaType_e textID, char *nmeaMessage, size_t sizeO
 //----------------------------------------
 void getDefaultSettings(struct Settings *tempSettings)
 {
-    static const Settings defaultSettings;
-    memcpy(tempSettings, &defaultSettings, sizeof(defaultSettings));
+    // Construct the defaults directly in the destination. A static copy of the defaults would keep a second
+    // Settings struct (over 4KB) in internal RAM
+    new (tempSettings) Settings();
 }
 
 //----------------------------------------
