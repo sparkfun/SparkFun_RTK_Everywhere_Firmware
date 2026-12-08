@@ -178,7 +178,7 @@ void btReadTask(void *e)
                     else
                     {
                         // Ignore this escape character, pass it along to the output
-                        addToGnssBuffer(btEscapeCharacter);
+                        btPassToGnss(btEscapeCharacter);
                     }
                 }
 
@@ -187,7 +187,7 @@ void btReadTask(void *e)
                     // Pass any escape characters that turned out to not be a complete escape sequence
                     while (btEscapeCharsReceived-- > 0)
                     {
-                        addToGnssBuffer(btEscapeCharacter);
+                        btPassToGnss(btEscapeCharacter);
                     }
 
                     // Pass byte to GNSS receiver or to system
@@ -196,16 +196,10 @@ void btReadTask(void *e)
                     // UART RX can be corrupted by UART TX
                     // See issue: https://github.com/sparkfun/SparkFun_RTK_Firmware/issues/469
                     // serialGNSS->write(incoming);
-                    addToGnssBuffer(incoming);
+                    btPassToGnss(incoming);
 
                     btLastByteReceived = millis();
                     btEscapeCharsReceived = 0; // Update timeout check for escape char and partial frame
-
-                    bluetoothIncomingRTCM = true;
-
-                    // Record the arrival of RTCM from the Bluetooth connection (a phone or tablet is providing the RTCM
-                    // via NTRIP). This resets the RTCM timeout used on the L-Band.
-                    rtcmLastPacketReceived = millis();
 
                 } // End just a character in the stream
 
@@ -237,6 +231,59 @@ void btReadTask(void *e)
     vTaskDelete(NULL);
 }
 
+// Bluetooth serial: true when this byte completes an RTCM frame with a good CRC. A phone app can send
+// other bytes, such as line endings when it connects, and those are not corrections.
+bool btRtcmFrameComplete(uint8_t data)
+{
+    static uint16_t frameBytes = 0;  // Bytes of the current frame so far, 0 while waiting for the preamble
+    static uint16_t frameLength = 0; // Preamble + 2 length bytes + payload + 3 CRC bytes
+    static uint32_t crc = 0;
+
+    if (frameBytes == 0)
+    {
+        if (data != 0xd3)
+            return false;
+        crc = 0;
+    }
+
+    // CRC-24Q over the whole frame, including its own CRC, is zero for a good frame
+    crc = ((crc << 8) ^ semp_crc24qTable[data ^ ((crc >> 16) & 0xff)]) & 0x00ffffff;
+    frameBytes++;
+
+    if (frameBytes == 2)
+    {
+        if (data & 0xfc) // The 6 reserved bits must be zero - not a frame
+        {
+            frameBytes = 0;
+            return false;
+        }
+        frameLength = (data & 0x03) << 8;
+    }
+    else if (frameBytes == 3)
+        frameLength = 3 + (frameLength | data) + 3;
+    else if (frameBytes == frameLength)
+    {
+        frameBytes = 0;
+        return (crc == 0);
+    }
+    return false;
+}
+
+// Bluetooth serial: pass a byte along to the GNSS. Only a complete RTCM frame counts as corrections
+// arriving over Bluetooth, for the display, the L-Band timeout and the correction source priorities.
+void btPassToGnss(uint8_t data)
+{
+    if (btRtcmFrameComplete(data))
+    {
+        btRtcmFrameReceived = true; // sendGnssBuffer() records Bluetooth as a correction source
+        bluetoothIncomingRTCM = true;
+
+        // A phone or tablet is providing RTCM via NTRIP. This resets the RTCM timeout used on the L-Band.
+        rtcmLastPacketReceived = millis();
+    }
+    addToGnssBuffer(data);
+}
+
 // Add byte to buffer that will be sent to GNSS
 // We cannot write single characters to the ZED over I2C (as this will change the address pointer)
 void addToGnssBuffer(uint8_t incoming)
@@ -253,7 +300,18 @@ void addToGnssBuffer(uint8_t incoming)
 // Push the buffered data in bulk to the GNSS
 void sendGnssBuffer()
 {
-    if (correctionLastSeen(CORR_BLUETOOTH))
+    // Only a complete RTCM frame makes Bluetooth a correction source. Other bytes (line endings, UBX
+    // configuration) still reach the GNSS while Bluetooth is the correction source, or while there is none.
+    bool sendToGnss;
+    if (btRtcmFrameReceived)
+    {
+        btRtcmFrameReceived = false;
+        sendToGnss = correctionLastSeen(CORR_BLUETOOTH);
+    }
+    else
+        sendToGnss = (correctionGetSource() == CORR_BLUETOOTH) || (correctionGetSource() == CORR_NUM);
+
+    if (sendToGnss)
     {
         sempParseNextBytes(rtcmParse, bluetoothOutgoingToGnss,
                            bluetoothOutgoingToGnssHead); // Parse the data for RTCM1005/1006

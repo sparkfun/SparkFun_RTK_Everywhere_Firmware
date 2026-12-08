@@ -884,6 +884,7 @@ TaskHandle_t idleTaskHandle[MAX_CPU_CORES];
 uint32_t max_idle_count = MAX_IDLE_TIME_COUNT;
 
 bool bluetoothIncomingRTCM;
+bool btRtcmFrameReceived; // A complete RTCM frame arrived over Bluetooth serial since the last sendGnssBuffer()
 bool bluetoothOutgoingRTCM;
 bool netIncomingRTCM;
 volatile bool netOutgoingRTCM;
