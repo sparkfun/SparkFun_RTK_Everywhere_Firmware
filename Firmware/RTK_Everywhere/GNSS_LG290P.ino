@@ -2589,20 +2589,26 @@ bool GNSS_LG290P::setMessagesRTCMBase()
             // Check if this RTCM message is supported by the current LG290P firmware
             if (lg290pFirmwareVersionInt >= lgMessagesRTCM[messageNumber].firmwareVersionSupported)
             {
+                bool messageSet;
+
                 // If firmware is v1.4 or higher, use setMessageRateOnPort, otherwise setMessageRate
                 if (lg290pFirmwareVersionInt >= 104)
                     // Enable this message, at this rate, on this port
-                    response &=
+                    messageSet =
                         _lg290p->setMessageRateOnPort(lgMessagesRTCM[messageNumber].msgTextName, rate, portNumber,
                                                       lgMessagesRTCM[messageNumber].msgVersionOffset);
                 else
                     // Enable this message, at this rate
-                    response &= _lg290p->setMessageRate(lgMessagesRTCM[messageNumber].msgTextName, rate,
-                                                        lgMessagesRTCM[messageNumber].msgVersionOffset);
+                    messageSet = _lg290p->setMessageRate(lgMessagesRTCM[messageNumber].msgTextName, rate,
+                                                         lgMessagesRTCM[messageNumber].msgVersionOffset);
 
-                if (response == false && settings.debugGnss)
-                    systemPrintf("Enable RTCM failed at messageNumber %d %s\r\n", messageNumber,
-                                 lgMessagesRTCM[messageNumber].msgTextName);
+                // If any one of the commands fails, report failure overall
+                response &= messageSet;
+
+                // Report only the message that failed, not every message after it
+                if (messageSet == false && settings.debugGnss)
+                    systemPrintf("Enable RTCM failed on port %d at messageNumber %d %s\r\n", portNumber,
+                                 messageNumber, lgMessagesRTCM[messageNumber].msgTextName);
             }
 
             // If any message is enabled, enable RTCM output
@@ -2682,21 +2688,24 @@ bool GNSS_LG290P::setMessagesRTCMRover()
             // Check if this RTCM message is supported by the current LG290P firmware
             if (lg290pFirmwareVersionInt >= lgMessagesRTCM[messageNumber].firmwareVersionSupported)
             {
+                bool messageSet;
+
                 // If firmware is v1.4 or higher, use setMessageRateOnPort, otherwise setMessageRate
                 if (lg290pFirmwareVersionInt >= 104)
-                {
-                    // If any one of the commands fails, report failure overall
-                    response &=
+                    messageSet =
                         _lg290p->setMessageRateOnPort(lgMessagesRTCM[messageNumber].msgTextName, rate, portNumber,
                                                       lgMessagesRTCM[messageNumber].msgVersionOffset);
-                }
                 else
-                    response &= _lg290p->setMessageRate(lgMessagesRTCM[messageNumber].msgTextName, rate,
-                                                        lgMessagesRTCM[messageNumber].msgVersionOffset);
+                    messageSet = _lg290p->setMessageRate(lgMessagesRTCM[messageNumber].msgTextName, rate,
+                                                         lgMessagesRTCM[messageNumber].msgVersionOffset);
 
-                if (response == false && (settings.debugGnss || settings.debugGnssConfig))
-                    systemPrintf("Enable RTCM failed at messageNumber %d %s\r\n", messageNumber,
-                                 lgMessagesRTCM[messageNumber].msgTextName);
+                // If any one of the commands fails, report failure overall
+                response &= messageSet;
+
+                // Report only the message that failed, not every message after it
+                if (messageSet == false && (settings.debugGnss || settings.debugGnssConfig))
+                    systemPrintf("Enable RTCM failed on port %d at messageNumber %d %s\r\n", portNumber,
+                                 messageNumber, lgMessagesRTCM[messageNumber].msgTextName);
 
                 // If any message is enabled, enable RTCM output
                 if (settings.lg290pMessageRatesRTCMRover[messageNumber] > 0)
