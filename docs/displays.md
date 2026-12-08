@@ -184,19 +184,10 @@ The RTK Everywhere Firmware will display an additional icon to show which correc
 
 The corrections source icon will appear on the bottom row of the OLED display, just left of the logging icon.
 
-In the 1.3" screenshot below, RTK corrections are being delivered by PointPerfect over IP / MQTT:
-
-<figure markdown>
-![RTK Everywhere corrections source icon](./img/Corrections/SparkFun%20RTK%20Corrections%20Source%20Icon.png)
-<figcaption markdown>
-PointPerfect (IP / MQTT) corrections
-</figcaption>
-</figure>
-
 In the 1.3" screenshot below, PPP services are enabled, and the PPP signal is detected over HAS E6:
 
 <figure markdown>
-![RTK Postcard receiving PPP signal](<>./img/Displays/SparkFun RTK Postcard PPP Enabled Icon.png>)
+![RTK Postcard receiving PPP signal](<./img/Displays/SparkFun RTK Postcard PPP Enabled Icon.png>)
 <figcaption markdown>
 PPP Corrections
 </figcaption>
@@ -223,7 +214,7 @@ From left to right: External Radio; ESP-NOW; LoRa Radio; Bluetooth; PPP
 <figure markdown>
 ![RTK Everywhere corrections source icons](./img/Corrections/SparkFun%20RTK%20Corrections%20Source%20Icons%202.png)
 <figcaption markdown>
-From left to right: USB Serial; TCP (NTRIP); L-Band; IP (PointPerfect/MQTT)
+From left to right: USB Serial; TCP (NTRIP); L-Band
 </figcaption>
 </figure>
 

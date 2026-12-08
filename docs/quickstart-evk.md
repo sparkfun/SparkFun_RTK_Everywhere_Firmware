@@ -77,7 +77,7 @@ Are you using [Android](#android) or [iOS](#ios)?
 	</figcaption>
 	</figure>
 
-To improve the accuracy (down to 1.4cm), you now need to enable the PointPerfect corrections. Continue reading the [RTK Crash Course](#rtk-crash-course).
+To improve the accuracy (down to 1.4cm), you now need to provide RTK corrections. Continue reading the [RTK Crash Course](#rtk-crash-course).
 
 ## iOS
 
@@ -148,15 +148,15 @@ The software options for Apple iOS are much more limited because Apple products 
 	</figcaption>
 	</figure>
 
-To improve the accuracy (down to 1.4cm), you now need to enable the PointPerfect corrections. Continue reading the [RTK Crash Course](#rtk-crash-course).
+To improve the accuracy (down to 1.4cm), you now need to provide RTK corrections. Continue reading the [RTK Crash Course](#rtk-crash-course).
 
 ## RTK Crash Course
 
 To get centimeter accuracy we need to provide the RTK unit with correction values. Corrections, often called RTCM, help the RTK unit refine its position calculations. RTCM (Radio Technical Commission for Maritime Services) can be obtained from a variety of sources but they fall into three buckets: Commercial, Public, and Civilian Reference Stations.
 
-To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use PointPerfect Flex for $15 a month.
+To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
 
-{% include "using_pointperfect_flex.md" %}
+{% include "using_ntrip_on_phone.md" %}
 
 ## Common Gotchas
 

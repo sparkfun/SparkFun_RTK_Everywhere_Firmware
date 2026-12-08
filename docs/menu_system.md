@@ -64,7 +64,6 @@ In order of appearance:
 - WiFi MAC (full)
 - System Uptime
 - NTRIP Client/Server uptime (if enabled)
-- MQTT Client uptime (if enabled)
 - Parser statistics
 
 ## Mode Switch
