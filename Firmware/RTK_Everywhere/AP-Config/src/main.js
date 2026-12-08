@@ -396,7 +396,7 @@ function parseIncoming(msg) {
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('Disabled', '0');
                 select.add(newOption, undefined);
-                newOption = new Option('B2P PPP', '1');
+                newOption = new Option('B2b PPP', '1');
                 select.add(newOption, undefined);
                 newOption = new Option('E6/HAS', '2');
                 select.add(newOption, undefined);
@@ -469,7 +469,7 @@ function parseIncoming(msg) {
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('Disabled', '0');
                 select.add(newOption, undefined);
-                newOption = new Option('B2P PPP', '1');
+                newOption = new Option('B2b PPP', '1');
                 select.add(newOption, undefined);
                 newOption = new Option('E6/HAS', '2');
                 select.add(newOption, undefined);
@@ -551,7 +551,7 @@ function parseIncoming(msg) {
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('Disabled', '0');
                 select.add(newOption, undefined);
-                newOption = new Option('B2P PPP', '1');
+                newOption = new Option('B2b PPP', '1');
                 select.add(newOption, undefined);
                 newOption = new Option('E6/HAS', '2');
                 select.add(newOption, undefined);
@@ -1523,7 +1523,7 @@ function validateFields() {
     //Base Config
     if (ge("baseTypeSurveyIn").checked == true) {
         checkElementValue("observationSeconds", 60, 600, "Must be between 60 to 600", "collapseBaseConfig");
-        checkElementValue("observationPositionAccuracy", 1, 5.1, "Must be between 1.0 to 5.0", "collapseBaseConfig");
+        checkElementValue("observationPositionAccuracy", 1, 10, "Must be between 1.0 to 10.0", "collapseBaseConfig");
     }
     else {
         if (ge("fixedBaseCoordinateTypeECEF").checked == true) {
@@ -1632,7 +1632,7 @@ function validateFields() {
     }
 
     if (ge("shutdownNoChargeTimeoutMinutesCheckbox").checked == true) {
-        checkElementValue("shutdownNoChargeTimeoutMinutes", 0, 604800, "Must be 0 to 604,800", "collapseSystemConfig");
+        checkElementValue("shutdownNoChargeTimeoutMinutes", 0, 10080, "Must be 0 to 10,080", "collapseSystemConfig");
     }
 
     //Ethernet
