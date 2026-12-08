@@ -151,12 +151,11 @@ RTK_Everywhere.ino
          // flags.
 #endif   // ENABLE_DEVELOPER
 
-// If no token is available at compile time, mark this firmware as version 'd99.99'
-// TOKENS are passed in from compiler extra flags
-#ifndef POINTPERFECT_IP_TOKEN
+// If no version is passed in from the compiler extra flags, mark this firmware as version 'd99.99'
+#ifndef FIRMWARE_VERSION_MAJOR
 #define FIRMWARE_VERSION_MAJOR 99
 #define FIRMWARE_VERSION_MINOR 99
-#endif // POINTPERFECT_IP_TOKEN
+#endif // FIRMWARE_VERSION_MAJOR
 
 // Define the RTK board identifier:
 //  This is an int which is unique to this variant of the RTK hardware which allows us
