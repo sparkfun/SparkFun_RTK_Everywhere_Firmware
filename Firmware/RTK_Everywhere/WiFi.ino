@@ -1914,6 +1914,9 @@ void RTK_WIFI::softApEventHandler(arduino_event_id_t event, arduino_event_info_t
         if (settings.debugWifiState)
             systemPrintln("Device connected to Soft AP!");
         wifiSoftApConnected = true;
+
+        // Provide audible feedback when a phone or laptop joins the access point
+        beepPlay(BEEP_MODE_ENTER);
         break;
     case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
         if (settings.debugWifiState)

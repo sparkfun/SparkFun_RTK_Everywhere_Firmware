@@ -592,7 +592,7 @@ typedef enum
     BEEP_TILT_CORRECTING,  // Tilt compensation is active
     BEEP_TILT_STOPPED,     // Tilt compensation lost or stopped
     BEEP_TILT_HEARTBEAT,   // Tilt compensation still active
-    BEEP_MODE_ENTER,       // Entering web config
+    BEEP_MODE_ENTER,       // Entering web config, or a device joined the access point
     BEEP_MODE_EXIT,        // Leaving web config or direct connect
     BEEP_POWER_OFF,
     BEEP_LORA_DATA, // Data received while in LoRa direct connect
