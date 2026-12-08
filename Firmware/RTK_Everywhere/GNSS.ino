@@ -1112,17 +1112,31 @@ bool gnssDetectReceiverType()
                     gnssPresentByPriority.push_back(index);
             }
 
-            // Step through the _present detection routines in order of priority
-            for (auto it = gnssPresentByPriority.begin(); it != gnssPresentByPriority.end(); it = std::next(it))
+            // Step through the _present detection routines in order of priority. A receiver that does not
+            // answer (ie, an LG290P hung after power on) is reset and tested a second time.
+            for (int attempt = 0; attempt < 2; attempt++)
             {
-                if (gnssSupportRoutines[*it]._present())
+                if (attempt > 0)
                 {
-                    systemPrintf("Auto-detected GNSS receiver: %s\r\n",
-                                gnssSupportRoutines[*it].name);
-                    settings.detectedGnssReceiver = gnssSupportRoutines[*it]._receiver;
-                    recordSystemSettings(); // Record the detected GNSS receiver and avoid this test in the future
-                    break;
+                    systemPrintln("GNSS receiver not identified. Resetting the GNSS and trying again");
+                    gpioExpanderDetectGnssForced(); // Reset the GNSS
+                    gpioGnssBoot();                 // Tell GNSS to run
                 }
+
+                for (auto it = gnssPresentByPriority.begin(); it != gnssPresentByPriority.end(); it = std::next(it))
+                {
+                    if (gnssSupportRoutines[*it]._present())
+                    {
+                        systemPrintf("Auto-detected GNSS receiver: %s\r\n",
+                                    gnssSupportRoutines[*it].name);
+                        settings.detectedGnssReceiver = gnssSupportRoutines[*it]._receiver;
+                        recordSystemSettings(); // Record the detected GNSS receiver and avoid this test in the future
+                        break;
+                    }
+                }
+
+                if (settings.detectedGnssReceiver != GNSS_RECEIVER_UNKNOWN)
+                    break;
             }
         }
 

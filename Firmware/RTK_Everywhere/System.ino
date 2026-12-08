@@ -2671,8 +2671,8 @@ bool gpioExpanderDetectGnssCommon(bool forceDetection)
             gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_GNSS_Reset, LOW);
 
             // Flex LG290P with Tilt does not reset unless we delay just a little...
-            if (forceDetection)
-                delayMicroseconds(50); // 250 OK. 100 OK. 50 OK. 25 OK. 10 not OK.
+            // Needed on every detection, not only forced ones: a hung LG290P is only recovered by this reset
+            delayMicroseconds(50); // 250 OK. 100 OK. 50 OK. 25 OK. 10 not OK.
 
             // Clock is ticking! Be quick!
             // Set GNSS Reset to INPUT as fast as possible
