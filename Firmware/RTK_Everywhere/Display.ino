@@ -227,15 +227,20 @@ void HYBRID_DISPLAY::displayMessage(void)
         display(true, false); // Partial update on first call, send all pixels
     _displayContent = MESSAGE;
 }
+// True when the next displayRegular() will be a full update
+bool HYBRID_DISPLAY::fullUpdateDue(void)
+{
+    if (_forceFullUpdate)
+        return true;
+    if (dtSuppressFullUpdate() || _holdFullUpdates)
+        return false; // DisplayTest.ino ghosting test, or the setup menu - partial updates only
+    unsigned long sinceFullUpdate = millis() - _lastFullUpdate;
+    return (_fullUpdateWanted && (sinceFullUpdate > fullUpdateMinimum_ms))
+           || (sinceFullUpdate > fullUpdateBackstop_ms);
+}
 void HYBRID_DISPLAY::displayRegular(void)
 {
-    unsigned long sinceFullUpdate = millis() - _lastFullUpdate;
-    bool fullDue = (_fullUpdateWanted && (sinceFullUpdate > fullUpdateMinimum_ms))
-                   || (sinceFullUpdate > fullUpdateBackstop_ms);
-    if (dtSuppressFullUpdate() || _holdFullUpdates)
-        fullDue = false; // DisplayTest.ino ghosting test, or the setup menu - partial updates only
-
-    if (_forceFullUpdate || fullDue)
+    if (fullUpdateDue())
         fullUpdate();
     else if (_displayContent == REGULAR)
         display(true); // Partial update, dirty pixels only
@@ -884,13 +889,18 @@ void displayUpdate()
                 return;
             }
 
-            // e-paper: a change of state (NO FIX -> RTK FIX, etc.) earns a full update to clear ghosting.
-            // Not when the setup menu opens - its black-and-white flash would delay the menu by seconds.
+            // e-paper: a change of state earns a full update to clear ghosting. Not when the setup menu
+            // opens - its black-and-white flash would delay the menu by seconds. Not between the Configuring
+            // and status screens either: epPushStatus() cleans the strip, and the rest of those screens is
+            // black on white, which partial updates change cleanly.
             if (present.display_type == DISPLAY_184x88)
             {
                 static SystemState previousState = STATE_NOT_SET;
+                bool statusOnly = !dtActive() &&
+                                  (epStatusState(dtSystemState()) || epConfiguringState(dtSystemState())) &&
+                                  (epStatusState(previousState) || epConfiguringState(previousState));
                 if ((previousState != STATE_NOT_SET) && (dtSystemState() != previousState) &&
-                    (dtSystemState() != STATE_DISPLAY_SETUP))
+                    (dtSystemState() != STATE_DISPLAY_SETUP) && !statusOnly)
                     theDisplay->fixStateChanged();
                 previousState = dtSystemState();
                 theDisplay->holdFullUpdates(dtSystemState() == STATE_DISPLAY_SETUP);
@@ -902,7 +912,7 @@ void displayUpdate()
                 if (dtActive() && (dtScenario()->screen == DT_SCREEN_BORDER))
                     drawFrame(); // DisplayTest.ino: mark the panel's outermost pixels
                 dtInvertFrame();
-                theDisplay->displayRegular();
+                epPushStatus(); // Cleans the strip first when it has changed
                 dtCapturePrint();
                 return;
             }
@@ -987,10 +997,7 @@ void displayUpdate()
                 // displayFullIPAddress(&iconPropertyList); // Bottom left - 128x64 only
                 // setRadioIcons(&iconPropertyList);
                 if (present.display_type == DISPLAY_184x88)
-                {
-                    paintStarting184x88(); // Same screen as boot - unchanged frames are not pushed
-                    theDisplay->displaySplash();
-                }
+                    paintConfiguring184x88("ROVER");
                 else
                     displayRoverStart(0);
                 break;
@@ -1055,10 +1062,7 @@ void displayUpdate()
             case (STATE_BASE_NOT_STARTED):
             case (STATE_BASE_CONFIG_WAIT):
                 if (present.display_type == DISPLAY_184x88)
-                {
-                    paintStarting184x88();
-                    theDisplay->displaySplash();
-                }
+                    paintConfiguring184x88(settings.baseCasterOverride ? "BASECAST" : "BASE");
                 else
                     displayBaseStart(0); // Show 'Base' while the system configures the Base
                 break;
@@ -1096,10 +1100,7 @@ void displayUpdate()
             break;
             case (STATE_BASE_FIXED_NOT_STARTED):
                 if (present.display_type == DISPLAY_184x88)
-                {
-                    paintStarting184x88();
-                    theDisplay->displaySplash();
-                }
+                    paintConfiguring184x88(settings.baseCasterOverride ? "BASECAST" : "BASE"); // Same frame as configuring
                 else
                     displayBaseSuccess(0); // Show 'Base Started' while the system configures the Base
                 // displayBatteryVsEthernet(&iconPropertyList); // Top right
@@ -1404,12 +1405,20 @@ void paintPowerScreen184x88(const char *word, const char *detail)
 }
 
 // Logo, STARTING and the firmware version - shown from the first image after power on until the
-// status screen
+// first mode starts configuring
 void paintStarting184x88()
 {
     char unitFirmware[50];
     espFirmwareVersionGet(unitFirmware, sizeof(unitFirmware), false);
     paintPowerScreen184x88("STARTING", unitFirmware);
+}
+
+// Logo, the mode (ROVER, BASE or BASECAST) and "Configuring" - the one screen shown while the GNSS is
+// configured for that mode. The status screen replaces it directly, with no "Started" message.
+void paintConfiguring184x88(const char *mode)
+{
+    paintPowerScreen184x88(mode, "Configuring");
+    theDisplay->displaySplash(); // Partial update; an unchanged frame is not pushed
 }
 
 // Why the unit turned off, shown on the 184x88 off screen: POWERED OFF, CHARGE BATTERY or AUTO OFF
@@ -4395,6 +4404,8 @@ void displaySurveyStart(uint16_t displayTime)
 
 void displaySurveyStarted(uint16_t displayTime)
 {
+    if (present.display_type == DISPLAY_184x88)
+        return; // e-paper: the status screen's SURVEY-IN strip shows the survey has started
     displayMessage("Survey Started", displayTime);
 }
 
