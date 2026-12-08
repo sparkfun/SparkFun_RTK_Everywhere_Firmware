@@ -438,20 +438,15 @@ bool pointPerfectRetireService()
         return false;
 
     if (service < PP_NICKNAME_MAX)
-        systemPrintf("PointPerfect %s service has ended. PointPerfect corrections are now disabled.\r\n",
+        systemPrintf("PointPerfect %s is no longer supported. PointPerfect provisioning is now disabled.\r\n",
                      ppServices[service].serviceName);
     else
-        systemPrintf("Unknown PointPerfect service %d. PointPerfect corrections are now disabled.\r\n", service);
+        systemPrintf("Unknown PointPerfect service %d. PointPerfect provisioning is now disabled.\r\n", service);
 
-    // Flex NTRIP/RTCM provisioning wrote the u-blox caster into the NTRIP Client and enabled it.
-    // Turn the client off so it does not keep retrying a caster that no longer serves this device.
-    // The caster settings are left in place so the user can see what was configured.
-    if ((service == PP_NICKNAME_RETIRED_FLEX_RTCM) && settings.enableNtripClient &&
-        (strstr(settings.ntripClient_CasterHost, "services.u-blox.com") != nullptr))
-    {
-        settings.enableNtripClient = false;
-        systemPrintln("NTRIP Client disabled: it was set to the retired PointPerfect caster.");
-    }
+    // Flex NTRIP/RTCM provisioning wrote the caster credentials into the NTRIP Client. Those credentials
+    // remain valid, so the NTRIP Client settings are left untouched and keep working.
+    if (service == PP_NICKNAME_RETIRED_FLEX_RTCM)
+        systemPrintln("NTRIP Client settings are unchanged.");
 
     settings.pointPerfectService = PP_NICKNAME_DISABLED;
     settings.requestKeyUpdate = false;
