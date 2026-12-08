@@ -1474,6 +1474,7 @@ const SETTINGS_DEFAULTS = {
   "rtcmMinElev": {
     "default": -90,
     "platforms": [
+      "FPL",
       "Postcard",
       "TX2"
     ]
@@ -1577,6 +1578,7 @@ const SETTINGS_DEFAULTS = {
   "useMSM7": {
     "default": false,
     "platforms": [
+      "FPL",
       "Postcard",
       "TX2"
     ]

@@ -637,6 +637,12 @@ function parseIncoming(msg) {
             show("extPortConfig");
         }
         else if (id.includes("gnssFirmwareVersionInt")) {
+            // Default C/N0 depends on the GNSS receiver: 10 dBHz on the UM980 and LG290P, 6 dBHz otherwise
+            if ((platformPrefix == "Torch") || (platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P")))
+                setInfoText("minCN0InfoText", "Minimum satellite signal level to be used in a fix. Default: 10dBHz");
+            else
+                setInfoText("minCN0InfoText", "Minimum satellite signal level to be used in a fix. Default: 6dBHz");
+
             //Modify settings due to firmware limitations
             if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
                 select = ge("dynamicModel");
@@ -2116,14 +2122,17 @@ function resetToLoggingDefaults() {
         ge("messageRateNMEA_GLL").value = 1;
         ge("messageRateNMEA_GST").value = 1; // Supported on >= v4
 
-        ge("messageRateRTCMRover_RTCM3-1005").value = 1;
+        // Match option 11 of the serial menu: ephemeris and GPS/GLONASS/Galileo MSM every 30 seconds
+        ge("messageRateRTCMRover_RTCM3-1019").value = 30;
+        ge("messageRateRTCMRover_RTCM3-107X").value = 30;
+        ge("messageRateRTCMRover_RTCM3-108X").value = 30;
+        ge("messageRateRTCMRover_RTCM3-109X").value = 30;
 
-        ge("messageRateRTCMRover_RTCM3-107X").value = 1;
-        ge("messageRateRTCMRover_RTCM3-108X").value = 1;
-        ge("messageRateRTCMRover_RTCM3-109X").value = 1;
-        ge("messageRateRTCMRover_RTCM3-111X").value = 1;
-        ge("messageRateRTCMRover_RTCM3-112X").value = 1;
-        ge("messageRateRTCMRover_RTCM3-113X").value = 1;
+        // PPP logging overrides: 15 degree elevation mask, 30 dBHz C/N0 mask, 1Hz fix rate
+        ge("minElev").value = 15;
+        ge("minCN0").value = 30;
+        ge("measurementRateHz").value = 1;
+        ge("measurementRateHz").dispatchEvent(new CustomEvent('change'));
     }
     else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
         ge("streamIntervalNMEA_0").value = 6; //msec500

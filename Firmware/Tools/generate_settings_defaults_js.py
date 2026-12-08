@@ -134,6 +134,8 @@ FACET_FP_BUCKETS = {
     "ZED": {"FPX"},  # F9P + X20P
     "ZF9": {"FPX"},  # F9P only, grouped into FPX
     "ZX2": {"FPX"},  # X20P only
+    "U98": set(),  # UM980, not a client bucket
+    "MSM": {"FPL"},  # LG290P: MSM7 and RTCM elevation selection
     "HAS": {"FPL", "FPX"},  # LG290P + X20P
     "R33": {"FPL", "FPM"},  # LG290P + Mosaic-X5 (+ UM980, not a client bucket)
 }

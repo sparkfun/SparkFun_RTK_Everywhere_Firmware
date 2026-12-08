@@ -1425,22 +1425,31 @@ bool GNSS_ZED::isFullyResolved()
 }
 
 //----------------------------------------
-bool GNSS_ZED::isPppConverged()
+// The ZED does not report HAS use directly. A float solution is only attributed to
+// HAS when no other corrections source (RTCM or SPARTN) is currently active.
+//----------------------------------------
+bool GNSS_ZED::hasIsOnlyCorrectionSource()
 {
     if (present.pppCapable == false)
         return (false);
 
-    // Is this the best we can do? TODO...
-    return ((settings.pppMode == PPP_MODE_HAS) && (_carrierSolution == 1));
+    if (settings.pppMode != PPP_MODE_HAS)
+        return (false);
+
+    CORRECTION_ID_T source = correctionGetSource();
+    return ((source >= CORR_NUM) || (source == CORR_PPP_HAS_B2B));
+}
+
+//----------------------------------------
+bool GNSS_ZED::isPppConverged()
+{
+    return (hasIsOnlyCorrectionSource() && (_carrierSolution == 1));
 }
 
 //----------------------------------------
 bool GNSS_ZED::isPppConverging()
 {
-    if (present.pppCapable == false)
-        return (false);
-
-    return (settings.pppMode == PPP_MODE_HAS);
+    return (hasIsOnlyCorrectionSource() && isFixed() && (_carrierSolution == 0));
 }
 
 //----------------------------------------

@@ -566,6 +566,9 @@ class GNSS_ZED : GNSS
     // Used in tpISR() for time pulse synchronization
     bool isFullyResolved();
 
+    // Return true when HAS is enabled and no other corrections source is active
+    bool hasIsOnlyCorrectionSource();
+
     bool isPppConverged();
 
     bool isPppConverging();
