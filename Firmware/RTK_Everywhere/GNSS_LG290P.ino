@@ -1134,16 +1134,24 @@ bool GNSS_LG290P::getVersion(uint16_t &major, uint8_t &minor, uint8_t &patch, ui
 {
     if (online.gnss)
     {
-        // The library writes a full int, so it cannot be handed a uint16_t or uint8_t
-        int versionMajor = 0;
-        int versionMinor = 0;
-        bool response = _lg290p->getFirmwareVersionMajor(versionMajor);
-        response &= _lg290p->getFirmwareVersionMinor(versionMinor);
-        major = versionMajor;
-        minor = versionMinor;
+        // Query the receiver only when begin() did not get the version. A query can fail while the
+        // GNSS is busy, and a version of 0.0 makes the firmware update offer the LG290P firmware again.
+        if (lg290pFirmwareVersionMajor <= 0)
+        {
+            // The library writes a full int, so it cannot be handed a uint16_t or uint8_t
+            int versionMajor = 0;
+            int versionMinor = 0;
+            if ((_lg290p->getFirmwareVersionMajor(versionMajor) == false)
+                || (_lg290p->getFirmwareVersionMinor(versionMinor) == false))
+                return false;
+            lg290pFirmwareVersionMajor = versionMajor;
+            lg290pFirmwareVersionMinor = versionMinor;
+        }
+        major = lg290pFirmwareVersionMajor;
+        minor = lg290pFirmwareVersionMinor;
         patch = 0;
         revision = 0;
-        return (response);
+        return true;
     }
     return false;
 }
