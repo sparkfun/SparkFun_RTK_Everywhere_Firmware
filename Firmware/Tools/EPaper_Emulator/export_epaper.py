@@ -66,6 +66,7 @@ BDF_FONTS = [
     ("epFontCount", "ter-u24b.bdf", "0123456789", "Terminus Bold 24 (15 px digits) - satellite count"),
     ("epFontText24", "ter-u24b.bdf", PRINTABLE, "Terminus Bold 24 (15 px capitals) - setup menu"),
     ("epFontUnits", "ter-u32b.bdf", "cm", "Terminus Bold 32 (14 px x-height) - accuracy units"),
+    ("epFontText32", "ter-u32b.bdf", PRINTABLE, "Terminus Bold 32 (20 px capitals) - Configuring screen"),
 ]
 
 
@@ -225,6 +226,10 @@ def write_fonts():
     units = fonts[4][2]
     for ch, (advance, xoff, top, rows) in units.items():
         units[ch] = (len(rows[0]) + 2, xoff, top, rows)
+    # Terminus 32 text on a 15 px advance, matching the tighter Terminus 20 and 24
+    text32 = fonts[5][2]
+    for ch, (advance, xoff, top, rows) in text32.items():
+        text32[ch] = (advance - 1, xoff, top, rows)
     fonts.append(("epFontBig", *big_digits(), "Spleen 32x64 (40 px digits) - accuracy number, 28 px pitch"))
     for name, ascent, glyphs, comment in fonts:
         entries = []

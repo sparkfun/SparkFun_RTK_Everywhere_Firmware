@@ -21,9 +21,10 @@ Display.h
   Every draw call is folded into a frame hash. A partial update whose frame matches the last
     one pushed is skipped, so a screen that isn't changing doesn't touch the panel at all
   Switching between splash, message and status screens is a partial update
-  The status screen does a full update (with black-white reversals) when the fix state changes
-    (at most once per fullUpdateMinimum_ms), and otherwise every fullUpdateBackstop_ms to clear
-    any ghosting
+  The status screen does a full update (with black-white reversals) when it is entered from
+    another screen such as the setup menu (at most once per fullUpdateMinimum_ms), and otherwise
+    every fullUpdateBackstop_ms to clear any ghosting. A fix state change only cleans the
+    white-on-black strip (epPushStatus() in DisplayEPaper.ino)
 
   Special displays:
 
@@ -151,6 +152,7 @@ class HYBRID_DISPLAY
     void requestFullUpdate(void) { _forceFullUpdate = true; } // e-paper: the next push is a full update
     void fixStateChanged(void) { _fullUpdateWanted = true; }  // e-paper: full update soon, rate limited
     void holdFullUpdates(bool hold) { _holdFullUpdates = hold; } // e-paper: no rate-limited full updates for now
+    bool fullUpdateDue(void); // e-paper: the next displayRegular() will be a full update
     void captureStart(void); // e-paper: capture the next frame drawn (after erase()) - see _capture
     void capturePrint(void); // e-paper: print the captured frame as 88 lines of '#' and '.', then stop
     uint8_t getWidth(void);

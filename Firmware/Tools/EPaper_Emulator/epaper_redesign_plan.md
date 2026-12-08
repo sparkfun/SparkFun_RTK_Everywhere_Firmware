@@ -35,7 +35,9 @@ Each strip scenario starts with a full update. Photograph with `Tools/DisplayCam
 - **Black on white:** S6 (added) runs the same 24 partial cycles on a black-on-white strip, and it stays clean.
 - **Consequence:** a white-on-black strip can only change with a full update. That covers the fix word, the Bluetooth ID appearing or disappearing, and the battery icon. Either every strip change triggers an immediate full update (a 2 s black/white flash, debounced so FIX↔FLOAT flapping doesn't flash repeatedly), or the strip goes black on white with a rule (S3 / S6 style), which works with partial updates.
 - **Library quirk:** `rectangleFill()` 2 px rules at rows 18-19 and 84-85 come out about 4 px tall and overlap the text above (S3, S6). Rows 40-41 and 62-63 are drawn correctly. This needs a look before any layout relies on thin filled rectangles.
-- **Boot (Phase 1):** logo + STARTING is on the panel 2 s after reset and holds without redraws until the status screen.
+- **Boot (Phase 1):** logo + STARTING is on the panel 2 s after reset and holds without redraws until the mode starts configuring.
+- **Strip clean (2026-12):** pushing the strip white and then black again leaves no outlines of the old word, because every strip pixel ends on the same white to black transition. Camera check on a Facet FP: boot, rover → base → rover with no full refresh after the library's boot clear, and no leftovers.
+- **Mode start (2026-12):** while the GNSS is configured, one screen shows the logo, the mode (ROVER, BASE or BASECAST) and "Configuring" (`paintConfiguring184x88()`). The status screen replaces it directly. There is no "Rover/Base/Survey Started" message on the e-paper, and a fixed base waiting to start keeps the same frame.
 
 ## Phase 1: Fewer refreshes, no blinking
 
@@ -45,9 +47,9 @@ This phase doesn't depend on the layout and is low risk, so it can ship on its o
 
 | Item | Before | Now |
 |---|---|---|
-| Boot | Library `begin()` full refresh (white) → logo full refresh → model/version partial → wait for `minSplashFor` (1 s) and `finishDisplay()` (2 s) → "Rover Started" full refresh plus a 500 ms delay → status screen full refresh | Library `begin()` full refresh (white) → **logo + STARTING** as a partial update, held through configuration (unchanged frames aren't pushed) → status screen as a partial update. No splash waits, no "Rover/Base Started" message. That removes 3 full refreshes and about 3.5 s of fixed delays. |
+| Boot | Library `begin()` full refresh (white) → logo full refresh → model/version partial → wait for `minSplashFor` (1 s) and `finishDisplay()` (2 s) → "Rover Started" full refresh plus a 500 ms delay → status screen full refresh | Library `begin()` full refresh (white) → **logo + STARTING** as a partial update → **logo + ROVER / BASE + Configuring** as a partial update, held through configuration (unchanged frames aren't pushed) → status screen as a partial update. No splash waits, no "Rover/Base Started" message. That removes 3 full refreshes and about 3.5 s of fixed delays. |
 | Content-type switches | Every splash/message/status switch forced a full refresh | Partial update. A full update happens only when requested (`requestFullUpdate()`), on the powered off screen, on a state change, or from the backstop. |
-| Periodic full refresh | Every 60 s | One full refresh per state change (`fixStateChanged()`), **limited to one per 30 s**, plus a backstop every 10 min |
+| Periodic full refresh | Every 60 s | No full refresh between the Configuring and status screens: a change of the strip (fix word, Bluetooth ID, battery) cleans only the strip by pushing it white, then black with the new content (`epPushStatus()`, at most one clean per 10 s). Other state changes, such as leaving the setup menu, get one full refresh (`fixStateChanged()`), **limited to one per 30 s**, plus a backstop every 10 min. A clean is skipped when a full refresh is due, because pushing straight after a full refresh cuts its waveform short and leaves parts of the previous screen. |
 | Unchanged frames | Pushed to the panel every 2 s | Every draw call in `HYBRID_DISPLAY` is folded into an FNV-1a frame hash. A partial update of an identical frame is skipped. No library change was needed. |
 | Blinking | Duty masks such as `0b01010101` | On 184x88, any icon with a non-zero duty is drawn steady |
 | Power off | "Shutting Down..." message, 2 s delay, `reset(true)` (a full refresh to white), then the off screen (another full refresh) | One full refresh straight to the off screen |
