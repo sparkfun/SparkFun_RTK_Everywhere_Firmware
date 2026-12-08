@@ -405,6 +405,12 @@ class GNSS
     //   modelNumber: Number of the model to use, provided by radio library
     virtual bool setModel(uint8_t modelNumber) = 0;
 
+    // Select the built-in geoid model or a custom geoid separation
+    // Inputs:
+    //   enableCustom: true to use the custom separation, false for the receiver's built-in model
+    //   separation: Geoid separation in meters, NMEA GGA sign convention
+    virtual bool setGeoidSeparation(bool enableCustom, double separation) = 0;
+
     virtual bool setMultipathMitigation(bool enableMultipathMitigation) = 0;
 
     virtual bool setNmeaMessageRateByName(const char *msgName, uint8_t msgRate) = 0;

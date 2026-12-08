@@ -991,6 +991,10 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         }
     }
 
+    // Replace the geoid separation in GGA and GNS on receivers without a geoid setting (ZED)
+    if (type == RTK_NMEA_PARSER_INDEX)
+        nmeaApplyGeoidSeparation(parse);
+
     // Save GGA / RMC / GST for the Apple device
     // We should optimse this with a Lee table... TODO
     if ((online.authenticationCoPro) && (type == RTK_NMEA_PARSER_INDEX))

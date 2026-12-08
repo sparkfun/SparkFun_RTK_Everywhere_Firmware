@@ -770,14 +770,20 @@ enum
     NETCONSUMER_WEB_CONFIG,
     NETCONSUMER_DEVICE_OTA,
     NETCONSUMER_LOCAL_UPDATE,
+    NETCONSUMER_GEOID_LOOKUP,
     // Add new consumers just before this line
     // Also add them to the networkConsumerTable
-    // NETCONSUMER_MASK_t is 16 bits: more than 16 consumers requires a wider mask
+    // NETCONSUMER_MASK_t is 32 bits: more than 32 consumers requires a wider mask
     NETCONSUMER_MAX
 };
 
 typedef uint8_t NETCONSUMER_t;
-typedef uint16_t NETCONSUMER_MASK_t;
+typedef uint32_t NETCONSUMER_MASK_t;
+
+// Requesters of a geoid separation lookup (menuGeoid.ino)
+#define GEOID_LOOKUP_SERIAL         (1 << 0)
+#define GEOID_LOOKUP_CLI            (1 << 1)
+#define GEOID_LOOKUP_WEB_CONFIG     (1 << 2)
 
 enum PP_NickName
 {
@@ -1092,6 +1098,12 @@ struct Settings
     // Minimum elevation (in deg) for a GNSS satellite to be used in NAV
     // Note: we use 8-bit unsigned here, but some platforms (ZED, mosaic-X5) support negative elevation limits
     uint8_t minElev = 10;
+
+    // Geoid separation (undulation): the height of the geoid above the WGS84 ellipsoid.
+    // When disabled, the receiver uses its built-in geoid model. When enabled, the receiver uses
+    // customGeoidSeparation for the mean-sea-level (orthometric) height it reports.
+    bool enableCustomGeoidSeparation = false;
+    double customGeoidSeparation = 0.0; // Meters, same sign as the NMEA GGA geoid separation field
 
     // RTC (Real Time Clock)
     bool enablePrintRtcSync = false;
@@ -1750,6 +1762,10 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.minCN0, "minCN0", gnssCmdUpdateSetting, }, // Not inWebConfig - createSettingsString gets from GNSS
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.minElev, "minElev", gnssCmdUpdateSetting, },
 
+    // Geoid separation
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enableCustomGeoidSeparation, "enableCustomGeoidSeparation", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   4, & settings.customGeoidSeparation, "customGeoidSeparation", gnssCmdUpdateSetting, },
+
     // RTC (Real Time Clock)
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintRtcSync, "enablePrintRtcSync", nullptr, },
 
@@ -2265,6 +2281,32 @@ oyi3B43njTOQ5yOf+1CceWxG1bQVs5ZufpsMljq4Ui0/1lvh+wjChP4kqKOJ2qxq
 4RgqsahDYVvTH9w7jXbyLeiNdd8XM2w9U/t7y0Ff/9yi0GE44Za4rF2LN9d11TPA
 mRGunUHBcnWEvgJBQl9nJEiU0Zsnvgc/ubhPgXRR4Xq37Z0j4r7g1SgEEzwxA57d
 emyPxgcYxn/eR44/KJ4EBs+lVDR3veyJm+kXQ99b21/+jh5Xos1AnX5iItreGCc=
+-----END CERTIFICATE-----
+)EOF";
+
+// DigiCert Global Root G2. Used to validate geodesy.noaa.gov (NGS geoid API) server cert chain.
+static const char DIGICERT_GLOBAL_ROOT_G2[] PROGMEM = R"EOF(
+-----BEGIN CERTIFICATE-----
+MIIDjjCCAnagAwIBAgIQAzrx5qcRqaC7KGSxHQn65TANBgkqhkiG9w0BAQsFADBh
+MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
+d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBH
+MjAeFw0xMzA4MDExMjAwMDBaFw0zODAxMTUxMjAwMDBaMGExCzAJBgNVBAYTAlVT
+MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5j
+b20xIDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IEcyMIIBIjANBgkqhkiG
+9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuzfNNNx7a8myaJCtSnX/RrohCgiN9RlUyfuI
+2/Ou8jqJkTx65qsGGmvPrC3oXgkkRLpimn7Wo6h+4FR1IAWsULecYxpsMNzaHxmx
+1x7e/dfgy5SDN67sH0NO3Xss0r0upS/kqbitOtSZpLYl6ZtrAGCSYP9PIUkY92eQ
+q2EGnI/yuum06ZIya7XzV+hdG82MHauVBJVJ8zUtluNJbd134/tJS7SsVQepj5Wz
+tCO7TG1F8PapspUwtP1MVYwnSlcUfIKdzXOS0xZKBgyMUNGPHgm+F6HmIcr9g+UQ
+vIOlCsRnKPZzFBQ9RnbDhxSJITRNrw9FDKZJobq7nMWxM4MphQIDAQABo0IwQDAP
+BgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAdBgNVHQ4EFgQUTiJUIBiV
+5uNu5g/6+rkS7QYXjzkwDQYJKoZIhvcNAQELBQADggEBAGBnKJRvDkhj6zHd6mcY
+1Yl9PMWLSn/pvtsrF9+wX3N3KjITOYFnQoQj8kVnNeyIv/iPsGEMNKSuIEyExtv4
+NeF22d+mQrvHRAiGfzZ0JFrabA0UWTW98kndth/Jsw1HKj2ZL7tcu7XUIOGZX1NG
+Fdtom/DzMNU+MeKNhJ7jitralj41E6Vf8PlwUHBHQRFXGU7Aj64GxJUTFy8bJZ91
+8rGOmaFvE7FBcf6IKshPECBV1/MUReXgRPTqh5Uykw7+U0b6LJ3/iyK5S9kJRaTe
+pLiaWN0bfVKfjllDiIGknibVb63dDcY3fe0Dkhvld1927jyNxF1WW6LZZm6zNTfl
+MrY=
 -----END CERTIFICATE-----
 )EOF";
 

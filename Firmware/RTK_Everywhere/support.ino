@@ -1035,7 +1035,7 @@ InputResponse getNewSetting(const char *settingPrompt, float min, float max, dou
                 systemPrintln("Error: Number out of range");
             }
         }
-        else if (response == INPUT_RESPONSE_GETNUMBER_EXIT || response == INPUT_RESPONSE_GETNUMBER_TIMEOUT)
+        else // INPUT_RESPONSE_TIMEOUT, INPUT_RESPONSE_OVERFLOW, or INPUT_RESPONSE_EMPTY (x to exit)
             return (response);
     }
 

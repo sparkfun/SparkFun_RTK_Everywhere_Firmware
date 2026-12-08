@@ -221,6 +221,19 @@ const SETTINGS_DEFAULTS = {
       "Torch"
     ]
   },
+  "customGeoidSeparation": {
+    "default": 0.0,
+    "platforms": [
+      "EVK",
+      "FPL",
+      "FPM",
+      "FPX",
+      "FacetX5",
+      "Postcard",
+      "TX2",
+      "Torch"
+    ]
+  },
   "dataPortBaud": {
     "default": 230400,
     "platforms": [
@@ -283,6 +296,19 @@ const SETTINGS_DEFAULTS = {
       "FPL",
       "FPM",
       "FPX",
+      "TX2",
+      "Torch"
+    ]
+  },
+  "enableCustomGeoidSeparation": {
+    "default": false,
+    "platforms": [
+      "EVK",
+      "FPL",
+      "FPM",
+      "FPX",
+      "FacetX5",
+      "Postcard",
       "TX2",
       "Torch"
     ]

@@ -2804,6 +2804,32 @@ bool GNSS_LG290P::setModel(uint8_t modelNumber)
 }
 
 //----------------------------------------
+// Select the built-in geoid model or a custom geoid separation
+//----------------------------------------
+bool GNSS_LG290P::setGeoidSeparation(bool enableCustom, double separation)
+{
+    // $PQTMCFGGEOSEP,W,<Mode>,<GeoSep>
+    // Mode 0: built-in geoid model, 1: use GeoSep. GeoSep range: -1000 to 1000 meters
+    char parameters[30];
+    if (enableCustom)
+        snprintf(parameters, sizeof(parameters), ",W,1,%0.4f", separation);
+    else
+        snprintf(parameters, sizeof(parameters), ",W,0,0.0000");
+
+    if (_lg290p->sendOkCommand("$PQTMCFGGEOSEP", parameters) == false)
+    {
+        systemPrintln("Geoid separation failed to set");
+        return (false);
+    }
+
+    if (enableCustom)
+        systemPrintf("Geoid separation set to %0.4f m\r\n", separation);
+    else
+        systemPrintln("Geoid separation: built-in model");
+    return (true);
+}
+
+//----------------------------------------
 // Configure multipath mitigation
 //----------------------------------------
 bool GNSS_LG290P::setMultipathMitigation(bool enableMultipathMitigation)

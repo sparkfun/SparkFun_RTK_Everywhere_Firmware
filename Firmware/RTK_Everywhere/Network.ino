@@ -120,6 +120,7 @@ static const char *networkConsumerTable[] = {
     "WEB_CONFIG",
     "DEVICE_OTA",
     "LOCAL_UPDATE",
+    "GEOID_LOOKUP",
 };
 
 static const int networkConsumerTableEntries = sizeof(networkConsumerTable) / sizeof(networkConsumerTable[0]);

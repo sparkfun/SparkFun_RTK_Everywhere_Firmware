@@ -123,6 +123,10 @@ void GNSS_ZED::baseRtcmLowDataRate()
 //----------------------------------------
 void GNSS_ZED::begin()
 {
+    // The custom geoid separation is applied by the ESP32, not stored in the receiver
+    geoidNmeaSeparation = settings.customGeoidSeparation;
+    geoidNmeaRewrite = settings.enableCustomGeoidSeparation;
+
     // Instantiate the library
     if (_zed == nullptr)
         _zed = new SFE_UBLOX_GNSS_SUPER();
@@ -2513,6 +2517,22 @@ bool GNSS_ZED::setModel(uint8_t modelNumber)
         return true;
     }
     return false;
+}
+
+//----------------------------------------
+// Select the built-in geoid model or a custom geoid separation
+//----------------------------------------
+bool GNSS_ZED::setGeoidSeparation(bool enableCustom, double separation)
+{
+    // The ZED-F9P and ZED-X20P have no geoid separation setting. Instead, nmeaApplyGeoidSeparation
+    // replaces the separation in the GGA and GNS sentences as they pass through the ESP32.
+    geoidNmeaSeparation = separation;
+    geoidNmeaRewrite = enableCustom;
+    if (enableCustom)
+        systemPrintf("Geoid separation set to %0.4f m (applied to GGA and GNS)\r\n", separation);
+    else
+        systemPrintln("Geoid separation: built-in model");
+    return true;
 }
 
 //----------------------------------------

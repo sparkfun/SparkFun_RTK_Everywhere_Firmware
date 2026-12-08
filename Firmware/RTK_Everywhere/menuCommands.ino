@@ -533,6 +533,7 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"antennaPhaseCenter", -200.0, 200.0},                              // mm
     {"autoFirmwareCheckMinutes", 1, 999999},                            //
     {"correctionsSourcesLifetime", 5, 120},                             // Seconds
+    {"customGeoidSeparation", -200.0, 200.0},                           // Meters
     {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
     {"ethernetNtpPort", 1, 65535},                                      //
     {"loraCoordinationFrequency", 903.0, 927.0},                        // MHz
@@ -1115,6 +1116,41 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
                 factoryReset(false); // We do not have the SD semaphore
                 return (CLI_OK);     // We should never get this far.
+            }
+            else if (strcmp(tokens[1], "LOOKUPGEOID") == 0)
+            {
+                // Look up the geoid separation at the current position from the NGS API. WiFi networks should
+                // previously be set. On success $SPGET,customGeoidSeparation,<meters> follows, and the custom
+                // separation is enabled and saved. On failure $SPEXE,LOOKUPGEOID,ERROR,<reason> follows.
+                const char *errorText = geoidLookupRequest(GEOID_LOOKUP_CLI);
+                if (errorText)
+                {
+                    commandSendExecuteErrorResponse(tokens[0], tokens[1], errorText);
+                    return (CLI_OK);
+                }
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+
+                // Force exit all config menus and/or command modes to allow the lookup to run
+                forceMenuExit = true;
+                return (CLI_EXIT);
+            }
+            else if (strcmp(tokens[1], "LOOKUPGEOIDINTERNAL") == 0)
+            {
+                // Look up the geoid separation at the current position in the GEOID18 lookup table. On success
+                // the OK is followed immediately by $SPGET,customGeoidSeparation,<meters>, and the custom
+                // separation is enabled and saved. Otherwise $SPEXE,LOOKUPGEOIDINTERNAL,ERROR,<reason>.
+                double separation;
+                const char *errorText = geoidLookupInternal(&separation);
+                if (errorText)
+                {
+                    commandSendExecuteErrorResponse(tokens[0], tokens[1], errorText);
+                    return (CLI_OK);
+                }
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                char value[20];
+                snprintf(value, sizeof(value), "%0.4f", separation);
+                commandSendValueResponse("SPGET", "customGeoidSeparation", value);
+                return (CLI_OK);
             }
             else if (strcmp(tokens[1], "LIST") == 0)
             {
@@ -2410,6 +2446,35 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
         // Inform the OTA state machine that it is needed
         otaRequestFirmwareVersionCheck = true;
+    }
+    else if (strcmp(settingName, "geoidLookup") == 0)
+    {
+        // Look up the geoid separation at the current position. The result follows as
+        // geoidLookupResult,<meters>, or geoidLookupError,<reason>,
+        const char *errorText = geoidLookupRequest(GEOID_LOOKUP_WEB_CONFIG);
+        if (errorText)
+        {
+            char response[40];
+            snprintf(response, sizeof(response), "geoidLookupError,%s,", errorText);
+            webServerSendString(response);
+        }
+        else
+            webServerSendString((char *)"geoidLookupStarted,1,");
+        knownSetting = true;
+    }
+    else if (strcmp(settingName, "geoidLookupInternal") == 0)
+    {
+        // Look up the geoid separation at the current position in the lookup table. The result is
+        // geoidLookupResult,<meters>, or geoidLookupError,<reason>,
+        double separation;
+        char response[40];
+        const char *errorText = geoidLookupInternal(&separation);
+        if (errorText)
+            snprintf(response, sizeof(response), "geoidLookupError,%s,", errorText);
+        else
+            snprintf(response, sizeof(response), "geoidLookupResult,%0.4f,", separation);
+        webServerSendString(response);
+        knownSetting = true;
     }
     else if (strcmp(settingName, "getNewFirmware") == 0)
     {
@@ -3832,6 +3897,8 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             "fixedLatText",
             "fixedLongText",
             "forgetEspNowPeers",
+            "geoidLookup",
+            "geoidLookupInternal",
             "getNewFirmware",
             "measurementRateHz",
             "measurementRateSec",

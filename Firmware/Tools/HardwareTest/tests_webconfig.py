@@ -276,3 +276,69 @@ def web_coordinates(ctx):
         ctx.check(dev.get("fixedBase") == "true", "fixed base selected")
         dev.exit_cli()
         ctx.check(not w.errors, f"no script errors ({w.errors[:2]})")
+
+
+
+@test("W-WEB-06", "Web Config: geoid separation lookup button fills in and saves the separation",
+      suite="webconfig", needs="sky_wifi",
+      requires=lambda caps: None if "customGeoidSeparation" in caps["settings"] else "no geoid separation setting",
+      timeout_s=400)
+def web_geoid_lookup(ctx):
+    dev = ctx.dev
+    remember(ctx, "enableCustomGeoidSeparation", "customGeoidSeparation")
+    with WebConfig(ctx) as w:
+        # The GNSS section may be collapsed, so check the div's own display style
+        shown = w.page.evaluate("() => document.getElementById('geoidSettings').style.display != 'none'")
+        ctx.require(shown, "geoid settings shown")
+        if not w.checked("enableCustomGeoidSeparation"):
+            w.click("enableCustomGeoidSeparation")
+        w.click("btnGeoidLookup")
+        end = time.time() + 90
+        message = ""
+        while time.time() < end:
+            message = w.text("geoidLookupMsg")
+            if "Saved" in message or (message and not w.page.is_disabled("#btnGeoidLookup")):
+                break
+            time.sleep(1)
+        ctx.note(f"page message: {message}")
+        ctx.check("Saved" in message, "the page reports the separation")
+        shown = w.value("customGeoidSeparation")
+        stored = dev.get("customGeoidSeparation")
+        ctx.check(shown not in ("", None) and abs(float(shown) - float(stored)) < 0.00005,
+                  f"the page shows the stored value ({shown}, {stored})")
+        ctx.check(dev.get("enableCustomGeoidSeparation") == "true", "custom separation enabled")
+        dev.exit_cli()
+        ctx.check(not w.errors, f"no script errors ({w.errors[:2]})")
+
+
+@test("W-WEB-07", "Web Config: lookup table geoid button fills in and saves the separation",
+      suite="webconfig",
+      requires=lambda caps: None if "customGeoidSeparation" in caps["settings"] else "no geoid separation setting",
+      timeout_s=300)
+def web_geoid_lookup_internal(ctx):
+    dev = ctx.dev
+    remember(ctx, "enableCustomGeoidSeparation", "customGeoidSeparation")
+    with WebConfig(ctx) as w:
+        shown = w.page.evaluate("() => document.getElementById('geoidSettings').style.display != 'none'")
+        ctx.require(shown, "geoid settings shown")
+        if not w.checked("enableCustomGeoidSeparation"):
+            w.click("enableCustomGeoidSeparation")
+        w.click("btnGeoidLookupInternal")
+        end = time.time() + 15
+        message = ""
+        while time.time() < end:
+            message = w.text("geoidLookupMsg")
+            if "Saved" in message or (message and not w.page.is_disabled("#btnGeoidLookupInternal")):
+                break
+            time.sleep(0.5)
+        ctx.note(f"page message: {message}")
+        if "No GNSS fix" in message:
+            ctx.skip("no GNSS fix")
+        ctx.check("Saved" in message, "the page reports the separation")
+        shown = w.value("customGeoidSeparation")
+        stored = dev.get("customGeoidSeparation")
+        ctx.check(shown not in ("", None) and abs(float(shown) - float(stored)) < 0.00005,
+                  f"the page shows the stored value ({shown}, {stored})")
+        ctx.check(dev.get("enableCustomGeoidSeparation") == "true", "custom separation enabled")
+        dev.exit_cli()
+        ctx.check(not w.errors, f"no script errors ({w.errors[:2]})")

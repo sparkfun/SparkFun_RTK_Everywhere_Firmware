@@ -113,6 +113,7 @@ var divTables = {
     dynamicModelSettings: ["dynamicModel"],
     rtcm1033Settings: ["rtcm1033AntennaDescriptor"],
     um980GnssSettings: ["enableMultipathMitigation", "um980FixedBaseLLHSubtractSeparation"],
+    geoidSettings: ["enableCustomGeoidSeparation"],
 };
 
 function showHideDivs() {
@@ -990,6 +991,15 @@ function parseIncoming(msg) {
         else if (id.includes("checkingNewFirmware")) {
             checkingNewFirmware();
         }
+        else if (id.includes("geoidLookupStarted")) {
+            showMsg('geoidLookupMsg', "Looking up the geoid separation", false);
+        }
+        else if (id.includes("geoidLookupResult")) {
+            geoidLookupResult(val);
+        }
+        else if (id.includes("geoidLookupError")) {
+            geoidLookupError(val);
+        }
         else if (id.includes("newSubsystemFirmware")) {
             newSubsystemFirmware(val);
         }
@@ -1136,6 +1146,7 @@ function parseIncoming(msg) {
         ge("enableARPLogging").dispatchEvent(new CustomEvent('change'));
         ge("enableAutoFirmwareUpdate").dispatchEvent(new CustomEvent('change'));
         ge("enableAutoReset").dispatchEvent(new CustomEvent('change'));
+        ge("enableCustomGeoidSeparation").dispatchEvent(new CustomEvent('change'));
 
         updateECEFList();
         updateGeodeticList();
@@ -1421,6 +1432,9 @@ function validateFields() {
     checkElementValue("minCN0", 0, 90, "Must be between 0 and 90", "collapseGNSSConfig");
     if (isElementShown("lg290pGnssSettings") == true) {
         checkElementValue("rtcmMinElev", -90, 90, "Must be between -90 and 90", "collapseGNSSConfig");
+    }
+    if ((isElementShown("geoidSettings") == true) && (ge("enableCustomGeoidSeparation").checked == true)) {
+        checkElementValue("customGeoidSeparation", -200, 200, "Must be between -200 and 200", "collapseGNSSConfig");
     }
     if (isElementShown("lg290pRtkDifferentialAgeConfig") == true) {
         checkElementValue("lg290pRtkDifferentialAge", 1, 600, "Must be between 1 and 600", "collapseGNSSConfig");
@@ -2590,6 +2604,15 @@ document.addEventListener("DOMContentLoaded", (event) => {
         }
     });
 
+    ge("enableCustomGeoidSeparation").addEventListener("change", function () {
+        if (ge("enableCustomGeoidSeparation").checked == true) {
+            show("customGeoidSeparationDetails");
+        }
+        else {
+            hide("customGeoidSeparationDetails");
+        }
+    });
+
     ge("enableAutoFirmwareUpdate").addEventListener("change", function () {
         if (ge("enableAutoFirmwareUpdate").checked == true) {
             show("enableAutomaticFirmwareUpdateDetails");
@@ -3242,6 +3265,75 @@ function setTooltip(id, text) {
     const el = ge(id);
     el.setAttribute("title", text);
     bootstrap.Tooltip.getInstance(el)?.setContent({ '.tooltip-inner': text });
+}
+
+// Look up the geoid separation at the current position from the NGS API
+var geoidLookupTimeout;
+var geoidLookupUsingGrid = false;
+function geoidLookup() {
+    geoidLookupUsingGrid = false;
+    if (networkCount() == 0) {
+        showMsgError('geoidLookupMsg', "WiFi list is empty");
+        return;
+    }
+
+    ge("btnGeoidLookup").disabled = true;
+    showMsg('geoidLookupMsg', "Connecting to network", false);
+
+    // Send the current WiFi SSIDs and passwords, as the firmware check does
+    var settingCSV = "";
+    var clsElements = document.querySelectorAll('input[id^=wifiNetwork]');
+    for (let x = 0; x < clsElements.length; x++) {
+        settingCSV += clsElements[x].id + "," + clsElements[x].value + ",";
+    }
+    settingCSV += "geoidLookup,1,";
+    websocket.send(settingCSV);
+
+    // The device answers within its WiFi connect timeout plus the lookup itself
+    clearTimeout(geoidLookupTimeout);
+    geoidLookupTimeout = setTimeout(function () {
+        geoidLookupError("No response");
+    }, 60000);
+}
+
+// Look up the geoid separation at the current position in the device's GEOID18 lookup table
+function geoidLookupInternal() {
+    geoidLookupUsingGrid = true;
+    ge("btnGeoidLookupInternal").disabled = true;
+    showMsg('geoidLookupMsg', "Looking up the geoid separation", false);
+    websocket.send("geoidLookupInternal,1,");
+
+    clearTimeout(geoidLookupTimeout);
+    geoidLookupTimeout = setTimeout(function () {
+        geoidLookupError("No response");
+    }, 10000);
+}
+
+function geoidLookupResult(val) {
+    clearTimeout(geoidLookupTimeout);
+    ge("btnGeoidLookup").disabled = false;
+    ge("btnGeoidLookupInternal").disabled = false;
+    ge("customGeoidSeparation").value = val;
+    ge("enableCustomGeoidSeparation").checked = true;
+    ge("enableCustomGeoidSeparation").dispatchEvent(new CustomEvent('change'));
+    showMsg('geoidLookupMsg', "Geoid separation: " + val + " m. Saved to the device.", false);
+}
+
+function geoidLookupError(val) {
+    clearTimeout(geoidLookupTimeout);
+    ge("btnGeoidLookup").disabled = false;
+    ge("btnGeoidLookupInternal").disabled = false;
+    var messages = {
+        "No Fix": "No GNSS fix. Try again once the device has a position.",
+        "No WiFi": "WiFi list is empty",
+        "No Internet": "No internet",
+        "No Server": "Geoid server not available",
+        "Outside Coverage": geoidLookupUsingGrid
+            ? "This position is outside the lookup table. Try Look Up Online, or enter the separation manually."
+            : "No NGS geoid model covers this position. Enter the separation manually.",
+        "Not Supported": "Not supported on this device",
+    };
+    showMsgError('geoidLookupMsg', messages[val] ? messages[val] : val);
 }
 
 function checkingNewFirmware() {

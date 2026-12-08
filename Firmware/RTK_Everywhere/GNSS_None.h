@@ -626,6 +626,11 @@ public:
         return true;
     }
 
+    bool setGeoidSeparation(bool enableCustom, double separation)
+    {
+        return true;
+    }
+
     bool setMultipathMitigation(bool enableMultipathMitigation)
     {
         return true;

@@ -116,6 +116,7 @@ const char * getCertFromServer(const char * server)
     const char * cert;
     const char * githubUserContent = "raw.githubusercontent.com";
     const char * sparkfun = "sparkfun.com";
+    const char * ngsGeodesy = "geodesy.noaa.gov";
 
     cert = nullptr;
     if (server)
@@ -127,6 +128,10 @@ const char * getCertFromServer(const char * server)
         // SparkFun
         if (strncmp(server, sparkfun, strlen(sparkfun)) == 0)
             cert = AWS_PUBLIC_CERT;
+
+        // NGS geoid API
+        if (strncmp(server, ngsGeodesy, strlen(ngsGeodesy)) == 0)
+            cert = DIGICERT_GLOBAL_ROOT_G2;
     }
     return cert;
 }
@@ -154,6 +159,8 @@ const char * getCertName(const char * cert)
         return "github";
     if (cert == AWS_PUBLIC_CERT)
         return "aws";
+    if (cert == DIGICERT_GLOBAL_ROOT_G2)
+        return "digicert";
     return "Unknown";
 }
 

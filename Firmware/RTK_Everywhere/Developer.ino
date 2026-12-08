@@ -147,6 +147,7 @@ void wifiVerifyTables()                         {}
 
 static const char *AWS_PUBLIC_CERT = "";
 static const char *GITHUB_RAW_PUBLIC_CERT = "";
+static const char *DIGICERT_GLOBAL_ROOT_G2 = "";
 
 void menuTcpUdp() {systemPrint("**Network not compiled**");}
 void networkBegin() {}

@@ -335,6 +335,11 @@ class MosaicUsb:
     def cn0_masks(self):
         return {k: int(v) for k, v in re.findall(r"CN0Mask, (\w+), (\d+)", self.query("gcm"))}
 
+    def geoid_undulation(self):
+        """(mode, undulation) from getGeoidUndulation, ie: ("manual", -16.422)"""
+        m = re.search(r"GeoidUndulation, (\w+), (-?[\d.]+)", self.query("ggu"))
+        return (m.group(1), float(m.group(2))) if m else None
+
     def tracked_systems(self):
         m = re.search(r"SatelliteTracking, ([\w+]+)", self.query("gst"))
         if not m:
@@ -574,6 +579,7 @@ MENU_RANGES = [
     ("pplFixTimeoutS", 0, 3600, 1),
     ("shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7, 1),
     ("surveyInStartingAccuracy", 0.1, 10.0, 0.1),
+    ("customGeoidSeparation", -200.0, 200.0, 1),
 ]
 
 
@@ -599,3 +605,178 @@ def menu_ranges(ctx):
             ctx.check(r.is_ok, f"{name} {value} accepted ({r.raw})")
         dev.set(name, original)
     ctx.metric("settings_checked", tested)
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Geoid separation
+# ----------------------------------------------------------------------------------------------------------------
+
+GEOID_SETTINGS = lambda caps: None if "customGeoidSeparation" in caps["settings"] else "no geoid separation setting"
+
+
+@test("C-GEOID-01", "Custom geoid separation: set, applied to the receiver, back to the built-in model",
+      suite="config", requires=GEOID_SETTINGS, timeout_s=300)
+def geoid_custom(ctx):
+    dev = ctx.dev
+    rx = mosaic(ctx)
+    for name in ("enableCustomGeoidSeparation", "customGeoidSeparation"):
+        ctx.restore.setdefault(name, dev.get(name))
+    dev.set("customGeoidSeparation", "-16.422")
+    dev.set("enableCustomGeoidSeparation", "true")
+    ctx.check(dev.get("customGeoidSeparation") == "-16.4220", "customGeoidSeparation reads back -16.4220")
+    dev.exe("APPLY")
+    dev.wait_config_done(60)
+    if rx:
+        got = poll(rx.geoid_undulation, ("manual", -16.422))
+        ctx.check(got == ("manual", -16.422), f"receiver geoid undulation {got}")
+    for bad in (200.5, -201, "abc"):
+        r = dev.try_set("customGeoidSeparation", bad)
+        ctx.check(r.is_error, f"customGeoidSeparation {bad} refused ({r.raw})")
+    ctx.check(dev.get("customGeoidSeparation") == "-16.4220", "a refused value leaves the setting unchanged")
+    dev.set("enableCustomGeoidSeparation", "false")
+    dev.exe("APPLY")
+    dev.wait_config_done(60)
+    if rx:
+        got = poll(rx.geoid_undulation, lambda v: v is not None and v[0] == "auto")
+        ctx.check(got is not None and got[0] == "auto", f"receiver back to its built-in model {got}")
+
+
+GEOID_LOOKUP_LOG = r"Geoid separation at (-?[\d.]+), (-?[\d.]+): (-?[\d.]+) m \((\w+)\)"
+
+
+@test("C-GEOID-02", "Geoid separation lookup over WiFi: value matches the NGS API, saved and applied",
+      suite="config", needs="sky_wifi", requires=GEOID_SETTINGS, timeout_s=300)
+def geoid_lookup(ctx):
+    import json
+    import urllib.request
+    dev = ctx.dev
+    rx = mosaic(ctx)
+    for name in ("enableCustomGeoidSeparation", "customGeoidSeparation"):
+        ctx.restore.setdefault(name, dev.get(name))
+    dev.set("enableCustomGeoidSeparation", "false")
+    since = dev.mark()
+    r = dev.command("SPEXE,LOOKUPGEOID", timeout=10)
+    if r.is_error and "No Fix" in r.raw:
+        ctx.skip("no GNSS fix")
+    ctx.require(r.is_ok, f"LOOKUPGEOID accepted ({r.raw})")
+    # The command leaves the menus so the lookup can run
+    dev.in_cli = dev.in_menu = False
+    found, _ = dev.wait_for(r"\$SPGET,customGeoidSeparation,|\$SPEXE,LOOKUPGEOID,ERROR", 90, since,
+                            raise_on_timeout=False)
+    result = dev.lines[found].text if found is not None else None
+    ctx.require(result is not None and "SPGET,customGeoidSeparation" in result, f"lookup result ({result})")
+    value = float(result.split(",")[2].split("*")[0])
+    found, m = dev.wait_for(GEOID_LOOKUP_LOG, 5, since, raise_on_timeout=False)
+    ctx.require(m is not None, "lookup position in the log")
+    lat, lon, model = float(m.group(1)), float(m.group(2)), m.group(4)
+    ctx.note(f"{lat}, {lon}: {value} m ({model})")
+    # The same position from this computer
+    url = f"https://geodesy.noaa.gov/api/geoid/ght?lat={lat}&lon={lon}"
+    reply = json.loads(urllib.request.urlopen(url, timeout=30).read().decode())
+    ctx.check(abs(reply["geoidHeight"] - value) < 0.0005, f"NGS reply {reply.get('geoidHeight')} ({reply.get('geoidModel')})")
+    time.sleep(2)
+    ctx.check(dev.get("enableCustomGeoidSeparation") == "true", "lookup enables the custom separation")
+    ctx.check(abs(float(dev.get("customGeoidSeparation")) - value) < 0.00005, "lookup stores the value")
+    dev.exit_cli()
+    if rx:
+        got = poll(rx.geoid_undulation, lambda v: v is not None and v[0] == "manual" and abs(v[1] - value) < 0.001, 60)
+        ctx.check(got is not None and got[0] == "manual" and abs(got[1] - value) < 0.001, f"receiver geoid undulation {got}")
+
+
+GEOID_GRID_LOG = (r"Geoid separation at (-?[\d.]+), (-?[\d.]+): (-?[\d.]+) m \((.+) lookup table, "
+                  r"99% within (\d+) cm, (\d+) cm worst case\)")
+
+
+@test("C-GEOID-03", "Geoid separation from the GEOID18 lookup table: within the stated error of the NGS API",
+      suite="config", requires=GEOID_SETTINGS, timeout_s=120)
+def geoid_lookup_internal(ctx):
+    import json
+    import urllib.request
+    dev = ctx.dev
+    for name in ("enableCustomGeoidSeparation", "customGeoidSeparation"):
+        ctx.restore.setdefault(name, dev.get(name))
+    dev.set("enableCustomGeoidSeparation", "false")
+    since = dev.mark()
+    r = dev.command("SPEXE,LOOKUPGEOIDINTERNAL", timeout=10)
+    if r.is_error and "No Fix" in r.raw:
+        ctx.skip("no GNSS fix")
+    if r.is_error and "Outside Coverage" in r.raw:
+        ctx.skip("bench is outside the lookup table")
+    ctx.require(r.is_ok, f"LOOKUPGEOIDINTERNAL accepted ({r.raw})")
+    found, _ = dev.wait_for(r"\$SPGET,customGeoidSeparation,", 5, since, raise_on_timeout=False)
+    ctx.require(found is not None, "result follows the OK")
+    value = float(dev.lines[found].text.split(",")[2].split("*")[0])
+    found, m = dev.wait_for(GEOID_GRID_LOG, 5, since, raise_on_timeout=False)
+    ctx.require(m is not None, "lookup position in the log")
+    lat, lon, worst_m = float(m.group(1)), float(m.group(2)), int(m.group(6)) / 100
+    url = f"https://geodesy.noaa.gov/api/geoid/ght?lat={lat}&lon={lon}"
+    reply = json.loads(urllib.request.urlopen(url, timeout=30).read().decode())
+    ngs = reply.get("geoidHeight")
+    ctx.note(f"{lat}, {lon}: grid {value} m, NGS {ngs} m")
+    ctx.check(ngs is not None and abs(ngs - value) <= worst_m, f"grid within {worst_m} m of NGS ({ngs})")
+    ctx.check(dev.get("enableCustomGeoidSeparation") == "true", "lookup enables the custom separation")
+    ctx.check(abs(float(dev.get("customGeoidSeparation")) - value) < 0.00005, "lookup stores the value")
+
+
+def _gga_from_usb(dev, seconds):
+    """GGA sentences the ESP32 sends on USB (enableGnssToUsbSerial), then back to the CLI."""
+    dev.set("enableGnssToUsbSerial", "true")
+    since = dev.mark()
+    dev.exit_cli()
+    time.sleep(seconds)
+    lines = [str(l) for l in dev.lines_since(since)]
+    dev.enter_cli()
+    dev.set("enableGnssToUsbSerial", "false")
+    gga = []
+    for line in lines:
+        i = line.find("$G")
+        if i >= 0 and line[i + 3:i + 6] == "GGA":
+            fields = line[i:].split("*")[0].split(",")
+            if len(fields) > 11 and fields[9]:
+                gga.append(line[i:].strip())
+    return gga
+
+
+def _nmea_checksum_ok(sentence):
+    m = re.match(r"\$([^*]+)\*([0-9A-F]{2})", sentence)
+    if not m:
+        return False
+    c = 0
+    for ch in m.group(1):
+        c ^= ord(ch)
+    return c == int(m.group(2), 16)
+
+
+@test("C-GEOID-04", "ZED: custom geoid separation rewritten into GGA by the ESP32, ellipsoidal height kept",
+      suite="config", requires=lambda caps: None if "ZED" in caps.get("gnss", "") else "not a ZED receiver",
+      timeout_s=300)
+def geoid_zed_nmea(ctx):
+    dev = ctx.dev
+    for name in ("enableCustomGeoidSeparation", "customGeoidSeparation", "enableGnssToUsbSerial"):
+        ctx.restore.setdefault(name, dev.get(name))
+    dev.set("enableCustomGeoidSeparation", "false")
+    dev.exe("APPLY")
+    dev.wait_config_done(60)
+    before = _gga_from_usb(dev, 6)
+    if not before:
+        ctx.skip("no GGA with a position")
+    dev.set("customGeoidSeparation", "-10.5")
+    dev.set("enableCustomGeoidSeparation", "true")
+    dev.exe("APPLY")
+    dev.wait_config_done(60)
+    after = _gga_from_usb(dev, 6)
+    ctx.require(after, "GGA with the custom separation")
+    ctx.check(all(_nmea_checksum_ok(g) for g in after), "rewritten GGA checksums valid")
+    seps = {g.split(",")[11] for g in after}
+    ctx.check(all(abs(float(s) + 10.5) < 0.006 for s in seps), f"GGA separation is -10.5 ({seps})")
+    hae = lambda g: float(g.split(",")[9]) + float(g.split(",")[11])
+    hb = sorted(map(hae, before))[len(before) // 2]
+    ha = sorted(map(hae, after))[len(after) // 2]
+    ctx.check(abs(ha - hb) < 0.5, f"altitude + separation unchanged ({hb:.3f} -> {ha:.3f} m)")
+    dev.set("enableCustomGeoidSeparation", "false")
+    dev.exe("APPLY")
+    dev.wait_config_done(60)
+    restored = _gga_from_usb(dev, 5)
+    builtin = float(before[-1].split(",")[11])
+    ctx.check(restored and all(abs(float(g.split(",")[11]) - builtin) < 0.2 for g in restored),
+              "GGA separation back to the receiver's model")

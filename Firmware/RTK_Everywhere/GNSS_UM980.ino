@@ -2050,6 +2050,32 @@ bool GNSS_UM980::setModel(uint8_t modelNumber)
 }
 
 //----------------------------------------
+// Select the built-in geoid model or a custom geoid separation
+//----------------------------------------
+bool GNSS_UM980::setGeoidSeparation(bool enableCustom, double separation)
+{
+    // CONFIG UNDULATION AUTO: built-in geoid model
+    // CONFIG UNDULATION <separation>: range -1000 to 1000 meters
+    char command[40];
+    if (enableCustom)
+        snprintf(command, sizeof(command), "CONFIG UNDULATION %0.4f", separation);
+    else
+        snprintf(command, sizeof(command), "CONFIG UNDULATION AUTO");
+
+    if (_um980->sendCommand(command) == false)
+    {
+        systemPrintln("Geoid separation failed to set");
+        return (false);
+    }
+
+    if (enableCustom)
+        systemPrintf("Geoid separation set to %0.4f m\r\n", separation);
+    else
+        systemPrintln("Geoid separation: built-in model");
+    return (true);
+}
+
+//----------------------------------------
 // Configure multipath mitigation
 //----------------------------------------
 bool GNSS_UM980::setMultipathMitigation(bool enableMultipathMitigation)

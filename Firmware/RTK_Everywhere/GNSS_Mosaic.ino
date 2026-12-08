@@ -2667,6 +2667,33 @@ bool GNSS_MOSAIC::setModel(uint8_t modelNumber)
 }
 
 //----------------------------------------
+// Select the built-in geoid model or a custom geoid separation
+//----------------------------------------
+bool GNSS_MOSAIC::setGeoidSeparation(bool enableCustom, double separation)
+{
+    // setGeoidUndulation, Mode, Undulation
+    // Mode auto: built-in geoid model, manual: use Undulation. Undulation range: -250 to 250 meters.
+    // At most 3 decimal places: a fourth is rejected as an invalid argument.
+    char command[40];
+    if (enableCustom)
+        snprintf(command, sizeof(command), "sgu,manual,%0.3f\n\r", separation);
+    else
+        snprintf(command, sizeof(command), "sgu,auto,0\n\r");
+
+    if (sendWithResponse(command, "GeoidUndulation") == false)
+    {
+        systemPrintln("Geoid separation failed to set");
+        return (false);
+    }
+
+    if (enableCustom)
+        systemPrintf("Geoid separation set to %0.4f m\r\n", separation);
+    else
+        systemPrintln("Geoid separation: built-in model");
+    return (true);
+}
+
+//----------------------------------------
 // Configure multipath mitigation
 //----------------------------------------
 bool GNSS_MOSAIC::setMultipathMitigation(bool enableMultipathMitigation)

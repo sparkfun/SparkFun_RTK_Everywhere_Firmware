@@ -156,6 +156,7 @@ enum
     GNSS_CONFIG_RESET,           // Indicates receiver needs resetting
     GNSS_CONFIG_GNSS_SPECIFIC,   // Settings specific to this GNSS
     GNSS_CONFIG_RTCM_1033,       // Configure the RTCM 1033 Antenna Description on X5 / LG290P / UM980
+    GNSS_CONFIG_GEOID,           // Built-in or custom geoid separation (applied to NMEA by the ESP32 on ZED)
 
     // Add new entries above here
     GNSS_CONFIG_MAX,
@@ -188,6 +189,7 @@ static const char *gnssConfigDisplayNames[] = {
     "RESET",
     "GNSS_SPECIFIC",
     "RTCM_1033",
+    "GEOID",
 };
 
 static const int gnssConfigStateEntries = sizeof(gnssConfigDisplayNames) / sizeof(gnssConfigDisplayNames[0]);
@@ -316,6 +318,17 @@ void gnssUpdate()
             if (gnss->setModel(settings.dynamicModel) == true)
             {
                 gnssConfigureClear(GNSS_CONFIG_MODEL);
+                gnssConfigure(GNSS_CONFIG_SAVE); // Request receiver commit this change to NVM
+            }
+        }
+
+        // The UM980 needs the undulation set before it enters base mode
+        if (gnssConfigureRequested(GNSS_CONFIG_GEOID))
+        {
+            if (gnss->setGeoidSeparation(settings.enableCustomGeoidSeparation, settings.customGeoidSeparation) ==
+                true)
+            {
+                gnssConfigureClear(GNSS_CONFIG_GEOID);
                 gnssConfigure(GNSS_CONFIG_SAVE); // Request receiver commit this change to NVM
             }
         }
@@ -754,6 +767,9 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
         gnssConfigure(GNSS_CONFIG_MODEL);
     else if (strcmp(settingName, "enableMultipathMitigation") == 0)
         gnssConfigure(GNSS_CONFIG_MULTIPATH);
+    else if ((strcmp(settingName, "enableCustomGeoidSeparation") == 0) ||
+             (strcmp(settingName, "customGeoidSeparation") == 0))
+        gnssConfigure(GNSS_CONFIG_GEOID);
     else if (strcmp(settingName, "dataPortBaud") == 0) // Range checked in processCommand()
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_DATA);
     else if (strcmp(settingName, "radioPortBaud") == 0) // Range checked in processCommand()
