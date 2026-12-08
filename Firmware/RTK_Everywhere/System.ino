@@ -1117,27 +1117,264 @@ void finishDisplay()
 }
 
 //----------------------------------------
-// Start the beeper and limit its beep length using the tickerBeepUpdate task
+// Beeper sounds
+//
+// Each sound is a list of notes. See BeepSound_e in settings.h for how the sounds are designed.
 //----------------------------------------
-void beepDurationMs(uint16_t lengthMs)
+
+// Pitches, Facet FP only
+#define BEEP_FREQ_C5 523
+#define BEEP_FREQ_D5 587
+#define BEEP_FREQ_E5 659
+#define BEEP_FREQ_F5 698
+#define BEEP_FREQ_G5 784
+#define BEEP_FREQ_A5 880
+#define BEEP_FREQ_C6 1047
+#define BEEP_FREQ_E6 1319
+#define BEEP_FREQ_G6 1568
+
+#define BEEP_FREQ_DEFAULT BEEP_FREQ_C5
+
+const int beepGapBetweenSoundsMs = 250; // Silence between two queued sounds
+
+// Bluetooth: short chirps, high pitch
+const BeepStep_t beepBtConnect[] = {{50, 50, BEEP_FREQ_C6}, {50, 50, BEEP_FREQ_E6}, {150, 0, BEEP_FREQ_G6}};
+const BeepStep_t beepBtDisconnect[] = {{150, 50, BEEP_FREQ_G6}, {50, 50, BEEP_FREQ_E6}, {50, 0, BEEP_FREQ_C6}};
+
+// Tilt: medium notes ending (on) or starting (off) with a longer one
+const BeepStep_t beepTiltInitialized[] = {{250, 0, BEEP_FREQ_C5}}; // Same as the heartbeat: rock the pole
+const BeepStep_t beepTiltCorrecting[] = {{150, 75, BEEP_FREQ_E5}, {150, 75, BEEP_FREQ_A5}, {400, 0, BEEP_FREQ_C6}};
+const BeepStep_t beepTiltStopped[] = {{400, 75, BEEP_FREQ_C6}, {150, 75, BEEP_FREQ_A5}, {150, 0, BEEP_FREQ_E5}};
+const BeepStep_t beepTiltHeartbeat[] = {{250, 0, BEEP_FREQ_C5}};
+
+// Mode change: two even notes
+const BeepStep_t beepModeEnter[] = {{300, 100, BEEP_FREQ_E5}, {300, 0, BEEP_FREQ_A5}};
+const BeepStep_t beepModeExit[] = {{300, 100, BEEP_FREQ_A5}, {300, 0, BEEP_FREQ_E5}};
+
+// Power off: a fast falling trill
+const BeepStep_t beepPowerOff[] = {
+    {50, 50, BEEP_FREQ_G5}, {50, 50, BEEP_FREQ_F5}, {50, 50, BEEP_FREQ_E5}, {50, 50, BEEP_FREQ_D5}, {50, 0, BEEP_FREQ_C5}};
+
+const BeepStep_t beepLoraData[] = {{300, 0, BEEP_FREQ_C5}};
+
+#define BEEP_PATTERN(steps, name) {steps, sizeof(steps) / sizeof(steps[0]), name}
+
+// Same order as BeepSound_e
+const BeepPattern_t beepPatterns[] = {
+    BEEP_PATTERN(beepBtConnect, "Bluetooth connect"),
+    BEEP_PATTERN(beepBtDisconnect, "Bluetooth disconnect"),
+    BEEP_PATTERN(beepTiltInitialized, "Tilt initialized"),
+    BEEP_PATTERN(beepTiltCorrecting, "Tilt correcting"),
+    BEEP_PATTERN(beepTiltStopped, "Tilt stopped"),
+    BEEP_PATTERN(beepTiltHeartbeat, "Tilt heartbeat"),
+    BEEP_PATTERN(beepModeEnter, "Mode enter"),
+    BEEP_PATTERN(beepModeExit, "Mode exit"),
+    BEEP_PATTERN(beepPowerOff, "Power off"),
+    BEEP_PATTERN(beepLoraData, "LoRa data"),
+};
+static_assert(sizeof(beepPatterns) / sizeof(beepPatterns[0]) == BEEP_MAX, "Update beepPatterns to match BeepSound_e");
+
+//----------------------------------------
+// Queue a sound. It plays once the sounds ahead of it have finished.
+// interruptCurrent stops the sound playing now and drops everything waiting, so this sound plays at once.
+//----------------------------------------
+void beepPlay(BeepSound_e sound, bool interruptCurrent)
 {
-    beepMultiple(1, lengthMs, 0); // Number of beeps, length of beep, length of quiet
+    if ((sound >= BEEP_MAX) || (present.beeper == false))
+        return;
+
+    portENTER_CRITICAL(&beepQueueMux);
+    if (interruptCurrent)
+    {
+        beepQueueCount = 0;
+        beepInterrupt = true;
+    }
+
+    // When the queue is full the new sound is dropped
+    if (beepQueueCount < BEEP_QUEUE_SIZE)
+    {
+        beepQueue[(beepQueueHead + beepQueueCount) % BEEP_QUEUE_SIZE] = sound;
+        beepQueueCount++;
+    }
+    portEXIT_CRITICAL(&beepQueueMux);
 }
 
 //----------------------------------------
-// Number of beeps, length of beep ms, length of quiet ms
+// Queue a sound behind any already waiting
 //----------------------------------------
-void beepMultiple(int numberOfBeeps, int lengthOfBeepMs, int lengthOfQuietMs)
+void beepPlay(BeepSound_e sound)
 {
-    beepCount = numberOfBeeps;
-    beepLengthMs = lengthOfBeepMs;
-    beepQuietLengthMs = lengthOfQuietMs;
+    beepPlay(sound, false);
 }
 
 //----------------------------------------
-// Start the beep sound
+// Return the next sound waiting to play, BEEP_NONE if there is none
+//----------------------------------------
+BeepSound_e beepDequeue()
+{
+    BeepSound_e sound = BEEP_NONE;
+
+    portENTER_CRITICAL(&beepQueueMux);
+    if (beepQueueCount > 0)
+    {
+        sound = (BeepSound_e)beepQueue[beepQueueHead];
+        beepQueueHead = (beepQueueHead + 1) % BEEP_QUEUE_SIZE;
+        beepQueueCount--;
+    }
+    portEXIT_CRITICAL(&beepQueueMux);
+
+    return sound;
+}
+
+// Owned by tickerBeepUpdate()
+BeepSound_e beepCurrentSound = BEEP_NONE; // Sound playing
+uint8_t beepCurrentStep;                  // Note of that sound
+bool beepNoteOn;                          // True during the note, false during the silence after it
+unsigned long beepNextEventMs;            // Time at which the note or silence ends
+
+//----------------------------------------
+// True while a sound is playing or waiting to play
+//----------------------------------------
+bool beepIsBusy()
+{
+    return ((beepCurrentSound != BEEP_NONE) || (beepQueueCount > 0));
+}
+
+//----------------------------------------
+// Wait for the queued sounds to finish, for example before a restart
+//----------------------------------------
+void beepWaitWhileBusy(uint16_t maxWaitMs)
+{
+    unsigned long startMs = millis();
+    while (beepIsBusy() && ((millis() - startMs) < maxWaitMs))
+        delay(10);
+}
+
+//----------------------------------------
+// Start a note of the current sound
+//----------------------------------------
+void beepStartStep()
+{
+    const BeepStep_t *step = &beepPatterns[beepCurrentSound].steps[beepCurrentStep];
+    beepOnFrequency(step->freqHz);
+    beepNoteOn = true;
+    beepNextEventMs = millis() + step->onMs;
+}
+
+//----------------------------------------
+// Play the queued sounds, called by the beepTask ticker
+//----------------------------------------
+void tickerBeepUpdate()
+{
+    if (present.beeper == false)
+        return;
+
+    // A sound was asked to interrupt the one playing
+    if (beepInterrupt)
+    {
+        beepInterrupt = false;
+        if (beepCurrentSound != BEEP_NONE)
+        {
+            beepOff();
+            beepCurrentSound = BEEP_NONE;
+        }
+    }
+
+    if (beepCurrentSound != BEEP_NONE)
+    {
+        // Wait for the note or silence to finish
+        // https://stackoverflow.com/a/3097744 - see issue #742
+        if ((long)(beepNextEventMs - millis()) > 0)
+            return;
+
+        const BeepPattern_t *pattern = &beepPatterns[beepCurrentSound];
+        const BeepStep_t *step = &pattern->steps[beepCurrentStep];
+        bool lastStep = (beepCurrentStep == (pattern->stepCount - 1));
+
+        if (beepNoteOn)
+        {
+            // Leave a gap after the last note so queued sounds don't run together
+            uint16_t offMs = step->offMs;
+            if (lastStep && (offMs < beepGapBetweenSoundsMs))
+                offMs = beepGapBetweenSoundsMs;
+
+            if (offMs > 0)
+            {
+                beepOff();
+                beepNoteOn = false;
+                beepNextEventMs = millis() + offMs;
+                return;
+            }
+        }
+
+        if (lastStep == false)
+        {
+            // Next note. With no silence between them the pitch changes without stopping.
+            beepCurrentStep++;
+            beepStartStep();
+            return;
+        }
+
+        // Sound finished
+        beepCurrentSound = BEEP_NONE;
+    }
+
+    // Start the next sound waiting
+    beepCurrentSound = beepDequeue();
+    if (beepCurrentSound != BEEP_NONE)
+    {
+        beepCurrentStep = 0;
+        beepStartStep();
+    }
+}
+
+//----------------------------------------
+// Play each beeper sound on demand
+//----------------------------------------
+void menuBeeperSounds()
+{
+    while (1)
+    {
+        systemPrintln();
+        systemPrintln("Menu: Beeper Sounds");
+
+        if (settings.enableBeeper == false)
+            systemPrintln("Note: the beeper is disabled in the system menu");
+
+        for (int sound = 0; sound < BEEP_MAX; sound++)
+            systemPrintf("%d) %s\r\n", sound + 1, beepPatterns[sound].name);
+
+        systemPrintln("x) Exit");
+
+        byte incoming = getUserInputCharacterNumber();
+
+        if ((incoming >= 1) && (incoming <= BEEP_MAX))
+            beepPlay((BeepSound_e)(incoming - 1));
+        else if (incoming == 'x')
+            break;
+        else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_EMPTY)
+            break;
+        else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_TIMEOUT)
+            break;
+        else
+            printUnknown(incoming);
+    }
+
+    clearBuffer(); // Empty buffer of any newline chars
+}
+
+//----------------------------------------
+// Start the beep sound at the default pitch
 //----------------------------------------
 void beepOn()
+{
+    beepOnFrequency(BEEP_FREQ_DEFAULT);
+}
+
+//----------------------------------------
+// Start the beep sound. Only the Facet FP can change pitch.
+//----------------------------------------
+void beepOnFrequency(uint16_t freqHz)
 {
     // Disallow beeper if setting is turned off
     if ((pin_beeper != PIN_UNDEFINED) && (settings.enableBeeper == true))
@@ -1145,7 +1382,7 @@ void beepOn()
         if (productVariant == RTK_TORCH || productVariant == RTK_TORCH_X2)
             digitalWrite(pin_beeper, HIGH);
         else if (productVariant == RTK_FACET_FP)
-            tone(pin_beeper, 523); // NOTE_C5
+            tone(pin_beeper, freqHz);
     }
 }
 

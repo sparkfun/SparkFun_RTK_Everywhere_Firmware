@@ -174,25 +174,25 @@ void tiltUpdate()
             if (settings.enableImuDebug == true)
                 printTiltDebug();
 
-            // Check to see if tilt sensor has been rocked
-            if (tiltSensor->isInitialized())
-            {
-                beepDurationMs(1000); // Audibly indicate the init of tilt
-
-                lastTiltBeepMs = millis();
-
-                tiltState = TILT_INITIALIZED;
-            }
-
             // Check to see if tilt compensation is active
             if (tiltSensor->isCorrecting())
             {
-                beepMultiple(2, 500, 500); // Number of beeps, length of beep ms, length of quiet ms
+                beepPlay(BEEP_TILT_CORRECTING); // Audibly indicate the start of tilt
 
                 lastTiltBeepMs = millis();
 
                 tiltPositionUpdate(); // Have a position ready before NMEA compensation begins
                 tiltState = TILT_CORRECTING;
+            }
+
+            // Check to see if tilt sensor is ready to be rocked
+            else if (tiltSensor->isInitialized())
+            {
+                beepPlay(BEEP_TILT_INITIALIZED); // Audibly ask the user to rock the pole
+
+                lastTiltBeepMs = millis();
+
+                tiltState = TILT_INITIALIZED;
             }
         }
         break;
@@ -215,7 +215,7 @@ void tiltUpdate()
             // Check to see if tilt compensation is active
             if (tiltSensor->isCorrecting())
             {
-                beepDurationMs(2000); // Audibly indicate the start of tilt
+                beepPlay(BEEP_TILT_CORRECTING); // Audibly indicate the start of tilt
 
                 lastTiltBeepMs = millis();
 
@@ -244,8 +244,8 @@ void tiltUpdate()
                 tiltPositionInvalidate();
                 tiltState = TILT_STARTED;
 
-                // Beep to indicating tilt went offline
-                beepDurationMs(1000);
+                // Beep to indicate tilt compensation was lost
+                beepPlay(BEEP_TILT_STOPPED);
             }
         }
 
@@ -253,7 +253,7 @@ void tiltUpdate()
         if ((millis() - lastTiltBeepMs) > 10000)
         {
             lastTiltBeepMs = millis();
-            beepDurationMs(250);
+            beepPlay(BEEP_TILT_HEARTBEAT);
         }
 
         break;
@@ -587,7 +587,7 @@ void tiltStop()
 
     // Beep to indicate we are going offline - but only from tiltRequestStop
     if (tiltState == TILT_REQUEST_STOP)
-        beepDurationMs(1000);
+        beepPlay(BEEP_TILT_STOPPED);
 
     online.imu_im19 = false;
 }

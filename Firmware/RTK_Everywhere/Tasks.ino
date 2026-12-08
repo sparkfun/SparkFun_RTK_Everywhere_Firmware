@@ -2124,79 +2124,6 @@ void tickerBatteryLedUpdate()
     }
 }
 
-enum BeepState
-{
-    BEEP_OFF = 0,
-    BEEP_ON,
-    BEEP_QUIET,
-};
-BeepState beepState = BEEP_OFF;
-
-// Control the length of time the beeper makes noise
-// We move through a simple state machine in order to handle multiple types of beeps (see beepMultiple())
-void tickerBeepUpdate()
-{
-    if (present.beeper == true)
-    {
-        switch (beepState)
-        {
-        default:
-            if (beepState != BEEP_OFF)
-                beepState = BEEP_OFF;
-            break;
-
-        case BEEP_OFF:
-            if (beepLengthMs > 0)
-            {
-                beepNextEventMs = millis() + beepLengthMs;
-                beepOn();
-                beepState = BEEP_ON;
-            }
-            break;
-
-        case BEEP_ON:
-            // https://stackoverflow.com/a/3097744 - see issue #742
-            if (!((long)(beepNextEventMs - millis()) > 0))
-            {
-                if (beepCount == 1)
-                {
-                    beepLengthMs = 0; // Stop state machine
-                    beepState = BEEP_OFF;
-                    beepOff();
-                }
-                else
-                {
-                    beepNextEventMs = millis() + beepQuietLengthMs;
-                    beepState = BEEP_QUIET;
-                    beepOff();
-                }
-            }
-            break;
-
-        case BEEP_QUIET:
-            if (!((long)(beepNextEventMs - millis()) > 0))
-            {
-                beepCount--;
-
-                if (beepCount == 0)
-                {
-                    // We should not be here, but just in case
-                    beepLengthMs = 0; // Stop state machine
-                    beepState = BEEP_OFF;
-                    beepOff();
-                }
-                else
-                {
-                    beepNextEventMs = millis() + beepLengthMs;
-                    beepState = BEEP_ON;
-                    beepOn();
-                }
-            }
-            break;
-        }
-    }
-}
-
 // Monitor momentary buttons
 void buttonCheckTask(void *e)
 {
@@ -2326,14 +2253,9 @@ void buttonCheckTask(void *e)
             // TODO: confirm this works on all platforms
             if (singleTap || doubleTap)
             {
-                // Beep to indicate exit
-                beepOn();
-                delay(300);
-                beepOff();
-                delay(100);
-                beepOn();
-                delay(300);
-                beepOff();
+                // Beep to indicate exit. Wait for it: leaving direct connect restarts the system.
+                beepPlay(BEEP_MODE_EXIT, true);
+                beepWaitWhileBusy(2000);
 
                 systemPrintln("Exiting direct connection (passthrough) mode");
                 systemFlush(); // Complete prints
@@ -2395,15 +2317,7 @@ void buttonCheckTask(void *e)
                     {
                         // Beep if we are not locally compiled or a release candidate
                         if (ENABLE_DEVELOPER == false)
-                        {
-                            beepOn();
-                            delay(300);
-                            beepOff();
-                            delay(100);
-                            beepOn();
-                            delay(300);
-                            beepOff();
-                        }
+                            beepPlay(BEEP_MODE_ENTER);
 
                         forceMenuExit = true;          // Force menu exit to go immediately into web config
                         forceSystemStateUpdate = true; // Immediately go to this new state
@@ -2415,15 +2329,7 @@ void buttonCheckTask(void *e)
                     {
                         // Beep if we are not locally compiled or a release candidate
                         if (ENABLE_DEVELOPER == false)
-                        {
-                            beepOn();
-                            delay(300);
-                            beepOff();
-                            delay(100);
-                            beepOn();
-                            delay(300);
-                            beepOff();
-                        }
+                            beepPlay(BEEP_MODE_EXIT);
 
                         // Force menu exit to go immediately into Rover
                         // (User can open the menu while in web config)
@@ -2455,10 +2361,9 @@ void buttonCheckTask(void *e)
                     if (ENABLE_DEVELOPER == false)
                     {
                         // Announce powering down
-                        beepMultiple(3, 100, 50); // Number of beeps, length of beep ms, length of quiet ms
+                        beepPlay(BEEP_POWER_OFF, true); // Interrupt any sound playing
 
-                        delay(500); // We will be shutting off during this delay but this prevents another
-                                    // beepMultiple() from firing
+                        delay(600); // We will be shutting off during this delay but this lets the sound finish
                     }
 
                     // If we have fast power off, use it
@@ -2501,7 +2406,7 @@ void buttonCheckTask(void *e)
                     if (ENABLE_DEVELOPER == false)
                     {
                         // Announce powering down
-                        beepMultiple(3, 100, 50); // Number of beeps, length of beep ms, length of quiet ms
+                        beepPlay(BEEP_POWER_OFF, true); // Interrupt any sound playing
                     }
                 }
 

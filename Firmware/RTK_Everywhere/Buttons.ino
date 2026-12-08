@@ -64,6 +64,8 @@ void powerDown(bool displayInfo)
     systemPrintln("Device powered down");
     systemFlush();
 
+    beepWaitWhileBusy(1000); // Let the power off sound finish
+
     if (present.fastPowerOff == true)
     {
         pinMode(pin_powerFastOff, OUTPUT); // Ensure pin is an output

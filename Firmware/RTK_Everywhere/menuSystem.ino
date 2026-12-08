@@ -666,6 +666,8 @@ void menuDebugHardware()
         }
         if (present.imu_im19)
             systemPrintln("28) IM19 direct connect for firmware upgrade"); // Torch / FP
+        if (present.beeper)
+            systemPrintln("29) Play beeper sounds"); // Torch / Torch X2 / FP
 
         systemPrintln("c) Display configuration");
 
@@ -864,6 +866,8 @@ void menuDebugHardware()
                 ESP.restart();
             }
         }
+        else if (incoming == 29 && present.beeper)
+            menuBeeperSounds();
         else if (incoming == 'c')
             systemDisplayConfiguration();
         else if (incoming == 'e')

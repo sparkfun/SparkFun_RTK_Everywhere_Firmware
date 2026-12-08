@@ -1276,8 +1276,8 @@ void loraRxDirectConnectFacetFP()
     {
         if (SerialForLoRa->available()) // Note: use if, not while
         {
-            if (settings.enableBeeper)
-                beepDurationMs(300); // Beep for this number of ms using the tickerBeepUpdate() task.
+            if (settings.enableBeeper && (beepIsBusy() == false))
+                beepPlay(BEEP_LORA_DATA); // Played by the tickerBeepUpdate() task
             while (SerialForLoRa->available())
                 Serial.write(SerialForLoRa->read());
         }

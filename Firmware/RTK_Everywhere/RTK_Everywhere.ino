@@ -564,7 +564,7 @@ Ticker batteryLedTask;
 const int batteryTaskUpdatesHz = 20; // Update Battery LED 20 times a second. Shortest duration = 50ms.
 
 Ticker beepTask;
-const int beepTaskUpdatesHz = 20; // Update Beep 20 times a second. Shortest duration = 50ms.
+const int beepTaskUpdatesHz = 100; // Update Beep 100 times a second. Shortest note = 10ms.
 //=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 // Buttons - Interrupt driven and debounce
@@ -862,10 +862,13 @@ unsigned long shutdownNoChargeTimer;
 
 RtkMode_t rtkMode; // Mode of operation
 
-unsigned long beepLengthMs;      // Number of ms to make noise
-unsigned long beepQuietLengthMs; // Number of ms to make reset between multiple beeps
-unsigned long beepNextEventMs;   // Time at which to move the beeper to the next state
-unsigned long beepCount;         // Number of beeps to do
+// Sounds waiting to play. beepPlay() adds to the queue, tickerBeepUpdate() plays them in order.
+#define BEEP_QUEUE_SIZE 4
+volatile uint8_t beepQueue[BEEP_QUEUE_SIZE];
+volatile uint8_t beepQueueHead;  // Next sound to play
+volatile uint8_t beepQueueCount; // Number of sounds waiting
+volatile bool beepInterrupt;     // Stop the sound playing now and start the next one
+portMUX_TYPE beepQueueMux = portMUX_INITIALIZER_UNLOCKED;
 
 
 // Command processing

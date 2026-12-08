@@ -69,7 +69,7 @@ void bluetoothUpdate()
             bluetoothState = BT_CONNECTED;
 
             // Provide audible feedback when a Bluetooth connection is established
-            beepMultiple(2, 100, 50);
+            beepPlay(BEEP_BT_CONNECT);
 
             // LED is controlled by tickerBluetoothLedUpdate()
 
@@ -81,7 +81,7 @@ void bluetoothUpdate()
             systemPrintln("BT client disconnected");
 
             // Provide audible feedback when a Bluetooth connection is disconnected
-            beepMultiple(3, 100, 50);
+            beepPlay(BEEP_BT_DISCONNECT);
 
             // Leave the menus only when they are running over Bluetooth (SPP). A USB user stays in theirs.
             if (btPrintEcho)

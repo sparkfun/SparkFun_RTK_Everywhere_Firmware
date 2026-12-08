@@ -574,6 +574,48 @@ typedef enum
     BT_CONNECTED,
 } BTState;
 
+// Beeper sounds. Each subsystem has its own kind of note:
+//   Bluetooth: short chirps, high pitch
+//   Tilt: medium notes and a long one, middle pitch
+//   Mode change (web config, direct connect): two even notes
+//   Power off: a fast falling trill
+// For Bluetooth and tilt the order of the notes tells on from off:
+//   On / connected: short notes then a long one, rising pitch ("di-di-DAH")
+//   Off / lost: a long note then short ones, falling pitch ("DAH-di-di")
+// Torch and Torch X2 have a fixed pitch buzzer, so only the rhythm is heard there.
+// The patterns are in beepPatterns[] in System.ino, in the same order as this list.
+typedef enum
+{
+    BEEP_BT_CONNECT = 0,
+    BEEP_BT_DISCONNECT,
+    BEEP_TILT_INITIALIZED, // Rock the pole to start tilt compensation (same as the heartbeat)
+    BEEP_TILT_CORRECTING,  // Tilt compensation is active
+    BEEP_TILT_STOPPED,     // Tilt compensation lost or stopped
+    BEEP_TILT_HEARTBEAT,   // Tilt compensation still active
+    BEEP_MODE_ENTER,       // Entering web config
+    BEEP_MODE_EXIT,        // Leaving web config or direct connect
+    BEEP_POWER_OFF,
+    BEEP_LORA_DATA, // Data received while in LoRa direct connect
+    // Add new sounds above this line
+    BEEP_MAX,
+    BEEP_NONE = BEEP_MAX,
+} BeepSound_e;
+
+// One note of a beeper sound and the silence after it
+typedef struct
+{
+    uint16_t onMs;   // Length of the note
+    uint16_t offMs;  // Silence after the note. 0 slides straight into the next note.
+    uint16_t freqHz; // Pitch, used on Facet FP only
+} BeepStep_t;
+
+typedef struct
+{
+    const BeepStep_t *steps;
+    uint8_t stepCount;
+    const char *name;
+} BeepPattern_t;
+
 // Return values for getUserInputString()
 typedef enum
 {
