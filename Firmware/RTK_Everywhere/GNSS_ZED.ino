@@ -35,18 +35,8 @@ void GNSS_ZED::applyPointPerfectKeys()
         epoch = thingstreamEpochToGPSEpoch(settings.pointPerfectNextKeyStart);
         epochToWeekToW(epoch, &nextKeyGPSWeek, &nextKeyGPSToW);
 
-        // If we are on a L-Band-only or L-Band+IP, set the SOURCE to 1 (L-Band)
-        // Else set the SOURCE to 0 (IP)
-        // If we are on L-Band+IP and IP corrections start to arrive, the corrections
-        // priority code will change SOURCE to match
-        if (strstr(settings.pointPerfectKeyDistributionTopic, "/Lb") != nullptr)
-        {
-            updateCorrectionsSource(1); // Set SOURCE to 1 (L-Band) if needed
-        }
-        else
-        {
-            updateCorrectionsSource(0); // Set SOURCE to 0 (IP) if needed
-        }
+        // The only keyed PointPerfect service is L-Band: set the SOURCE to 1 (L-Band)
+        updateCorrectionsSource(1);
 
         _zed->setVal8(UBLOX_CFG_MSGOUT_UBX_RXM_COR_I2C, 1, VAL_LAYER_ALL); // Enable UBX-RXM-COR messages on I2C
 

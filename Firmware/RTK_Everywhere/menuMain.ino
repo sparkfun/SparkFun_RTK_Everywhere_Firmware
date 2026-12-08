@@ -98,7 +98,8 @@ void menuMain()
             systemPrintln("n) Configure NTP");
 #endif // COMPILE_ETHERNET
 
-        systemPrintln("p) Configure PointPerfect");
+        if (pointPerfectMenuAvailable())
+            systemPrintln("p) Configure PointPerfect");
 
         systemPrintln("r) Configure Radios");
 
@@ -141,7 +142,7 @@ void menuMain()
             menuNTP();
         else if (incoming == 'u')
             menuUserProfiles();
-        else if (incoming == 'p')
+        else if ((incoming == 'p') && pointPerfectMenuAvailable())
             menuPointPerfect();
         else if (incoming == 'r')
             menuRadio();

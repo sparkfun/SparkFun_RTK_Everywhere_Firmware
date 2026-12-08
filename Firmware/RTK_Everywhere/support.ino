@@ -813,7 +813,6 @@ void verifyTables()
         reportFatalError("Fix measurementScaleTable to match measurementUnits");
 
     // Verify the consistency of the internal tables
-    mqttClientValidateTables();
     networkVerifyTables();
     ntpValidateTables();
     ntripClientValidateTables();

@@ -388,10 +388,13 @@ extra_javascript:
 # Excludes README.md files from being built as webpages
 exclude_docs: |
   README.md
+  using_ntrip_on_phone.md
 
 # Pages that are built, but not in the navigation menu
 not_in_nav: |
   index.md
+  menu_pointperfect.md
+  using_pointperfect_flex.md
 
 # Webpage navigation menu
 nav:
@@ -427,7 +430,6 @@ nav:
       - menu_gnss.md
       - menu_messages.md
       - menu_ntp.md
-      - menu_pointperfect.md
       - menu_ports.md
       - menu_radios.md
       - menu_system.md
@@ -462,7 +464,6 @@ nav:
       - correction_sources.md
       - correction_transport.md
       - local_base.md
-      - using_pointperfect_flex.md
       - accuracy_verification.md
   - reference_documents.md
   - contribute.md

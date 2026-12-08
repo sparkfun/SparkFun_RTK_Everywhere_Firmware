@@ -201,7 +201,6 @@ void beginBoard()
         present.button_powerHigh = true; // Button is pressed when high
         present.beeper = true;
         present.gnss_to_uart = true;
-        present.needsExternalPpl = true; // Uses the PointPerfect Library
         present.pppCapable = true;
         present.multipathMitigation = true; // UM980 has MPM, other platforms do not
         present.minCN0 = true;
@@ -423,11 +422,7 @@ void beginBoard()
         // To keep things ~similar to the Torch and the original Facet:
         //   COM1 TX will output RTCM and NMEA at programmable rates, plus SBF PVTGeodetic, ReceiverTime and GPGST
         //   The RTCM and NMEA will be encapsulated in SBF format - this makes it easier to parse
-        //   COM1 TX will also output LBandBeam1 when PointPerfect (L-Band) is enabled
-        //   LBandBeam1 is not encapsulated; it is a raw data stream containing SPARTN
-        //     The SBF-encapsulated RTCM and NMEA appears 'randomly' in the raw data stream
-        //   Careful parsing allows the encapsulated SBF to be disentangled from the raw L-Band beam
-        //   COM1 RX carries RTCM messages from PPL / NTRIP to the mosaic
+        //   COM1 RX carries RTCM messages from NTRIP to the mosaic
         //   COM4 is used to configure the mosaic using CMD Command Line commands
         //   COM4 TX only carries plain text Command Replies
         // mosaic COM2 is connected to the Radio connector
@@ -465,7 +460,6 @@ void beginBoard()
 
         present.minCN0 = true;
         present.minElevation = true;
-        present.needsExternalPpl = true; // Uses the PointPerfect Library for L-Band
         present.dynamicModel = true;
         present.rtcm1033AntennaDescription = true;
 
@@ -520,7 +514,6 @@ void beginBoard()
 
         present.psram_2mb = true;
         present.gnss_lg290p = true;
-        present.needsExternalPpl = true; // Uses the PointPerfect Library
         present.gnss_to_uart = true;
         present.gnssUpdatePort = "CH342 Channel B";
 
@@ -682,7 +675,6 @@ void beginBoard()
         present.button_powerLow = true; // Button is pressed when low
         present.beeper = true;
         present.gnss_to_uart = true;
-        present.needsExternalPpl = true; // Uses the PointPerfect Library
         present.fastPowerOff = true;
         present.invertedFastPowerOff = true; // Drive PWRKILL high to cause powerdown
         present.gnssUpdatePort = "CH342 Channel A";

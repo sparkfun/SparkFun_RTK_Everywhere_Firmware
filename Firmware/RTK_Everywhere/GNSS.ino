@@ -1008,18 +1008,6 @@ bool gnssCmdUpdateFixedBase(const char *settingName, void *settingData, int sett
     return (true);
 }
 
-//----------------------------------------
-// Update the PointPerfect service following a set command
-//----------------------------------------
-// TODO move to PointPerfect once callback is in place
-bool pointPerfectCmdUpdateServiceType(const char *settingName, void *settingData, int settingType)
-{
-    // Require a rover restart to enable / disable RTCM for PPL
-    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
-    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER);
-    return (true);
-}
-
 // Periodically push GGA sentence over NTRIP Client, to Caster, if enabled
 // We must not push to the Caster while we are reading data from the Caster
 // See #695

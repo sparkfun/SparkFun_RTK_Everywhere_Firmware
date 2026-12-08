@@ -58,7 +58,9 @@ var checkNewFirmwareTimeout;
 var getNewFirmwareTimeout;
 var firmwareUpdateCount = 0;
 
-const numCorrectionsSources = 9;
+// One entry per correction source (CORR_NUM in settings.h). settingsDefaults.js is generated from settings.h.
+// index.html needs a corrPrioButton for each source.
+const numCorrectionsSources = CORRECTIONS_SOURCE_DEFAULT_ORDER.length;
 var correctionsSourceNames = [];
 var correctionsSourcePriorities = [];
 
@@ -2713,58 +2715,69 @@ function updatePppSettings() {
     }
 }
 
+// Determine if this platform has a LoRa radio
+function platformHasLora() {
+    if (receivedSettings.includes("enableLora"))
+        return true;
+    return ((typeof SETTINGS_DEFAULTS !== 'undefined') && SETTINGS_DEFAULTS["enableLora"] &&
+        SETTINGS_DEFAULTS["enableLora"].platforms.includes(platformModel));
+}
+
+// Determine if a correction source is shown on this platform
+// A hidden source keeps its priority so the saved priorities stay complete
+function correctionsSourceShown(source) {
+    if ((correctionsSourceNames[source] == "LoRa Radio") && (platformHasLora() == false))
+        return false;
+    return true;
+}
+
+// Return the correction sources (indexes) in priority order, highest first
+function correctionsSourcesByPriority() {
+    var order = [];
+    for (let priority = 0; priority < numCorrectionsSources; priority++) {
+        for (let source = 0; source < numCorrectionsSources; source++) {
+            if (correctionsSourcePriorities[source] == priority)
+                order.push(source);
+        }
+    }
+    return order;
+}
+
 function updateCorrectionsPriorities() {
+    var order = correctionsSourcesByPriority();
     for (let x = 0; x < numCorrectionsSources; x++) {
-        for (let y = 0; y < numCorrectionsSources; y++) {
-            if (correctionsSourcePriorities[y] == x) {
-                var buttonName = "corrPrioButton" + x;
-                ge(buttonName).textContent = correctionsSourceNames[y];
-            }
+        var button = ge("corrPrioButton" + x);
+        if (x < order.length) {
+            button.textContent = correctionsSourceNames[order[x]];
+            button.style.display = correctionsSourceShown(order[x]) ? "" : "none";
         }
     }
 }
 
 function corrPrioButtonClick(corrButton) {
+    // Work on the sources shown on this platform. Hidden sources keep their priority slots.
+    var order = correctionsSourcesByPriority();
+    var visible = order.filter(source => correctionsSourceShown(source));
+    var position = visible.indexOf(order[corrButton]);
+    if (position < 0)
+        return;
+
     // Increase priority - swap the selected correction source with the next highest
-    if (corrButton > 0) {
-        var makeMeHigher;
-        var makeMeLower;
-        for (let x = 0; x < numCorrectionsSources; x++) {
-            if (correctionsSourcePriorities[x] == corrButton) {
-                makeMeHigher = x;
-            }
-            if (correctionsSourcePriorities[x] == (corrButton - 1)) {
-                makeMeLower = x;
-            }
-        }
-        for (let x = 0; x < numCorrectionsSources; x++) {
-            if (x == makeMeHigher) {
-                correctionsSourcePriorities[x] -= 1; // Increase
-            }
-            if (x == makeMeLower) {
-                // Note: "correctionsSourcePriorities[x] += 1" only works correctly if
-                // correctionsSourcePriorities are int, not string. Use parseInt - see above
-                correctionsSourcePriorities[x] += 1; // Decrease
-            }
-        }
+    if (position > 0) {
+        var higher = visible[position - 1];
+        visible[position - 1] = visible[position];
+        visible[position] = higher;
     }
     // If already the highest priority, make it lowest
     else {
-        var iAmHighest;
-        for (let x = 0; x < numCorrectionsSources; x++) {
-            if (correctionsSourcePriorities[x] == 0) { // 0 is Highest
-                iAmHighest = x;
-                break;
-            }
-        }
-        for (let x = 0; x < numCorrectionsSources; x++) {
-            if (x != iAmHighest) {
-                correctionsSourcePriorities[x] -= 1; // Increase
-            }
-            else {
-                correctionsSourcePriorities[x] = numCorrectionsSources - 1; // Lowest
-            }
-        }
+        visible.push(visible.shift());
+    }
+
+    // Give the shown sources the slots not held by hidden sources, in their new order
+    var next = 0;
+    for (let priority = 0; priority < order.length; priority++) {
+        if (correctionsSourceShown(order[priority]))
+            correctionsSourcePriorities[visible[next++]] = priority;
     }
 
     updateCorrectionsPriorities();

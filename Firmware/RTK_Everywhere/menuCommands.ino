@@ -137,8 +137,6 @@ size_t commandSettingSize(const RTK_Settings_Entry &entry)
         return entry.qualifier * sizeof(settings.ntripServer_MountPointPW[0]);
     case tCorrSPri:
         return entry.qualifier * sizeof(settings.correctionsSourcesPriority[0]);
-    case tRegCorTp:
-        return entry.qualifier * sizeof(settings.regionalCorrectionTopics[0]);
 #ifdef COMPILE_ZED
     case tUbxMsgRt:
         return entry.qualifier * sizeof(settings.ubxMessageRates[0]);
@@ -546,7 +544,6 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"ntpRootDispersion", 0, 1000000},                                  // Microseconds
     {"observationPositionAccuracy", 1.0, maxObservationPositionAccuracy}, // Meters
     {"observationSeconds", 60, 60 * 10},                                //
-    {"pplFixTimeoutS", 0, 3600},                                        //
     {"shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7},                 //
     {"surveyInStartingAccuracy", 0.1, maxSurveyInStartingAccuracy},     // Meters
 };
@@ -689,9 +686,6 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
     case tNSMtPt:
     case tNSMtPtPw:
         maximumLength = NTRIP_SERVER_STRING_SIZE - 1;
-        break;
-    case tRegCorTp:
-        maximumLength = sizeof(settings.regionalCorrectionTopics[0]) - 1;
         break;
 
     case _IPString: {
@@ -1917,16 +1911,6 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             }
         }
         break;
-        case tRegCorTp: {
-            int region;
-            if (commandSuffixIndex(suffix, "%d", qualifier, &region))
-            {
-                commandCopyString(&settings.regionalCorrectionTopics[region][0], settingValueStr,
-                                  sizeof(settings.regionalCorrectionTopics[0]));
-                knownSetting = true;
-            }
-        }
-        break;
 
 #ifdef COMPILE_MOSAICX5
         case tMosaicSINmea: {
@@ -3047,19 +3031,9 @@ void createSettingsString(char *newSettings)
                 // Record corrections priorities
                 for (int x = 0; x < rtkSettingsEntries[i].qualifier; x++)
                 {
-                    char tempString[80]; // correctionsPriority.Ethernet_IP_(PointPerfect/MQTT)=99
+                    char tempString[80]; // correctionsPriority.External Radio=99
                     snprintf(tempString, sizeof(tempString), "%s%s,%0d,", rtkSettingsEntries[i].name,
                              correctionGetName(x), settings.correctionsSourcesPriority[x]);
-                    stringRecord(newSettings, tempString);
-                }
-            }
-            break;
-            case tRegCorTp: {
-                for (int r = 0; r < rtkSettingsEntries[i].qualifier; r++)
-                {
-                    char tempString[50];
-                    snprintf(tempString, sizeof(tempString), "%s%d,%s,", rtkSettingsEntries[i].name, r,
-                             &settings.regionalCorrectionTopics[r][0]);
                     stringRecord(newSettings, tempString);
                 }
             }
@@ -3756,16 +3730,6 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
                 }
             }
             break;
-            case tRegCorTp: {
-                int region;
-                if (commandSuffixIndex(suffix, "%d", qualifier, &region))
-                {
-                    writeToString(settingValueStr, settings.regionalCorrectionTopics[region]);
-                    knownSetting = true;
-                    settingIsString = true;
-                }
-            }
-            break;
             case tGnssReceiver: {
                 gnssReceiverType_e *ptr = (gnssReceiverType_e *)var;
                 writeToString(settingValueStr, (int)*ptr);
@@ -4200,20 +4164,6 @@ void commandList(bool inCommands, int i)
 
                 getSettingValue(inCommands, settingName, settingValue);
                 commandSendExecuteListResponse(settingName, "int", settingValue);
-            }
-        }
-        break;
-        case tRegCorTp: {
-            for (int r = 0; r < rtkSettingsEntries[i].qualifier; r++)
-            {
-                if (!commandSettingChanged(settings.regionalCorrectionTopics[r], sizeof(settings.regionalCorrectionTopics[r])))
-                    continue;
-
-                snprintf(settingType, sizeof(settingType), "char[%d]", sizeof(settings.regionalCorrectionTopics[0]));
-                snprintf(settingName, sizeof(settingName), "%s%d", rtkSettingsEntries[i].name, r);
-
-                getSettingValue(inCommands, settingName, settingValue);
-                commandSendExecuteListResponse(settingName, settingType, settingValue);
             }
         }
         break;

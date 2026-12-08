@@ -15,7 +15,6 @@ expand as items are enabled.  As an example enabling NTRIP from the
 [`7) Configure TCP/UDP`](menu_tcp_udp.md)<br>
 [`f) Firmware Update`](menu_firmware.md)<br>
 [`i) Configure Corrections Priorities`](menu_corrections_priorities.md)<br>
-[`p) Configure PointPerfect`](menu_pointperfect.md)<br>
 [`r) Configure Radios`](menu_radios.md)<br>
 [`s) Configure System`](menu_system.md)<br>
 `t) Configure Instrument Setup`<br>
@@ -119,14 +118,7 @@ expand as items are enabled.  As an example enabling NTRIP from the
 `F / f)     5     inactive                  TCP (NTRIP)`<br>
 `G / g)     6     inactive                  PPP HAS/B2b`<br>
 `H / h)     7     inactive                  L-Band`<br>
-`I / i)     8     inactive                  IP (PointPerfect/MQTT)`<br>
 <br>
-`x) Exit`<br>
-
-## Configure PointPerfect
-
-`1) Select PointPerfect Service: Disabled`<br>
-`i) Show device ID`<br>
 `x) Exit`<br>
 
 ## Configure Radios
@@ -250,8 +242,6 @@ Mode: Rover`<br>
 `25) Debug TCP client: Disabled`<br>
 `26) Debug TCP server: Disabled`<br>
 `27) Debug UDP server: Disabled`<br>
-`28) Debug MQTT client data: Disabled`<br>
-`29) Debug MQTT client state: Disabled`<br>
 `30) Debug HTTP client data: Disabled`<br>
 `31) Debug HTTP client state: Disabled`<br>
 `r) Force system reset`<br>
@@ -317,8 +307,6 @@ Mode: Rover`<br>
 `49) TCP server client data: Disabled`<br>
 `50) TCP server data: Disabled`<br>
 `51) TCP server state: Disabled`<br>
-`52) MQTT client data: Disabled`<br>
-`53) MQTT client state: Disabled`<br>
 `54) HTTP client state: Disabled`<br>
 `55) Provisioning state: Disabled`<br>
 `56) UDP server state: Disabled`<br>

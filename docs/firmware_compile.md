@@ -206,14 +206,12 @@ docker container rm rtk_everywhere
 
 #### Changing the build properties
 
-**Changing the build properties:** if you want to change the build properties and (e.g.) include your own PointPerfect token, paste the following into a .bat file or shell script:
+**Changing the build properties:** if you want to change the build properties and (e.g.) set your own firmware version number, paste the following into a .bat file or shell script:
 
 ```
 docker build -t rtk_everywhere_firmware --no-cache-filter deployment^
  --build-arg FIRMWARE_VERSION_MAJOR=99^
  --build-arg FIRMWARE_VERSION_MINOR=99^
- --build-arg POINTPERFECT_IP_TOKEN="0xAA,0xBB,<<=YOUR TOKEN IN C HEX FORMAT=>>,0x02,0x03"^
- --build-arg POINTPERFECT_RTCM_TOKEN="0xAA,0xBB,<<=YOUR TOKEN IN C HEX FORMAT=>>,0x02,0x03"^
  --build-arg ENABLE_DEVELOPER=false^
  --build-arg DEBUG_LEVEL=none^
  .

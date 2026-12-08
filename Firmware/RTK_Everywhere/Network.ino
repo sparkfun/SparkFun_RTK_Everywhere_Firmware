@@ -113,7 +113,6 @@ static const char *networkConsumerTable[] = {
     "NTRIP_SERVER_3",
     "OTA_CLIENT",
     "POINTPERFECT_KEY_UPDATE",
-    "POINTPERFECT_MQTT_CLIENT",
     "TCP_CLIENT",
     "TCP_SERVER",
     "UDP_SERVER",
@@ -2530,8 +2529,6 @@ void networkUpdate()
     networkMulticastDNSUpdate(wifiSoftApOnline);
 
     // Update the network services
-    DMW_n("mqttClientUpdate");
-    mqttClientUpdate(); // Process any Point Perfect MQTT messages
     DMW_n("ntpServerUpdate");
     ntpServerUpdate(); // Process any received NTP requests
     DMW_n("ntripClientUpdate");

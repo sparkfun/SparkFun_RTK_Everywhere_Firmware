@@ -19,7 +19,7 @@ int lg290pFirmwareVersionInt = 0;
 //----------------------------------------
 void GNSS_LG290P::applyPointPerfectKeys()
 {
-    // Taken care of in beginPPL()
+    // This receiver cannot decrypt PointPerfect corrections. Nothing to do.
 }
 
 //----------------------------------------
@@ -2388,13 +2388,11 @@ bool GNSS_LG290P::setMessagesNMEA()
     // Enable GGA if needed for other services
     if (gpggaEnabled == false)
     {
-        // Force on any messages that are needed for PPL
         // Enable GGA for NTRIP
-        if (pointPerfectServiceUsesKeys() ||
-            (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true))
+        if (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true)
         {
             if (settings.debugGnssConfig)
-                systemPrintln("Enabling GGA for NTRIP and PointPerfect");
+                systemPrintln("Enabling GGA for NTRIP");
 
             // If firmware is v1.4 or higher, use setMessageRateOnPort, otherwise setMessageRate
             if (lg290pFirmwareVersionInt >= 104)
@@ -2637,10 +2635,6 @@ bool GNSS_LG290P::setMessagesRTCMBase()
 bool GNSS_LG290P::setMessagesRTCMRover()
 {
     bool response = true;
-    bool rtcm1019Enabled = false;
-    bool rtcm1020Enabled = false;
-    bool rtcm1042Enabled = false;
-    bool rtcm1046Enabled = false;
     bool enableRTCM = false;      // Goes true if we need to enable RTCM output reporting
     bool enableEphemeris = false; // Goes true if we need to enable ephemeris output
 
@@ -2693,24 +2687,6 @@ bool GNSS_LG290P::setMessagesRTCMRover()
                 // If any message is enabled, enable RTCM output
                 if (settings.lg290pMessageRatesRTCMRover[messageNumber] > 0)
                     enableRTCM = true;
-
-                // If we are using IP based corrections, we need to send local data to the PPL
-                // The PPL requires being fed GPGGA/ZDA, and RTCM1019/1020/1042/1046
-                if (pointPerfectServiceUsesKeys())
-                {
-                    // Mark PPL required messages as enabled if rate > 0
-                    if (settings.lg290pMessageRatesRTCMRover[messageNumber] > 0)
-                    {
-                        if (strcmp(lgMessagesRTCM[messageNumber].msgTextName, "RTCM3-1019") == 0)
-                            rtcm1019Enabled = true;
-                        else if (strcmp(lgMessagesRTCM[messageNumber].msgTextName, "RTCM3-1020") == 0)
-                            rtcm1020Enabled = true;
-                        else if (strcmp(lgMessagesRTCM[messageNumber].msgTextName, "RTCM3-1042") == 0)
-                            rtcm1042Enabled = true;
-                        else if (strcmp(lgMessagesRTCM[messageNumber].msgTextName, "RTCM3-1046") == 0)
-                            rtcm1046Enabled = true;
-                    }
-                }
             }
         }
 
@@ -2719,41 +2695,6 @@ bool GNSS_LG290P::setMessagesRTCMRover()
         // setMessageRateOnPort only supported on v1.4 and above
         if (lg290pFirmwareVersionInt < 104)
             break; // Don't step through portNumbers
-    }
-
-    if (pointPerfectServiceUsesKeys())
-    {
-        enableRTCM = true; // Force enable RTCM output
-        enableEphemeris = true;
-
-        // Force on any messages that are needed for PPL
-        // Note: a rate/interval of 1 is probably a bit agressive. A lower rate may be better?
-        if (rtcm1019Enabled == false)
-        {
-            if (settings.debugCorrections)
-                systemPrintln("PPL Enabling RTCM3-1019");
-            response &= _lg290p->setMessageRate("RTCM3-1019", 1);
-        }
-        if (rtcm1020Enabled == false)
-        {
-            if (settings.debugCorrections)
-                systemPrintln("PPL Enabling RTCM3-1020");
-
-            response &= _lg290p->setMessageRate("RTCM3-1020", 1);
-        }
-        if (rtcm1042Enabled == false)
-        {
-            if (settings.debugCorrections)
-                systemPrintln("PPL Enabling RTCM3-1042");
-
-            response &= _lg290p->setMessageRate("RTCM3-1042", 1);
-        }
-        if (rtcm1046Enabled == false)
-        {
-            if (settings.debugCorrections)
-                systemPrintln("PPL Enabling RTCM3-1046");
-            response &= _lg290p->setMessageRate("RTCM3-1046", 1);
-        }
     }
 
     // If any RTCM message is enabled, send CFGRTCM
@@ -3590,7 +3531,6 @@ void lg290pNewClass()
     present.gnss_lg290p = true;
     present.minCN0 = true;
     present.minElevation = true;
-    present.needsExternalPpl = true; // Uses the PointPerfect Library
     present.rtcm1033AntennaDescription = true;
 }
 

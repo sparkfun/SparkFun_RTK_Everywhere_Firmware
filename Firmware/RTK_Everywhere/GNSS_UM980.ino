@@ -31,7 +31,7 @@ bool um980MessagesEnabled_RTCM_Base = false;  // Goes true when we enable RTCM B
 //----------------------------------------
 void GNSS_UM980::applyPointPerfectKeys()
 {
-    // Taken care of in beginPPL()
+    // This receiver cannot decrypt PointPerfect corrections. Nothing to do.
 }
 
 //----------------------------------------
@@ -1785,7 +1785,6 @@ bool GNSS_UM980::setMessagesNMEA()
 {
     bool response = true;
     bool gpggaEnabled = false;
-    bool gpzdaEnabled = false;
 
     // The UM980 is unique in that there is a UNLOG command that turns off all
     // reported NMEA/RTCM messages. Sending message rates of 0 works, until a
@@ -1841,29 +1840,16 @@ bool GNSS_UM980::setMessagesNMEA()
         {
             if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "GPGGA") == 0)
                 gpggaEnabled = true;
-            else if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "GPZDA") == 0)
-                gpzdaEnabled = true;
         }
     }
 
     // Enable GGA if needed for other services
     if (gpggaEnabled == false)
     {
-        // If we are using MQTT based corrections, we need to send local data to the PPL
-        // The PPL requires being fed GPGGA/ZDA, and RTCM1019/1020/1042/1046
         // Enable GGA for NTRIP
-        if (pointPerfectServiceUsesKeys() ||
-            (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true))
+        if (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true)
         {
             response &= _um980->setNMEAPortMessage("GPGGA", "COM3", 1);
-        }
-    }
-
-    if (gpzdaEnabled == false)
-    {
-        if (pointPerfectServiceUsesKeys())
-        {
-            response &= _um980->setNMEAPortMessage("GPZDA", "COM3", 1);
         }
     }
 
@@ -1953,10 +1939,6 @@ bool GNSS_UM980::setMessagesOther()
 bool GNSS_UM980::setMessagesRTCMRover()
 {
     bool response = true;
-    bool rtcm1019Enabled = false;
-    bool rtcm1020Enabled = false;
-    bool rtcm1042Enabled = false;
-    bool rtcm1046Enabled = false;
 
     // See notes in setMessagesRTCMBase() above
 
@@ -1985,37 +1967,6 @@ bool GNSS_UM980::setMessagesRTCMRover()
                 return (false); // Don't attempt other messages, assume communication is down
             }
         }
-
-        // If we are using IP based corrections, we need to send local data to the PPL
-        // The PPL requires being fed GPGGA/ZDA, and RTCM1019/1020/1042/1046
-        if (pointPerfectServiceUsesKeys())
-        {
-            // Mark PPL required messages as enabled if rate > 0
-            if (settings.um980MessageRatesRTCMRover[messageNumber] > 0)
-            {
-                if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "RTCM1019") == 0)
-                    rtcm1019Enabled = true;
-                else if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "RTCM1020") == 0)
-                    rtcm1020Enabled = true;
-                else if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "RTCM1042") == 0)
-                    rtcm1042Enabled = true;
-                else if (strcmp(umMessagesNMEA[messageNumber].msgTextName, "RTCM1046") == 0)
-                    rtcm1046Enabled = true;
-            }
-        }
-    }
-
-    if (pointPerfectServiceUsesKeys())
-    {
-        // Force on any messages that are needed for PPL
-        if (rtcm1019Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1019", "COM3", 1);
-        if (rtcm1020Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1020", "COM3", 1);
-        if (rtcm1042Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1042", "COM3", 1);
-        if (rtcm1046Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1046", "COM3", 1);
     }
 
     if (response == true)

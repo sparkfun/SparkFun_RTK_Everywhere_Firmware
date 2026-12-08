@@ -37,7 +37,7 @@ From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu
 - 5 - Turn on/off the regular logging size status message over serial config.
 - 7 - Display the movement of bytes through the GNSS circular buffer to consumers including the SD logging buffer.
 - 9 - Turn on/off verbose GNSS library messages.
-- 10 - Turn on/off the display of interactions with the PointPerfect ZTP interface.
+- 10 - Turn on/off debug messages associated with the incoming correction sources.
 - 11 - Turn on/off debug messages associated with the set up of the Tilt/IMU sensor.
 - 12 - Turn on/off debug messages when NMEA messages are modified with Tilt information.
 - 13 - Used for upgrading the GNSS receiver.

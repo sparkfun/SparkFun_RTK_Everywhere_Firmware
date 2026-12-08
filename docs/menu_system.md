@@ -55,17 +55,16 @@ The header of the system menu contains various system metrics.
 In order of appearance:
 
 - System Date/time
-- Device Mode
-- GNSS status including receiver type and firmware version
-- Unique ID assigned to the GNSS receiver
-- GNSS information including SIV, HPA, Lat/Lon/Alt
+- Display status (if supported)
 - Battery information (if supported)
+- microSD status (if supported)
 - Bluetooth MAC (ending) and radio status
-- WiFi MAC (full)
+- Network interfaces (Ethernet, WiFi, Cellular, Soft AP) with their status, addresses and MAC
 - System Uptime
-- NTRIP Client/Server uptime (if enabled)
-- MQTT Client uptime (if enabled)
+- NTRIP Client/Server status and uptime (if enabled)
 - Parser statistics
+
+The device mode is shown at the top of the menu, under *Mode Switch*.
 
 ## Mode Switch
 

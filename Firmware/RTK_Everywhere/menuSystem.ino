@@ -48,28 +48,6 @@ void menuSystem()
                 systemPrintln("Offline");
         }
 
-        if (present.gnss_mosaicX5 == true)
-        {
-            systemPrint("mosaic-X5 L-Band: ");
-
-            if (online.lband_gnss == true)
-                systemPrint("Online - ");
-            else
-                systemPrint("Offline - ");
-
-            if (online.ppl == true)
-                systemPrint("Keys Good");
-            else
-                systemPrint("No Keys");
-
-            systemPrint(" / Corrections Received");
-            if (spartnCorrectionsReceived == false)
-                systemPrint(" Failed");
-            systemPrintln();
-
-            // TODO : do we need to enable SBF LBandTrackerStatus so we can get CN0 ?
-        }
-
         // Display the Bluetooth status
         bluetoothPrintStatus();
 
@@ -99,9 +77,6 @@ void menuSystem()
         systemPrint("System Uptime: ");
         systemPrintf("%d %02d:%02d:%02d.%03lld (Resets: %d)\r\n", uptimeDays, uptimeHours, uptimeMinutes, uptimeSeconds,
                      uptimeMilliseconds, settings.resetCount);
-
-        // Display MQTT Client status and uptime
-        mqttClientPrintStatus();
 
         // Display NTRIP Client status and uptime
         ntripClientPrintStatus();
@@ -983,12 +958,6 @@ void menuDebugNetwork()
         systemPrint("27) Debug UDP server: ");
         systemPrintf("%s\r\n", settings.debugUdpServer ? "Enabled" : "Disabled");
 
-        // MQTT Client
-        systemPrint("28) Debug MQTT client data: ");
-        systemPrintf("%s\r\n", settings.debugMqttClientData ? "Enabled" : "Disabled");
-        systemPrint("29) Debug MQTT client state: ");
-        systemPrintf("%s\r\n", settings.debugMqttClientState ? "Enabled" : "Disabled");
-
         // HTTP Client
         systemPrint("30) Debug HTTP client data: ");
         systemPrintf("%s\r\n", settings.debugHttpClientData ? "Enabled" : "Disabled");
@@ -1039,10 +1008,6 @@ void menuDebugNetwork()
             settings.debugTcpServer ^= 1;
         else if (incoming == 27)
             settings.debugUdpServer ^= 1;
-        else if (incoming == 28)
-            settings.debugMqttClientData ^= 1;
-        else if (incoming == 29)
-            settings.debugMqttClientState ^= 1;
         else if (incoming == 30)
             settings.debugHttpClientData ^= 1;
         else if (incoming == 31)
@@ -1259,13 +1224,6 @@ void menuOperation()
         // Tilt
         systemPrintf("10) Force Tilt detect\r\n");
 
-        // PPL Float Lock timeout
-        systemPrint("11) Set PPL RTK Fix Timeout (seconds): ");
-        if (settings.pplFixTimeoutS > 0)
-            systemPrintln(settings.pplFixTimeoutS);
-        else
-            systemPrintln("Disabled - no resets");
-
         systemPrintln("----  Interrupts  ----");
         systemPrint("30) Bluetooth Interrupts Core: ");
         systemPrintln(settings.bluetoothInterruptsCore);
@@ -1358,11 +1316,6 @@ void menuOperation()
         // board in the Facet FP to one with the same GNSS but now has the tilt sensor
         else if (incoming == 10)
             tiltForceDetectionReboot();
-        else if (incoming == 11)
-        {
-            getNewSetting("Enter number of seconds in RTK float using PPL, before reset", 0, 3600,
-                          &settings.pplFixTimeoutS); // Arbitrary 60 minute limit
-        }
 
         else if (incoming == 30)
         {
@@ -1518,12 +1471,6 @@ void menuPeriodicPrint()
         systemPrint("51) TCP server state: ");
         systemPrintf("%s\r\n", PERIODIC_SETTING(PD_TCP_SERVER_STATE) ? "Enabled" : "Disabled");
 
-        systemPrint("52) MQTT client data: ");
-        systemPrintf("%s\r\n", PERIODIC_SETTING(PD_MQTT_CLIENT_DATA) ? "Enabled" : "Disabled");
-
-        systemPrint("53) MQTT client state: ");
-        systemPrintf("%s\r\n", PERIODIC_SETTING(PD_MQTT_CLIENT_STATE) ? "Enabled" : "Disabled");
-
         systemPrint("54) HTTP client state: ");
         systemPrintf("%s\r\n", PERIODIC_SETTING(PD_HTTP_CLIENT_STATE) ? "Enabled" : "Disabled");
 
@@ -1640,10 +1587,6 @@ void menuPeriodicPrint()
             PERIODIC_TOGGLE(PD_TCP_SERVER_DATA);
         else if (incoming == 51)
             PERIODIC_TOGGLE(PD_TCP_SERVER_STATE);
-        else if (incoming == 52)
-            PERIODIC_TOGGLE(PD_MQTT_CLIENT_DATA);
-        else if (incoming == 53)
-            PERIODIC_TOGGLE(PD_MQTT_CLIENT_STATE);
         else if (incoming == 54)
             PERIODIC_TOGGLE(PD_HTTP_CLIENT_STATE);
         else if (incoming == 55)

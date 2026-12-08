@@ -42,7 +42,6 @@ typedef enum {
     tUmConst,
 
     tCorrSPri,
-    tRegCorTp,
     tMosaicConst,
     tMosaicMSNmea,
     tMosaicSINmea,
@@ -337,8 +336,7 @@ typedef enum
     CORR_USB,           // 4,                  menuMain.ino (terminalUpdate)
     CORR_TCP,           // 5,  10+km Baseline, NtripClient.ino
     CORR_PPP_HAS_B2B,   // 6, 100+km Baseline
-    CORR_LBAND,         // 7, 100 km Baseline, menuPP.ino for PMP - PointPerfectLibrary.ino for PPL
-    CORR_IP,            // 8, 100+km Baseline, MQTT_Client.ino
+    CORR_LBAND,         // 7, 100 km Baseline, menuPP.ino
     // Add new correction sources just above this line
     CORR_NUM
 } correctionsSource;
@@ -357,7 +355,6 @@ const char * const correctionsSourceNames[CORR_NUM] =
     "TCP (NTRIP)",
     "PPP HAS/B2b",
     "L-Band",
-    "IP (PointPerfect/MQTT)",
     // Add new correction sources just above this line
 };
 const int correctionsSourceNamesEntries = sizeof(correctionsSourceNames) / sizeof(correctionsSourceNames[0]);
@@ -503,7 +500,7 @@ enum PeriodDisplayValues
     PD_TASK_GNSS_READ,          // 24
     PD_TASK_HANDLE_GNSS_DATA,   // 25
     PD_TASK_SD_SIZE_CHECK,      // 26
-    PD_TASK_UPDATE_PPL,         // 27
+    PD_TASK_UPDATE_PPL_UNUSED,  // 27, was the PointPerfect Library task. Keep the numbering.
 
     PD_CELLULAR_STATE,          // 28
     PD_WIFI_STATE,              // 29
@@ -511,10 +508,8 @@ enum PeriodDisplayValues
     PD_GNSS_DATA_RX,            // 30
     PD_GNSS_DATA_TX,            // 31
 
-    PD_MQTT_CLIENT_DATA,        // 32
-    PD_MQTT_CLIENT_STATE,       // 33
-
-    PD_TASK_UPDATE_WEBSERVER,   // 34
+    // 32 and 33 were the MQTT client displays. Keep the numbering so saved periodicDisplay masks still line up.
+    PD_TASK_UPDATE_WEBSERVER = 34, // 34
 
     PD_HTTP_CLIENT_STATE,       // 35
 
@@ -717,9 +712,6 @@ const int measurementScaleEntries = sizeof(measurementScaleTable) / sizeof(measu
 // Do we want the user to be able to specify which region they are in?
 // Or do we want to figure it out based on position?
 // If we define a simple 'square' area for each region, we can do both.
-// Note: the best way to obtain the L-Band frequencies would be from the MQTT /pp/frequencies/Lb topic.
-//       But it is easier to record them here, in case we don't have access to MQTT...
-// Note: the key distribution topic is provided during ZTP. We don't need to record it here.
 
 typedef struct
 {
@@ -763,7 +755,6 @@ enum
     NETCONSUMER_NTRIP_SERVER_MAX = NETCONSUMER_NTRIP_SERVER + NTRIP_SERVER_MAX,
     NETCONSUMER_OTA_CLIENT = NETCONSUMER_NTRIP_SERVER_MAX,
     NETCONSUMER_POINTPERFECT_KEY_UPDATE,
-    NETCONSUMER_POINTPERFECT_MQTT_CLIENT,
     NETCONSUMER_TCP_CLIENT,
     NETCONSUMER_TCP_SERVER,
     NETCONSUMER_UDP_SERVER,
@@ -785,15 +776,16 @@ typedef uint32_t NETCONSUMER_MASK_t;
 #define GEOID_LOOKUP_CLI            (1 << 1)
 #define GEOID_LOOKUP_WEB_CONFIG     (1 << 2)
 
+// settings.pointPerfectService is stored as a number, so these values must never change.
+// Retired services keep their number so units that still have one selected can be moved to Disabled.
 enum PP_NickName
 {
     PP_NICKNAME_DISABLED = 0,
-    PP_NICKNAME_FLEX_RTCM, // 1
-    //PP_NICKNAME_FLEX_LBAND_NA, // 2
-    PP_NICKNAME_GLOBAL, // 3
-    PP_NICKNAME_LIVE, // 4
-    PP_NICKNAME_IP_MQTT, // 5
-    PP_NICKNAME_MAX, // 6
+    PP_NICKNAME_RETIRED_FLEX_RTCM = 1, // Flex NTRIP/RTCM - service ended
+    PP_NICKNAME_GLOBAL = 2,
+    PP_NICKNAME_LIVE = 3,
+    PP_NICKNAME_RETIRED_IP_MQTT = 4, // Flex MQTT - service ended
+    PP_NICKNAME_MAX, // 5
 };
 
 // This is all the settings that can be set on RTK Product. It's recorded to NVM and the config file.
@@ -919,10 +911,6 @@ struct Settings
     int maxLogLength_minutes = 60 * 24; // Default to 24 hours
     int maxLogTime_minutes = 60 * 24;   // Default to 24 hours
 
-    // MQTT
-    bool debugMqttClientData = false;  // Debug the MQTT SPARTAN data flow
-    bool debugMqttClientState = false; // Debug the MQTT state machine
-
     // Multicast DNS
     bool mdnsEnable = true; // Allows locating of device from browser address 'rtk.local'
     char mdnsHostName[50] = "rtk";
@@ -1039,7 +1027,7 @@ struct Settings
     bool printBootTimes = false; // Print times and deltas during boot
     bool printPartitionTable = false;
     bool printTaskStartStop = false;
-    uint16_t psramMallocLevel = 40; // By default, push as much as possible to PSRAM. Needed to do secure WiFi (MQTT) + BT + PPL
+    uint16_t psramMallocLevel = 40; // By default, push as much as possible to PSRAM. Needed to do secure WiFi + BT
     uint32_t rebootMinutes = 0; // Disabled, reboots after uptime reaches this number of minutes
     int resetCount = 0;
 
@@ -1052,29 +1040,14 @@ struct Settings
     bool debugPpCertificate = false; // Debug Point Perfect certificate management
     int geographicRegion = 0; // Default to US - first entry in Regional_Information_Table
     uint64_t lastKeyAttempt = 0;     // Epoch time of last attempt at obtaining keys
-    char pointPerfectBrokerHost[50] = ""; // pp.services.u-blox.com
     char pointPerfectClientID[50] = ""; // Obtained during ZTP
     char pointPerfectCurrentKey[33] = ""; // 32 hexadecimal digits = 128 bits = 16 Bytes
     uint64_t pointPerfectCurrentKeyDuration = 0;
     uint64_t pointPerfectCurrentKeyStart = 0;
     char pointPerfectDeviceProfileToken[40] = "";
-    char pointPerfectKeyDistributionTopic[20] = ""; // /pp/ubx/0236/ip or /pp/ubx/0236/Lb - from ZTP
     char pointPerfectNextKey[33] = "";
     uint64_t pointPerfectNextKeyDuration = 0;
     uint64_t pointPerfectNextKeyStart = 0;
-    uint16_t pplFixTimeoutS = 180; // Number of seconds of no RTK fix when using PPL before resetting GNSS
-    // The correction topics are provided during ZTP (pointperfectTryZtpToken)
-    // For IP-only plans, these will be /pp/ip/us, /pp/ip/eu, etc.
-    // For L-Band+IP plans, these will be /pp/Lb/us, /pp/Lb/eu, etc.
-    // L-Band-only plans have no correction topics
-    char regionalCorrectionTopics[numRegionalAreas][10] =
-    {
-        "",
-        "",
-        "",
-        "",
-        "",
-    };
     uint8_t pointPerfectService = PP_NICKNAME_DISABLED; // See ppServices[]. Records which PointPerfect service the user has chosen.
 
     // Profiles
@@ -1242,11 +1215,6 @@ struct Settings
 
     bool outputTipAltitude = false; // If enabled, subtract the pole length and APC from the GNSS receiver's reported altitude
 
-    // Localized distribution
-    bool useLocalizedDistribution = false;
-    uint8_t localizedDistributionTileLevel = 5;
-    bool useAssistNow = false;
-
     bool requestKeyUpdate = false; // Set to true to force a key provisioning attempt
 
     bool debugLora = false;
@@ -1289,16 +1257,6 @@ struct Settings
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in rtkSettingsEntries below
 } settings;
-
-const uint8_t LOCALIZED_DISTRIBUTION_TILE_LEVELS = 6;
-const char *localizedDistributionTileLevelNames[LOCALIZED_DISTRIBUTION_TILE_LEVELS] = {
-    "1000 x 1000km sparse",
-    "500 x 500km sparse",
-    "250 x 250km sparse",
-    "1000 x 1000km high density",
-    "500 x 500km high density",
-    "250 x 250km high density",
-};
 
 typedef enum
 {
@@ -1606,10 +1564,6 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 1, 0, 0, NON, 0, _bool,     0, & settings.externalEventPolarity, "externalEventPolarity", nullptr, },
 #endif  // COMPILE_MOSAICX5
 
-    // MQTT
-    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugMqttClientData, "debugMqttClientData", nullptr, },
-    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugMqttClientState, "debugMqttClientState", nullptr, },
-
     // Multicast DNS
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.mdnsEnable, "mdnsEnable", nullptr, },
     { 0, 1, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.mdnsHostName), & settings.mdnsHostName, "mdnsHostName", nullptr, },
@@ -1712,23 +1666,22 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.periodicDisplayInterval, "periodicDisplayInterval", nullptr, },
 
     // Point Perfect
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.autoKeyRenewal, "autoKeyRenewal", nullptr, },
+    // inWebConfig and inCommands are off while the PointPerfect menu is hidden (see pointPerfectMenuAvailable).
+    // Turn them back on for autoKeyRenewal, pointPerfectDeviceProfileToken,
+    // pointPerfectService and requestKeyUpdate when the L-Band Global service launches.
+    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.autoKeyRenewal, "autoKeyRenewal", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugPpCertificate, "debugPpCertificate", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _int,      0, & settings.geographicRegion, "geographicRegion", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint64_t, 0, & settings.lastKeyAttempt, "lastKeyAttempt", nullptr, },
-    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectBrokerHost), & settings.pointPerfectBrokerHost, "pointPerfectBrokerHost", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectClientID), & settings.pointPerfectClientID, "pointPerfectClientID", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectCurrentKey), & settings.pointPerfectCurrentKey, "pointPerfectCurrentKey", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint64_t, 0, & settings.pointPerfectCurrentKeyDuration, "pointPerfectCurrentKeyDuration", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint64_t, 0, & settings.pointPerfectCurrentKeyStart, "pointPerfectCurrentKeyStart", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectDeviceProfileToken), & settings.pointPerfectDeviceProfileToken, "pointPerfectDeviceProfileToken", nullptr, },
-    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectKeyDistributionTopic), & settings.pointPerfectKeyDistributionTopic, "pointPerfectKeyDistributionTopic", nullptr, },
+    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectDeviceProfileToken), & settings.pointPerfectDeviceProfileToken, "pointPerfectDeviceProfileToken", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.pointPerfectNextKey), & settings.pointPerfectNextKey, "pointPerfectNextKey", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint64_t, 0, & settings.pointPerfectNextKeyDuration, "pointPerfectNextKeyDuration", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint64_t, 0, & settings.pointPerfectNextKeyStart, "pointPerfectNextKeyStart", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.pplFixTimeoutS, "pplFixTimeoutS", nullptr, },
-    { 0, 0, 1, 1, 1, 1, 1, ALL, 1, tRegCorTp, numRegionalAreas, & settings.regionalCorrectionTopics, "regionalCorrectionTopics_", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t, 0, & settings.pointPerfectService, "pointPerfectService", nullptr, },
+    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint8_t, 0, & settings.pointPerfectService, "pointPerfectService", nullptr, },
 
     // Profiles
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, tCharArry, sizeof(settings.profileName), & settings.profileName, "profileName", nullptr, },
@@ -1911,12 +1864,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.outputTipAltitude, "outputTipAltitude", nullptr, },
 
-    // Localized distribution
-    { 0, 0, 0, 1, 0, 1, 1, ALL, 1, _bool,     0, & settings.useLocalizedDistribution, "useLocalizedDistribution", nullptr, },
-    { 0, 0, 0, 1, 0, 1, 1, ALL, 1, _uint8_t,  0, & settings.localizedDistributionTileLevel, "localizedDistributionTileLevel", nullptr, },
-    { 0, 0, 0, 1, 0, 1, 1, ALL, 1, _bool,     0, & settings.useAssistNow, "useAssistNow", nullptr, },
-
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.requestKeyUpdate, "requestKeyUpdate", nullptr, },
+    { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.requestKeyUpdate, "requestKeyUpdate", nullptr, },
 
     // LoRa
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     3, & settings.debugLora, "debugLora", nullptr, },
@@ -2044,7 +1992,6 @@ struct struct_present
     bool fastPowerOff = false;
     bool invertedFastPowerOff = false; // Needed for Facet mosaic v11
 
-    bool needsExternalPpl = false;
 
     bool pppCapable = false; // Device has the capability to do PPP corrections, currently B2b or E6 HAS
     bool multipathMitigation = false; // UM980 has MPM, other platforms do not
@@ -2075,15 +2022,12 @@ struct struct_online
     bool gpioExpanderSwitches = false;
     bool httpClient = false;
     bool i2c = false;
-    bool lband_gnss = false;
     bool pointPerfectKeysApplied = false;
     bool logging = false;
     bool microSD = false;
-    bool mqttClient = false;
     bool ntripClient = false;
     bool ntripServer[NTRIP_SERVER_MAX] = {false, false, false, false};
     bool otaClient = false;
-    bool ppl = false;
     bool psram = false;
     bool radio_lora = false;
     bool rtc = false;
@@ -2209,7 +2153,6 @@ struct struct_tasks
     volatile bool idleTask0Running = false;
     volatile bool idleTask1Running = false;
     volatile bool sdSizeCheckTaskRunning = false;
-    volatile bool updatePplTaskRunning = false;
     volatile bool updateWebServerTaskRunning = false;
 
     bool bluetoothCommandTaskStopRequest = false;
@@ -2218,7 +2161,6 @@ struct struct_tasks
     bool gnssReadTaskStopRequest = false;
     bool handleGnssDataTaskStopRequest = false;
     bool sdSizeCheckTaskStopRequest = false;
-    bool updatePplTaskStopRequest = false;
     bool updateWebServerTaskStopRequest = false;
 
     volatile bool endDirectConnectMode = false; // Set true by e.g. button task
