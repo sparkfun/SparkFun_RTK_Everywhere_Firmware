@@ -2772,6 +2772,7 @@ enum Im19UpdateResult
 //----------------------------------------
 
 #define OTA_DATA_TIMEOUT        (15 * MILLISECONDS_IN_A_SECOND)
+#define CSV_DATA_TIMEOUT        (5 * MILLISECONDS_IN_A_SECOND) // The firmware list read blocks loop()
 
 const char * otaEqualSigns = "==================================================";
 
