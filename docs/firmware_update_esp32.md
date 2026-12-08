@@ -35,9 +35,9 @@ RTK Express with firmware v3.0
 During power-on, on devices that have a display, the firmware version will be shown.
 
 <figure markdown>
-![Main Menu showing RTK Everywhere Firmware v1.0](./img/Terminal/SparkFun RTK Everywhere - Main Menu.png)
+![Main Menu showing RTK Everywhere Firmware v3.6](./img/Terminal/SparkFun RTK Everywhere - Main Menu.png)
 <figcaption markdown>
-Main Menu showing RTK Firmware v1.0
+Main Menu showing RTK Everywhere Firmware v3.6
 </figcaption>
 </figure>
 
