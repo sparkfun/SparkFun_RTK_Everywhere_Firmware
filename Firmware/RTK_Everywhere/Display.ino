@@ -1415,9 +1415,21 @@ void paintStarting184x88()
 
 // Logo, the mode (ROVER, BASE or BASECAST) and "Configuring" - the one screen shown while the GNSS is
 // configured for that mode. The status screen replaces it directly, with no "Started" message.
+// Both lines are Terminus Bold 32: capitals on rows 32-51 and 59-78, the descenders of "Configuring"
+// down to row 83.
 void paintConfiguring184x88(const char *mode)
 {
-    paintPowerScreen184x88(mode, "Configuring");
+    uint8_t width = theDisplay->getWidth();
+    displayBitmap((width - SparkPNT_PoweredOff_Logo_Width) / 2, 3, SparkPNT_PoweredOff_Logo_Width,
+                  SparkPNT_PoweredOff_Logo_Height, SparkPNT_PoweredOff_Logo);
+
+    const char *lines[] = {mode, "Configuring"};
+    const uint8_t baselines[] = {52, 79};
+    for (int i = 0; i < 2; i++)
+    {
+        uint8_t lineWidth = epTextWidth(&epFontText32, lines[i]) - 1; // Less the space after the last letter
+        epPrint((lineWidth < width) ? (width - lineWidth) / 2 : 0, baselines[i], &epFontText32, lines[i]);
+    }
     theDisplay->displaySplash(); // Partial update; an unchanged frame is not pushed
 }
 
