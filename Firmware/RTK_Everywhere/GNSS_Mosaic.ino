@@ -166,7 +166,7 @@ void menuLogMosaic()
 //----------------------------------------
 void GNSS_MOSAIC::applyPointPerfectKeys()
 {
-    // Taken care of in beginPPL()
+    // This receiver cannot decrypt PointPerfect corrections. Nothing to do.
 }
 
 //----------------------------------------
@@ -517,40 +517,17 @@ bool GNSS_MOSAIC::configureNtpMode()
 }
 
 //----------------------------------------
-// Configure mosaic-X5 COM1 for Encapsulated RTCMv3 + SBF + NMEA, plus L-Band
+// Configure mosaic-X5 COM1 for Encapsulated RTCMv3 + SBF + NMEA
 //----------------------------------------
-bool GNSS_MOSAIC::configureGNSSCOM(bool enableLBand)
+bool GNSS_MOSAIC::configureGNSSCOM()
 {
-    // Configure COM1. NMEA and RTCMv3 will be encapsulated in SBF format
-    String setting = String("sdio,COM1,auto,RTCMv3+SBF+NMEA+Encapsulate");
-    if (enableLBand)
-        setting += String("+LBandBeam1");
-    setting += String("\n\r");
-    return sendWithResponse(setting, "DataInOut");
-}
+    // Configure COM1. NMEA and RTCMv3 will be encapsulated in SBF format.
+    // Older firmware could add the raw L-Band beam (LBandBeam1) to COM1. Setting the full list removes it.
+    String setting = String("sdio,COM1,auto,RTCMv3+SBF+NMEA+Encapsulate\n\r");
+    bool result = sendWithResponse(setting, "DataInOut");
 
-//----------------------------------------
-// Configure mosaic-X5 L-Band
-//----------------------------------------
-bool GNSS_MOSAIC::configureLBand(bool enableLBand, uint32_t LBandFreq)
-{
-    bool result = sendWithResponse("slsm,off\n\r", "LBandSelectMode"); // Turn L-Band off
-
-    if (!enableLBand)
-        return result;
-
-    static uint32_t storedLBandFreq = 0;
-    if (LBandFreq > 0)
-        storedLBandFreq = LBandFreq;
-
-    // US SPARTN 1.8 service is on 1556290000 Hz
-    // EU SPARTN 1.8 service is on 1545260000 Hz
-    result &= sendWithResponse(String("slbb,User1," + String(storedLBandFreq) + ",baud2400,PPerfect,EU,Enabled\n\r"),
-                               "LBandBeams");                                 // Set Freq, baud rate
-    result &= sendWithResponse("slcs,5555,6959\n\r", "LBandCustomServiceID"); // 21845 = 0x5555; 26969 = 0x6959
-    result &= sendWithResponse("slsm,manual,Inmarsat,User1,\n\r",
-                               "LBandSelectMode"); // Set L-Band demodulator to manual
-
+    // Older firmware could leave the L-Band demodulator running. Turn it off.
+    result &= sendWithResponse("slsm,off\n\r", "LBandSelectMode");
     return result;
 }
 
@@ -630,7 +607,7 @@ bool GNSS_MOSAIC::configureOnce()
     bool response = true;
 
     // Configure COM1. NMEA and RTCMv3 will be encapsulated in SBF format
-    response &= configureGNSSCOM(pointPerfectLbandNeeded());
+    response &= configureGNSSCOM();
 
     // COM2 is configured by setExternalCorrections
 
@@ -1908,8 +1885,7 @@ uint16_t GNSS_MOSAIC::rtcmBufferAvailable()
 //----------------------------------------
 bool GNSS_MOSAIC::reset()
 {
-    // We could restart L-Band here if needed, but gnss->reset is never called on the X5
-    // Instead, update() does it when spartnCorrectionsReceived times out
+    // gnss->reset is never called on the X5
     return false;
 }
 
@@ -2375,7 +2351,6 @@ bool GNSS_MOSAIC::setMinCN0(uint8_t cnoValue)
 bool GNSS_MOSAIC::setMessagesNMEA()
 {
     bool gpggaEnabled = false;
-    bool gpzdaEnabled = false;
     bool gpgstEnabled = false;
 
     String streams[MOSAIC_NUM_NMEA_STREAMS]; // Build a string for each stream
@@ -2391,17 +2366,6 @@ bool GNSS_MOSAIC::setMessagesNMEA()
                 streams[stream] += String("+");
             streams[stream] += String(mosaicMessagesNMEA[messageNumber].msgTextName);
 
-            // If we are using IP based corrections, we need to send local data to the PPL
-            // The PPL requires being fed GPGGA/ZDA, and RTCM1019/1020/1042/1046
-            if (strstr(settings.pointPerfectKeyDistributionTopic, "/ip") != nullptr)
-            {
-                // Mark PPL required messages as enabled if stream > 0
-                if (strcmp(mosaicMessagesNMEA[messageNumber].msgTextName, "GGA") == 0)
-                    gpggaEnabled = true;
-                if (strcmp(mosaicMessagesNMEA[messageNumber].msgTextName, "ZDA") == 0)
-                    gpzdaEnabled = true;
-            }
-
             if (strcmp(mosaicMessagesNMEA[messageNumber].msgTextName, "GST") == 0)
                 gpgstEnabled = true;
         }
@@ -2412,28 +2376,6 @@ bool GNSS_MOSAIC::setMessagesNMEA()
     for (int stream = 0; stream < MOSAIC_NUM_NMEA_STREAMS; stream++)
     {
         somethingEnabled[stream] = (streams[stream].length() > 0);
-    }
-
-    if (pointPerfectIsEnabled())
-    {
-        // Force on any messages that are needed for PPL
-        if (gpggaEnabled == false)
-        {
-            // Add GGA to Stream1 (streams[0])
-            // TODO: We may need to be cleverer about which stream we choose,
-            //       depending on the stream intervals
-            if (streams[0].length() > 0)
-                streams[0] += String("+");
-            streams[0] += String("GGA");
-            gpggaEnabled = true;
-        }
-        if (gpzdaEnabled == false)
-        {
-            if (streams[0].length() > 0)
-                streams[0] += String("+");
-            streams[0] += String("ZDA");
-            gpzdaEnabled = true;
-        }
     }
 
     if (settings.ntripClient_TransmitGGA == true && settings.enableNtripClient == true)
@@ -2551,10 +2493,6 @@ bool GNSS_MOSAIC::setMessagesRTCMBase()
 bool GNSS_MOSAIC::setMessagesRTCMRover()
 {
     bool response = true;
-    bool rtcm1019Enabled = false;
-    bool rtcm1020Enabled = false;
-    bool rtcm1042Enabled = false;
-    bool rtcm1046Enabled = false;
 
     // Set RTCMv3 Intervals
     for (int group = 0; group < MAX_MOSAIC_RTCM_V3_INTERVAL_GROUPS; group++)
@@ -2575,50 +2513,6 @@ bool GNSS_MOSAIC::setMessagesRTCMRover()
             if (messages.length() > 0)
                 messages += String("+");
             messages += String(mosaicMessagesRTCMv3[message].name);
-
-            // If we are using IP based corrections, we need to send local data to the PPL
-            // The PPL requires being fed GPGGA/ZDA, and RTCM1019/1020/1042/1046
-            if (pointPerfectIsEnabled())
-            {
-                // Mark PPL required messages as enabled if rate > 0
-                if (strcmp(mosaicMessagesRTCMv3[message].name, "RTCM1019") == 0)
-                    rtcm1019Enabled = true;
-                if (strcmp(mosaicMessagesRTCMv3[message].name, "RTCM1020") == 0)
-                    rtcm1020Enabled = true;
-                if (strcmp(mosaicMessagesRTCMv3[message].name, "RTCM1042") == 0)
-                    rtcm1042Enabled = true;
-                if (strcmp(mosaicMessagesRTCMv3[message].name, "RTCM1046") == 0)
-                    rtcm1046Enabled = true;
-            }
-        }
-    }
-
-    if (pointPerfectIsEnabled())
-    {
-        // Force on any messages that are needed for PPL
-        if (rtcm1019Enabled == false)
-        {
-            if (messages.length() > 0)
-                messages += String("+");
-            messages += String("RTCM1019");
-        }
-        if (rtcm1020Enabled == false)
-        {
-            if (messages.length() > 0)
-                messages += String("+");
-            messages += String("RTCM1020");
-        }
-        if (rtcm1042Enabled == false)
-        {
-            if (messages.length() > 0)
-                messages += String("+");
-            messages += String("RTCM1042");
-        }
-        if (rtcm1046Enabled == false)
-        {
-            if (messages.length() > 0)
-                messages += String("+");
-            messages += String("RTCM1046");
         }
     }
 
@@ -3097,17 +2991,6 @@ void GNSS_MOSAIC::update()
         sdCardSizeLastCheck = millis(); // Update the timer
         _diskStatusSeen = false;        // Clear the flag
     }
-
-    // Update spartnCorrectionsReceived
-    // Does this need if(online.lband_gnss) ? Not sure... TODO
-    if ((millis() - lastSpartnReception) > (settings.correctionsSourcesLifetime_s * 1000)) // Timeout
-    {
-        if (spartnCorrectionsReceived) // If corrections were being received
-        {
-            configureLBand(pointPerfectLbandNeeded()); // Restart L-Band using stored frequency
-            spartnCorrectionsReceived = false;
-        }
-    }
 }
 
 //----------------------------------------
@@ -3401,17 +3284,6 @@ void nmeaExtractStdDeviations(char *nmeaSentence, int sentenceLength)
 }
 
 //----------------------------------------
-// This function mops up any non-SBF data rejected by the SBF parser
-// It is raw L-Band (containing SPARTN), so pass it to the SPARTN parser
-//----------------------------------------
-void processNonSBFData(const uint8_t *buffer, size_t length)
-{
-    for (uint32_t dataOffset = 0; dataOffset < length; dataOffset++)
-        // Update the SPARTN parser state based on the non-SBF byte
-        sempParseNextByte(spartnParse, buffer[dataOffset]);
-}
-
-//----------------------------------------
 void processSBFReceiverSetup(SEMP_PARSE_STATE *parse, uint16_t type)
 {
     // If this is ReceiverSetup, extract some data
@@ -3496,30 +3368,6 @@ void processUart1SBF(SEMP_PARSE_STATE *parse, uint16_t type)
         for (uint16_t i = 0; i < len; i++)
             sempParseNextByte(rtkParse, *ptr++);
     }
-}
-
-//----------------------------------------
-// Call back for valid SPARTN data from L-Band
-//----------------------------------------
-void processUart1SPARTN(SEMP_PARSE_STATE *parse, uint16_t type)
-{
-    if (((settings.debugGnss == true) || PERIODIC_DISPLAY(PD_GNSS_DATA_RX)) && !inMainMenu)
-    {
-        // Don't call PERIODIC_CLEAR(PD_GNSS_DATA_RX); here. Let processUart1Message do it via rtkParse
-        systemPrintf("Pushing %d SPARTN (L-Band) bytes to PPL for mosaic-X5\r\n", parse->length);
-    }
-
-    if (online.ppl == false && settings.debugCorrections == true && (!inMainMenu))
-        systemPrintln("Warning: PPL is offline");
-
-    // Pass the SPARTN to the PPL
-    sendAuxSpartnToPpl(parse->buffer, parse->length);
-
-    // Set the flag so updatePplTask knows it should call PPL_GetRTCMOutput
-    pplNewSpartnLBand = true;
-
-    spartnCorrectionsReceived = true;
-    lastSpartnReception = millis();
 }
 
 //==========================================================================
@@ -4074,7 +3922,6 @@ void mosaicNewClass()
     present.minElevation = true;
     present.dynamicModel = true;
     present.mosaicMicroSd = true;
-    // present.needsExternalPpl = true; // Nope. No L-Band support...
     present.rtcm1033AntennaDescription = true;
 }
 

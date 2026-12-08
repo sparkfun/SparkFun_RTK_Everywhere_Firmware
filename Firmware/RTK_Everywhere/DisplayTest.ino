@@ -61,8 +61,8 @@ const displayTestScenario_t displayTestScenarios[] = {
         0.018, 27, false, false, false, false, false, nullptr, CORR_RADIO_LORA, 0, false, false, 0, DT_LOG_CUSTOM, 0, 0},
     {"10 rover logging, low battery, USB", STATE_ROVER_RTK_FLOAT, false, DT_WIFI_OFF, 0, false, 0, true, false, &DynamicModel_10_Properties, 10,
         0.25, 20, false, false, false, false, false, nullptr, CORR_USB, 0, false, false, 0, DT_LOG_STANDARD, 0, 0},
-    {"11 rover PointPerfect IP", STATE_ROVER_RTK_FIX, false, DT_WIFI_INTERNET, -30, false, 0, true, false, &DynamicModel_12_Properties, 90,
-        0.016, 26, false, false, false, false, false, "10.0.0.12", CORR_IP, 0, false, false, 0, DT_LOG_PULSE, 0, 0},
+    {"11 rover PointPerfect L-Band", STATE_ROVER_RTK_FIX, false, DT_WIFI_INTERNET, -30, false, 0, true, false, &DynamicModel_12_Properties, 90,
+        0.016, 26, false, false, false, false, false, "10.0.0.12", CORR_LBAND, 0, false, false, 0, DT_LOG_PULSE, 0, 0},
     {"12 rover no fix, searching", STATE_ROVER_NO_FIX, false, DT_WIFI_OFF, 0, false, 0, false, false, &DynamicModel_6_Properties, 90,
         35.0, 3, false, false, false, false, false, nullptr, DT_NO_CORRECTION, 0, false, false, 0, DT_LOG_PULSE, 0, 0},
     {"13 rover antenna short", STATE_ROVER_NO_FIX, false, DT_WIFI_INTERNET, -30, false, 0, false, false, &DynamicModel_7_Properties, 90,
@@ -424,7 +424,7 @@ bool dtPppIcon()
 
 bool dtLbandIcon()
 {
-    return dtActive() ? false : (lbandCorrectionsReceived || spartnCorrectionsReceived);
+    return dtActive() ? false : lbandCorrectionsReceived;
 }
 
 bool dtHasBattery()

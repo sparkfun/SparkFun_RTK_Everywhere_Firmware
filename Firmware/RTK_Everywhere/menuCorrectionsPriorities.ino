@@ -19,9 +19,9 @@ menuCorrectionsPriorities.ino
 
    Ethernet ---->|           NetworkClient   Corrections
                  |
-   WiFi -------->|                  |--> MQTT --->|
-                 +--> IP --> TCP -->+             +--> UART --> GNSS
-   PPP (LARA) -->|                  |--> NTRIP -->|               ^
+   WiFi -------->|                                |
+                 +--> IP --> TCP -----> NTRIP --->+--> UART --> GNSS
+   PPP (LARA) -->|                                |               ^
                                                   |               |
    Bluetooth ------------------------------------>|               |
                                                   |               |
@@ -591,29 +591,25 @@ bool correctionLastSeen(CORRECTION_ID_T id)
 //----------------------------------------
 bool correctionPriorityValidation()
 {
-    CORRECTION_MASK_T bitMask;
-    bool fixPriorityList;
     int id;
     CORRECTION_MASK_T priorityMask = 0;
-    CORRECTION_MASK_T validMask = 0;
+    const int maskBits = sizeof(priorityMask) * 8;
 
-    // Walk the list of correction priorites
-    fixPriorityList = false;
+    // Walk the list of correction priorites. Each priority must be unique.
     for (id = 0; id < CORR_NUM; id++)
     {
-        // Validate the priority number
-        if (settings.correctionsSourcesPriority[id] >= CORR_NUM)
-            // Invalid priority number
+        CORRECTION_ID_T priority = settings.correctionsSourcesPriority[id];
+
+        // Out of range (includes the uninitialized value) or a duplicate
+        if ((priority >= maskBits) || (priorityMask & ((CORRECTION_MASK_T)1 << priority)))
             break;
 
         // Update the priority values seen
-        bitMask = 1 << id;
-        validMask |= bitMask;
-        priorityMask |= 1 << settings.correctionsSourcesPriority[id];
+        priorityMask |= (CORRECTION_MASK_T)1 << priority;
     }
 
     // Determine if the priority table is valid
-    if ((id < CORR_NUM) || (priorityMask != validMask))
+    if (id < CORR_NUM)
     {
         // Invalid priority table, initialize it to the default priorities
         for (id = 0; id < CORR_NUM; id++)
@@ -622,6 +618,19 @@ bool correctionPriorityValidation()
         // Tell caller the table was invalid
         return false;
     }
+
+    // Close any gaps in the priorities, keeping their order. A gap appears when a correction
+    // source is removed from the firmware but is still in the settings file.
+    // The new priority is the number of sources ranked above this one.
+    CORRECTION_ID_T newPriority[CORR_NUM];
+    for (id = 0; id < CORR_NUM; id++)
+    {
+        CORRECTION_MASK_T higherPriorities =
+            priorityMask & (((CORRECTION_MASK_T)1 << settings.correctionsSourcesPriority[id]) - 1);
+        newPriority[id] = __builtin_popcount(higherPriorities);
+    }
+    for (id = 0; id < CORR_NUM; id++)
+        settings.correctionsSourcesPriority[id] = newPriority[id];
 
     // Tell the caller the table was valid
     return true;

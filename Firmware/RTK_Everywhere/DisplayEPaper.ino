@@ -216,15 +216,13 @@ bool epCorrectionsArriving()
     static unsigned long lastSeen = 0;
     if (dtActive())
         return dtScenario()->arrowDown;
-    if (bluetoothIncomingRTCM || espNowIncomingRTCM || usbSerialIncomingRtcm || netIncomingRTCM ||
-        mqttClientDataReceived)
+    if (bluetoothIncomingRTCM || espNowIncomingRTCM || usbSerialIncomingRtcm || netIncomingRTCM)
     {
         lastSeen = millis();
         bluetoothIncomingRTCM = false;
         espNowIncomingRTCM = false;
         usbSerialIncomingRtcm = false;
         netIncomingRTCM = false;
-        mqttClientDataReceived = false;
     }
     return (lastSeen != 0) && ((millis() - lastSeen) < epTrafficTimeout_ms);
 }
@@ -433,7 +431,6 @@ const epIcon_t *epCorrectionIcon(CORRECTION_ID_T source)
     case CORR_TCP:
         return &epIcon_ntrip;
     case CORR_LBAND:
-    case CORR_IP:
         return &epIcon_pointPerfect;
     default:
         return nullptr; // PPP needs no icon - the strip says PPP

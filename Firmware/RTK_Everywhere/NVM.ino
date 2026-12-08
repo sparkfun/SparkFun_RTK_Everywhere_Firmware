@@ -209,8 +209,14 @@ bool loadSettingsUsingTempSetting(bool startFromDefault)
 void loadSettings()
 {
     // Load the settings from NVM and SD card
-    if (loadSettingsUsingTempSetting(false))
-        // Record these settings to LittleFS and SD file to be sure they are the same
+    bool recordSettings = loadSettingsUsingTempSetting(false);
+
+    // Move units off any PointPerfect service that has been retired
+    if (pointPerfectRetireService())
+        recordSettings = true;
+
+    // Record these settings to LittleFS and SD file to be sure they are the same
+    if (recordSettings)
         recordSystemSettings();
 
     // Get bitmask of active profiles
@@ -869,18 +875,10 @@ void recordSystemSettingsToFile(File *settingsFile)
             // Record corrections priorities
             for (int x = 0; x < rtkSettingsEntries[i].qualifier; x++)
             {
-                char tempString[80]; // correctionsPriority_Ethernet_IP_(PointPerfect/MQTT)=99
+                char tempString[80]; // correctionsPriority_External Radio=99
                 snprintf(line, sizeof(line), "%s%s=%0d\r\n", rtkSettingsEntries[i].name, correctionGetName(x),
                          settings.correctionsSourcesPriority[x]);
                 nvmRecordStringToFile(line);
-            }
-        }
-        break;
-        case tRegCorTp: {
-            for (int r = 0; r < rtkSettingsEntries[i].qualifier; r++)
-            {
-                SETTINGS_FILE_PRINTF_4("%s%d=%s\r\n", rtkSettingsEntries[i].name, r,
-                                     &settings.regionalCorrectionTopics[r][0]);
             }
         }
         break;
@@ -1810,16 +1808,6 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
                             knownSetting = true;
                             break;
                         }
-                    }
-                }
-                break;
-                case tRegCorTp: {
-                    int region;
-                    if (commandSuffixIndex(suffix, "%d", qualifier, &region))
-                    {
-                        strncpy(&tempSettings->regionalCorrectionTopics[region][0], settingString,
-                                sizeof(tempSettings->regionalCorrectionTopics[0]));
-                        knownSetting = true;
                     }
                 }
                 break;

@@ -525,7 +525,7 @@ void httpClientUpdate()
                 if (pointPerfectServiceUsesKeys() == true)
                 {
                     // Handle a PointPerfect 'keys' response
-                    tempHolderPtr = (char *)rtkMalloc(MQTT_CERT_SIZE, "Certificate buffer (tempHolderPtr)");
+                    tempHolderPtr = (char *)rtkMalloc(PP_CERT_SIZE, "Certificate buffer (tempHolderPtr)");
 
                     if (!tempHolderPtr)
                     {
@@ -547,10 +547,10 @@ void httpClientUpdate()
                         break;
                     }
 
-                    strncpy(tempHolderPtr, (const char *)((*jsonZtp)["certificate"]), MQTT_CERT_SIZE - 1);
+                    strncpy(tempHolderPtr, (const char *)((*jsonZtp)["certificate"]), PP_CERT_SIZE - 1);
                     recordFile("certificate", tempHolderPtr, strlen(tempHolderPtr));
 
-                    strncpy(tempHolderPtr, (const char *)((*jsonZtp)["privateKey"]), MQTT_CERT_SIZE - 1);
+                    strncpy(tempHolderPtr, (const char *)((*jsonZtp)["privateKey"]), PP_CERT_SIZE - 1);
                     recordFile("privateKey", tempHolderPtr, strlen(tempHolderPtr));
 
                     rtkFree(tempHolderPtr, "Certificate buffer (tempHolderPtr)"); // Clean up. Done with tempHolderPtr
@@ -562,53 +562,12 @@ void httpClientUpdate()
                     }
                     else
                     {
-                        // Pull out MQTT settings and keys from remaining JSON
+                        // Pull out the client ID and keys from the remaining JSON
                         if (settings.debugPpCertificate || settings.debugHttpClientData)
                             systemPrintln("Certificates recorded successfully.");
 
                         strncpy(settings.pointPerfectClientID, (const char *)((*jsonZtp)["clientId"]),
                                 sizeof(settings.pointPerfectClientID));
-                        strncpy(settings.pointPerfectBrokerHost, (const char *)((*jsonZtp)["brokerHost"]),
-                                sizeof(settings.pointPerfectBrokerHost));
-
-                        // Note: from the ZTP documentation:
-                        // ["subscriptions"][0] will contain the key distribution topic
-                        // But, assuming the key distribution topic is always ["subscriptions"][0] is potentially
-                        // brittle. It is safer to check the "description" contains "key distribution topic". If we are
-                        // on an IP-only plan, the path will be /pp/ubx/0236/ip If we are on a L-Band-only or L-Band+IP
-                        // plan, the path will be /pp/ubx/0236/Lb These 0236 key distribution topics provide the keys in
-                        // UBX format, ready to be pushed to a ZED. There are also /pp/key/ip and /pp/key/Lb topics
-                        // which provide the keys in JSON format - but we don't use those.
-                        int subscription =
-                            findZtpJSONEntryTnT("subscriptions", "description", "key distribution topic", jsonZtp);
-                        if (subscription >= 0)
-                            strncpy(settings.pointPerfectKeyDistributionTopic,
-                                    (const char *)((*jsonZtp)["subscriptions"][subscription]["path"]),
-                                    sizeof(settings.pointPerfectKeyDistributionTopic));
-
-                        // "subscriptions" will also contain the correction topics for all available regional areas -
-                        // for IP-only or L-Band+IP We should store those too, and then allow the user to select the one
-                        // for their regional area
-                        for (int r = 0; r < numRegionalAreas; r++)
-                        {
-                            char findMe[40];
-                            snprintf(findMe, sizeof(findMe), "correction topic for %s",
-                                     Regional_Information_Table[r].name); // Search for "US" etc.
-                            subscription =
-                                findZtpJSONEntryTnT("subscriptions", "description", (const char *)findMe, jsonZtp);
-                            if (subscription >= 0)
-                                strncpy(settings.regionalCorrectionTopics[r],
-                                        (const char *)((*jsonZtp)["subscriptions"][subscription]["path"]),
-                                        sizeof(settings.regionalCorrectionTopics[0]));
-                            else
-                                settings.regionalCorrectionTopics[r][0] =
-                                    0; // Erase any invalid (non-plan) correction topics. Just in case the plan has
-                                       // changed.
-                        }
-
-                        // "subscriptions" also contains the geographic area definition topic for each region for
-                        // localized distribution. We can cheat by appending "/gad" to the correction topic. TODO: think
-                        // about doing this properly.
 
                         // Now we extract the current and next key pair
                         strncpy(settings.pointPerfectCurrentKey,

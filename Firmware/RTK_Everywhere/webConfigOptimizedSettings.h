@@ -81,7 +81,6 @@ static const char *const webConfigKnownDefaultNames[] = {
     "observationPositionAccuracy",
     "observationSeconds",
     "outputTipAltitude",
-    "pointPerfectService",
     "pppDatum",
     "pppHorizontalConvergence",
     "pppMode",

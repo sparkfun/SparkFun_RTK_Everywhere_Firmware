@@ -34,7 +34,7 @@ RTK_Everywhere.ino
                  |        +-------------+               |
                  |           ^                          |
   HTTP Client    |           |      +--------+          |
-  MQTT Client    |           |      | Config |          |
+                 |           |      | Config |          |
   NTRIP Client   |           |      +--------+          |
   OTA Client     |           |           ^              |
   TCP Client     |           |           |              |
@@ -107,14 +107,12 @@ RTK_Everywhere.ino
 #define COMPILE_ZED      // Comment out to remove ZED-F9x functionality
 
 #define COMPILE_IM19_IMU // Comment out to remove IM19_IMU functionality
-// #define COMPILE_POINTPERFECT_LIBRARY // Comment out to remove PPL support
 #define COMPILE_BQ40Z50         // Comment out to remove BQ40Z50 functionality
 #define COMPILE_MP2762A_CHARGER // Comment out to remove MP2762A charger functionality
 
 #if defined(COMPILE_WIFI) || defined(COMPILE_ETHERNET) || defined(COMPILE_CELLULAR)
 #define COMPILE_NETWORK
 #define COMPILE_HTTP_CLIENT  // Comment out to disable HTTP Client (PointPerfect ZTP) functionality
-#define COMPILE_MQTT_CLIENT  // Comment out to remove MQTT Client functionality
 #define COMPILE_NTRIP_CLIENT // Comment out to remove NTRIP client functionality
 #define COMPILE_NTRIP_SERVER // Comment out to remove NTRIP server functionality
 #define COMPILE_TCP_CLIENT   // Comment out to remove TCP client functionality
@@ -175,7 +173,6 @@ RTK_Everywhere.ino
 #include <DNSServer.h>    //Built-in.
 #include <ESPmDNS.h>      //Built-in.
 #include <HTTPClient.h>   //Built-in. Needed for ThingStream API for ZTP
-#include <MqttClient.h>   //http://librarymanager/All#ArduinoMqttClient by Arduino
 #include <NetworkClient.h>
 #include <NetworkClientSecure.h>
 #include <NetworkUdp.h>
@@ -359,16 +356,9 @@ char otaLocalApPassword[17];    // 16 characters + zero termination
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
-// MQTT support
+// PointPerfect certificate support
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-#define MQTT_CERT_SIZE 2000
-
-#define MQTT_CLIENT_STOP(shutdown)                                                                                     \
-    {                                                                                                                  \
-        if (settings.debugNetworkLayer || settings.debugMqttClientState)                                               \
-            systemPrintf("mqttClientStop(%s) called by %s %d\r\n", shutdown ? "true" : "false", __FILE__, __LINE__);   \
-        mqttClientStop(shutdown);                                                                                      \
-    }
+#define PP_CERT_SIZE 2000
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -440,7 +430,6 @@ bool gnssExternalIncomingRtcm; // Incoming RTCM direct to GNSS (Radio Ext - or L
 #include <SparkFun_Extensible_Message_Parser.h> //http://librarymanager/All#SparkFun_Extensible_Message_Parser
 SEMP_PARSE_STATE *rtkParse = nullptr;
 SEMP_PARSE_STATE *sbfParse = nullptr;    // mosaic-X5
-SEMP_PARSE_STATE *spartnParse = nullptr; // mosaic-X5
 SEMP_PARSE_STATE *rtcmParse = nullptr;   // Parse incoming corrections for RTCM1005 / 1006 base locations
 
 //=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -702,31 +691,6 @@ char imuFirmwareVersionStr[32];    // Ex: IM19_H2_B2.2_A11.4.1
 
 //=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-// PointPerfect Library (PPL)
-//=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-#ifdef COMPILE_POINTPERFECT_LIBRARY
-#include "PPL_PublicInterface.h" // Private repo
-#include "PPL_Version.h"
-
-TaskHandle_t updatePplTaskHandle;        // Store handles so that we can delete the task once the size is found
-const uint8_t updatePplTaskPriority = 0; // 3 being the highest, and 0 being the lowest
-const int updatePplTaskStackSize = 3000;
-
-#endif // COMPILE_POINTPERFECT_LIBRARY
-
-bool pplNewRtcmNmea = false;
-bool pplNewSpartnMqtt = false;  // MQTT
-bool pplNewSpartnLBand = false; // L-Band (mosaic-X5)
-uint8_t *pplRtcmBuffer = nullptr;
-
-bool pplAttemptedStart = false;
-bool pplGnssOutput = false; // Notify updatePPL() that GNSS is outputting NMEA/RTCM
-bool pplMqttCorrections = false;
-bool pplLBandCorrections = false;     // Raw L-Band - e.g. from mosaic X5
-unsigned long pplKeyExpirationMs = 0; // Milliseconds until the current PPL key expires
-
-//=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-
 // I2C GPIO Expander for Directional Pad
 //=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 #include <SparkFun_I2C_Expander_Arduino_Library.h> // Click here to get the library: http://librarymanager/All#SparkFun_I2C_Expander_Arduino_Library
@@ -874,16 +838,11 @@ std::vector<iconPropertyBlinking> iconPropertyList2x;
 unsigned long startTime;             // Used for checking longest-running functions
 bool lbandCorrectionsReceived;       // Used to display L-Band SIV icon when corrections are successfully decrypted
 unsigned long lastLBandDecryption;   // Timestamp of last successfully decrypted message
-volatile bool mqttMessageReceived;   // Goes true when the subscribed MQTT channel reports back
 unsigned long systemTestDisplayTime; // Timestamp for swapping the graphic during testing
 uint8_t systemTestDisplayNumber;     // Tracks which test screen we're looking at
 unsigned long rtcWaitTime; // At power on, we give the RTC a few seconds to update during PointPerfect Key checking
 
 uint8_t zedCorrectionsSource = 2; // Store which UBLOX_CFG_SPARTN_USE_SOURCE was used last. Initialize to 2 - invalid
-
-bool spartnCorrectionsReceived =
-    false; // Used to display L-Band SIV icon when L-Band SPARTN corrections are received by mosaic-X5
-unsigned long lastSpartnReception = 0; // Timestamp of last SPARTN reception
 
 TaskHandle_t idleTaskHandle[MAX_CPU_CORES];
 uint32_t max_idle_count = MAX_IDLE_TIME_COUNT;
@@ -893,17 +852,10 @@ bool btRtcmFrameReceived; // A complete RTCM frame arrived over Bluetooth serial
 bool bluetoothOutgoingRTCM;
 bool netIncomingRTCM;
 volatile bool netOutgoingRTCM;
-volatile bool mqttClientDataReceived; // Flag for display
 
 uint16_t failedParserMessages_UBX;
 uint16_t failedParserMessages_RTCM;
 uint16_t failedParserMessages_NMEA;
-
-// Corrections Priorities Support
-CORRECTION_ID_T pplCorrectionsSource = CORR_NUM; // Record which source is feeding the PPL
-
-int floatLockRestarts;
-unsigned long rtkTimeToFixMs;
 
 volatile PeriodicDisplay_t periodicDisplay;
 
@@ -916,9 +868,6 @@ unsigned long beepQuietLengthMs; // Number of ms to make reset between multiple 
 unsigned long beepNextEventMs;   // Time at which to move the beeper to the next state
 unsigned long beepCount;         // Number of beeps to do
 
-unsigned long lastMqttToPpl = 0;
-unsigned long lastGnssToPpl = 0;
-unsigned long lastSpartnToPpl = 0;
 
 // Command processing
 int commandCount;
@@ -1003,8 +952,6 @@ volatile bool deadManWalking;
         settings.debugHttpClientData = true;                                                                           \
         settings.debugHttpClientState = true;                                                                          \
         settings.debugLora = true;                                                                                     \
-        settings.debugMqttClientData = true;                                                                           \
-        settings.debugMqttClientState = true;                                                                          \
         settings.debugNetworkLayer = true;                                                                             \
         settings.debugNtp = true;                                                                                      \
         settings.debugNtripClientRtcm = true;                                                                          \
@@ -1079,8 +1026,6 @@ volatile bool deadManWalking;
         settings.debugHttpClientData = true;                                                                           \
         settings.debugHttpClientState = true;                                                                          \
         settings.debugLora = true;                                                                                     \
-        settings.debugMqttClientData = true;                                                                           \
-        settings.debugMqttClientState = true;                                                                          \
         settings.debugNetworkLayer = true;                                                                             \
         settings.debugNtripClientRtcm = true;                                                                          \
         settings.debugNtripClientState = true;                                                                         \
@@ -1124,8 +1069,6 @@ volatile bool deadManWalking;
         settings.debugHttpClientData = false;                                                                          \
         settings.debugHttpClientState = true;                                                                          \
         settings.debugLora = false;                                                                                    \
-        settings.debugMqttClientData = false;                                                                          \
-        settings.debugMqttClientState = true;                                                                          \
         settings.debugNetworkLayer = true;                                                                             \
         settings.debugNtripClientRtcm = false;                                                                         \
         settings.debugNtripClientState = true;                                                                         \
@@ -1546,9 +1489,6 @@ void loop()
     DMW_l("updateAuthCoPro");
     updateAuthCoPro(); // Update the Apple Accessory
 
-    // DMW_l("updateLBand");
-    // updateLBand(); // Update L-Band
-
     DMW_l("tiltUpdate");
     tiltUpdate(); // Check if new lat/lon/alt have been calculated
 
@@ -1557,9 +1497,6 @@ void loop()
 
     DMW_l("updateLora");
     updateLora(); // Check if we need to finish sending any RTCM over LoRa radio
-
-    DMW_l("updatePPL");
-    updatePPL(); // Check if we need to get any new RTCM from the PPL
 
     DMW_l("printReports");
     printReports(); // Periodically print GNSS coordinates and accuracy if enabled
@@ -1611,8 +1548,6 @@ void waitingForMenuInput()
 
     // Update the network services
     // Don't call networkUpdate() here. It will spin up WiFi for NTRIP etc. before we're ready
-    DMW_w("mqttClientUpdate");
-    mqttClientUpdate(); // Process any Point Perfect MQTT messages
     DMW_w("ntpServerUpdate");
     ntpServerUpdate(); // Process any received NTP requests
     DMW_w("ntripClientUpdate");

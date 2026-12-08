@@ -1961,13 +1961,6 @@ void setRadioIcons(std::vector<iconPropertyBlinking> *iconList)
                     iconList->push_back(prop);
                     netIncomingRTCM = false;
                 }
-                if (mqttClientDataReceived == true) // Download : Columns 74 - 81
-                {
-                    prop.icon = DownloadArrow128x64;
-                    prop.duty = 0b11111111;
-                    iconList->push_back(prop);
-                    mqttClientDataReceived = false;
-                }
                 if (netOutgoingRTCM == true) // Upload : Columns 83 - 90
                 {
                     prop.icon = UploadArrow128x64;
@@ -2281,18 +2274,6 @@ void setRadioIcons(std::vector<iconPropertyBlinking> *iconList)
                             downloadArrowShown = true;
                         }
                         netIncomingRTCM = false;
-                    }
-                    if (mqttClientDataReceived == true) // Download
-                    {
-                        if (!downloadArrowShown)
-                        {
-                            prop.icon = DownloadArrow184x88;
-                            prop.duty = 0b11111111;
-                            prop.icon.xPos = packX;
-                            pushIcon2x(prop);
-                            downloadArrowShown = true;
-                        }
-                        mqttClientDataReceived = false;
                     }
                     if (netOutgoingRTCM == true) // Upload
                     {
@@ -2612,20 +2593,17 @@ void setWiFiIcon_TwoRadios(std::vector<iconPropertyBlinking> *iconList)
 #ifdef COMPILE_WIFI
     if (networkInterfaceHasInternet(NETWORK_WIFI_STATION))
     {
-        if (netIncomingRTCM || netOutgoingRTCM || mqttClientDataReceived)
+        if (netIncomingRTCM || netOutgoingRTCM)
         {
             displayWiFiIcon(iconList, prop, ICON_POSITION_LEFT, 0b00001111);
 
             // Share the spot. Determine if we need to indicate Up, or Down
-            if (netIncomingRTCM || mqttClientDataReceived)
+            if (netIncomingRTCM)
             {
                 prop.icon = DownloadArrowLeft64x48;
                 prop.duty = 0b11110000;
                 iconList->push_back(prop);
-                if (netIncomingRTCM)
-                    netIncomingRTCM = false; // Reset, set during NTRIP Client
-                if (mqttClientDataReceived)
-                    mqttClientDataReceived = false; // Reset, set by MQTT client
+                netIncomingRTCM = false; // Reset, set during NTRIP Client
             }
             else // if (netOutgoingRTCM == true)
             {
@@ -2657,20 +2635,17 @@ void setWiFiIcon_ThreeRadios(std::vector<iconPropertyBlinking> *iconList)
 #ifdef COMPILE_WIFI
     if (networkInterfaceHasInternet(NETWORK_WIFI_STATION))
     {
-        if (netIncomingRTCM || netOutgoingRTCM || mqttClientDataReceived)
+        if (netIncomingRTCM || netOutgoingRTCM)
         {
             displayWiFiIcon(iconList, prop, ICON_POSITION_RIGHT, 0b00001111);
 
             // Share the spot. Determine if we need to indicate Up, or Down
-            if (netIncomingRTCM || mqttClientDataReceived)
+            if (netIncomingRTCM)
             {
                 prop.icon = DownloadArrowRight64x48;
                 prop.duty = 0b11110000;
                 iconList->push_back(prop);
-                if (netIncomingRTCM)
-                    netIncomingRTCM = false; // Reset, set during NTRIP Client
-                if (mqttClientDataReceived)
-                    mqttClientDataReceived = false; // Reset, set by MQTT client
+                netIncomingRTCM = false; // Reset, set during NTRIP Client
             }
             else // if (netOutgoingRTCM == true)
             {
@@ -5250,11 +5225,6 @@ void paintNtripWiFiFail(uint16_t displayTime, bool Client)
 void paintKeysExpired()
 {
     displayMessage("Keys Expired", 4000);
-}
-
-void paintLBandConfigure()
-{
-    displayMessage("L-Band Config", 0);
 }
 
 void paintGettingKeys()

@@ -2116,7 +2116,6 @@ const uint8_t Corr_PPP_Icon[] = {0x00, 0x00, 0xFC, 0xFE, 0x06, 0x06, 0x66, 0x66,
     CORR_TCP        : Corr_TCP_Icon [15, 14]
     CORR_PPP_HAS_B2B: Corr_PPP_Icon [15, 14]
     CORR_LBAND      : SIV_Antenna_LBand [12, 13]
-    CORR_IP         : Corr_IP_Icon [15, 14]
 
     New icons are [15,14] max
 */
@@ -2139,7 +2138,6 @@ correctionIconAttribute correctionIconAttributes[CORR_NUM] = {
     {0, 0, 15, 14, Corr_TCP_Icon},
     {0, 0, 15, 14, Corr_PPP_Icon},
     {1, 1, SIV_Antenna_LBand_Width, SIV_Antenna_LBand_Height, SIV_Antenna_LBand},
-    {0, 0, 15, 14, Corr_IP_Icon},
 };
 
 /*

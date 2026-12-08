@@ -84,13 +84,9 @@ const SEMP_PARSER_DESCRIPTION *parserTable[] = {
 };
 const int parserCount = sizeof(parserTable) / sizeof(parserTable[0]);
 
-// We need a separate parsers for the mosaic-X5: to allow SBF to be separated from L-Band SPARTN;
-// and to allow encapsulated NMEA and RTCMv3 to be parsed without upsetting the SPARTN parser.
+// We need a separate parser for the mosaic-X5 to extract the encapsulated NMEA and RTCMv3 from SBF.
 const SEMP_PARSER_DESCRIPTION *sbfParserTable[] = {&sempSbfParserDescription};
 const int sbfParserCount = sizeof(sbfParserTable) / sizeof(sbfParserTable[0]);
-
-const SEMP_PARSER_DESCRIPTION *spartnParserTable[] = {&sempSpartnParserDescription};
-const int spartnParserCount = sizeof(spartnParserTable) / sizeof(spartnParserTable[0]);
 
 const SEMP_PARSER_DESCRIPTION *rtcmParserTable[] = {&sempRtcmParserDescription};
 const int rtcmParserCount = sizeof(rtcmParserTable) / sizeof(rtcmParserTable[0]);
@@ -392,11 +388,9 @@ void gnssReadTask(void *e)
     size_t bufferLength;
     uint8_t *rtkBuffer;
     uint8_t *sbfBuffer;
-    uint8_t *spartnBuffer;
 
     rtkBuffer = nullptr;
     sbfBuffer = nullptr;
-    spartnBuffer = nullptr;
 
     // Start notification
     task.gnssReadTaskRunning = true;
@@ -424,7 +418,6 @@ void gnssReadTask(void *e)
     sempUnicoreHashAbortOnNonPrintable(rtkParse);
 
     bool sbfParserNeeded = present.gnss_mosaicX5;
-    bool spartnParserNeeded = present.gnss_mosaicX5 && (productVariant != RTK_FACET_FP);
 
     if (sbfParserNeeded)
     {
@@ -443,26 +436,6 @@ void gnssReadTask(void *e)
         // Uncomment the next line to enable SBF parser debug
         // But be careful - you get a lot of "SEMP: Sbf SBF, 0x0002 (2) bytes, invalid preamble2"
         // if (settings.debugGnss) sempEnableDebugOutput(sbfParse);
-
-        if (spartnParserNeeded)
-        {
-            // Any data which is not SBF will be passed to the SPARTN parser via the invalid data callback
-            sempSetInvalidDataCallback(sbfParse, processNonSBFData);
-
-            // Initialize the SPARTN parser for the mosaic-X5
-            // SPARTN payload is 1024 bytes max
-            bufferLength = sempGetBufferLength(spartnParserTable, spartnParserCount, 1200);
-            spartnBuffer = (uint8_t *)rtkMalloc(bufferLength, "SEMP spartnBuffer");
-            spartnParse = sempBeginParser("SEMP spartnBuffer", spartnParserTable, spartnParserCount, spartnBuffer,
-                                          bufferLength, processUart1SPARTN, // eom Call Back - in mosaic.ino
-                                          output);                          // Routine to output an error character
-            if (!spartnParse)
-                reportFatalError("Failed to initialize the SPARTN parser");
-
-            // Uncomment the next line to enable SPARTN parser debug
-            // But be careful - you get a lot of "SEMP: Spartn SPARTN 0 0, 0x00f4 (244) bytes, bad CRC"
-            // if (settings.debugGnss) sempEnableDebugOutput(spartnParse);
-        }
     }
 
     // Run task until a request is raised
@@ -492,24 +465,14 @@ void gnssReadTask(void *e)
         // device) To allow the Unicore library to send/receive serial commands, we need to block the gnssReadTask
         // If the Unicore library does not need lone access, then read from serial port
 
-        // For the Facet mosaic-X5, things are different. The mosaic-X5 outputs a raw stream of L-Band bytes,
-        // interspersed with periodic SBF blocks. The SBF blocks can contain encapsulated NMEA and RTCMv3.
-        // We need to pass each incoming byte to a SBF parser first, so it can pick out any SBF blocks.
-        // The SBF parser needs to 'give up' (return) any bytes which are not SBF. We do that using the
-        // invalidDataCallback. Any data that is not SBF is then parsed by a separate SPARTN parser.
-        // The SPARTN parser extracts SPARTN packets from the raw LBand data so they can be passed to the PPL.
+        // For the mosaic-X5, things are different. COM1 carries SBF blocks, which can contain encapsulated
+        // NMEA and RTCMv3. We pass each incoming byte to a SBF parser first, so it can pick out the SBF blocks.
         // Encapsulated NMEA and RTCMv3 is extracted and passed to the the main SEMP parser.
-        // At some point in the future, Septentrio will (hopefully) add the ability to encapsulate the
-        // raw L-Band data in SBF format. This will make life SO much easier as the SEMP will then be able
-        // to parse everything and the separate SBF and SPARTN parsers won't be required.
         //
-        // We need to be clever about this though. The raw L-Band data can manifest as SBF data. When that
-        // happens, it can cause sbfParse to 'stick' - parsing a long ghost SBF block. This prevents RTCM
-        // from being parsed from valid SBF blocks and causes the NTRIP server connection to break. We need
-        // to add extra checks, above and beyond the invalidDataCallback, to make sure that doesn't happen.
-        // Here we check that the SBF ID and length are expected / valid too.
-        //
-        // For Facet FP mosaic, we need the SBF parser but not the SPARTN parser
+        // Bytes that are not SBF can look like the start of a SBF block. When that happens, sbfParse can
+        // 'stick' - parsing a long ghost SBF block. This prevents RTCM from being parsed from valid SBF blocks
+        // and causes the NTRIP server connection to break. Here we check that the SBF ID and length are
+        // expected / valid too.
 
         if (gnss->isBlocking() == false)
         {
@@ -564,19 +527,9 @@ void gnssReadTask(void *e)
                             {
                                 sbfParse->state = sempFirstByte;
                                 ((GNSS_MOSAIC *)gnss)->_sbfBlocksRejected++;
-                                if (spartnParserNeeded)
-                                    spartnParse->state = sempFirstByte;
                                 if (settings.debugGnss)
                                     systemPrintf("Unexpected SBF block %d - rejected on ID or length\r\n",
                                                  sempSbfGetId(sbfParse));
-                                // We could pass the rejected bytes to the SPARTN parser but this is ~risky
-                                // as the L-Band data could overlap the start of actual SBF. I think it's
-                                // probably safer to discard the data and let both parsers re-sync?
-                                // for (uint32_t dataOffset = 0; dataOffset < 8; dataOffset++)
-                                // {
-                                //     // Update the SPARTN parser state based on the non-SBF byte
-                                //     sempParseNextByte(spartnParse, sbfParse->buffer[dataOffset]);
-                                // }
                             }
                         }
 
@@ -606,18 +559,8 @@ void gnssReadTask(void *e)
                             {
                                 sbfParse->state = sempFirstByte;
                                 ((GNSS_MOSAIC *)gnss)->_sbfBlocksRejected++;
-                                if (spartnParserNeeded)
-                                    spartnParse->state = sempFirstByte;
                                 if (settings.debugGnss)
                                     systemPrintf("Unexpected EncapsulatedOutput block - rejected\r\n");
-                                // We could pass the rejected bytes to the SPARTN parser but this is ~risky
-                                // as the L-Band data could overlap the start of actual SBF. I think it's
-                                // probably safer to discard the data and let both parsers re-sync?
-                                // for (uint32_t dataOffset = 0; dataOffset < 18; dataOffset++)
-                                // {
-                                //     // Update the SPARTN parser state based on the non-SBF byte
-                                //     sempParseNextByte(spartnParse, sbfParse->buffer[dataOffset]);
-                                // }
                             }
                         }
                     }
@@ -634,8 +577,6 @@ void gnssReadTask(void *e)
         rtkFree(rtkBuffer, "SEMP rtkBuffer");
     if (sbfBuffer)
         rtkFree(sbfBuffer, "SEMP sbfBuffer");
-    if (spartnBuffer)
-        rtkFree(spartnBuffer, "SEMP spartnBuffer");
 
     // Stop notification
     if (settings.printTaskStartStop)
@@ -1174,8 +1115,6 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
                 else
                 {
                     // Remove the contents of this message
-                    // Note: I know we're not using the PPL any more but this code will prevent
-                    // ZDA from reaching the PPL. Is that what we want?
                     parse->buffer[0] = 0;
                     parse->length = 0;
                 }
@@ -1202,78 +1141,6 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         processRTCM(parse->buffer, parse->length);
     }
 
-    // Determine if we are using the PPL - UM980, LG290P, or mosaic-X5
-    bool usingPPL = false;
-    // UM980 : Determine if we want to use corrections, and are connected to the broker
-    if ((present.gnss_um980) && (pointPerfectIsEnabled()) && (mqttClientIsConnected() == true))
-        usingPPL = true;
-    // LG290P : Determine if we want to use corrections, and are connected to the broker
-    if ((present.gnss_lg290p) && (pointPerfectIsEnabled()) && (mqttClientIsConnected() == true))
-        usingPPL = true;
-    // mosaic-X5 : Determine if we want to use corrections
-    if ((present.gnss_mosaicX5) && (pointPerfectLbandNeeded()))
-        usingPPL = true;
-
-    if (usingPPL)
-    {
-        bool passToPpl = false;
-
-        // Only messages GPGGA/ZDA, and RTCM1019/1020/1042/1046 need to be passed to PPL
-        if (type == RTK_NMEA_PARSER_INDEX)
-        {
-            if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
-                passToPpl = true;
-            else if (strstr(sempNmeaGetSentenceName(parse), "ZDA") != nullptr)
-                passToPpl = true;
-        }
-        else if (type == RTK_RTCM_PARSER_INDEX)
-        {
-            if (sempRtcmGetMessageNumber(parse) == 1019)
-                passToPpl = true;
-            else if (sempRtcmGetMessageNumber(parse) == 1020)
-                passToPpl = true;
-            else if (sempRtcmGetMessageNumber(parse) == 1042)
-                passToPpl = true;
-            else if (sempRtcmGetMessageNumber(parse) == 1046)
-                passToPpl = true;
-        }
-
-        if (passToPpl == true)
-        {
-            pplNewRtcmNmea = true; // Set flag for main loop updatePPL()
-            sendGnssToPpl(parse->buffer, parse->length);
-
-            if ((settings.debugCorrections == true) && !inMainMenu)
-            {
-                systemPrint("Sent to PPL: ");
-
-                // Only messages GPGGA/ZDA, and RTCM1019/1020/1042/1046 need to be passed to PPL
-                if (type == RTK_NMEA_PARSER_INDEX)
-                {
-                    systemPrint("GN");
-                    if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
-                        systemPrint("GGA");
-                    else if (strstr(sempNmeaGetSentenceName(parse), "ZDA") != nullptr)
-                        systemPrint("ZDA");
-                }
-                else if (type == RTK_RTCM_PARSER_INDEX)
-                {
-                    systemPrint("RTCM");
-                    if (sempRtcmGetMessageNumber(parse) == 1019)
-                        systemPrint("1019");
-                    else if (sempRtcmGetMessageNumber(parse) == 1020)
-                        systemPrint("1020");
-                    else if (sempRtcmGetMessageNumber(parse) == 1042)
-                        systemPrint("1042");
-                    else if (sempRtcmGetMessageNumber(parse) == 1046)
-                        systemPrint("1046");
-                }
-
-                systemPrintf(": %d bytes\r\n", parse->length);
-            }
-        }
-    }
-
     // If BaseCasterOverride is enabled, remove everything but RTCM from the circular buffer
     // to avoid saturating the downstream radio link that is consuming over a TCP (NTRIP Caster) connection
     // Remove NMEA, etc after passing to the GNSS receiver library so that we still have SIV and other stats available
@@ -1293,7 +1160,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         pushGPGGA((char *)parse->buffer);
     }
 
-    // If the user has not specifically enabled RTCM used by the PPL, then suppress it
+    // In rover mode, suppress RTCM unless the user has enabled RTCM output
     if (inRoverMode() && (gnss->getActiveRtcmMessageCount() == 0) && (type == RTK_RTCM_PARSER_INDEX))
     {
         // Erase buffer

@@ -1366,19 +1366,6 @@ const SETTINGS_DEFAULTS = {
       "Torch"
     ]
   },
-  "pointPerfectService": {
-    "default": 0,
-    "platforms": [
-      "EVK",
-      "FPL",
-      "FPM",
-      "FPX",
-      "FacetX5",
-      "Postcard",
-      "TX2",
-      "Torch"
-    ]
-  },
   "pppDatum": {
     "default": 1,
     "platforms": [
@@ -1732,4 +1719,4 @@ const SETTINGS_DEFAULTS = {
 // allocateEffectiveDefaultSettings() in menuCommands.ino). Used by
 // initializeArrays() in main.js to pre-seed the priority list so it's still
 // correct even if the ESP32 omits every correctionsPriority_* entry.
-const CORRECTIONS_SOURCE_DEFAULT_ORDER = ["External Radio", "ESP-NOW", "LoRa Radio", "Bluetooth", "USB Serial", "TCP (NTRIP)", "PPP HAS/B2b", "L-Band", "IP (PointPerfect/MQTT)"];
+const CORRECTIONS_SOURCE_DEFAULT_ORDER = ["External Radio", "ESP-NOW", "LoRa Radio", "Bluetooth", "USB Serial", "TCP (NTRIP)", "PPP HAS/B2b", "L-Band"];

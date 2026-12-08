@@ -35,28 +35,10 @@ bool lg290pStreamFirmware() {return false;}
 
 void mosaicVerifyTables() {}
 void nmeaExtractStdDeviations(char *nmeaSentence, int arraySize) {}
-void processNonSBFData(const uint8_t * buffer, size_t length) {}
 void processUart1SBF(SEMP_PARSE_STATE *parse, uint16_t type) {}
-void processUart1SPARTN(SEMP_PARSE_STATE *parse, uint16_t type) {}
 void menuLogMosaic() {}
 
 #endif  // COMPILE_MOSAICX5
-
-//----------------------------------------
-// PointPerfect Library
-//----------------------------------------
-
-#ifndef  COMPILE_POINTPERFECT_LIBRARY
-
-void beginPPL() {systemPrintln("**PPL Not Compiled**");}
-void updatePPL() {}
-bool sendGnssToPpl(uint8_t *buffer, int numDataBytes) {return false;}
-bool sendSpartnToPpl(uint8_t *buffer, int numDataBytes) {return false;}
-bool sendAuxSpartnToPpl(uint8_t *buffer, int numDataBytes) {return false;}
-void pointperfectPrintKeyInformation(const char *requestedBy) {systemPrintln("**PPL Not Compiled**");}
-void pointperfectPrintNtripInformation(const char *requestedBy) {}
-
-#endif  // COMPILE_POINTPERFECT_LIBRARY
 
 //----------------------------------------
 // UM980
@@ -226,21 +208,6 @@ void httpClientUpdate() {}
 void httpClientValidateTables() {}
 
 #endif   // COMPILE_HTTP_CLIENT
-
-//----------------------------------------
-// MQTT Client
-//----------------------------------------
-
-#ifndef COMPILE_MQTT_CLIENT
-
-bool mqttClientIsConnected() {return false;}
-void mqttClientPrintStatus() {}
-void mqttClientRestart() {}
-void mqttClientStartEnabled() {}
-void mqttClientUpdate() {}
-void mqttClientValidateTables() {}
-
-#endif   // COMPILE_MQTT_CLIENT
 
 //----------------------------------------
 // NTP: Network Time Protocol

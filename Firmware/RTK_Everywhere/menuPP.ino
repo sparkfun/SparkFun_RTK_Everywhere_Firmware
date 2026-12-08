@@ -9,24 +9,10 @@ menuPP.ino
 // Locals - compiled out
 //----------------------------------------
 
-// The PointPerfect token is provided at compile time via build flags
-#define DEVELOPMENT_TOKEN 0xAA, 0xBB, 0xCC, 0xDD, 0x00, 0x11, 0x22, 0x33, 0x0A, 0x0B, 0x0C, 0x0D, 0x00, 0x01, 0x02, 0x03
-
-#ifndef POINTPERFECT_IP_TOKEN
-#warning Using the DEVELOPMENT_TOKEN for PointPerfect!
-#define POINTPERFECT_IP_TOKEN DEVELOPMENT_TOKEN
-#define POINTPERFECT_RTCM_TOKEN DEVELOPMENT_TOKEN
-#define POINTPERFECT_GLOBAL_TOKEN DEVELOPMENT_TOKEN
-#define POINTPERFECT_LIVE_TOKEN DEVELOPMENT_TOKEN
-#endif // POINTPERFECT_IP_TOKEN
-
-static const uint8_t developmentToken[16] = {DEVELOPMENT_TOKEN};  // Token in HEX form
-static const uint8_t ppIpToken[16] = {POINTPERFECT_IP_TOKEN};     // Token in HEX form
-static const uint8_t ppRtcmToken[16] = {POINTPERFECT_RTCM_TOKEN}; // Token in HEX form
+// ZTP tokens, in HEX form. These services are not yet available, so the tokens are empty.
+// When a service launches, provide its token at compile time via a build flag.
 static const uint8_t ppGlobalToken[16] = {0};
-//{POINTPERFECT_GLOBAL_TOKEN};                                             // Token in HEX form
 static const uint8_t ppLiveToken[16] = {0};
-//{POINTPERFECT_LIVE_TOKEN}; // Token in HEX form
 static unsigned long provisioningStartTime_millis;
 static bool provisioningRunning;
 
@@ -43,7 +29,6 @@ enum PP_ModelType
 enum PP_DeliveryMethod
 {
     PP_DELIVERY_NTRIP = 0,    // Delivery over an internet connection (essentially TCP)
-    PP_DELIVERY_MQTT,         // Delivery over an internet connection using MQTT (deprecated)
     PP_DELIVERY_LBAND_GLOBAL, // Delivery over L-Band signal, global coverage
     PP_DELIVERY_NONE,
 };
@@ -65,15 +50,14 @@ typedef struct
     PP_Encoding encoding;
 } PP_Service;
 
-// The various services offered by PointPerfect
+// The various services offered by PointPerfect, indexed by PP_NickName
+// Retired services keep their entry so the table stays aligned with the stored setting
 const PP_Service ppServices[] = {
-    {"Disabled", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},        // Do not use PointPerfect corrections
-    {"Flex NTRIP/RTCM", PP_MODEL_SSR, PP_DELIVERY_NTRIP, PP_ENCODING_RTCM}, // Uses "ZTP-RTCM-100" profile
-    {"Global", PP_MODEL_SSR, PP_DELIVERY_LBAND_GLOBAL, PP_ENCODING_SPARTN}, // Uses "ZTP-Global" profile
-    {"Live", PP_MODEL_OSR, PP_DELIVERY_NTRIP, PP_ENCODING_RTCM},            // Uses "ZTP-Live" profile
-    {"Flex MQTT (Deprecated)", PP_MODEL_SSR, PP_DELIVERY_MQTT,
-     PP_ENCODING_SPARTN}, // Uses "ZTP-IP" profile, now deprecated
-    // "ZTP-RTCM-100-Trial" profile deprecated
+    {"Disabled", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},                 // Do not use PointPerfect corrections
+    {"Flex NTRIP/RTCM (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE}, // Service ended
+    {"Global", PP_MODEL_SSR, PP_DELIVERY_LBAND_GLOBAL, PP_ENCODING_SPARTN},          // Uses "ZTP-Global" profile
+    {"Live", PP_MODEL_OSR, PP_DELIVERY_NTRIP, PP_ENCODING_RTCM},                     // Uses "ZTP-Live" profile
+    {"Flex MQTT (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},       // Service ended
 };
 
 const int ppServiceCount = sizeof(ppServices) / sizeof(ppServices[0]);
@@ -91,16 +75,8 @@ void menuPointPerfect()
         systemPrintln();
         systemPrintln("Menu: PointPerfect Corrections");
 
-        if (settings.debugCorrections == true)
-            systemPrintf("Time to first RTK Fix: %ds Restarts: %d\r\n", rtkTimeToFixMs / MILLISECONDS_IN_A_SECOND,
-                         floatLockRestarts);
-
         if (pointPerfectServiceUsesKeys() == true)
         {
-            if (settings.debugCorrections == true)
-                systemPrintf("settings.pointPerfectKeyDistributionTopic: %s\r\n",
-                             settings.pointPerfectKeyDistributionTopic);
-
             systemPrint("Days until keys expire: ");
             if (strlen(settings.pointPerfectCurrentKey) > 0)
             {
@@ -122,24 +98,13 @@ void menuPointPerfect()
             }
             else
                 systemPrintln("No keys");
-
-            if ((settings.useLocalizedDistribution) && (localizedDistributionTileTopic.length() > 0))
-            {
-                systemPrint("Most recent localized distribution topic: ");
-                systemPrintln(localizedDistributionTileTopic.c_str()); // From MQTT_Client.ino
-            }
         }
 
         // How this works:
-        //   There are two PointPerfect corrections plans: IP-only, SSR-RTCM
-        //   For SSR-RTCM - e.g. Any user/platform that opts for cheap SSR-RTCM over NTRIP
-        //     During ZTP Provisioning, we receive NTRIP credentials and overwrite any existing NTRIP Client
-        //     There are no regional corrections - we pass GGA back to caster instead
-        //   For IP-only - e.g. Old way of getting corrections:
-        //     During ZTP Provisioning, we receive the UBX-format key distribution topic /pp/ubx/0236/ip
-        //     We also receive the full list of regional correction topics: /pp/ip/us , /pp/ip/eu , etc.
-        //     We need to subscribe to our regional correction topic and push the data to the PPL
-        //     RTCM from the PPL is pushed to the GNSS receiver (ie, UM980, LG290P)
+        //   Global (L-Band): during ZTP provisioning we receive the current and next SPARTN keys.
+        //     The keys are pushed to the GNSS receiver, which decrypts the L-Band corrections.
+        //   Live (NTRIP/RTCM): during ZTP provisioning we receive NTRIP credentials and overwrite
+        //     any existing NTRIP Client settings. GGA is passed back to the caster.
 
         systemPrintf("1) Select PointPerfect Service: %s\r\n", ppServices[settings.pointPerfectService].serviceName);
 
@@ -168,32 +133,6 @@ void menuPointPerfect()
                     systemPrintln("Requested");
                 else
                     systemPrintln("Not requested");
-
-                // Avoid showing features that are only available for the MQTT service
-                if (pointPerfectMqttNeeded())
-                {
-                    systemPrint("5) Use localized distribution: ");
-                    if (settings.useLocalizedDistribution == true)
-                        systemPrintln("Enabled");
-                    else
-                        systemPrintln("Disabled");
-                    if (settings.useLocalizedDistribution)
-                    {
-                        systemPrint("6) Localized distribution tile level: ");
-                        systemPrint(settings.localizedDistributionTileLevel);
-                        systemPrint(" (");
-                        systemPrint(localizedDistributionTileLevelNames[settings.localizedDistributionTileLevel]);
-                        systemPrintln(")");
-                    }
-                    if (productVariantSupportsAssistNow())
-                    {
-                        systemPrint("a) Use AssistNow: ");
-                        if (settings.useAssistNow == true)
-                            systemPrintln("Enabled");
-                        else
-                            systemPrintln("Disabled");
-                    }
-                }
 
                 systemPrintln("c) Clear the Keys");
 
@@ -235,22 +174,6 @@ void menuPointPerfect()
         else if (incoming == 4 && pointPerfectIsEnabled() && pointPerfectServiceUsesKeys() == true)
         {
             settings.requestKeyUpdate ^= 1;
-        }
-        else if (incoming == 5 && pointPerfectIsEnabled() && pointPerfectServiceUsesKeys() == true)
-        {
-            settings.useLocalizedDistribution ^= 1;
-        }
-        else if (incoming == 6 && pointPerfectIsEnabled() && settings.useLocalizedDistribution &&
-                 pointPerfectServiceUsesKeys() == true)
-        {
-            settings.localizedDistributionTileLevel++;
-            if (settings.localizedDistributionTileLevel >= LOCALIZED_DISTRIBUTION_TILE_LEVELS)
-                settings.localizedDistributionTileLevel = 0;
-        }
-        else if (incoming == 'a' && pointPerfectIsEnabled() && productVariantSupportsAssistNow() &&
-                 pointPerfectServiceUsesKeys() == true)
-        {
-            settings.useAssistNow ^= 1;
         }
 #endif // COMPILE_NETWORK
         else if (incoming == 'c' && pointPerfectIsEnabled() && pointPerfectServiceUsesKeys() == true)
@@ -318,10 +241,6 @@ void menuPointPerfectSelectService()
             if (productVariantSupportsService(incoming - 1) == true) // Align incoming to array
             {
                 settings.pointPerfectService = incoming - 1; // Align incoming to array
-
-                // Request re-config of RTCM Rover messages to enable / disable necessary RTCM messages for PPL
-                if (inRoverMode())
-                    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER); // Request receiver to use new settings
 
                 settings.requestKeyUpdate =
                     settings.pointPerfectService != PP_NICKNAME_DISABLED; // Force a key update - or don't
@@ -487,112 +406,6 @@ void menuPointPerfectKeys()
 
 #endif // COMPILE_MENU_POINTPERFECT
 
-// Update any L-Band hardware
-// If GNSS is mosaic-X5, configure LBandBeam1
-void updateLBand()
-{
-    static bool lband_gnss_can_not_begin = false;
-
-#ifdef COMPILE_MOSAICX5
-    if (present.gnss_mosaicX5)
-    {
-        // Start L-Band if service is enabled
-        if (online.lband_gnss == false && pointPerfectLbandNeeded())
-        {
-            if (lband_gnss_can_not_begin)
-                return;
-
-            paintLBandConfigure();
-
-            uint32_t LBandFreq;
-            uint8_t fixType = gnss->getFixType();
-            double latitude = gnss->getLatitude();
-            double longitude = gnss->getLongitude();
-            // If we have a fix, check which frequency to use
-            if (fixType >= 1) // Stand-Alone PVT or better
-            {
-                int r = 0; // Step through each geographic region
-                for (; r < numRegionalAreas; r++)
-                {
-                    if ((longitude >= Regional_Information_Table[r].area.lonWest) &&
-                        (longitude <= Regional_Information_Table[r].area.lonEast) &&
-                        (latitude >= Regional_Information_Table[r].area.latSouth) &&
-                        (latitude <= Regional_Information_Table[r].area.latNorth))
-                    {
-                        LBandFreq = Regional_Information_Table[r].frequency;
-                        if (settings.debugCorrections == true)
-                            systemPrintf("Setting L-Band frequency to %s (%dHz)\r\n",
-                                         Regional_Information_Table[r].name, LBandFreq);
-                        break;
-                    }
-                }
-                if (r == numRegionalAreas) // Geographic region not found
-                {
-                    LBandFreq = Regional_Information_Table[settings.geographicRegion].frequency;
-                    if (settings.debugCorrections == true)
-                        systemPrintf("Error: Unknown L-Band geographic region. Using %s (%dHz)\r\n",
-                                     Regional_Information_Table[settings.geographicRegion].name, LBandFreq);
-                }
-            }
-            else
-            {
-                LBandFreq = Regional_Information_Table[settings.geographicRegion].frequency;
-                if (settings.debugCorrections == true)
-                    systemPrintf("No fix available for L-Band geographic region determination. Using %s (%dHz)\r\n",
-                                 Regional_Information_Table[settings.geographicRegion].name, LBandFreq);
-            }
-
-            bool result = true;
-
-            GNSS_MOSAIC *mosaic = (GNSS_MOSAIC *)gnss;
-
-            result &= mosaic->configureGNSSCOM(true); // Ensure LBandBeam1 is enabled on COM1
-
-            result &= mosaic->configureLBand(true, LBandFreq); // Start L-Band
-
-            result &= mosaic->saveConfiguration(); // Save the updated configuration.
-
-            if (result == false)
-            {
-                systemPrintln("mosaic-X5 L-Band failed to configure");
-                lband_gnss_can_not_begin = true;
-            }
-            else
-            {
-                if (settings.debugCorrections == true)
-                    systemPrintln("mosaic-X5 L-Band online");
-                online.lband_gnss = true;
-            }
-        }
-
-        // Stop L-Band is service is disabled
-        else if (online.lband_gnss == true && pointPerfectLbandNeeded() == false)
-        {
-            bool result = true;
-
-            GNSS_MOSAIC *mosaic = (GNSS_MOSAIC *)gnss;
-
-            uint32_t LBandFreq = 1556290000;                    // Default to US band
-            result &= mosaic->configureLBand(false, LBandFreq); // Stop L-Band
-
-            result &= mosaic->saveConfiguration(); // Save the updated configuration.
-
-            if (result == false)
-            {
-                systemPrintln("mosaic-X5 L-Band failed to stop. Retrying...");
-            }
-            else
-            {
-                if (settings.debugCorrections == true)
-                    systemPrintln("mosaic-X5 L-Band successfully taken offline");
-                online.lband_gnss = false;
-                lband_gnss_can_not_begin = false; // reset so L-Band can restart if requested
-            }
-        }
-    }
-#endif // /COMPILE_MOSAICX5
-}
-
 void pointPerfectVerifyTables()
 {
     // Verify the table length
@@ -600,31 +413,62 @@ void pointPerfectVerifyTables()
         reportFatalError("Please fix ppServices table to match PP_NickNames");
 }
 
+// Determine if the PointPerfect menu and settings are shown to the user
+// L-Band Global is the only remaining service and it is not yet available, so the menu is hidden
+// on all platforms. When Global launches, return productVariantSupportsLbandGlobal() here and
+// restore the inWebConfig / inCommands columns of the Point Perfect rows in settings.h.
+bool pointPerfectMenuAvailable()
+{
+    return false;
+}
+
+// Determine if the given service has been retired by u-blox
+bool pointPerfectServiceIsRetired(uint8_t pointPerfectService)
+{
+    return (pointPerfectService == PP_NICKNAME_RETIRED_FLEX_RTCM) ||
+           (pointPerfectService == PP_NICKNAME_RETIRED_IP_MQTT) || (pointPerfectService >= PP_NICKNAME_MAX);
+}
+
+// Move units that are still set to a retired PointPerfect service to Disabled
+// Called after the settings are loaded. Returns true if the settings were changed.
+bool pointPerfectRetireService()
+{
+    uint8_t service = settings.pointPerfectService;
+    if ((service == PP_NICKNAME_DISABLED) || (pointPerfectServiceIsRetired(service) == false))
+        return false;
+
+    if (service < PP_NICKNAME_MAX)
+        systemPrintf("PointPerfect %s service has ended. PointPerfect corrections are now disabled.\r\n",
+                     ppServices[service].serviceName);
+    else
+        systemPrintf("Unknown PointPerfect service %d. PointPerfect corrections are now disabled.\r\n", service);
+
+    // Flex NTRIP/RTCM provisioning wrote the u-blox caster into the NTRIP Client and enabled it.
+    // Turn the client off so it does not keep retrying a caster that no longer serves this device.
+    // The caster settings are left in place so the user can see what was configured.
+    if ((service == PP_NICKNAME_RETIRED_FLEX_RTCM) && settings.enableNtripClient &&
+        (strstr(settings.ntripClient_CasterHost, "services.u-blox.com") != nullptr))
+    {
+        settings.enableNtripClient = false;
+        systemPrintln("NTRIP Client disabled: it was set to the retired PointPerfect caster.");
+    }
+
+    settings.pointPerfectService = PP_NICKNAME_DISABLED;
+    settings.requestKeyUpdate = false;
+    return true;
+}
+
 bool pointPerfectIsEnabled()
 {
-    if (settings.pointPerfectService != PP_NICKNAME_DISABLED)
-        return true;
-    return false;
+    if (settings.pointPerfectService == PP_NICKNAME_DISABLED)
+        return false;
+    if (pointPerfectServiceIsRetired(settings.pointPerfectService))
+        return false;
+    return true;
 }
 
 // Determine if this service type is encrypted and requires keys for decryption
 bool pointPerfectServiceUsesKeys()
-{
-    if (settings.pointPerfectService == PP_NICKNAME_GLOBAL || settings.pointPerfectService == PP_NICKNAME_IP_MQTT)
-        return true;
-    return false;
-}
-
-// Determine if this service type uses MQTT for corrections
-bool pointPerfectMqttNeeded()
-{
-    if (settings.pointPerfectService == PP_NICKNAME_IP_MQTT)
-        return true;
-    return false;
-}
-
-// Determine if this service type uses L-Band for corrections
-bool pointPerfectLbandNeeded()
 {
     if (settings.pointPerfectService == PP_NICKNAME_GLOBAL)
         return true;
@@ -640,17 +484,7 @@ bool pointPerfectNtripNeeded()
 // Determine if this service type uses NTRIP for corrections
 bool pointPerfectNtripNeeded(uint8_t pointPerfectService)
 {
-    if (pointPerfectService == PP_NICKNAME_FLEX_RTCM || pointPerfectService == PP_NICKNAME_LIVE)
-        return true;
-    return false;
-}
-
-bool productVariantSupportsAssistNow()
-{
-    // Of all GNSS receiver types, only ZED-F9P supports Assist Now
-    // gnss_um980, gnss_zedf9p, gnss_mosaicX5, gnss_lg290p, gnss_zedx20p
-
-    if (present.gnss_zedf9p || present.gnss_zedx20p)
+    if (pointPerfectService == PP_NICKNAME_LIVE)
         return true;
     return false;
 }
@@ -664,28 +498,12 @@ bool productVariantSupportsLbandGlobal()
     return false;
 }
 
-// Returns true if this platform requires the PointPerfect Library to run to use the corrections from PointPerfect
-bool productVariantNeedsPpl()
-{
-    // Of all GNSS receiver types, all require PPL except ZED units
-    // gnss_um980, gnss_zedf9p, gnss_mosaicX5, gnss_lg290p, gnss_zedx20p
-
-    if (present.gnss_zedf9p || present.gnss_zedx20p)
-        return (false);
-    return (true);
-}
-
 // Given a service nick name, return whether this platform supports it
 // Helps with printing the menu
 bool productVariantSupportsService(uint8_t ppNickName)
 {
     if (ppNickName == PP_NICKNAME_DISABLED)
         return true;
-    else if (ppNickName == PP_NICKNAME_FLEX_RTCM)
-    {
-        // All platforms support RTCM over NTRIP/TCP
-        return true;
-    }
     else if (ppNickName == PP_NICKNAME_GLOBAL)
     {
         return (productVariantSupportsLbandGlobal());
@@ -693,17 +511,37 @@ bool productVariantSupportsService(uint8_t ppNickName)
     else if (ppNickName == PP_NICKNAME_LIVE)
     {
         return false; // As of June 2025, PointPerfect Live is not yet available
-
-        // All platforms support RTCM over NTRIP
-        return true;
-    }
-    else if (ppNickName == PP_NICKNAME_IP_MQTT)
-    {
-        // All platforms support SPARTN over MQTT
-        return true;
     }
 
-    return false; // Default
+    return false; // Retired services and unknown values
+}
+
+void pointperfectPrintKeyInformation(const char *requestedBy)
+{
+    // All calls to pointperfectPrintKeyInformation are guarded by settings.debugCorrections
+    systemPrintf("  pointPerfect keys print requested by %s\r\n", requestedBy);
+    systemPrintf("  pointPerfectCurrentKey: %s\r\n", settings.pointPerfectCurrentKey);
+    systemPrintf(
+        "  pointPerfectCurrentKeyStart: %lld - %s\r\n", settings.pointPerfectCurrentKeyStart,
+        printDateFromUnixEpoch(settings.pointPerfectCurrentKeyStart / 1000)); // printDateFromUnixEpoch expects seconds
+    systemPrintf("  pointPerfectCurrentKeyDuration: %lld - %s\r\n", settings.pointPerfectCurrentKeyDuration,
+                 printDaysFromDuration(settings.pointPerfectCurrentKeyDuration));
+    systemPrintf("  pointPerfectNextKey: %s\r\n", settings.pointPerfectNextKey);
+    systemPrintf("  pointPerfectNextKeyStart: %lld - %s\r\n", settings.pointPerfectNextKeyStart,
+                 printDateFromUnixEpoch(settings.pointPerfectNextKeyStart / 1000));
+    systemPrintf("  pointPerfectNextKeyDuration: %lld - %s\r\n", settings.pointPerfectNextKeyDuration,
+                 printDaysFromDuration(settings.pointPerfectNextKeyDuration));
+}
+
+void pointperfectPrintNtripInformation(const char *requestedBy)
+{
+    // All calls to pointperfectPrintNtripInformation are guarded by settings.debugCorrections
+    systemPrintf("  pointPerfect RTCM print requested by %s\r\n", requestedBy);
+    systemPrintf("  ntripClient_CasterHost: %s\r\n", settings.ntripClient_CasterHost);
+    systemPrintf("  ntripClient_CasterPort: %d\r\n", settings.ntripClient_CasterPort);
+    systemPrintf("  ntripClient_CasterUser: %s\r\n", settings.ntripClient_CasterUser);
+    systemPrintf("  ntripClient_CasterUserPW: %s\r\n", settings.ntripClient_CasterUserPW);
+    systemPrintf("  ntripClient_MountPoint: %s\r\n", settings.ntripClient_MountPoint);
 }
 
 // Given a GPS Epoch, return a DD/MM/YYYY string
@@ -779,9 +617,6 @@ void createZtpRequest(String &str)
         // Use the built-in SparkFun tokens
         ztpGetToken(tokenString);
 
-        if (memcmp(ppRtcmToken, developmentToken, sizeof(developmentToken)) == 0)
-            systemPrintln("Warning: Using the development token!");
-
         if (settings.debugCorrections == true)
         {
             char tokenChar = tokenString[4];
@@ -822,45 +657,6 @@ void createZtpRequest(String &str)
     serializeJson(json, str);
 }
 
-// Find thing3 in (*jsonZtp)[thing1][n][thing2]. Return n on success. Return -1 on error / not found.
-int findZtpJSONEntryTnT(const char *thing1, const char *thing2, const char *thing3, JsonDocument *jsonZtp)
-{
-    if (!jsonZtp)
-        return (-1);
-
-    int i = (*jsonZtp)[thing1].size();
-
-    if (i == 0)
-        return (-1);
-
-    for (int j = 0; j < i; j++)
-        if (strstr((const char *)(*jsonZtp)[thing1][j][thing2], thing3) != nullptr)
-        {
-            return j;
-        }
-
-    return (-1);
-}
-
-// Find thing4 in (*jsonZtp)[thing1][thing2][n][thing3]. Return n on success. Return -1 on error / not found.
-int findZtpJSONEntryTTnT(const char *thing1, const char *thing2, const char *thing3, const char *thing4,
-                         JsonDocument *jsonZtp)
-{
-    if (!jsonZtp)
-        return (-1);
-
-    int i = (*jsonZtp)[thing1][thing2].size();
-
-    if (i == 0)
-        return (-1);
-
-    for (int j = 0; j < i; j++)
-        if (strstr((const char *)(*jsonZtp)[thing1][thing2][j][thing3], thing4) != nullptr)
-            return j;
-
-    return (-1);
-}
-
 // Given a token array, format it in the proper way and store it in the buffer
 void pointperfectCreateTokenString(char *tokenBuffer, uint8_t *tokenArray, int tokenArrayLength)
 {
@@ -881,12 +677,12 @@ void pointperfectCreateTokenString(char *tokenBuffer, uint8_t *tokenArray, int t
 bool checkCertificates()
 {
     bool validCertificates = true;
-    char *certificateContents = nullptr; // Holds the contents of the keys prior to MQTT connection
+    char *certificateContents = nullptr; // Holds the contents of the certificate
     char *keyContents = nullptr;
 
     // Allocate the buffers
-    certificateContents = (char *)rtkMalloc(MQTT_CERT_SIZE, "Certificate buffer (certificateContents)");
-    keyContents = (char *)rtkMalloc(MQTT_CERT_SIZE, "Certificate buffer (keyContents)");
+    certificateContents = (char *)rtkMalloc(PP_CERT_SIZE, "Certificate buffer (certificateContents)");
+    keyContents = (char *)rtkMalloc(PP_CERT_SIZE, "Certificate buffer (keyContents)");
     if ((!certificateContents) || (!keyContents))
     {
         if (certificateContents)
@@ -898,7 +694,7 @@ bool checkCertificates()
     }
 
     // Load the certificate
-    memset(certificateContents, 0, MQTT_CERT_SIZE);
+    memset(certificateContents, 0, PP_CERT_SIZE);
     if (!loadFile("certificate", certificateContents, settings.debugPpCertificate))
     {
         if (settings.debugPpCertificate)
@@ -913,7 +709,7 @@ bool checkCertificates()
     }
 
     // Load the private key
-    memset(keyContents, 0, MQTT_CERT_SIZE);
+    memset(keyContents, 0, PP_CERT_SIZE);
     if (!loadFile("privateKey", keyContents, settings.debugPpCertificate))
     {
         if (settings.debugPpCertificate)
@@ -938,9 +734,6 @@ bool checkCertificates()
         systemPrintf("Stored certificates are %svalid\r\n", validCertificates ? "" : "NOT ");
     }
 
-    // Enable MQTT once the certificates are available and valid
-    if (validCertificates)
-        mqttClientStartEnabled();
     return (validCertificates);
 }
 
@@ -1033,23 +826,15 @@ void ztpGetToken(char *tokenString)
     // pointperfectCreateTokenString() converts uint8_t array into string with dashes in spots
     // We must assume u-blox will not change the position of their dashes or length of their token
 
-    if (settings.pointPerfectService == PP_NICKNAME_FLEX_RTCM)
-        pointperfectCreateTokenString(tokenString, (uint8_t *)ppRtcmToken, sizeof(ppRtcmToken));
-
-    else if (settings.pointPerfectService == PP_NICKNAME_GLOBAL)
+    if (settings.pointPerfectService == PP_NICKNAME_GLOBAL)
         pointperfectCreateTokenString(tokenString, (uint8_t *)ppGlobalToken, sizeof(ppGlobalToken));
 
     else if (settings.pointPerfectService == PP_NICKNAME_LIVE)
         pointperfectCreateTokenString(tokenString, (uint8_t *)ppLiveToken, sizeof(ppLiveToken));
 
-    else if (settings.pointPerfectService == PP_NICKNAME_IP_MQTT)
-        pointperfectCreateTokenString(tokenString, (uint8_t *)ppIpToken, sizeof(ppIpToken)); // Deprecated
-
-    // ppLbandIpToken //Deprecated - remove from use once all LBand+IP users are moved over to L-Band
-
     else
     {
-        systemPrintln("Unknown hardware for GetToken");
+        systemPrintln("Unknown PointPerfect service for GetToken");
         return;
     }
 }

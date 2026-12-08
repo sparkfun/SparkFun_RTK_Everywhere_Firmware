@@ -210,18 +210,8 @@ sed -i 's|#define COMPILE_MP2762A_CHARGER|//#define COMPILE_MP2762A_CHARGER|' RT
 make
 git reset --hard --quiet  HEAD
 
-# PointPerfect Library
-sed -i 's|#define COMPILE_POINTPERFECT_LIBRARY|//#define COMPILE_POINTPERFECT_LIBRARY|' RTK_Everywhere.ino
-make
-git reset --hard --quiet  HEAD
-
 # BQ40Z50
 sed -i 's|#define COMPILE_BQ40Z50|//#define COMPILE_BQ40Z50|' RTK_Everywhere.ino
-make
-git reset --hard --quiet  HEAD
-
-# MQTT Client
-sed -i 's|#define COMPILE_MQTT_CLIENT|//#define COMPILE_MQTT_CLIENT|' RTK_Everywhere.ino
 make
 git reset --hard --quiet  HEAD
 

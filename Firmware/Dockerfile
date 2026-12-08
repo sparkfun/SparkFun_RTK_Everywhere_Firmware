@@ -20,13 +20,6 @@ ARG ENABLE_DEVELOPER=true
 # arduino-cli warnings: none default more all
 ARG WARNINGS=default
 
-# If you have your own u-blox PointPerfect token(s), define them here
-# or pass in as args when building the Dockerfile
-# POINTPERFECT_IP_TOKEN is the token for the deprecated u-blox IP SPARTN service
-# POINTPERFECT_RTCM_TOKEN is the token for the u-blox RTCM over NTRIP service
-ARG POINTPERFECT_IP_TOKEN=0xAA,0xBB,0xCC,0xDD,0x00,0x11,0x22,0x33,0x0A,0x0B,0x0C,0x0D,0x00,0x01,0x02,0x03
-ARG POINTPERFECT_RTCM_TOKEN=0xAA,0xBB,0xCC,0xDD,0x00,0x11,0x22,0x33,0x0A,0x0B,0x0C,0x0D,0x00,0x01,0x02,0x03
-
 # Enable Accessory / Authentication functionality
 ARG COMPILE_AUTHENTICATION=false
 ARG DEPLOY_ACCESSORY_LIBRARY
@@ -75,8 +68,6 @@ RUN arduino-cli lib install "SparkFun u-blox GNSS v3"@3.1.14
 RUN arduino-cli lib install "SparkFun Qwiic OLED Arduino Library"@1.0.15
 RUN arduino-cli lib install SSLClientESP32@2.0.0
 RUN arduino-cli lib install "SparkFun BQ40Z50 Battery Manager Arduino Library"@1.0.0
-RUN arduino-cli lib install "ArduinoMqttClient"@0.1.8
-RUN arduino-cli lib install "SparkFun u-blox PointPerfect Library"@1.11.4
 RUN arduino-cli lib install "SparkFun IM19 IMU Arduino Library"@1.1.1
 RUN arduino-cli lib install "SparkFun UM980 Triband RTK GNSS Arduino Library"@2.0.3
 RUN arduino-cli lib install "SparkFun LG290P Quadband RTK GNSS Arduino Library"@3.1.1
@@ -192,8 +183,6 @@ RUN cd ./RTK_Everywhere \
     --build-property build.partitions=RTKEverywhere \
     --build-property upload.maximum_size=4055040 \
     --build-property "compiler.cpp.extra_flags=-MMD -c \
-    \"-DPOINTPERFECT_IP_TOKEN=${POINTPERFECT_IP_TOKEN}\" \
-    \"-DPOINTPERFECT_RTCM_TOKEN=${POINTPERFECT_RTCM_TOKEN}\"  \
     \"-DFIRMWARE_VERSION_MAJOR=${FIRMWARE_VERSION_MAJOR}\" \
     \"-DFIRMWARE_VERSION_MINOR=${FIRMWARE_VERSION_MINOR}\" \
     \"-DENABLE_DEVELOPER=${ENABLE_DEVELOPER}\"" \
