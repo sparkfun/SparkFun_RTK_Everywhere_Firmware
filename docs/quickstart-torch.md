@@ -126,7 +126,7 @@ You can now use your RTK device to measure points with good (meter) accuracy. If
 
 ## RTK Crash Course
 
-To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use PointPerfect Flex for $15 a month.
+To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use PointPerfect Flex for $20 a month.
 
 {% include "using_pointperfect_flex.md" %}
 

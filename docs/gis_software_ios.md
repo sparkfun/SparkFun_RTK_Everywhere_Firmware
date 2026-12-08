@@ -50,7 +50,7 @@ Once connected, close the device settings and from the main window (shown above)
 ![Enter credentials](./img/FieldMaps/SparkFun RTK iOS Field Maps - SW Maps NTRIP Credentials.png)
 </figure>
 
-Enter the credentials for the NTRIP Caster. Any correction service is compatible. Shown above are settings used for PointPerfect ($15/month). [Contact us](https://www.sparkfun.com/pointperfect) to setup service or see [Correction Sources](correction_sources.md) for a list of available providers.
+Enter the credentials for the NTRIP Caster. Any correction service is compatible. Shown above are settings used for PointPerfect ($20/month). [Contact us](https://www.sparkfun.com/pointperfect) to setup service or see [Correction Sources](correction_sources.md) for a list of available providers.
 
 <figure markdown>
 ![Data flowing through NTRIP Client](./img/FieldMaps/SparkFun RTK iOS Field Maps - SW Maps NTRIP Data Rate.png)
@@ -391,7 +391,7 @@ Above, we can see that we have satellites in view, with ~0.82ft accuracy. Click 
 
 ![NTRIP Client Credentials](<./img/DiamondMaps/SparkFun RTK Diamond Maps iOS - Setup NTRIP.PNG>)
 
-Enter the NTRIP Client Credentials for your RTK network. Do you need access to corrections? SparkFun offers a $15/month service [here](https://www.sparkfun.com/pointperfect).
+Enter the NTRIP Client Credentials for your RTK network. Do you need access to corrections? SparkFun offers a $20/month service [here](https://www.sparkfun.com/pointperfect).
 
 Double check that **Send GGA* is set correctly. Most services require GGA be sent every 10 to 30 seconds. Once the credentials are entered, press *Start*.
 
@@ -688,4 +688,4 @@ You can use a 2nd RTK product operating in Base mode to provide the correction d
 
 If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out [How to Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station).
 
-There are services available as well. See [Using PointPerfect Flex](using_pointperfect_flex.md) for a $15/month option. [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) also offers RTK NTRIP service with a free 14 day trial and easy to use front end.
+There are services available as well. See [Using PointPerfect Flex](using_pointperfect_flex.md) for a $20/month option. [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) also offers RTK NTRIP service with a free 14 day trial and easy to use front end.

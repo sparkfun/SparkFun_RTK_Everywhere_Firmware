@@ -47,7 +47,7 @@ For those users looking for L-Band support, sadly, u-blox suspended the North Am
 
 PointPerfect has the following benefits and challenges:
 
-- SparkFun RTK devices require a monthly paid subscription of $15 a month to access to PointPerfect. Please see the [registration](#registration) section for details. 
+- SparkFun RTK devices require a monthly paid subscription of $20 a month to access to PointPerfect. Please see the [registration](#registration) section for details. 
 - Using PointPerfect, a SparkFun RTK device can obtain an RTK Fix anywhere there is [coverage](https://www.u-blox.com/en/pointperfect-service-coverage). It depends on the type of service, but this generally includes the US contiguous 48 states, the EU, Korea, as well as parts of Australia, Brazil, and Canada.
 - You don't need to be near a base station - the PPP-RTK model covers entire continents.
 - Because PointPerfect uses a model instead of a dedicated base station, it is cheaper than many alternative correction services. However, the RTK Fix is not as accurate (3-6cm) as compared to getting corrections from a dedicated base station (2cm or better but depends on the baseline distance).
@@ -87,7 +87,7 @@ PointPerfect Flex RTCM/NTRIP service uses a standard NTRIP interface to obtain c
 
 ## Registration
 
-All SparkFun RTK products can operate in RTK mode out-of-the-box using corrections from a local base or a RTCM provider (see [Correction Sources](correction_sources.md)). If you wish to use PointPerfect corrections, the cost varies from $15 to $50 per month and varies on the service type. The device must be registered before it is allowed on the PointPerfect network. To facilitate this, please [obtain your device ID](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_pointperfect/#obtaining-the-device-id) through the software interface and visit the registration page associated with your device:
+All SparkFun RTK products can operate in RTK mode out-of-the-box using corrections from a local base or a RTCM provider (see [Correction Sources](correction_sources.md)). If you wish to use PointPerfect corrections, the cost varies from $20 to $50 per month and varies on the service type. The device must be registered before it is allowed on the PointPerfect network. To facilitate this, please [obtain your device ID](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_pointperfect/#obtaining-the-device-id) through the software interface and visit the registration page associated with your device:
 
 - [RTK EVK registration page](https://www.sparkfun.com/rtk_evk_registration)
 - [RTK Facet mosaic registration page](https://www.sparkfun.com/rtk_facet_mosaic_registration)
