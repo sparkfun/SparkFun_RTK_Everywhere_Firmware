@@ -842,12 +842,13 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
         chip = otaChipName[subsystemInfo->_chip];
 
         // Get the current firmware version
+        bool localVersionKnown = true;
         if (subsystemInfo->_getVersion)
-            subsystemInfo->_getVersion(target->_localVersion[0],
-                                       target->_localVersion[1],
-                                       target->_localVersion[2],
-                                       target->_localVersion[3],
-                                       target->_localVersion[4]);
+            localVersionKnown = subsystemInfo->_getVersion(target->_localVersion[0],
+                                                           target->_localVersion[1],
+                                                           target->_localVersion[2],
+                                                           target->_localVersion[3],
+                                                           target->_localVersion[4]);
 
         // Only honor the sticky per-subsystem override (target->_requestType) when developer
         // options or beta firmware is active this session; otherwise use the normal update path
@@ -859,6 +860,15 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
             // Subsystem being skipped
             if (debug && verbose)
                 systemPrintf("%s skip requested\r\n", productSubsystem);
+            continue;
+        }
+
+        // Without the running version, the comparison would use 0.0.0.0 and offer the
+        // firmware on every check. Only a forced update installs it in that case.
+        if ((localVersionKnown == false) && (requestType != OTA_REQUEST_ALWAYS_UPDATE))
+        {
+            if (debug)
+                systemPrintf("%s firmware version unknown, skipping\r\n", productSubsystem);
             continue;
         }
 

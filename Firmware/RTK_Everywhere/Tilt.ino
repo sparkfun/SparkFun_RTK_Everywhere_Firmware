@@ -485,6 +485,57 @@ void beginTilt()
     tiltStop(); // Stop serial inteface. Mark IMU offline.
 }
 
+// beginTilt() reads the IM19 firmware version only when tilt compensation starts. When it is off, read the
+// version once, the first time it is needed, and keep it in imuFirmwareVersionStr. The version changes only
+// with an IM19 firmware update, which is followed by a reboot. Must be called from the main loop: the Facet FP
+// shares ESP32 UART2 between the IM19 and LoRa configuration, which also runs from the main loop and returns
+// the switch to the IM19 when done.
+void tiltReadVersionOnce()
+{
+    static bool versionReadAttempted = false;
+
+    if (versionReadAttempted || (strlen(imuFirmwareVersionStr) > 0) || (present.imu_im19 == false))
+        return;
+
+    // A running tilt sensor owns the serial port, and beginTilt() has already read the version
+    if (tiltSensor != nullptr)
+        return;
+
+    versionReadAttempted = true;
+
+    if (beginUart2Serial() == false)
+        return;
+
+    // Connect ESP32 UART2 to the IM19
+    if (productVariant == RTK_FACET_FP)
+        gpioExpanderSelectImu();
+    serialInputClear(SerialForTilt);
+
+    IM19 *versionSensor = new IM19();
+    if (versionSensor == nullptr)
+        return;
+
+    if (settings.enableImuDebug == true)
+        versionSensor->enableDebugging(); // Print all debug to Serial
+
+    if (versionSensor->begin(*SerialForTilt) == true)
+    {
+        char rawFirmwareVersionStr[32]; // Ex: IM19_H2_B2.2_A11.4.1
+        if (versionSensor->getVersion(rawFirmwareVersionStr, sizeof(rawFirmwareVersionStr)) == true)
+        {
+            // Pull the pure number app version out of the full version string Ex: IM19_H2_B2.2_A11.4.1 -> 11.4.1
+            char *appVersionPtr = strstr(rawFirmwareVersionStr, "A");
+            if (appVersionPtr != nullptr)
+                snprintf(imuFirmwareVersionStr, sizeof(imuFirmwareVersionStr), "%s", appVersionPtr + 1);
+        }
+    }
+    else if (settings.enableImuDebug == true)
+        systemPrintln("IM19 did not respond to the version request");
+
+    delete versionSensor;
+    serialInputClear(SerialForTilt);
+}
+
 // Based on the imuFirmwareVersionStr, modify major, minor, and patch to reflect the IM19 firmware version. Ex: 11.4.1 -> 11, 4, 1, 11.4 -> 11, 4, 0
 // Gracefully handle missing patch version
 bool tiltGetVersion(int &major, int &minor, int &patch, int &revision, int &releaseCandidate)
@@ -494,6 +545,8 @@ bool tiltGetVersion(int &major, int &minor, int &patch, int &revision, int &rele
     patch = 0;
     revision = 0;
     releaseCandidate = 0;
+
+    tiltReadVersionOnce();
 
     if (strlen(imuFirmwareVersionStr) == 0)
         return false;

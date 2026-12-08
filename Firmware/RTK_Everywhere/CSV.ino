@@ -371,11 +371,34 @@ bool csvOpenCsvFile(const char * url,
             break;
         }
 
-        // Read in the CSV file
+        // Read in the CSV file. The body may arrive after the headers: read() returns -1
+        // while no data is available, so wait for data instead of treating that as an error.
         data = *fileData;
         dataEnd = &data[*fileBytes];
+        bytesRead = 0;
+        uint32_t lastDataMsec = millis();
         while (data < dataEnd)
         {
+            if (stream->available() <= 0)
+            {
+                if (stream->connected() == false)
+                {
+                    bytesRead = -1;
+                    systemPrintf("ERROR: Lost connection reading CSV file from %s!\r\n",
+                                 getServerFromUrl(url).c_str());
+                    break;
+                }
+                if ((millis() - lastDataMsec) > OTA_DATA_TIMEOUT)
+                {
+                    bytesRead = -1;
+                    systemPrintf("ERROR: Timed out reading CSV file from %s!\r\n",
+                                 getServerFromUrl(url).c_str());
+                    break;
+                }
+                delay(1);
+                continue;
+            }
+
             bytesRead = stream->read(data, dataEnd - data);
             if (bytesRead < 0)
             {
@@ -384,6 +407,7 @@ bool csvOpenCsvFile(const char * url,
                 break;
             }
             data += bytesRead;
+            lastDataMsec = millis();
         }
         if (bytesRead < 0)
             break;
