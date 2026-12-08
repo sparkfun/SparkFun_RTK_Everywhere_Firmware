@@ -58,7 +58,9 @@ var checkNewFirmwareTimeout;
 var getNewFirmwareTimeout;
 var firmwareUpdateCount = 0;
 
-const numCorrectionsSources = 9;
+// One entry per correction source (CORR_NUM in settings.h). settingsDefaults.js is generated from settings.h.
+// index.html needs a corrPrioButton for each source.
+const numCorrectionsSources = CORRECTIONS_SOURCE_DEFAULT_ORDER.length;
 var correctionsSourceNames = [];
 var correctionsSourcePriorities = [];
 
