@@ -82,6 +82,7 @@ const char * nvmSettingsFileHasCrc = "settingsFileHasCrc";
 static uint32_t nvmCrc;
 static File * nvmSettingsFile;
 static bool nvmOmitSecrets; // True while writing the microSD copy: passwords and keys are left out
+static bool nvmPlainTextSecretsLoaded; // Set by parseLine() when a password or key was not encrypted
 
 //----------------------------------------
 // Macros
@@ -210,11 +211,20 @@ bool loadSettingsUsingTempSetting(bool startFromDefault)
 void loadSettings()
 {
     // Load the settings from NVM and SD card
+    nvmPlainTextSecretsLoaded = false;
     bool recordSettings = loadSettingsUsingTempSetting(false);
 
     // Move units off any PointPerfect service that has been retired
     if (pointPerfectRetireService())
         recordSettings = true;
+
+    // A file written by older firmware holds passwords in plain text. Save now so that LittleFS holds them
+    // encrypted and the microSD copy no longer holds them at all.
+    if (nvmPlainTextSecretsLoaded)
+    {
+        systemPrintln("Encrypting stored passwords");
+        recordSettings = true;
+    }
 
     // Record these settings to LittleFS and SD file to be sure they are the same
     if (recordSettings)
@@ -1514,7 +1524,9 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
 
         // Decrypt a password or key (Secrets.ino). The plain text is always shorter than the encrypted text,
         // so it replaces it in place and the value is then parsed as one written without encryption.
-        if (commandIsSecretSetting(settingName) && secretIsEncrypted(strPtr))
+        if (commandIsSecretSetting(settingName) && (secretIsEncrypted(strPtr) == false))
+            nvmPlainTextSecretsLoaded = true; // Written by older firmware, or still on the microSD card
+        else if (commandIsSecretSetting(settingName))
         {
             char plainText[NVM_LINE_LENGTH];
             if (secretDecrypt(settingName, strPtr, plainText, sizeof(plainText)) == false)
