@@ -1019,7 +1019,7 @@ struct Settings
     };
     char ntripServer_CasterUser[NTRIP_SERVER_MAX][NTRIP_SERVER_STRING_SIZE] =
     {
-        ""
+        "",
         "",
         "",
         "",
