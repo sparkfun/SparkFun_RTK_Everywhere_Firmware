@@ -83,6 +83,44 @@ static uint32_t nvmCrc;
 static File * nvmSettingsFile;
 static bool nvmOmitSecrets; // True while writing the microSD copy: passwords and keys are left out
 static bool nvmPlainTextSecretsLoaded; // Set by parseLine() when a password or key was not encrypted
+static const char *nvmScrubFileName = "/scrub.tmp"; // Fills the free LittleFS space in nvmScrubFreeSpace()
+
+//----------------------------------------
+// Erase every LittleFS block that is not in use, so that old copies of files (ie, settings files with
+// passwords in plain text) are gone from the flash. LittleFS erases a block before writing it, so writing a
+// file that fills the free space and then removing it does this. Takes several seconds; done once after an
+// upgrade from firmware that stored passwords in plain text.
+//----------------------------------------
+void nvmScrubFreeSpace()
+{
+    if (online.fs == false)
+        return;
+
+    const size_t chunkSize = 4096;
+    uint8_t *chunk = (uint8_t *)rtkMalloc(chunkSize, "Scrub buffer");
+    if (chunk == nullptr)
+        return;
+    memset(chunk, 0, chunkSize);
+
+    systemPrintln("Erasing unused LittleFS space");
+    uint32_t startTime = millis();
+    size_t totalBytes = 0;
+    File scrubFile = LittleFS.open(nvmScrubFileName, FILE_WRITE);
+    if (scrubFile)
+    {
+        // Write until the file system is full
+        while ((totalBytes < LittleFS.totalBytes()) && (scrubFile.write(chunk, chunkSize) == chunkSize))
+        {
+            totalBytes += chunkSize;
+            delay(1); // Let the idle task run (task watchdog)
+        }
+        scrubFile.close();
+    }
+    LittleFS.remove(nvmScrubFileName);
+    rtkFree(chunk, "Scrub buffer");
+
+    systemPrintf("Erased %d bytes of unused LittleFS space in %d mSec\r\n", totalBytes, millis() - startTime);
+}
 
 //----------------------------------------
 // Macros
@@ -210,6 +248,10 @@ bool loadSettingsUsingTempSetting(bool startFromDefault)
 //----------------------------------------
 void loadSettings()
 {
+    // Remove a scrub file left by a power loss during nvmScrubFreeSpace()
+    if (online.fs && LittleFS.exists(nvmScrubFileName))
+        LittleFS.remove(nvmScrubFileName);
+
     // Load the settings from NVM and SD card
     nvmPlainTextSecretsLoaded = false;
     bool recordSettings = loadSettingsUsingTempSetting(false);
@@ -229,6 +271,11 @@ void loadSettings()
     // Record these settings to LittleFS and SD file to be sure they are the same
     if (recordSettings)
         recordSystemSettings();
+
+    // LittleFS never overwrites in place: the plain text copies are still in blocks the file system
+    // no longer uses. Erase them.
+    if (nvmPlainTextSecretsLoaded)
+        nvmScrubFreeSpace();
 
     // Get bitmask of active profiles
     activeProfiles = loadProfileNames();
