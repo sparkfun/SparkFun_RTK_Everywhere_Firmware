@@ -752,6 +752,17 @@ bool gnssModeChangePending()
 }
 
 //----------------------------------------
+// Re-send the RTCM configuration (MSM type, RTCM minimum elevation) for the current mode
+//----------------------------------------
+void gnssConfigureRtcmForMode()
+{
+    if (inBaseMode())
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_BASE);
+    else
+        gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER);
+}
+
+//----------------------------------------
 // Request the GNSS configuration for a single-value GNSS setting following a set command
 // (ie, $SPSET,minElev,15). The serial menus request these directly.
 //----------------------------------------
@@ -765,6 +776,8 @@ bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settin
         gnssConfigure(GNSS_CONFIG_FIX_RATE);
     else if (strcmp(settingName, "dynamicModel") == 0)
         gnssConfigure(GNSS_CONFIG_MODEL);
+    else if ((strcmp(settingName, "useMSM7") == 0) || (strcmp(settingName, "rtcmMinElev") == 0))
+        gnssConfigureRtcmForMode();
     else if (strcmp(settingName, "enableMultipathMitigation") == 0)
         gnssConfigure(GNSS_CONFIG_MULTIPATH);
     else if ((strcmp(settingName, "enableCustomGeoidSeparation") == 0) ||

@@ -451,6 +451,7 @@ class GNSS
 
 // Request the GNSS configuration for a single-value GNSS setting following a set command
 bool gnssCmdUpdateSetting(const char *settingName, void *settingData, int settingType);
+void gnssConfigureRtcmForMode();
 
 // Update the constellations following a set command
 bool gnssCmdUpdateConstellations(const char *settingName, void *settingData, int settingType);

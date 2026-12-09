@@ -47,7 +47,7 @@ void menuMessagesBaseRTCM()
         else if ((incoming == 4) && (namedSettingAvailableOnPlatform("useMSM7")))
         {
             settings.useMSM7 ^= 1;
-            gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER); // Request receiver to use new settings
+            gnssConfigureRtcmForMode(); // Request receiver to use new settings
         }
         else if ((incoming == 5) && (namedSettingAvailableOnPlatform("rtcmMinElev")))
         {
@@ -58,7 +58,7 @@ void menuMessagesBaseRTCM()
             if (elevation >= -90 && elevation <= 90)
             {
                 settings.rtcmMinElev = elevation;
-                gnssConfigure(GNSS_CONFIG_ELEVATION); // Request receiver to use new settings
+                gnssConfigureRtcmForMode(); // Request receiver to use new settings
             }
         }
 

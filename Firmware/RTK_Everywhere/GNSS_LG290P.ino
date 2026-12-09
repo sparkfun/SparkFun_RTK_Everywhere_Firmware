@@ -23,7 +23,7 @@ void GNSS_LG290P::applyPointPerfectKeys()
 }
 
 //----------------------------------------
-// Set RTCM for base mode to defaults (1005/1074/1084/1094/1124 1Hz & 1033 0.1Hz)
+// Set RTCM for base mode to defaults (1005/107X/108X/109X/111X/112X/113X 1Hz, 1033 off)
 //----------------------------------------
 void GNSS_LG290P::baseRtcmDefault()
 {
@@ -33,7 +33,7 @@ void GNSS_LG290P::baseRtcmDefault()
 }
 
 //----------------------------------------
-// Reset to Low Bandwidth Link (1074/1084/1094/1124 0.5Hz & 1005/1033 0.1Hz)
+// Reset to Low Bandwidth Link (107X/108X/109X/111X/112X/113X 0.5Hz & 1005 0.1Hz, 1033 off)
 //----------------------------------------
 void GNSS_LG290P::baseRtcmLowDataRate()
 {
@@ -1589,8 +1589,8 @@ void GNSS_LG290P::menuGnssSpecificConfiguration()
                 "\r\n*** RTK Reliability settings not available. Please upgrade your LG290P firmware ***\r\n");
         else
         {
-            systemPrintf("3) RTK Reliability Level: %s\r\n", settings.lg290pRtkReliabilityLevel == 1   ? "Very relax"
-                                                             : settings.lg290pRtkReliabilityLevel == 2 ? "Relax"
+            systemPrintf("3) RTK Reliability Level: %s\r\n", settings.lg290pRtkReliabilityLevel == 1   ? "Very relaxed"
+                                                             : settings.lg290pRtkReliabilityLevel == 2 ? "Relaxed"
                                                              : settings.lg290pRtkReliabilityLevel == 3 ? "Medium"
                                                              : settings.lg290pRtkReliabilityLevel == 4 ? "Strict"
                                                              : settings.lg290pRtkReliabilityLevel == 5 ? "Very strict"
@@ -1737,6 +1737,7 @@ void GNSS_LG290P::menuMessages()
             gnssConfigure(GNSS_CONFIG_ELEVATION);
             settings.minCN0 = 30; // dBHz
             gnssConfigure(GNSS_CONFIG_CN0);
+            settings.rtcmMinElev = 15; // Degrees, leave low satellites out of the logged RTCM
             settings.measurementRateMs = 1000; // Go to 1 Hz
             gnssConfigure(GNSS_CONFIG_FIX_RATE);
 
@@ -1754,7 +1755,7 @@ void GNSS_LG290P::menuMessages()
                  (namedSettingAvailableOnPlatform("useMSM7"))) // Redundant - but good practice for code reuse)
         {
             settings.useMSM7 ^= 1;
-            gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER); // Request receiver to use new settings
+            gnssConfigureRtcmForMode(); // Request receiver to use new settings
         }
         else if ((incoming == 14) && (namedSettingAvailableOnPlatform("rtcmMinElev")))
         {
@@ -1765,7 +1766,7 @@ void GNSS_LG290P::menuMessages()
             if (elevation >= -90 && elevation <= 90)
             {
                 settings.rtcmMinElev = elevation;
-                gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_RTCM_ROVER); // Request receiver to use new settings
+                gnssConfigureRtcmForMode(); // Request receiver to use new settings
             }
         }
 
@@ -2626,9 +2627,10 @@ bool GNSS_LG290P::setMessagesRTCMBase()
         }
 
         // PQTMCFGRTCM fails to respond with OK over UART2 of LG290P, so don't look for it
+        // Satellites below rtcmMinElev are left out of the MSM messages
         char cfgRtcm[40];
-        snprintf(cfgRtcm, sizeof(cfgRtcm), "PQTMCFGRTCM,W,%c,0,-90,07,06,%d,%d", settings.useMSM7 ? '7' : '4',
-                 enableEphemeris ? 2 : 0, enableEphemeris ? minimumEphemeris : 0);
+        snprintf(cfgRtcm, sizeof(cfgRtcm), "PQTMCFGRTCM,W,%c,0,%d,07,06,%d,%d", settings.useMSM7 ? '7' : '4',
+                 settings.rtcmMinElev, enableEphemeris ? 2 : 0, enableEphemeris ? minimumEphemeris : 0);
         _lg290p->sendOkCommand(cfgRtcm); // Enable MSM4/7, output regular intervals, interval (seconds)
     }
 
@@ -2718,11 +2720,11 @@ bool GNSS_LG290P::setMessagesRTCMRover()
 
         // Enable MSM4/7 (for faster PPP CSRS results), output at a rate equal to the minimum RTCM rate (EPH Mode =
         // 2) PQTMCFGRTCM, W, <MSM_Type>, <MSM_Mode>, <MSM_ElevThd>, <Reserved>, <Reserved>, <EPH_Mode>,
-        // <EPH_Interval> Set MSM_ElevThd to 15 degrees from rftop suggestion
+        // <EPH_Interval>. Satellites below rtcmMinElev are left out of the MSM messages.
 
         char msmCommand[40] = {0};
-        snprintf(msmCommand, sizeof(msmCommand), "PQTMCFGRTCM,W,%c,0,15,07,06,%d,%d", settings.useMSM7 ? '7' : '4',
-                 enableEphemeris ? 2 : 0, enableEphemeris ? minimumEphemeris : 0);
+        snprintf(msmCommand, sizeof(msmCommand), "PQTMCFGRTCM,W,%c,0,%d,07,06,%d,%d", settings.useMSM7 ? '7' : '4',
+                 settings.rtcmMinElev, enableEphemeris ? 2 : 0, enableEphemeris ? minimumEphemeris : 0);
 
         // PQTMCFGRTCM fails to respond with OK over UART2 of LG290P, so don't look for it
         _lg290p->sendOkCommand(msmCommand);
