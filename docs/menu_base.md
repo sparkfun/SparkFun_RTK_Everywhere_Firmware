@@ -120,6 +120,8 @@ If the NTRIP server is enabled the device will first attempt to connect to WiFi.
 
 The RTK device will monitor each NTRIP Server connection and automatically attempt to restart it if WiFi or if the Caster is disconnected.
 
+The Caster User PW and Mountpoint PW of each server are shown as `********`. To see them, select **39) Show NTRIP Server passwords** (shown when the NTRIP Server is enabled). The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies `Passwords can only be shown over the USB serial port`.
+
 ## Commonly Use Coordinates
 
 <figure markdown>

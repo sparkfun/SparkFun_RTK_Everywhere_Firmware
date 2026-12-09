@@ -97,6 +97,8 @@ With these credentials set, the RTK device will attempt to connect to WiFi, then
 
 Once the device connects to WiFi, it will attempt to connect to the user's chosen NTRIP Caster. If WiFi or the NTRIP connection fails, the rover will return to normal operation.
 
+The Caster User Password and Mountpoint PW are shown as `********`. To see them, select **18) Show NTRIP Client passwords** (shown when the NTRIP Client is enabled). The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies `Passwords can only be shown over the USB serial port`.
+
 ## Multipath Mitigation
 
 <!--

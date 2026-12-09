@@ -44,6 +44,7 @@ Keep in mind:
 
 - When switching to a new profile, the settings file on the SD card with all settings will be created or updated. The internal settings will not be updated until you switch to the profile. Additionally, the file for a particular profile will not be created on the SD card until you switch to that profile.
 - It is not necessary that the settings file on the SD card have all of the settings.
+- Passwords and keys (WiFi, NTRIP Client, and NTRIP Server passwords, and the PointPerfect device profile token) are not written to the SD card. A settings file that contains them is still loaded, but the next time the device saves its settings it rewrites the file without them. Inside the device, passwords are stored encrypted.
 
 !!! example
 	For example, if you only wanted to set up two wireless networks for **Profile 2**, you could create a file named `SFE_Express_Settings_1.txt` that only contained the following settings:
