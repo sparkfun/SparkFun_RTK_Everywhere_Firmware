@@ -310,7 +310,7 @@ function parseIncoming(msg) {
                 hide("beeperControl");
                 hide("measurementRateInput");
                 show("mosaicNMEAStreamDropdowns");
-                hide("surveyInSettings");
+                show("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
                 show("enableNmeaOnRadioConfig");
@@ -504,7 +504,7 @@ function parseIncoming(msg) {
                 show("beeperControl");
                 hide("measurementRateInput");
                 show("mosaicNMEAStreamDropdowns");
-                hide("surveyInSettings");
+                show("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
                 show("enableNmeaOnRadioConfig");

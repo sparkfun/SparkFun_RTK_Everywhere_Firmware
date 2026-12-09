@@ -92,22 +92,22 @@ void menuBase()
         }
         else
         {
-            if (!present.gnss_mosaicX5) // None of this applies to the X5
+            systemPrint("2) Set minimum observation time: ");
+            systemPrint(settings.observationSeconds);
+            systemPrintln(" seconds");
+
+            // UM980 does not support survey in minimum deviation
+            if (present.gnss_zedf9p || present.gnss_zedx20p || present.gnss_lg290p || present.gnss_mosaicX5)
             {
-                systemPrint("2) Set minimum observation time: ");
-                systemPrint(settings.observationSeconds);
-                systemPrintln(" seconds");
+                systemPrint("3) Set required Mean 3D Standard Deviation: ");
+                systemPrint(settings.observationPositionAccuracy, 2);
+                systemPrintln(" meters");
+            }
 
-                if (present.gnss_zedf9p  || present.gnss_zedx20p) // UM980 does not support survey in minimum deviation
-                {
-                    systemPrint("3) Set required Mean 3D Standard Deviation: ");
-                    systemPrint(settings.observationPositionAccuracy, 2);
-                    systemPrintln(" meters");
-                }
-
+            // The mosaic-X5 starts the survey without waiting for an initial accuracy
+            if (!present.gnss_mosaicX5)
                 systemPrintf("4) Set required initial positional accuracy before Survey-In: %0.2f meters\r\n",
                              settings.surveyInStartingAccuracy);
-            }
         }
 
         systemPrintln("7) Commonly Used Base Coordinates");
@@ -291,7 +291,7 @@ void menuBase()
             }
         }
 
-        else if (settings.fixedBase == false && incoming == 2 && (!present.gnss_mosaicX5))
+        else if (settings.fixedBase == false && incoming == 2)
         {
             // Arbitrary 10 minute limit
             if (getNewSetting("Enter the number of seconds for survey-in observation time", 60, 60 * 10,
@@ -304,7 +304,8 @@ void menuBase()
             }
         }
         else if (settings.fixedBase == false && incoming == 3 &&
-                 (present.gnss_zedf9p || present.gnss_zedx20p)) // UM980 does not support survey in minimum deviation
+                 (present.gnss_zedf9p || present.gnss_zedx20p || present.gnss_lg290p ||
+                  present.gnss_mosaicX5)) // UM980 does not support survey in minimum deviation
         {
             // Arbitrary 1m minimum
             if (getNewSetting("Enter the number of meters for survey-in required position accuracy", 1.0,

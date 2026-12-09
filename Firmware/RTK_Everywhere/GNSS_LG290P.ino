@@ -2932,8 +2932,9 @@ bool GNSS_LG290P::surveyInStart()
 
     bool response = true;
 
-    // Average for a number of seconds (default is 60)
-    response &= _lg290p->setSurveyInMode(settings.observationSeconds);
+    // Average for a number of positions (one per second in Base mode, default is 60) until the 3D standard
+    // deviation is below observationPositionAccuracy
+    response &= _lg290p->setSurveyInMode(settings.observationSeconds, settings.observationPositionAccuracy);
 
     if (response == false)
     {
