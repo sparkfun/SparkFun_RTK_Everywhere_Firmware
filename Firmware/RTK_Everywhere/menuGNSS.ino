@@ -230,13 +230,13 @@ void menuGNSS()
             systemPrintln(settings.ntripClient_CasterUser);
 
             systemPrint("11) Set Caster User Password: ");
-            systemPrintln(settings.ntripClient_CasterUserPW);
+            systemPrintln(secretMask(settings.ntripClient_CasterUserPW));
 
             systemPrint("12) Set Mountpoint: ");
             systemPrintln(settings.ntripClient_MountPoint);
 
             systemPrint("13) Set Mountpoint PW: ");
-            systemPrintln(settings.ntripClient_MountPointPW);
+            systemPrintln(secretMask(settings.ntripClient_MountPointPW));
 
             systemPrint("14) Toggle sending GGA Location to Caster: ");
             if (settings.ntripClient_TransmitGGA == true)
@@ -259,6 +259,9 @@ void menuGNSS()
             char text[32];
             systemPrintf("17) Geoid separation: %s\r\n", geoidSeparationText(text, sizeof(text)));
         }
+
+        if (settings.enableNtripClient == true)
+            systemPrintln("18) Show NTRIP Client passwords");
 
         systemPrintln("x) Exit");
 
@@ -489,6 +492,14 @@ void menuGNSS()
         else if ((incoming == 17) && geoidSeparationSupported())
         {
             menuGeoid();
+        }
+
+        // Print the passwords only when asked. The menu shows them masked.
+        else if ((incoming == 18) && settings.enableNtripClient == true)
+        {
+            systemPrintln();
+            systemPrintf("Caster User Password: %s\r\n", settings.ntripClient_CasterUserPW);
+            systemPrintf("Mountpoint PW: %s\r\n", settings.ntripClient_MountPointPW);
         }
 
         else if (incoming == INPUT_RESPONSE_GETNUMBER_EXIT)

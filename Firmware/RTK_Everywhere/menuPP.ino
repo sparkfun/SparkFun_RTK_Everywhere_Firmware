@@ -535,7 +535,7 @@ void pointperfectPrintNtripInformation(const char *requestedBy)
     systemPrintf("  ntripClient_CasterHost: %s\r\n", settings.ntripClient_CasterHost);
     systemPrintf("  ntripClient_CasterPort: %d\r\n", settings.ntripClient_CasterPort);
     systemPrintf("  ntripClient_CasterUser: %s\r\n", settings.ntripClient_CasterUser);
-    systemPrintf("  ntripClient_CasterUserPW: %s\r\n", settings.ntripClient_CasterUserPW);
+    systemPrintf("  ntripClient_CasterUserPW: %s\r\n", secretMask(settings.ntripClient_CasterUserPW));
     systemPrintf("  ntripClient_MountPoint: %s\r\n", settings.ntripClient_MountPoint);
 }
 

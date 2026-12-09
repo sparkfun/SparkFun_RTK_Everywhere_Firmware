@@ -51,8 +51,8 @@ bool reportingChangedSettings = false;
 int changedSettingsReportCount = 0;
 const Settings *changedSettingsDefaults = nullptr;
 
-// Return true if the CLI setting holds a password or key. LIST shows these as ******** and $SPGET/$SPSET
-// responses for them go only to the requesting interface. Web Config is not affected.
+// Return true if the setting holds a password or key. LIST, Web Config and the serial menus show these as
+// SECRET_MASK. $SPGET/$SPSET responses for them go only to the requesting interface.
 // Ex: wifiNetwork_0Password, ntripClientCasterUserPW, ntripServerMountPointPW_2
 bool commandIsSecretSetting(const char *settingName)
 {
@@ -61,6 +61,13 @@ bool commandIsSecretSetting(const char *settingName)
     if (strcmp(settingName, "pointPerfectDeviceProfileToken") == 0)
         return true;
     return false;
+}
+
+// Return the text to print for a password or key: SECRET_MASK when one is set, an empty string otherwise.
+// Use this wherever a secret could be printed or sent. Print the real value only when the user asks for it.
+const char *secretMask(const char *secret)
+{
+    return (secret && secret[0]) ? SECRET_MASK : "";
 }
 
 // Return true when a setting value should be included in a changed-settings report.
@@ -1322,8 +1329,8 @@ void commandSendExecuteListResponse(const char *settingName, const char *setting
 
     // Don't send passwords or keys in the list. Report only whether one is set. Apps read the actual
     // value with $SPGET, which responds to only the requesting interface.
-    if (commandIsSecretSetting(settingName) && settingValue[0])
-        settingValue = "********";
+    if (commandIsSecretSetting(settingName))
+        settingValue = secretMask(settingValue);
 
     // Put quotes around char settings, and escape any quotes and backslashes within them
     if (strstr(settingType, "char"))
@@ -2876,7 +2883,10 @@ void createSettingsString(char *newSettings)
             break;
             case tCharArry: {
                 char *ptr = (char *)rtkSettingsEntries[i].var;
-                stringRecord(newSettings, rtkSettingsEntries[i].name, ptr);
+                if (commandIsSecretSetting(rtkSettingsEntries[i].name))
+                    stringRecord(newSettings, rtkSettingsEntries[i].name, (char *)secretMask(ptr));
+                else
+                    stringRecord(newSettings, rtkSettingsEntries[i].name, ptr);
             }
             break;
             case _IPString: {
@@ -2924,7 +2934,7 @@ void createSettingsString(char *newSettings)
                              settings.wifiNetworks[x].ssid);
                     stringRecord(newSettings, tempString);
                     snprintf(tempString, sizeof(tempString), "%s%dPassword,%s,", rtkSettingsEntries[i].name, x,
-                             settings.wifiNetworks[x].password);
+                             secretMask(settings.wifiNetworks[x].password));
                     stringRecord(newSettings, tempString);
                 }
             }
@@ -2994,7 +3004,7 @@ void createSettingsString(char *newSettings)
 
                     char tempString[50];
                     snprintf(tempString, sizeof(tempString), "%s%d,%s,", rtkSettingsEntries[i].name, x,
-                             &settings.ntripServer_CasterUserPW[x][0]);
+                             secretMask(&settings.ntripServer_CasterUserPW[x][0]));
                     stringRecord(newSettings, tempString);
                 }
             }
@@ -3022,7 +3032,7 @@ void createSettingsString(char *newSettings)
 
                     char tempString[50];
                     snprintf(tempString, sizeof(tempString), "%s%d,%s,", rtkSettingsEntries[i].name, x,
-                             &settings.ntripServer_MountPointPW[x][0]);
+                             secretMask(&settings.ntripServer_MountPointPW[x][0]));
                     stringRecord(newSettings, tempString);
                 }
             }

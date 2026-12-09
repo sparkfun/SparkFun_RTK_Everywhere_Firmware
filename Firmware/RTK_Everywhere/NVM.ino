@@ -1374,7 +1374,19 @@ bool printSystemSettingsFromFileLFS(char *fileName)
         else
         {
             line[strlen(line) - 1] = 0; // Remove \n for printing
-            systemPrintln(line);
+
+            // Don't print passwords or keys. Lines are settingName=value.
+            char *equals = strchr(line, '=');
+            if (equals)
+            {
+                *equals = 0;
+                if (commandIsSecretSetting(line))
+                    systemPrintf("%s=%s\r\n", line, secretMask(equals + 1));
+                else
+                    systemPrintf("%s=%s\r\n", line, equals + 1);
+            }
+            else
+                systemPrintln(line);
         }
 
         lineNumber++;

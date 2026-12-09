@@ -1821,7 +1821,8 @@ bool webServerParseIncomingSettings()
         }
 
         if (settings.debugWebServer == true)
-            systemPrintf("settingName: %s value: %s\r\n", settingName, valueStr);
+            systemPrintf("settingName: %s value: %s\r\n", settingName,
+                         commandIsSecretSetting(settingName) ? secretMask(valueStr) : valueStr);
 
         // Check for first stationGeodetic
         if ((strstr(settingName, "stationGeodetic") != nullptr) && (!stationGeodeticSeen))
@@ -1847,7 +1848,14 @@ bool webServerParseIncomingSettings()
             wifiSettingsSeen = true;
         }
 
-        updateSettingWithValue(false, settingName, valueStr);
+        // Web Config shows stored passwords as SECRET_MASK. If the mask comes back, keep the stored value.
+        if (commandIsSecretSetting(settingName) && (strcmp(valueStr, SECRET_MASK) == 0))
+        {
+            if (settings.debugWebServer == true)
+                systemPrintf("%s unchanged\r\n", settingName);
+        }
+        else
+            updateSettingWithValue(false, settingName, valueStr);
 
         // Avoid infinite loop if response is malformed
         counter++;
