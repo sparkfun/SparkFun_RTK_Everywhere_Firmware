@@ -147,7 +147,7 @@ To switch the device between Rover, Base, and the other modes without a reset, s
 The device starts the new mode right away and uses it again at the next power on. Web Config is the exception: it is not remembered across a power cycle. An unknown mode, or NTP on a device without Ethernet, returns an error.
 
 !!! note
-	Web Config turns off Bluetooth to free memory for WiFi, so a Bluetooth connection drops after the `OK` response. Connect to the device's WiFi network or web page to continue.
+	Web Config can only be started over the USB serial port (or from the device's buttons). Over Bluetooth or the TCP server, `$SPSET,setState,5` returns `ERROR,Web Config can only be started from the buttons or USB`. Web Config turns off Bluetooth to free memory for WiFi.
 
 !!! example
 	Switch to Base mode:

@@ -1039,6 +1039,15 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 SystemState requestedState;
                 if (commandSetState(value, &requestedState))
                 {
+                    // Web Config's AP is open, so it may only be started by someone holding the unit: from the
+                    // buttons or the USB serial port, not over Bluetooth or TCP
+                    if ((requestedState == STATE_WEB_CONFIG_NOT_STARTED) && (requester != PRINT_ENDPOINT_SERIAL))
+                    {
+                        commandSendErrorResponse(tokens[0], field,
+                                                 (char *)"Web Config can only be started from the buttons or USB");
+                        return (CLI_BAD_FORMAT);
+                    }
+
                     commandSendValueOkResponse(tokens[0], field, value);
                     commandRequestState(requestedState); // After the response, which Web Config could cut off
                     return (CLI_OK);
