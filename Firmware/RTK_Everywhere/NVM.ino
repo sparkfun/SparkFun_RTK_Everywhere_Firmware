@@ -83,43 +83,94 @@ static uint32_t nvmCrc;
 static File * nvmSettingsFile;
 static bool nvmOmitSecrets; // True while writing the microSD copy: passwords and keys are left out
 static bool nvmPlainTextSecretsLoaded; // Set by parseLine() when a password or key was not encrypted
-static const char *nvmScrubFileName = "/scrub.tmp"; // Fills the free LittleFS space in nvmScrubFreeSpace()
+static const char *nvmScrubFileName = "/scrub.tmp";            // Fills the free LittleFS space
+static const char *nvmScrubPendingFileName = "/scrubPending.txt"; // Present until the scrub completes
+static const size_t nvmScrubReserveBytes = 256 * 1024; // Kept free for settings saves during the scrub
+static TaskHandle_t nvmScrubTaskHandle = nullptr;
 
 //----------------------------------------
-// Erase every LittleFS block that is not in use, so that old copies of files (ie, settings files with
-// passwords in plain text) are gone from the flash. LittleFS erases a block before writing it, so writing a
-// file that fills the free space and then removing it does this. Takes several seconds; done once after an
-// upgrade from firmware that stored passwords in plain text.
+// Background task: erase the LittleFS blocks that are not in use, so that old copies of files (ie, settings
+// files with passwords in plain text) are gone from the flash. LittleFS erases a block before writing it, so
+// writing a file into the free space and then removing it does this. The file never takes the last
+// nvmScrubReserveBytes, so settings can still be saved meanwhile. LittleFS allocates blocks in rotation, so a
+// second pass reaches the blocks the first pass left in reserve. Takes a few minutes at low priority.
 //----------------------------------------
-void nvmScrubFreeSpace()
+void nvmScrubTask(void *parameter)
+{
+    const size_t chunkSize = 4096;
+    uint32_t startTime = millis();
+    size_t totalBytes = 0;
+    bool completed = false;
+
+    uint8_t *chunk = (uint8_t *)rtkMalloc(chunkSize, "Scrub buffer");
+    if (chunk)
+    {
+        memset(chunk, 0, chunkSize);
+        completed = true;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            size_t freeBytes = LittleFS.totalBytes() - LittleFS.usedBytes();
+            size_t passBytes = 0;
+            File scrubFile = LittleFS.open(nvmScrubFileName, FILE_WRITE);
+            if (!scrubFile)
+            {
+                completed = false;
+                break;
+            }
+            while ((passBytes + chunkSize + nvmScrubReserveBytes) <= freeBytes)
+            {
+                if (scrubFile.write(chunk, chunkSize) != chunkSize)
+                    break;
+                passBytes += chunkSize;
+                vTaskDelay(pdMS_TO_TICKS(10)); // Leave the flash and CPU to the rest of the system
+            }
+            scrubFile.close();
+            LittleFS.remove(nvmScrubFileName);
+            totalBytes += passBytes;
+        }
+        rtkFree(chunk, "Scrub buffer");
+    }
+
+    // Done: don't scrub again at the next power on
+    if (completed)
+        LittleFS.remove(nvmScrubPendingFileName);
+    systemPrintf("Erased %d bytes of unused LittleFS space in %d seconds\r\n", totalBytes,
+                 (millis() - startTime) / 1000);
+
+    nvmScrubTaskHandle = nullptr;
+    vTaskDelete(nullptr);
+}
+
+//----------------------------------------
+// Start the background scrub of unused LittleFS space when one is pending (see nvmScrubTask())
+//----------------------------------------
+void nvmScrubStart()
+{
+    if ((online.fs == false) || nvmScrubTaskHandle || (LittleFS.exists(nvmScrubPendingFileName) == false))
+        return;
+
+    // Remove a scrub file left by a power loss during an earlier scrub
+    if (LittleFS.exists(nvmScrubFileName))
+        LittleFS.remove(nvmScrubFileName);
+
+    systemPrintln("Erasing unused LittleFS space in the background");
+    xTaskCreate(nvmScrubTask, "Scrub", 4096, nullptr, tskIDLE_PRIORITY + 1, &nvmScrubTaskHandle);
+}
+
+//----------------------------------------
+// Request a scrub of unused LittleFS space, now and after a power loss until it completes
+//----------------------------------------
+void nvmScrubRequest()
 {
     if (online.fs == false)
         return;
-
-    const size_t chunkSize = 4096;
-    uint8_t *chunk = (uint8_t *)rtkMalloc(chunkSize, "Scrub buffer");
-    if (chunk == nullptr)
-        return;
-    memset(chunk, 0, chunkSize);
-
-    systemPrintln("Erasing unused LittleFS space");
-    uint32_t startTime = millis();
-    size_t totalBytes = 0;
-    File scrubFile = LittleFS.open(nvmScrubFileName, FILE_WRITE);
-    if (scrubFile)
+    File pending = LittleFS.open(nvmScrubPendingFileName, FILE_WRITE);
+    if (pending)
     {
-        // Write until the file system is full
-        while ((totalBytes < LittleFS.totalBytes()) && (scrubFile.write(chunk, chunkSize) == chunkSize))
-        {
-            totalBytes += chunkSize;
-            delay(1); // Let the idle task run (task watchdog)
-        }
-        scrubFile.close();
+        pending.println("Erase unused LittleFS space");
+        pending.close();
     }
-    LittleFS.remove(nvmScrubFileName);
-    rtkFree(chunk, "Scrub buffer");
-
-    systemPrintf("Erased %d bytes of unused LittleFS space in %d mSec\r\n", totalBytes, millis() - startTime);
+    nvmScrubStart();
 }
 
 //----------------------------------------
@@ -248,10 +299,6 @@ bool loadSettingsUsingTempSetting(bool startFromDefault)
 //----------------------------------------
 void loadSettings()
 {
-    // Remove a scrub file left by a power loss during nvmScrubFreeSpace()
-    if (online.fs && LittleFS.exists(nvmScrubFileName))
-        LittleFS.remove(nvmScrubFileName);
-
     // Load the settings from NVM and SD card
     nvmPlainTextSecretsLoaded = false;
     bool recordSettings = loadSettingsUsingTempSetting(false);
@@ -273,9 +320,11 @@ void loadSettings()
         recordSystemSettings();
 
     // LittleFS never overwrites in place: the plain text copies are still in blocks the file system
-    // no longer uses. Erase them.
+    // no longer uses. Erase them in the background. Also resumes a scrub cut short by a power loss.
     if (nvmPlainTextSecretsLoaded)
-        nvmScrubFreeSpace();
+        nvmScrubRequest();
+    else
+        nvmScrubStart();
 
     // Get bitmask of active profiles
     activeProfiles = loadProfileNames();
