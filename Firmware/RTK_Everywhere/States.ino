@@ -16,6 +16,13 @@ static const uint32_t maxFixedBaseStartWait_ms = 5 * 60 * 1000;
 static uint32_t fixedBaseStartWait_ms = 0;  // Time spent in STATE_BASE_FIXED_NOT_STARTED
 static uint32_t fixedBaseStartLastTick = 0; // millis() of the last STATE_BASE_FIXED_NOT_STARTED update
 
+// Web Config time limits. Web Config's AP has no password, so it closes on its own: the unit resets, as
+// Web Config's Exit and Reset does, and returns to its previous mode.
+static const uint32_t webConfigNoClientTimeout_ms = 10 * MILLISECONDS_IN_A_MINUTE; // No browser connected
+static const uint32_t webConfigMaxSession_ms = 60 * MILLISECONDS_IN_A_MINUTE;      // Even with a browser connected
+static uint32_t webConfigStartTime;      // millis() when Web Config started
+static uint32_t webConfigLastClientTime; // millis() when a browser was last connected
+
 // Base restart requests made when a base setting changes (ie, from the serial menu or the CLI). These are not made
 // with requestChangeState() because they only make sense if the unit is still operating as a base when the state
 // machine runs again: the user may have switched modes (ie, System menu 'R') before leaving the menu. A generic state
@@ -572,6 +579,9 @@ void stateUpdate()
 
             webServerStart(); // Start the webserver state machine for web config
 
+            webConfigStartTime = millis();
+            webConfigLastClientTime = webConfigStartTime;
+
             RTK_MODE(RTK_MODE_WEB_CONFIG);
             changeState(STATE_WEB_CONFIG);
         }
@@ -592,8 +602,7 @@ void stateUpdate()
                     currentlyParsingData = true;
 
                     systemPrint("Parsing: ");
-                    for (int x = 0; x < incomingSettingsSpot; x++)
-                        systemWrite(incomingSettings[x]);
+                    printSettingsCsvMasked(incomingSettings, incomingSettingsSpot);
                     systemPrintln();
 
                     // Create temporary copy of Settings, so that we can check if they change while parsing
@@ -634,6 +643,27 @@ void stateUpdate()
                 {
                     webServerSendFirmwareVersion();
                     otaReportedVersion[0] = '\0'; // Zero out the reported version
+                }
+
+                webConfigLastClientTime = millis();
+            }
+
+            // Close Web Config when no browser has been connected for a while, or after the maximum session
+            // time. Wait until any received settings are parsed and saved, and any firmware update finishes.
+            if ((incomingSettingsSpot == 0) && (currentlyParsingData == false) &&
+                (apConfigFirmwareUpdateInProcess == false) && (Update.isRunning() == false))
+            {
+                const char *reason = nullptr;
+                if ((millis() - webConfigLastClientTime) > webConfigNoClientTimeout_ms)
+                    reason = "no browser connected";
+                else if ((millis() - webConfigStartTime) > webConfigMaxSession_ms)
+                    reason = "maximum session time reached";
+
+                if (reason)
+                {
+                    systemPrintf("Web Config closed: %s. Resetting.\r\n", reason);
+                    delay(100); // Allow the message to print
+                    ESP.restart();
                 }
             }
 

@@ -357,14 +357,19 @@ void menuBase()
             settings.enableNtripServer ^= 1;
         }
 
-        // Print the passwords only when asked. The menu shows them masked.
+        // Print the passwords only when asked, and only over USB serial. The menu shows them masked.
         else if ((settings.enableNtripServer == true) && (incoming == ntripServerOptionOffset + 7 * NTRIP_SERVER_MAX))
         {
             systemPrintln();
-            for (int serverIndex = 0; serverIndex < NTRIP_SERVER_MAX; serverIndex++)
-                systemPrintf("NTRIP Server #%d: Caster User PW: %s, Mountpoint PW: %s\r\n", serverIndex + 1,
-                             &settings.ntripServer_CasterUserPW[serverIndex][0],
-                             &settings.ntripServer_MountPointPW[serverIndex][0]);
+            if (secretsAllowedInMenu() == false)
+                secretsNotAllowedMessage();
+            else
+            {
+                for (int serverIndex = 0; serverIndex < NTRIP_SERVER_MAX; serverIndex++)
+                    systemPrintf("NTRIP Server #%d: Caster User PW: %s, Mountpoint PW: %s\r\n", serverIndex + 1,
+                                 &settings.ntripServer_CasterUserPW[serverIndex][0],
+                                 &settings.ntripServer_MountPointPW[serverIndex][0]);
+            }
         }
 
         // NTRIP Server entries

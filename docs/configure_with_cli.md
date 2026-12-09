@@ -401,7 +401,7 @@ The $SPLST sentences shall have the following structure:
 
 The data type contains whether the field is a char[n], int, bool, or float.
 
-Passwords (WiFi, NTRIP Client, and NTRIP Server passwords) are not sent in the list. A password that is set is shown as `********`, and one that is not set is empty. To read the actual value, use `$SPGET` (for example, `$SPGET,wifiNetwork_0Password`). Responses to `$SPGET` and `$SPSET` for passwords and keys are sent only to the interface that sent the command (Bluetooth or USB), and are not copied to the other interfaces. Setting a password or key to `********` is acknowledged but leaves the stored value unchanged, so writing back a value read from the list does not overwrite it.
+Passwords (WiFi, NTRIP Client, and NTRIP Server passwords) are not sent in the list. A password that is set is shown as `********`, and one that is not set is empty. To read the actual value, use `$SPGET` (for example, `$SPGET,wifiNetwork_0Password`) over the USB serial port. Over Bluetooth or the TCP server, `$SPGET` of a password or key returns `********` (or an empty value if none is set), and the `$SPSET` response shows `********` in place of the new value. Passwords can still be set over any interface. Responses to `$SPGET` and `$SPSET` for passwords and keys are sent only to the interface that sent the command, and are not copied to the other interfaces. Setting a password or key to `********` is acknowledged but leaves the stored value unchanged, so writing back a value read from the list does not overwrite it.
 
 !!! example
 	Example response:

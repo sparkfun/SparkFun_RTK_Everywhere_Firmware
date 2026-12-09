@@ -425,13 +425,18 @@ void menuWiFi()
         }
         else if (incoming == 'p')
         {
-            // Print the passwords only when asked. The menu shows them masked.
+            // Print the passwords only when asked, and only over USB serial. The menu shows them masked.
             systemPrintln();
-            for (int x = 0; x < MAX_WIFI_NETWORKS; x++)
+            if (secretsAllowedInMenu() == false)
+                secretsNotAllowedMessage();
+            else
             {
-                if (strlen(settings.wifiNetworks[x].ssid))
-                    systemPrintf("Network %d: SSID: %s, Password: %s\r\n", x + 1, settings.wifiNetworks[x].ssid,
-                                 settings.wifiNetworks[x].password);
+                for (int x = 0; x < MAX_WIFI_NETWORKS; x++)
+                {
+                    if (strlen(settings.wifiNetworks[x].ssid))
+                        systemPrintf("Network %d: SSID: %s, Password: %s\r\n", x + 1, settings.wifiNetworks[x].ssid,
+                                     settings.wifiNetworks[x].password);
+                }
             }
         }
         else if (incoming == 'a')
@@ -2087,9 +2092,10 @@ bool RTK_WIFI::softApSetSsidPassword(const char *ssid, const char *password)
     // Set the WiFi soft AP SSID and password
     if (settings.debugWifiState)
         systemPrintf("WiFi AP: Attempting to set AP SSID and password\r\n");
-    // Local firmware update: allow only the phone to connect. Channel 1 and 4 connections are the
-    // create() defaults.
-    created = WiFi.AP.create(ssid, password, 1, 0, otaLocalApActive ? 1 : 4);
+    // Local firmware update and Web Config: allow only one device to connect. Web Config's AP is open (no
+    // password), so a second device can't join while the user is configuring the unit. Channel 1 and 4
+    // connections are the create() defaults.
+    created = WiFi.AP.create(ssid, password, 1, 0, (otaLocalApActive || inWebConfigMode()) ? 1 : 4);
     if (!created)
         systemPrintf("ERROR: Failed to set soft AP SSID and Password!\r\n");
     else if (settings.debugWifiState)

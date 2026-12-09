@@ -52,7 +52,8 @@ int changedSettingsReportCount = 0;
 const Settings *changedSettingsDefaults = nullptr;
 
 // Return true if the setting holds a password or key. LIST, Web Config and the serial menus show these as
-// SECRET_MASK. $SPGET/$SPSET responses for them go only to the requesting interface.
+// SECRET_MASK. $SPGET/$SPSET responses for them go only to the requesting interface, and only a secure
+// interface (see secretsAllowedOnEndpoint()) receives the real value.
 // Ex: wifiNetwork_0Password, ntripClientCasterUserPW, ntripServerMountPointPW_2
 bool commandIsSecretSetting(const char *settingName)
 {
@@ -68,6 +69,62 @@ bool commandIsSecretSetting(const char *settingName)
 const char *secretMask(const char *secret)
 {
     return (secret && secret[0]) ? SECRET_MASK : "";
+}
+
+// Return true if passwords and keys may be shown on this interface. Only the USB serial port qualifies:
+// it needs a cable to the unit. Bluetooth and the TCP server have no user authentication, so they only
+// ever receive SECRET_MASK. Web Config is handled separately (it also shows SECRET_MASK).
+bool secretsAllowedOnEndpoint(PrintEndpoint endpoint)
+{
+    return (endpoint == PRINT_ENDPOINT_SERIAL);
+}
+
+// Return true if the serial menu may show passwords and keys: it must be reading from, and printing to,
+// only the USB serial port. Over Bluetooth or TCP the menu mirrors its output to every interface.
+bool secretsAllowedInMenu()
+{
+    return (readEndpoint == PRINT_ENDPOINT_SERIAL) && (printEndpoint == PRINT_ENDPOINT_SERIAL);
+}
+
+// Print a reason when the serial menu is asked to show passwords over an insecure interface
+void secretsNotAllowedMessage()
+{
+    systemPrintln("Passwords can only be shown over the USB serial port");
+}
+
+// Print a Web Config settings CSV (name,value,name,value,...) with passwords and keys masked
+void printSettingsCsvMasked(const char *csv, int length)
+{
+    int start = 0;
+    bool isName = true;
+    bool maskValue = false;
+    char name[100];
+
+    for (int x = 0; x <= length; x++)
+    {
+        if ((x < length) && (csv[x] != ','))
+            continue;
+
+        // csv[start..x) is one field
+        int fieldLength = x - start;
+        if (isName)
+        {
+            int copyLength = (fieldLength < (int)sizeof(name) - 1) ? fieldLength : (int)sizeof(name) - 1;
+            memcpy(name, &csv[start], copyLength);
+            name[copyLength] = 0;
+            maskValue = commandIsSecretSetting(name);
+            systemWrite((const uint8_t *)&csv[start], fieldLength);
+        }
+        else if (maskValue && fieldLength)
+            systemPrint(SECRET_MASK);
+        else
+            systemWrite((const uint8_t *)&csv[start], fieldLength);
+
+        if (x < length)
+            systemWrite(',');
+        isName = !isName;
+        start = x + 1;
+    }
 }
 
 // Return true when a setting value should be included in a changed-settings report.
@@ -480,8 +537,9 @@ void menuCommands()
         // the CLI documentation says. Typing exit (or x) returns to the main menu.
         bool executeExit = (strncmp(cmdBuffer, "$SPEXE,EXIT", strlen("$SPEXE,EXIT")) == 0);
 
-        // Process this input and exit mode if command dictates
-        if (processCommand(cmdBuffer, PRINT_ENDPOINT_SERIAL) == CLI_EXIT)
+        // Process this input and exit mode if command dictates. The menu may be running over USB serial,
+        // Bluetooth or the TCP server; readEndpoint is where this command came from.
+        if (processCommand(cmdBuffer, readEndpoint) == CLI_EXIT)
         {
             systemPrintln("Exiting command mode");
             if (executeExit)
@@ -740,7 +798,8 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
 }
 
 // Checks the string for validity and parses as necessary
-// requester is the interface the command arrived on (PRINT_ENDPOINT_SERIAL or PRINT_ENDPOINT_BLUETOOTH_COMMAND)
+// requester is the interface the command arrived on: PRINT_ENDPOINT_SERIAL, PRINT_ENDPOINT_BLUETOOTH or
+// PRINT_ENDPOINT_TCP_SERVER (serial menu command mode), or PRINT_ENDPOINT_BLUETOOTH_COMMAND
 // Returns the various types of command responses
 t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 {
@@ -933,6 +992,15 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
             t_cliResult result = CLI_OK;
             // Only settings on the CLI, as for SPSET and LIST
             SettingValueResponse response = getSettingValue(true, field, settingValue);
+
+            // Bluetooth and TCP only ever see SECRET_MASK (or an empty string) for a password or key
+            if (((response == SETTING_KNOWN) || (response == SETTING_KNOWN_STRING)) &&
+                commandIsSecretSetting(field) && (secretsAllowedOnEndpoint(requester) == false))
+            {
+                const char *masked = secretMask(settingValue);
+                memmove(settingValue, masked, strlen(masked) + 1);
+            }
+
             if (response == SETTING_KNOWN)
                 commandSendValueResponse(tokens[0], field, settingValue); // Send structured response
             else if (response == SETTING_KNOWN_STRING)
@@ -981,7 +1049,7 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 
             // LIST shows a set password or key as ********. If an app writes that back (ie, saving a whole
             // settings screen), keep the stored value rather than replacing it with asterisks.
-            if (commandIsSecretSetting(field) && (strcmp(value, "********") == 0))
+            if (commandIsSecretSetting(field) && (strcmp(value, SECRET_MASK) == 0))
             {
                 commandSendStringOkResponse(tokens[0], field, value);
                 return (CLI_OK);
@@ -1027,6 +1095,11 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 return (CLI_BAD_FORMAT);
 
             SettingValueResponse response = updateSettingWithValue(true, field, value);
+
+            // Don't echo a new password or key back over Bluetooth or TCP
+            if (commandIsSecretSetting(field) && (secretsAllowedOnEndpoint(requester) == false))
+                value = (char *)secretMask(value);
+
             if (response == SETTING_KNOWN)
             {
                 commandSendValueOkResponse(tokens[0], field,

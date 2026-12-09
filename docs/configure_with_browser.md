@@ -123,6 +123,8 @@ Continue with [Connecting to WiFi network](#connecting-to-wifi-network).
 
 ## Connecting to WiFi Network
 
+The network name ends with the device's Bluetooth ID (for example, **RTK Config 1A2B05**), so you can tell units apart. Only one phone or laptop can join the **RTK Config** network at a time. If a second device can't connect, disconnect the first one.
+
 <figure markdown>
 ![Discovered WiFi networks](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg)
 <figcaption markdown>
@@ -184,3 +186,16 @@ On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS
 </figure>
 
 Once settings are input, please press ‘Save Configuration’. This will validate any settings, show any errors that need adjustment, and send the settings to the unit. The page will remain active until the user presses ‘Exit and Reset’ at which point the unit will exit WiFi configuration and return to whichever mode was selected in the **System Configuration** tab **System Initial State** drop-down (Base, Rover or NTP).
+
+### Time Limits
+
+To keep the configuration network from being left open, WiFi configuration ends on its own, as if ‘Exit and Reset’ had been pressed:
+
+- **10 minutes** after the last browser disconnects, or 10 minutes after WiFi configuration starts if no browser connects.
+- **60 minutes** after WiFi configuration starts, even if a browser is still connected.
+
+Settings that were saved with ‘Save Configuration’ are kept. Changes that were not saved are lost, so save often during a long session. A firmware update that is in progress is allowed to finish first. To continue configuring, start WiFi configuration again.
+
+### Passwords
+
+Passwords that are already stored (WiFi, NTRIP Client, and NTRIP Server) are shown as `********`. Leave the field as is to keep the stored password, type a new one to change it, or clear the field to remove it.

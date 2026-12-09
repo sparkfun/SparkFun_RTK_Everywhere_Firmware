@@ -494,12 +494,17 @@ void menuGNSS()
             menuGeoid();
         }
 
-        // Print the passwords only when asked. The menu shows them masked.
+        // Print the passwords only when asked, and only over USB serial. The menu shows them masked.
         else if ((incoming == 18) && settings.enableNtripClient == true)
         {
             systemPrintln();
-            systemPrintf("Caster User Password: %s\r\n", settings.ntripClient_CasterUserPW);
-            systemPrintf("Mountpoint PW: %s\r\n", settings.ntripClient_MountPointPW);
+            if (secretsAllowedInMenu() == false)
+                secretsNotAllowedMessage();
+            else
+            {
+                systemPrintf("Caster User Password: %s\r\n", settings.ntripClient_CasterUserPW);
+                systemPrintf("Mountpoint PW: %s\r\n", settings.ntripClient_MountPointPW);
+            }
         }
 
         else if (incoming == INPUT_RESPONSE_GETNUMBER_EXIT)
