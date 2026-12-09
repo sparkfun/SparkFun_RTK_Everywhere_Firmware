@@ -81,6 +81,7 @@ const char * nvmSettingsFileHasCrc = "settingsFileHasCrc";
 
 static uint32_t nvmCrc;
 static File * nvmSettingsFile;
+static bool nvmOmitSecrets; // True while writing the microSD copy: passwords and keys are left out
 
 //----------------------------------------
 // Macros
@@ -493,7 +494,8 @@ bool recordSystemSettingsToFileSD(char *fileName)
 
             sdUpdateFileCreateTimestamp(&settingsFile); // Update the file to create time & date
 
-            recordSystemSettingsToFile((File *)&settingsFile); // Record all the settings via strings to file
+            // Record all the settings via strings to file. Passwords and keys stay off the microSD card.
+            recordSystemSettingsToFile((File *)&settingsFile, true);
 
             // Write the CRC to the file
             if (settings.debugSettings)
@@ -561,7 +563,8 @@ bool recordSystemSettingsToFileLFS(char *fileName)
         }
         else
         {
-            recordSystemSettingsToFile(&settingsFile); // Record all the settings via strings to file
+            // Record all the settings via strings to file. Passwords and keys are encrypted.
+            recordSystemSettingsToFile(&settingsFile, false);
 
             // Write the CRC to the file
             if (settings.debugSettings)
@@ -631,18 +634,63 @@ uint32_t nvmBitBangCrc32(uint32_t crc, const uint8_t * data, size_t length)
 
 //----------------------------------------
 // Compute the CRC for the line and write the string to the file
+// A password or key (name=value\r\n, see commandIsSecretSetting()) is encrypted (Secrets.ino), or left out
+// of the microSD copy
 void nvmRecordStringToFile(const char * string)
 //----------------------------------------
 {
+    char encryptedLine[NVM_LINE_LENGTH];
+
+    const char *equals = strchr(string, '=');
+    size_t nameLength = equals ? (size_t)(equals - string) : 0;
+    if (equals && (nameLength < NVM_SETTING_NAME_LENGTH))
+    {
+        char settingName[NVM_SETTING_NAME_LENGTH];
+        memcpy(settingName, string, nameLength);
+        settingName[nameLength] = 0;
+
+        if (commandIsSecretSetting(settingName))
+        {
+            // Passwords and keys are never written to the microSD card
+            if (nvmOmitSecrets)
+                return;
+
+            // Get the value without the line ending
+            char value[NVM_LINE_LENGTH];
+            snprintf(value, sizeof(value), "%s", equals + 1);
+            value[strcspn(value, "\r\n")] = 0;
+
+            // An empty value is written as is
+            if (value[0])
+            {
+                char encrypted[NVM_LINE_LENGTH];
+                if (secretEncrypt(settingName, value, encrypted, sizeof(encrypted)))
+                {
+                    snprintf(encryptedLine, sizeof(encryptedLine), "%s=%s\r\n", settingName, encrypted);
+                    string = encryptedLine;
+                }
+                else
+                    // Keep the setting rather than lose it
+                    systemPrintf("ERROR: Failed to encrypt %s, stored without encryption\r\n", settingName);
+                memset(value, 0, sizeof(value));
+            }
+        }
+    }
+
     nvmCrc = nvmBitBangCrc32(nvmCrc, (uint8_t *)string, strlen(string));
     nvmSettingsFile->printf("%s", string);
+    memset(encryptedLine, 0, sizeof(encryptedLine));
 }
 
 //----------------------------------------
 // Write the settings struct to a clear text file
 // The order of variables matches the order found in settings.h
+// Inputs:
+//   settingsFile: File to write
+//   omitSecrets: True to leave passwords and keys out of the file (microSD card), false to write them
+//                encrypted (LittleFS)
 //----------------------------------------
-void recordSystemSettingsToFile(File *settingsFile)
+void recordSystemSettingsToFile(File *settingsFile, bool omitSecrets)
 {
     char line[256];
     RTK_Settings_Types type;
@@ -650,6 +698,7 @@ void recordSystemSettingsToFile(File *settingsFile)
     // Initialize the CRC and save the file pointer
     nvmCrc = 0;
     nvmSettingsFile = settingsFile;
+    nvmOmitSecrets = omitSecrets;
 
     // Write the header (required values) to the file
     SETTINGS_FILE_PRINTF_3("%s=%d\r\n", "sizeOfSettings", settings.sizeOfSettings);
@@ -1462,6 +1511,17 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
         // if (strcmp(settingName, "ntripServer_CasterHost") == 0) //Debug
         // if (strcmp(settingName, "profileName") == 0) //Debug
         //   systemPrintf("Found problem spot raw: %s\r\n", strPtr);
+
+        // Decrypt a password or key (Secrets.ino). The plain text is always shorter than the encrypted text,
+        // so it replaces it in place and the value is then parsed as one written without encryption.
+        if (commandIsSecretSetting(settingName) && secretIsEncrypted(strPtr))
+        {
+            char plainText[NVM_LINE_LENGTH];
+            if (secretDecrypt(settingName, strPtr, plainText, sizeof(plainText)) == false)
+                systemPrintf("ERROR: Unable to decrypt %s. Please enter it again.\r\n", settingName);
+            strcpy(strPtr, plainText); // Empty if decryption failed
+            memset(plainText, 0, sizeof(plainText));
+        }
 
         // Assume the value is a string such as 8d8a48b. The leading number causes skipSpace to fail.
         // If settingString has a mix of letters and numbers, just convert to string
