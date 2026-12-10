@@ -638,8 +638,18 @@ bool recordSystemSettingsToFileSD(char *fileName)
             if (status)
             {
                 if (sd->exists(fileName) && (sd->remove(fileName) == false))
-                    status = false;
-                else
+                {
+                    // A file damaged by a power loss may not be removable. Renaming changes only its directory
+                    // entry, so move it out of the way instead.
+                    char damagedFileName[80];
+                    snprintf(damagedFileName, sizeof(damagedFileName), "%s.bad", fileName);
+                    sd->remove(damagedFileName);
+                    if (sd->rename(fileName, damagedFileName))
+                        systemPrintf("Unable to remove SD:%s, renamed it to %s\r\n", fileName, damagedFileName);
+                    else
+                        status = false;
+                }
+                if (status)
                     status = sd->rename(tempFileName, fileName);
                 if (status == false)
                     systemPrintf("ERROR: Failed to replace SD:%s\r\n", fileName);
