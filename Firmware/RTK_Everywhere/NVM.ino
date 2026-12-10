@@ -596,12 +596,15 @@ bool recordSystemSettingsToFileSD(char *fileName)
 
             gotSemaphore = true;
 
-            removeFileSD(fileName, true);
-
+            // Write a temporary file, then swap it in for the settings file. A power loss during the write
+            // leaves the old settings file untouched. O_TRUNC: a temporary file left over is overwritten, never
+            // appended to.
+            char tempFileName[80];
+            nvmTempFileName(fileName, tempFileName, sizeof(tempFileName));
             SdFile settingsFile; // FAT32
-            if (settingsFile.open(fileName, O_CREAT | O_APPEND | O_WRITE) == false)
+            if (settingsFile.open(tempFileName, O_CREAT | O_TRUNC | O_WRITE) == false)
             {
-                systemPrintf("Failed to create SD:%s\r\n", fileName);
+                systemPrintf("Failed to create SD:%s\r\n", tempFileName);
                 break; // /while (online.microSD == true)
             }
 
@@ -627,9 +630,23 @@ bool recordSystemSettingsToFileSD(char *fileName)
             else
                 systemPrintf("ERROR: Failed to write CRC to file SD:%s\r\n", fileName);
 
-            // Close the file
-            settingsFile.close();
-            if (settings.debugSettings)
+            // Close the file, then replace the settings file with it. FAT can't rename over an existing file, so
+            // the old file is removed first; loadSystemSettingsFromFileSD() recovers the temporary file if
+            // power is lost between the two.
+            if (settingsFile.close() == false)
+                status = false;
+            if (status)
+            {
+                if (sd->exists(fileName) && (sd->remove(fileName) == false))
+                    status = false;
+                else
+                    status = sd->rename(tempFileName, fileName);
+                if (status == false)
+                    systemPrintf("ERROR: Failed to replace SD:%s\r\n", fileName);
+            }
+            else
+                sd->remove(tempFileName); // Keep the previous settings
+            if (status && settings.debugSettings)
                 systemPrintf("Settings recorded to SD:%s\r\n", fileName);
         }
         else
@@ -679,7 +696,7 @@ bool recordSystemSettingsToFileLFS(char *fileName)
         // Write a temporary file, then rename it over the settings file, so that a reset or power loss during
         // the save leaves either the old settings or the new ones, never a missing or partial file
         char tempFileName[sizeof(nvmLfsSavedFileName)];
-        nvmLfsTempFileName(fileName, tempFileName, sizeof(tempFileName));
+        nvmTempFileName(fileName, tempFileName, sizeof(tempFileName));
         File settingsFile = LittleFS.open(tempFileName, FILE_WRITE);
         if (!settingsFile)
         {
@@ -718,9 +735,9 @@ bool recordSystemSettingsToFileLFS(char *fileName)
 }
 
 //----------------------------------------
-// Name of the temporary file used to replace a LittleFS file (see nvmLfsReplaceFile())
+// Name of the temporary file used to replace a settings or key file (LittleFS or microSD)
 //----------------------------------------
-void nvmLfsTempFileName(const char *fileName, char *tempFileName, size_t tempFileNameSize)
+void nvmTempFileName(const char *fileName, char *tempFileName, size_t tempFileNameSize)
 {
     snprintf(tempFileName, tempFileNameSize, "%s.tmp", fileName);
 }
@@ -758,6 +775,15 @@ void nvmPlainCrcAddLine(const char *settingName, const char *value)
     nvmPlainCrc = nvmBitBangCrc32(nvmPlainCrc, (uint8_t *)"=", 1);
     nvmPlainCrc = nvmBitBangCrc32(nvmPlainCrc, (uint8_t *)value, strlen(value));
     nvmPlainCrc = nvmBitBangCrc32(nvmPlainCrc, (uint8_t *)"\r\n", 2);
+}
+
+//----------------------------------------
+// True for the settings file line that says the file ends with a CRC (settingsFileHasCrc=1)
+//----------------------------------------
+bool nvmLineDeclaresCrc(const char *line)
+{
+    size_t length = strlen(nvmSettingsFileHasCrc);
+    return (strncmp(line, nvmSettingsFileHasCrc, length) == 0) && (line[length] == '=') && (line[length + 1] == '1');
 }
 
 //----------------------------------------
@@ -1194,6 +1220,16 @@ bool loadSystemSettingsFromFileSD(char *fileName,
 
             gotSemaphore = true;
 
+            // A power loss between removing the old settings file and renaming the new one leaves only the new
+            // one, complete, under its temporary name (see recordSystemSettingsToFileSD())
+            char tempFileName[80];
+            nvmTempFileName(fileName, tempFileName, sizeof(tempFileName));
+            if ((!sd->exists(fileName)) && sd->exists(tempFileName))
+            {
+                systemPrintf("Recovering SD:%s\r\n", fileName);
+                sd->rename(tempFileName, fileName);
+            }
+
             if (!sd->exists(fileName))
             {
                 if (settings.debugSettings)
@@ -1211,6 +1247,8 @@ bool loadSystemSettingsFromFileSD(char *fileName,
             char line[256];
             int lineNumber = 0;
             status = true; // File is open. Default status to true
+            bool fileHasCrc = false;
+            bool crcVerified = false;
 
             nvmCrc = 0;
             while (settingsFile.available())
@@ -1257,6 +1295,8 @@ bool loadSystemSettingsFromFileSD(char *fileName,
                 {
                     if (findMe == nullptr)
                     {
+                        fileHasCrc |= nvmLineDeclaresCrc(line);
+
                         // parse each line and load into settings
                         if (parseLine(line, tempSettings) == false)
                         {
@@ -1309,7 +1349,8 @@ bool loadSystemSettingsFromFileSD(char *fileName,
                         break;
                     }
 
-                    // Should we return true or false? Going with true...
+                    // A damaged file: don't use any of it
+                    status = false;
                     break; // /while (settingsFile.available())
                 }
 
@@ -1346,8 +1387,16 @@ bool loadSystemSettingsFromFileSD(char *fileName,
                     // Good CRC
                     if (settings.debugSettings)
                         systemPrintf("Correct CRC for SD:%s!\r\n", fileName);
+                    crcVerified = true;
                     break;
                 }
+            }
+
+            // A file that declares a CRC but ends before it was cut short while being written: don't use it
+            if ((findMe == nullptr) && status && fileHasCrc && (crcVerified == false))
+            {
+                systemPrintf("ERROR: SD:%s is incomplete, not using it\r\n", fileName);
+                status = false;
             }
 
             // systemPrintln("Config file read complete");
@@ -1407,6 +1456,7 @@ bool loadSystemSettingsFromFileLFS(char *fileName,
     char line[256];
     int lineNumber = 0;
     bool status = true; // File is open. Default status to true
+    bool fileHasCrc = false;
     bool crcVerified = false;
 
     // Compute the CRC of the settings as they were before encryption (see recordSystemSettingsToFileLFS())
@@ -1460,6 +1510,8 @@ bool loadSystemSettingsFromFileLFS(char *fileName,
         {
             if (findMe == nullptr)
             {
+                fileHasCrc |= nvmLineDeclaresCrc(line);
+
                 // parse each line and load into settings
                 if (parseLine(line, tempSettings) == false)
                 {
@@ -1514,7 +1566,8 @@ bool loadSystemSettingsFromFileLFS(char *fileName,
                 break;
             }
 
-            // Should we return true or false? Going with true...
+            // A damaged file: don't use any of it
+            status = false;
             break; // /while (settingsFile.available())
         }
 
@@ -1557,6 +1610,13 @@ bool loadSystemSettingsFromFileLFS(char *fileName,
     }
 
     settingsFile.close();
+
+    // A file that declares a CRC but ends before it was cut short while being written: don't use it
+    if ((findMe == nullptr) && status && fileHasCrc && (crcVerified == false))
+    {
+        systemPrintf("ERROR: LFS:%s is incomplete, not using it\r\n", fileName);
+        status = false;
+    }
 
     // Remember what the file holds, so that saving the same settings again does not rewrite it. Only for a
     // complete file: one with its CRC verified, every line parsed and every password decrypted.
@@ -2448,7 +2508,7 @@ void recordFile(const char *fileID, char *fileContents, uint32_t fileSize)
 
     // Write a temporary file and rename it over the old one, so a power loss never leaves a partial file
     char tempFileName[sizeof(fileName)];
-    nvmLfsTempFileName(fileName, tempFileName, sizeof(tempFileName));
+    nvmTempFileName(fileName, tempFileName, sizeof(tempFileName));
     File fileToWrite = LittleFS.open(tempFileName, FILE_WRITE);
     if (!fileToWrite)
     {
