@@ -307,6 +307,11 @@ void loadSettings()
     if (pointPerfectRetireService())
         recordSettings = true;
 
+    // Passwords encrypted with the NVS key before an eFuse key was burned are saved again, encrypted with the
+    // eFuse key, and the old copies erased like plain text ones (Secrets.ino)
+    if (secretsReencryptNeeded())
+        nvmPlainTextSecretsLoaded = true;
+
     // A file written by older firmware holds passwords in plain text. Save now so that LittleFS holds them
     // encrypted and the microSD copy no longer holds them at all.
     if (nvmPlainTextSecretsLoaded)
