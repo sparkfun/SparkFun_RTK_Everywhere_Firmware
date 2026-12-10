@@ -556,6 +556,9 @@ typedef enum
 #define SSID_LENGTH     50
 #define PASSWORD_LENGTH 50
 
+// Shown in place of a password or key that is set. The real value is printed only when the user asks for it.
+#define SECRET_MASK "********"
+
 typedef struct WiFiNetwork
 {
     char ssid[SSID_LENGTH];

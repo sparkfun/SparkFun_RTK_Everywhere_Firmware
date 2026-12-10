@@ -81,6 +81,97 @@ const char * nvmSettingsFileHasCrc = "settingsFileHasCrc";
 
 static uint32_t nvmCrc;
 static File * nvmSettingsFile;
+static bool nvmOmitSecrets; // True while writing the microSD copy: passwords and keys are left out
+static bool nvmPlainTextSecretsLoaded; // Set by parseLine() when a password or key was not encrypted
+static const char *nvmScrubFileName = "/scrub.tmp";            // Fills the free LittleFS space
+static const char *nvmScrubPendingFileName = "/scrubPending.txt"; // Present until the scrub completes
+static const size_t nvmScrubReserveBytes = 256 * 1024; // Kept free for settings saves during the scrub
+static TaskHandle_t nvmScrubTaskHandle = nullptr;
+
+//----------------------------------------
+// Background task: erase the LittleFS blocks that are not in use, so that old copies of files (ie, settings
+// files with passwords in plain text) are gone from the flash. LittleFS erases a block before writing it, so
+// writing a file into the free space and then removing it does this. The file never takes the last
+// nvmScrubReserveBytes, so settings can still be saved meanwhile. LittleFS allocates blocks in rotation, so a
+// second pass reaches the blocks the first pass left in reserve. Takes a few minutes at low priority.
+//----------------------------------------
+void nvmScrubTask(void *parameter)
+{
+    const size_t chunkSize = 4096;
+    uint32_t startTime = millis();
+    size_t totalBytes = 0;
+    bool completed = false;
+
+    uint8_t *chunk = (uint8_t *)rtkMalloc(chunkSize, "Scrub buffer");
+    if (chunk)
+    {
+        memset(chunk, 0, chunkSize);
+        completed = true;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            size_t freeBytes = LittleFS.totalBytes() - LittleFS.usedBytes();
+            size_t passBytes = 0;
+            File scrubFile = LittleFS.open(nvmScrubFileName, FILE_WRITE);
+            if (!scrubFile)
+            {
+                completed = false;
+                break;
+            }
+            while ((passBytes + chunkSize + nvmScrubReserveBytes) <= freeBytes)
+            {
+                if (scrubFile.write(chunk, chunkSize) != chunkSize)
+                    break;
+                passBytes += chunkSize;
+                vTaskDelay(pdMS_TO_TICKS(10)); // Leave the flash and CPU to the rest of the system
+            }
+            scrubFile.close();
+            LittleFS.remove(nvmScrubFileName);
+            totalBytes += passBytes;
+        }
+        rtkFree(chunk, "Scrub buffer");
+    }
+
+    // Done: don't scrub again at the next power on
+    if (completed)
+        LittleFS.remove(nvmScrubPendingFileName);
+    systemPrintf("Erased %d bytes of unused LittleFS space in %d seconds\r\n", totalBytes,
+                 (millis() - startTime) / 1000);
+
+    nvmScrubTaskHandle = nullptr;
+    vTaskDelete(nullptr);
+}
+
+//----------------------------------------
+// Start the background scrub of unused LittleFS space when one is pending (see nvmScrubTask())
+//----------------------------------------
+void nvmScrubStart()
+{
+    if ((online.fs == false) || nvmScrubTaskHandle || (LittleFS.exists(nvmScrubPendingFileName) == false))
+        return;
+
+    // Remove a scrub file left by a power loss during an earlier scrub
+    if (LittleFS.exists(nvmScrubFileName))
+        LittleFS.remove(nvmScrubFileName);
+
+    systemPrintln("Erasing unused LittleFS space in the background");
+    xTaskCreate(nvmScrubTask, "Scrub", 4096, nullptr, tskIDLE_PRIORITY + 1, &nvmScrubTaskHandle);
+}
+
+//----------------------------------------
+// Request a scrub of unused LittleFS space, now and after a power loss until it completes
+//----------------------------------------
+void nvmScrubRequest()
+{
+    if (online.fs == false)
+        return;
+    File pending = LittleFS.open(nvmScrubPendingFileName, FILE_WRITE);
+    if (pending)
+    {
+        pending.println("Erase unused LittleFS space");
+        pending.close();
+    }
+    nvmScrubStart();
+}
 
 //----------------------------------------
 // Macros
@@ -209,15 +300,31 @@ bool loadSettingsUsingTempSetting(bool startFromDefault)
 void loadSettings()
 {
     // Load the settings from NVM and SD card
+    nvmPlainTextSecretsLoaded = false;
     bool recordSettings = loadSettingsUsingTempSetting(false);
 
     // Move units off any PointPerfect service that has been retired
     if (pointPerfectRetireService())
         recordSettings = true;
 
+    // A file written by older firmware holds passwords in plain text. Save now so that LittleFS holds them
+    // encrypted and the microSD copy no longer holds them at all.
+    if (nvmPlainTextSecretsLoaded)
+    {
+        systemPrintln("Encrypting stored passwords");
+        recordSettings = true;
+    }
+
     // Record these settings to LittleFS and SD file to be sure they are the same
     if (recordSettings)
         recordSystemSettings();
+
+    // LittleFS never overwrites in place: the plain text copies are still in blocks the file system
+    // no longer uses. Erase them in the background. Also resumes a scrub cut short by a power loss.
+    if (nvmPlainTextSecretsLoaded)
+        nvmScrubRequest();
+    else
+        nvmScrubStart();
 
     // Get bitmask of active profiles
     activeProfiles = loadProfileNames();
@@ -493,7 +600,8 @@ bool recordSystemSettingsToFileSD(char *fileName)
 
             sdUpdateFileCreateTimestamp(&settingsFile); // Update the file to create time & date
 
-            recordSystemSettingsToFile((File *)&settingsFile); // Record all the settings via strings to file
+            // Record all the settings via strings to file. Passwords and keys stay off the microSD card.
+            recordSystemSettingsToFile((File *)&settingsFile, true);
 
             // Write the CRC to the file
             if (settings.debugSettings)
@@ -561,7 +669,8 @@ bool recordSystemSettingsToFileLFS(char *fileName)
         }
         else
         {
-            recordSystemSettingsToFile(&settingsFile); // Record all the settings via strings to file
+            // Record all the settings via strings to file. Passwords and keys are encrypted.
+            recordSystemSettingsToFile(&settingsFile, false);
 
             // Write the CRC to the file
             if (settings.debugSettings)
@@ -631,18 +740,63 @@ uint32_t nvmBitBangCrc32(uint32_t crc, const uint8_t * data, size_t length)
 
 //----------------------------------------
 // Compute the CRC for the line and write the string to the file
+// A password or key (name=value\r\n, see commandIsSecretSetting()) is encrypted (Secrets.ino), or left out
+// of the microSD copy
 void nvmRecordStringToFile(const char * string)
 //----------------------------------------
 {
+    char encryptedLine[NVM_LINE_LENGTH];
+
+    const char *equals = strchr(string, '=');
+    size_t nameLength = equals ? (size_t)(equals - string) : 0;
+    if (equals && (nameLength < NVM_SETTING_NAME_LENGTH))
+    {
+        char settingName[NVM_SETTING_NAME_LENGTH];
+        memcpy(settingName, string, nameLength);
+        settingName[nameLength] = 0;
+
+        if (commandIsSecretSetting(settingName))
+        {
+            // Passwords and keys are never written to the microSD card
+            if (nvmOmitSecrets)
+                return;
+
+            // Get the value without the line ending
+            char value[NVM_LINE_LENGTH];
+            snprintf(value, sizeof(value), "%s", equals + 1);
+            value[strcspn(value, "\r\n")] = 0;
+
+            // An empty value is written as is
+            if (value[0])
+            {
+                char encrypted[NVM_LINE_LENGTH];
+                if (secretEncrypt(settingName, value, encrypted, sizeof(encrypted)))
+                {
+                    snprintf(encryptedLine, sizeof(encryptedLine), "%s=%s\r\n", settingName, encrypted);
+                    string = encryptedLine;
+                }
+                else
+                    // Keep the setting rather than lose it
+                    systemPrintf("ERROR: Failed to encrypt %s, stored without encryption\r\n", settingName);
+                memset(value, 0, sizeof(value));
+            }
+        }
+    }
+
     nvmCrc = nvmBitBangCrc32(nvmCrc, (uint8_t *)string, strlen(string));
     nvmSettingsFile->printf("%s", string);
+    memset(encryptedLine, 0, sizeof(encryptedLine));
 }
 
 //----------------------------------------
 // Write the settings struct to a clear text file
 // The order of variables matches the order found in settings.h
+// Inputs:
+//   settingsFile: File to write
+//   omitSecrets: True to leave passwords and keys out of the file (microSD card), false to write them
+//                encrypted (LittleFS)
 //----------------------------------------
-void recordSystemSettingsToFile(File *settingsFile)
+void recordSystemSettingsToFile(File *settingsFile, bool omitSecrets)
 {
     char line[256];
     RTK_Settings_Types type;
@@ -650,6 +804,7 @@ void recordSystemSettingsToFile(File *settingsFile)
     // Initialize the CRC and save the file pointer
     nvmCrc = 0;
     nvmSettingsFile = settingsFile;
+    nvmOmitSecrets = omitSecrets;
 
     // Write the header (required values) to the file
     SETTINGS_FILE_PRINTF_3("%s=%d\r\n", "sizeOfSettings", settings.sizeOfSettings);
@@ -1374,7 +1529,19 @@ bool printSystemSettingsFromFileLFS(char *fileName)
         else
         {
             line[strlen(line) - 1] = 0; // Remove \n for printing
-            systemPrintln(line);
+
+            // Don't print passwords or keys. Lines are settingName=value.
+            char *equals = strchr(line, '=');
+            if (equals)
+            {
+                *equals = 0;
+                if (commandIsSecretSetting(line))
+                    systemPrintf("%s=%s\r\n", line, secretMask(equals + 1));
+                else
+                    systemPrintf("%s=%s\r\n", line, equals + 1);
+            }
+            else
+                systemPrintln(line);
         }
 
         lineNumber++;
@@ -1450,6 +1617,19 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
         // if (strcmp(settingName, "ntripServer_CasterHost") == 0) //Debug
         // if (strcmp(settingName, "profileName") == 0) //Debug
         //   systemPrintf("Found problem spot raw: %s\r\n", strPtr);
+
+        // Decrypt a password or key (Secrets.ino). The plain text is always shorter than the encrypted text,
+        // so it replaces it in place and the value is then parsed as one written without encryption.
+        if (commandIsSecretSetting(settingName) && (secretIsEncrypted(strPtr) == false))
+            nvmPlainTextSecretsLoaded = true; // Written by older firmware, or still on the microSD card
+        else if (commandIsSecretSetting(settingName))
+        {
+            char plainText[NVM_LINE_LENGTH];
+            if (secretDecrypt(settingName, strPtr, plainText, sizeof(plainText)) == false)
+                systemPrintf("ERROR: Unable to decrypt %s. Please enter it again.\r\n", settingName);
+            strcpy(strPtr, plainText); // Empty if decryption failed
+            memset(plainText, 0, sizeof(plainText));
+        }
 
         // Assume the value is a string such as 8d8a48b. The leading number causes skipSpace to fail.
         // If settingString has a mix of letters and numbers, just convert to string

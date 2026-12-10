@@ -269,10 +269,8 @@ bool ntripClientConnect()
                  settings.ntripClient_CasterUserPW);
 
         if (settings.debugNtripClientState)
-        {
-            systemPrint("NTRIP Client sending credentials: ");
-            systemPrintln(userCredentials);
-        }
+            systemPrintf("NTRIP Client sending credentials: %s:%s\r\n", settings.ntripClient_CasterUser,
+                         secretMask(settings.ntripClient_CasterUserPW));
 
         // Encode with ESP32 built-in library
         base64 b;
@@ -284,7 +282,9 @@ bool ntripClientConnect()
         snprintf(credentials, sizeof(credentials), "Authorization: Basic %s\r\n", encodedCredentials);
     }
 
-    // Add the encoded credentials to the server request
+    // Add the encoded credentials to the server request. The debug print below stops at this offset
+    // because base64 is not encryption: the Authorization header holds the password.
+    size_t credentialsOffset = strlen(serverRequest);
     strncat(serverRequest, credentials, SERVER_BUFFER_SIZE - 1);
     strncat(serverRequest, "\r\n", SERVER_BUFFER_SIZE - 1);
 
@@ -296,7 +296,11 @@ bool ntripClientConnect()
         systemPrint(sizeof(serverRequest));
         systemPrintln(" bytes available");
         systemPrintln("NTRIP Client sending server request: ");
-        systemPrintln(serverRequest);
+        systemWrite((const uint8_t *)serverRequest, credentialsOffset);
+        if (strlen(settings.ntripClient_CasterUser))
+            systemPrintln("Authorization: Basic " SECRET_MASK);
+        else
+            systemPrint(&serverRequest[credentialsOffset]);
     }
 
     // Send the server request

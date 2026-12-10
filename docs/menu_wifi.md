@@ -37,6 +37,10 @@ WiFi is used for the following features:
 - Firmware Updates
 - Device Configuration (WiFi mode only)
 
+## Passwords
+
+Stored WiFi passwords are shown as `********`. To see them, select **p) Show passwords**. The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies `Passwords can only be shown over the USB serial port`. A password can be changed over any connection.
+
 ## Configure device via WiFi Access Point of connect to WiFi
 
 By default, when a user enters the WiFi config mode (either by using the external button or with the [System Mode Switch](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_system/#mode-switch)), the device will stop what it is doing and enter WiFi Config mode. If this setting is set to `AP` then the RTK device will broadcast as an access point with the name *RTK Config*. If this setting is set to `WiFi`, then the device will attempt to connect to that WiFi network. The `AP` setting is best for in-field configuration, and the `WiFi` setting is handy for configuration from a laptop or desktop on the same WiFi network.

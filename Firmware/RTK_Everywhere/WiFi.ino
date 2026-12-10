@@ -384,8 +384,10 @@ void menuWiFi()
         for (int x = 0; x < MAX_WIFI_NETWORKS; x++)
         {
             systemPrintf("%d) SSID %d: %s\r\n", (x * 2) + 1, x + 1, settings.wifiNetworks[x].ssid);
-            systemPrintf("%d) Password %d: %s\r\n", (x * 2) + 2, x + 1, settings.wifiNetworks[x].password);
+            systemPrintf("%d) Password %d: %s\r\n", (x * 2) + 2, x + 1, secretMask(settings.wifiNetworks[x].password));
         }
+
+        systemPrintln("p) Show passwords");
 
         systemPrint("a) Configure device via WiFi Access Point or connect to WiFi: ");
         systemPrintf("%s\r\n", settings.wifiConfigOverAP ? "AP" : "WiFi");
@@ -420,6 +422,22 @@ void menuWiFi()
 
             // If we are modifying the SSID table, force restart of WiFi
             wifiUpdateSettings();
+        }
+        else if (incoming == 'p')
+        {
+            // Print the passwords only when asked, and only over USB serial. The menu shows them masked.
+            systemPrintln();
+            if (secretsAllowedInMenu() == false)
+                secretsNotAllowedMessage();
+            else
+            {
+                for (int x = 0; x < MAX_WIFI_NETWORKS; x++)
+                {
+                    if (strlen(settings.wifiNetworks[x].ssid))
+                        systemPrintf("Network %d: SSID: %s, Password: %s\r\n", x + 1, settings.wifiNetworks[x].ssid,
+                                     settings.wifiNetworks[x].password);
+                }
+            }
         }
         else if (incoming == 'a')
         {
@@ -2074,13 +2092,14 @@ bool RTK_WIFI::softApSetSsidPassword(const char *ssid, const char *password)
     // Set the WiFi soft AP SSID and password
     if (settings.debugWifiState)
         systemPrintf("WiFi AP: Attempting to set AP SSID and password\r\n");
-    // Local firmware update: allow only the phone to connect. Channel 1 and 4 connections are the
-    // create() defaults.
-    created = WiFi.AP.create(ssid, password, 1, 0, otaLocalApActive ? 1 : 4);
+    // Local firmware update and Web Config: allow only one device to connect. Web Config's AP is open (no
+    // password), so a second device can't join while the user is configuring the unit. Channel 1 and 4
+    // connections are the create() defaults.
+    created = WiFi.AP.create(ssid, password, 1, 0, (otaLocalApActive || inWebConfigMode()) ? 1 : 4);
     if (!created)
         systemPrintf("ERROR: Failed to set soft AP SSID and Password!\r\n");
     else if (settings.debugWifiState)
-        systemPrintf("WiFi AP: SSID: %s%s%s\r\n", ssid, password ? ", Password: " : "", password ? password : "");
+        systemPrintf("WiFi AP: SSID: %s%s%s\r\n", ssid, password ? ", Password: " : "", secretMask(password));
     return created;
 }
 
@@ -2115,7 +2134,7 @@ bool RTK_WIFI::stationConnectAP()
         {
             if (settings.debugWifiState)
                 systemPrintf("WIFI failed to connect to SSID %s with password %s\r\n", _staRemoteApSsid,
-                             _staRemoteApPassword);
+                             secretMask(_staRemoteApPassword));
             break;
         }
         if (settings.debugWifiState)
@@ -3046,7 +3065,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
             // Display the soft AP status
             systemPrintf("WiFi: Soft AP online, SSID: %s (%s)%s%s\r\n", _apSsid ? _apSsid : "",
                          _apIpAddress.toString().c_str(), wifiSoftApPassword ? ", Password: " : "",
-                         wifiSoftApPassword ? wifiSoftApPassword : "");
+                         secretMask(wifiSoftApPassword));
         }
 
         //****************************************

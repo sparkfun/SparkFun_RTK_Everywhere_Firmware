@@ -355,8 +355,15 @@ void menuSystem()
         }
         else if (incoming == 'W')
         {
-            forceSystemStateUpdate = true; // Immediately go to this new state
-            changeState(STATE_WEB_CONFIG_NOT_STARTED);
+            // Web Config's AP is open, so it may only be started by someone holding the unit: from the
+            // buttons or the USB serial port, not from a menu running over Bluetooth or TCP
+            if (readEndpoint != PRINT_ENDPOINT_SERIAL)
+                systemPrintln("Web Config can only be started from the buttons or the USB serial port");
+            else
+            {
+                forceSystemStateUpdate = true; // Immediately go to this new state
+                changeState(STATE_WEB_CONFIG_NOT_STARTED);
+            }
         }
         else if (incoming == 'S' && present.fastPowerOff == true)
         {
