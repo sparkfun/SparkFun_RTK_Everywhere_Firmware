@@ -1182,7 +1182,7 @@ bool loadSystemSettingsFromFileSD(char *fileName,
                                 settings.debugSettings = false;
                             }
                             line[strlen(line) - 1] = 0; // Remove \n for printing
-                            systemPrintf("Failed to parse SD:%s line %d: %s\r\n", fileName, lineNumber, line);
+                            nvmPrintParseFailure("SD", fileName, lineNumber, line);
                             if (lineNumber == 0)
                             {
                                 // If we can't read the first line of the settings file, give up
@@ -1378,7 +1378,7 @@ bool loadSystemSettingsFromFileLFS(char *fileName,
                         settings.debugSettings = false;
                     }
                     line[strlen(line) - 1] = 0; // Remove \n for printing
-                    systemPrintf("Failed to parse LFS:%s line %d: %s\r\n", fileName, lineNumber, line);
+                    nvmPrintParseFailure("LFS", fileName, lineNumber, line);
                     if (lineNumber == 0)
                     {
                         // If we can't read the first line of the settings file, give up
@@ -1560,6 +1560,28 @@ bool printSystemSettingsFromFileLFS(char *fileName)
     return (status);
 }
 
+// Report a settings file line that could not be parsed. Lines are settingName=value; the value of a password or
+// key is not printed, and neither is a line without '=', since it could be part of one.
+void nvmPrintParseFailure(const char *fileSystem, const char *fileName, int lineNumber, const char *line)
+{
+    const char *equals = strchr(line, '=');
+    if (equals == nullptr)
+    {
+        systemPrintf("Failed to parse %s:%s line %d: no '=' in the line\r\n", fileSystem, fileName, lineNumber);
+        return;
+    }
+
+    char settingName[100];
+    size_t nameLength = equals - line;
+    if (nameLength >= sizeof(settingName))
+        nameLength = sizeof(settingName) - 1;
+    memcpy(settingName, line, nameLength);
+    settingName[nameLength] = 0;
+
+    systemPrintf("Failed to parse %s:%s line %d: %s=%s\r\n", fileSystem, fileName, lineNumber, settingName,
+                 commandIsSecretSetting(settingName) ? secretMask(equals + 1) : equals + 1);
+}
+
 //----------------------------------------
 // Convert a given line from file into a settingName and value
 // Sets the setting if the name is known
@@ -1686,7 +1708,8 @@ bool parseLine(const char *theLine, struct Settings * tempSettings)
     bool knownSetting = false;
 
     if (settings.debugSettings)
-        systemPrintf("settingName: %s - value: %s - d: %0.9f\r\n", settingName, settingString, d);
+        systemPrintf("settingName: %s - value: %s - d: %0.9f\r\n", settingName,
+                     commandIsSecretSetting(settingName) ? secretMask(settingString) : settingString, d);
 
     // Exceptions:
     if (strcmp(settingName, "sizeOfSettings") == 0)
