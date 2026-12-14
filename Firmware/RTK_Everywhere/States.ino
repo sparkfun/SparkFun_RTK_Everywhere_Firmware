@@ -18,10 +18,13 @@ static uint32_t fixedBaseStartLastTick = 0; // millis() of the last STATE_BASE_F
 
 // Web Config time limits. Web Config's AP has no password, so it closes on its own: the unit resets, as
 // Web Config's Exit and Reset does, and returns to its previous mode.
-static const uint32_t webConfigNoClientTimeout_ms = 10 * MILLISECONDS_IN_A_MINUTE; // No browser connected
+static const uint32_t webConfigNoBrowserTimeout_ms = 2 * MILLISECONDS_IN_A_MINUTE; // Time to join and open the page
+static const uint32_t webConfigBrowserGoneTimeout_ms = 60 * 1000;                 // After the browser disconnects
 static const uint32_t webConfigMaxSession_ms = 60 * MILLISECONDS_IN_A_MINUTE;      // Even with a browser connected
-static uint32_t webConfigStartTime;      // millis() when Web Config started
-static uint32_t webConfigLastClientTime; // millis() when a browser was last connected
+static uint32_t webConfigStartTime;        // millis() when Web Config started
+static uint32_t webConfigLastActivityTime; // millis() of the start, a device joining the AP, or a connected browser
+static bool webConfigBrowserSeen;          // A browser has connected since Web Config started
+static bool webConfigDeviceJoined;         // A device was on the AP at the last check
 
 // Base restart requests made when a base setting changes (ie, from the serial menu or the CLI). These are not made
 // with requestChangeState() because they only make sense if the unit is still operating as a base when the state
@@ -580,7 +583,9 @@ void stateUpdate()
             webServerStart(); // Start the webserver state machine for web config
 
             webConfigStartTime = millis();
-            webConfigLastClientTime = webConfigStartTime;
+            webConfigLastActivityTime = webConfigStartTime;
+            webConfigBrowserSeen = false;
+            webConfigDeviceJoined = false;
 
             RTK_MODE(RTK_MODE_WEB_CONFIG);
             changeState(STATE_WEB_CONFIG);
@@ -645,17 +650,26 @@ void stateUpdate()
                     otaReportedVersion[0] = '\0'; // Zero out the reported version
                 }
 
-                webConfigLastClientTime = millis();
+                webConfigLastActivityTime = millis();
+                webConfigBrowserSeen = true;
             }
 
-            // Close Web Config when no browser has been connected for a while, or after the maximum session
-            // time. Wait until any received settings are parsed and saved, and any firmware update finishes.
+            // A device joining the AP restarts the countdown, giving it time to open the page
+            if (wifiSoftApConnected && (webConfigDeviceJoined == false))
+                webConfigLastActivityTime = millis();
+            webConfigDeviceJoined = wifiSoftApConnected;
+
+            // Close Web Config when no browser connects soon enough, when the browser has been gone for a while,
+            // or after the maximum session time. Wait until any received settings are parsed and saved, and any
+            // firmware update finishes.
             if ((incomingSettingsSpot == 0) && (currentlyParsingData == false) &&
                 (apConfigFirmwareUpdateInProcess == false) && (Update.isRunning() == false))
             {
                 const char *reason = nullptr;
-                if ((millis() - webConfigLastClientTime) > webConfigNoClientTimeout_ms)
-                    reason = "no browser connected";
+                uint32_t idleTimeout_ms =
+                    webConfigBrowserSeen ? webConfigBrowserGoneTimeout_ms : webConfigNoBrowserTimeout_ms;
+                if ((millis() - webConfigLastActivityTime) > idleTimeout_ms)
+                    reason = webConfigBrowserSeen ? "browser disconnected" : "no browser connected";
                 else if ((millis() - webConfigStartTime) > webConfigMaxSession_ms)
                     reason = "maximum session time reached";
 

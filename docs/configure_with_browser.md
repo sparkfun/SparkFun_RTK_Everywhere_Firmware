@@ -191,7 +191,8 @@ Once settings are input, please press ‘Save Configuration’. This will valida
 
 To keep the configuration network from being left open, WiFi configuration ends on its own, as if ‘Exit and Reset’ had been pressed:
 
-- **10 minutes** after the last browser disconnects, or 10 minutes after WiFi configuration starts if no browser connects.
+- **2 minutes** after WiFi configuration starts if no browser connects. A phone or computer joining the configuration network restarts the 2 minutes, to allow time to open the page.
+- **60 seconds** after the browser disconnects, for example when the page is closed or the phone leaves the network.
 - **60 minutes** after WiFi configuration starts, even if a browser is still connected.
 
 Settings that were saved with ‘Save Configuration’ are kept. Changes that were not saved are lost, so save often during a long session. A firmware update that is in progress is allowed to finish first. To continue configuring, start WiFi configuration again.
