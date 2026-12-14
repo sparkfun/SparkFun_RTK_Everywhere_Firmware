@@ -56,6 +56,7 @@ static const char *const webConfigKnownDefaultNames[] = {
     "lg290pRtkReliabilityLevel",
     "loraCoordinationFrequency",
     "loraSerialInteractionTimeout",
+    "loraTransmitGain",
     "maxLogLength",
     "maxLogTime",
     "measurementScale",
@@ -101,7 +102,9 @@ static const char *const webConfigKnownDefaultNames[] = {
     "udpOverWiFiStation",
     "udpServerPort",
     "um980FixedBaseLLHSubtractSeparation",
+    "usbSerialBaud",
     "useMSM7",
+    "wifiChannel",
     "wifiConfigOverAP",
     "wifiNetwork_",
 };

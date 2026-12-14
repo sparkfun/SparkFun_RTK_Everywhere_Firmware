@@ -794,6 +794,15 @@ const SETTINGS_DEFAULTS = {
       "Torch"
     ]
   },
+  "loraTransmitGain": {
+    "default": 10,
+    "platforms": [
+      "FPL",
+      "FPM",
+      "FPX",
+      "Torch"
+    ]
+  },
   "maxLogLength": {
     "default": 1440,
     "platforms": [
@@ -1588,12 +1597,38 @@ const SETTINGS_DEFAULTS = {
       "Torch"
     ]
   },
+  "usbSerialBaud": {
+    "default": 115200,
+    "platforms": [
+      "EVK",
+      "FPL",
+      "FPM",
+      "FPX",
+      "FacetX5",
+      "Postcard",
+      "TX2",
+      "Torch"
+    ]
+  },
   "useMSM7": {
     "default": false,
     "platforms": [
       "FPL",
       "Postcard",
       "TX2"
+    ]
+  },
+  "wifiChannel": {
+    "default": 1,
+    "platforms": [
+      "EVK",
+      "FPL",
+      "FPM",
+      "FPX",
+      "FacetX5",
+      "Postcard",
+      "TX2",
+      "Torch"
     ]
   },
   "wifiConfigOverAP": {

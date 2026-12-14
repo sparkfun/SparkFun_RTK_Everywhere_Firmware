@@ -1762,6 +1762,28 @@ void settingsToDefaults()
 }
 
 //----------------------------------------
+// Name of the current GNSS solution, used by the rover accuracy print and the Web Config page
+//----------------------------------------
+const char *gnssSolutionName()
+{
+    if ((online.gnss == false) || (gnss == nullptr))
+        return "No Fix";
+    if (gnss->isRTKFix() == true)
+        return "RTK Fix";
+    if (gnss->isPppConverged() == true) // Before RTK Float: a converged PPP solution may report as Float
+        return "PPP Converged";
+    if (gnss->isRTKFloat() == true)
+        return "RTK Float";
+    if (gnss->isPppConverging() == true)
+        return "PPP Converging";
+    if (gnss->isDgpsFixed() == true)
+        return "DGPS Fix";
+    if (gnss->isFixed() == true)
+        return "3D Fix";
+    return "No Fix";
+}
+
+//----------------------------------------
 // Periodically print information if enabled
 //----------------------------------------
 void printReports()
@@ -1800,25 +1822,8 @@ void printReports()
                 const char *hpaUnits =
                     getHpaUnits(hpa, modifiedHpa, sizeof(modifiedHpa), 3, true); // Returns string of the HPA units
 
-                systemPrintf("Rover Accuracy (%s): %s, SIV: %d GNSS State: ", hpaUnits, modifiedHpa,
-                             gnss->getSatellitesInView());
-
-                if (gnss->isRTKFix() == true)
-                    systemPrint("RTK Fix");
-                else if (gnss->isPppConverged() == true) // Before RTK Float: a converged PPP solution may report as Float
-                    systemPrint("PPP Converged");
-                else if (gnss->isRTKFloat() == true)
-                    systemPrint("RTK Float");
-                else if (gnss->isPppConverging() == true)
-                    systemPrint("PPP Converging");
-                else if (gnss->isDgpsFixed() == true)
-                    systemPrint("DGPS Fix");
-                else if (gnss->isFixed() == true)
-                    systemPrint("3D Fix");
-                else
-                    systemPrint("No Fix");
-
-                systemPrintln();
+                systemPrintf("Rover Accuracy (%s): %s, SIV: %d GNSS State: %s\r\n", hpaUnits, modifiedHpa,
+                             gnss->getSatellitesInView(), gnssSolutionName());
             }
 
             // If we are in base mode, display SIV only

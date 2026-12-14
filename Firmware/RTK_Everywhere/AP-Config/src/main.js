@@ -22,6 +22,7 @@ var fixedLat = 0;
 var fixedLong = 0;
 var platformPrefix = "";
 var facetFPGNSS = "";
+var gnssHasFix = false;
 var tiltOnline = false; // A tilt sensor is online: with tilt compensation the rate must stay at 5Hz or faster
 var geodeticLat = 40.01;
 var geodeticLon = -105.19;
@@ -626,6 +627,10 @@ function parseIncoming(msg) {
             ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
             ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
             if (facetFPGNSS == "Mosaic-X5") {
+                // RINEX is logged by the mosaic-X5 to its own internal microSD card
+                ge("enableLoggingRINEXLabel").innerHTML = "Enable RINEX Logging to Internal microSD";
+                setInfoText("enableLoggingRINEXInfoText", "Log RINEX observation files to the mosaic-X5's internal microSD card (not the removable card), for post-processing (PPK) or submitting to a service such as OPUS. Choose the observation interval and how long each file covers. Default: Disabled");
+
                 // The mosaic-X5 outputs GNSS data on its own USB port. The ESP32 forwards it to the EXT connector.
                 setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. When 'Enable Serial Console on EXT' is on, it is also sent over the EXT connector instead of status messages. Default: Disabled");
             }
@@ -806,6 +811,17 @@ function parseIncoming(msg) {
         else if (id.includes("ecefZ")) {
             ecefZ = val;
             ge(id).innerHTML = val;
+        }
+        else if (id == "gnssSolution") {
+            ge(id).innerHTML = val;
+            gnssHasFix = (val != "No Fix");
+            ge("baseAssistButton").disabled = !gnssHasFix;
+        }
+        else if (id == "gnssHorizontalAccuracy") {
+            ge(id).innerHTML = gnssHasFix ? val : "-";
+        }
+        else if (id == "baseAssistFailed") {
+            baseAssistFailed();
         }
         else if (id.includes("espnowPeerCount")) {
             if (val > 0)
@@ -1604,6 +1620,7 @@ function validateFields() {
     checkElementString("wifiNetwork_2Password", 0, 49, "Must be 0 to 49 characters", "collapseWiFiConfig");
     checkElementString("wifiNetwork_3SSID", 0, 49, "Must be 0 to 49 characters", "collapseWiFiConfig");
     checkElementString("wifiNetwork_3Password", 0, 49, "Must be 0 to 49 characters", "collapseWiFiConfig");
+    checkElementValue("wifiChannel", 1, 14, "Must be 1 to 14", "collapseWiFiConfig");
 
     //TCP/UDP Config
     if (ge("enableTcpClient").checked == true) {
@@ -1623,6 +1640,8 @@ function validateFields() {
     //Radio Config
     if (ge("enableLora").checked == true) {
         checkElementValue("loraCoordinationFrequency", 903, 927, "Must be 903 to 927", "collapseRadioConfig");
+
+        checkElementValue("loraTransmitGain", 0, 13, "Must be 0 to 13", "collapseRadioConfig");
 
         if (platformPrefix == "Torch")
             checkElementValue("loraSerialInteractionTimeout", 10, 600, "Must be 10 to 600", "collapseRadioConfig");
@@ -2290,6 +2309,32 @@ function startNewLog() {
     websocket.send("startNewLog,1,");
 }
 
+// Base Assist: the firmware saves the current position as the fixed base, then resets into Base mode
+function baseAssistStart() {
+    clearError("baseAssistError");
+    hide("baseAssistButton");
+    show("baseAssistConfirm");
+}
+
+function baseAssistCancel() {
+    hide("baseAssistConfirm");
+    show("baseAssistButton");
+}
+
+function baseAssistConfirm() {
+    hide("baseAssistConfirm");
+    show("baseAssistButton");
+    hide("mainPage");
+    show("resetInProcess");
+    websocket.send("baseAssist,1,");
+}
+
+function baseAssistFailed() {
+    hide("resetInProcess");
+    show("mainPage");
+    showError("baseAssistError", "No GNSS fix: position not saved");
+}
+
 function exitConfig() {
     hide("mainPage");
     show("resetInProcess");
@@ -2691,6 +2736,17 @@ function showHideLoggingDetails() {
         }
         else {
             hide("enableLoggingDetailsMosaic");
+        }
+    }
+    else if ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5")) {
+        // Facet FP mosaic: 'Log to SD Card' is the removable card on the ESP32. RINEX goes to the mosaic-X5's
+        // internal card and has its own enable, so it is always shown.
+        show("enableLoggingDetailsMosaic");
+        if (ge("enableLogging").checked) {
+            show("enableLoggingDetails");
+        }
+        else {
+            hide("enableLoggingDetails");
         }
     }
     else {

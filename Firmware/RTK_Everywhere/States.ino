@@ -45,6 +45,57 @@ void stateRequestFixedBaseReapply()
     fixedBaseReapplyRequested = true;
 }
 
+// Base Assist: make the current position the fixed base position
+// Called when entering STATE_BASE_ASSIST_NOT_STARTED, and by Web Config's Base Assist button, which captures the
+// position before the reset so the precision of an RTK Fix or a converged PPP solution is kept
+// The caller must check for a fix first: without one the position is zero
+// The settings are changed in RAM only; the caller records them
+void baseAssistCapturePosition()
+{
+    // Copy current position into fixed base position
+    settings.fixedBase = true;
+    if (settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
+    {
+        settings.fixedLat = gnss->getLatitude();
+        settings.fixedLong = gnss->getLongitude();
+
+        // See issue #809
+        // gnss->getAltitude() will always return Height above ellipsoid
+        // even if the underlying library getAltitude does not
+        settings.fixedAltitude = gnss->getAltitude();
+
+        // Subtract the antennaHeight and antennaPhaseCenter
+        // settings.fixedAltitude is the pole tip altitude, not the GNSS antenna altitude
+        settings.fixedAltitude -= ((settings.antennaHeight_mm + settings.antennaPhaseCenter_mm) / 1000.0);
+
+        systemPrint("Switching to Fixed Base mode using:");
+        systemPrint(" Lat: ");
+        systemPrint(settings.fixedLat, haeNumberOfDecimals);
+        systemPrint(", Lon: ");
+        systemPrint(settings.fixedLong, haeNumberOfDecimals);
+        systemPrint(", Alt: ");
+        systemPrintln(settings.fixedAltitude, 4);
+    }
+    else
+    {
+        double ecefX = 0;
+        double ecefY = 0;
+        double ecefZ = 0;
+        // Don't subtract antennaHeight_mm + antennaPhaseCenter_mm
+        geodeticToEcef(gnss->getLatitude(), gnss->getLongitude(), gnss->getAltitude(), &ecefX, &ecefY, &ecefZ);
+        settings.fixedEcefX = ecefX;
+        settings.fixedEcefY = ecefY;
+        settings.fixedEcefZ = ecefZ;
+
+        systemPrint("Switching to Fixed Base mode using ECEF: ");
+        systemPrint(settings.fixedEcefX, 4);
+        systemPrint(",");
+        systemPrint(settings.fixedEcefY, 4);
+        systemPrint(",");
+        systemPrintln(settings.fixedEcefZ, 4);
+    }
+}
+
 // Given the current state, see if conditions have moved us to a new state
 // A user pressing the mode button (change between rover/base) is handled by buttonCheckTask()
 void stateUpdate()
@@ -289,47 +340,7 @@ void stateUpdate()
                 return;
 
             // Copy current position into fixed base position
-            settings.fixedBase = true;
-            if (settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
-            {
-                settings.fixedLat = gnss->getLatitude();
-                settings.fixedLong = gnss->getLongitude();
-
-                // See issue #809
-                // gnss->getAltitude() will always return Height above ellipsoid
-                // even if the underlying library getAltitude does not
-                settings.fixedAltitude = gnss->getAltitude();
-
-                // Subtract the antennaHeight and antennaPhaseCenter
-                // settings.fixedAltitude is the pole tip altitude, not the GNSS antenna altitude
-                settings.fixedAltitude -= ((settings.antennaHeight_mm + settings.antennaPhaseCenter_mm) / 1000.0);
-
-                systemPrint("Switching to Fixed Base mode using:");
-                systemPrint(" Lat: ");
-                systemPrint(settings.fixedLat, haeNumberOfDecimals);
-                systemPrint(", Lon: ");
-                systemPrint(settings.fixedLong, haeNumberOfDecimals);
-                systemPrint(", Alt: ");
-                systemPrintln(settings.fixedAltitude, 4);
-            }
-            else
-            {
-                double ecefX = 0;
-                double ecefY = 0;
-                double ecefZ = 0;
-                // Don't subtract antennaHeight_mm + antennaPhaseCenter_mm
-                geodeticToEcef(gnss->getLatitude(), gnss->getLongitude(), gnss->getAltitude(), &ecefX, &ecefY, &ecefZ);
-                settings.fixedEcefX = ecefX;
-                settings.fixedEcefY = ecefY;
-                settings.fixedEcefZ = ecefZ;
-
-                systemPrint("Switching to Fixed Base mode using ECEF: ");
-                systemPrint(settings.fixedEcefX, 4);
-                systemPrint(",");
-                systemPrint(settings.fixedEcefY, 4);
-                systemPrint(",");
-                systemPrintln(settings.fixedEcefZ, 4);
-            }
+            baseAssistCapturePosition();
 
             // STATE_BASE_NOT_STARTED will record settings for next POR
 

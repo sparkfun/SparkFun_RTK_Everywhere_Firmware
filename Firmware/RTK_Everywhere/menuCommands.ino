@@ -2202,6 +2202,36 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
 
         ESP.restart();
     }
+    else if (strcmp(settingName, "baseAssist") == 0)
+    {
+        // Web Config's Base Assist button. Capture the position now, before the reset, so the precision of an
+        // RTK Fix or a converged PPP solution is kept: the unit then starts as a fixed base, which needs no
+        // corrections. Web Config stopped the NTRIP Client when it started, so an RTK Fix from NTRIP lasts only
+        // until the receiver's corrections age out; the page shows the solution type before the user confirms.
+        knownSetting = true;
+        if (inWebConfigMode())
+        {
+            if ((online.gnss == false) || (gnss->isFixed() == false))
+            {
+                systemPrintln("Base Assist: no GNSS fix, position not captured");
+                webServerSendString((char *)"baseAssistFailed,1,");
+            }
+            else
+            {
+                systemPrintf("Base Assist: using the %s position\r\n", gnssSolutionName());
+                baseAssistCapturePosition();
+                baseCasterDisableOverride();
+                settings.lastState = STATE_BASE_NOT_STARTED; // Start as a fixed base after the reset
+                recordSystemSettings();
+
+                webServerSendString((char *)"confirmReset,1,");
+                delay(500); // Allow for delivery
+
+                systemPrintln("Reset after Base Assist");
+                ESP.restart();
+            }
+        }
+    }
 
     // setProfile was used in the original Web Config interface
     else if (strcmp(settingName, "setProfile") == 0)
@@ -3287,6 +3317,10 @@ void createSettingsString(char *newSettings)
     stringRecord(newSettings, "ecefY", ecefY, 3);
     stringRecord(newSettings, "ecefZ", ecefZ, 3);
 
+    // Current solution, shown with Base Assist
+    stringRecord(newSettings, "gnssSolution", gnssSolutionName());
+    stringRecord(newSettings, "gnssHorizontalAccuracy", (double)gnss->getHorizontalAccuracy(), 3);
+
     // Radio / ESP-NOW settings
     char radioMAC[18]; // Send radio MAC
     snprintf(radioMAC, sizeof(radioMAC), "%02X:%02X:%02X:%02X:%02X:%02X", wifiMACAddress[0], wifiMACAddress[1],
@@ -3935,6 +3969,7 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
     else
     {
         const char *table[] = {
+            "baseAssist",
             "baseTypeFixed",
             "baseTypeSurveyIn",
             "checkNewFirmware",

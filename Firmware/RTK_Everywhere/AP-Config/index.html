@@ -843,6 +843,30 @@
             <div class="collapse" id="collapseBaseConfig">
                 <div class="card card-body">
 
+                    <div id="baseAssistSection" class="mb-2">
+                        <label>Base Assist</label>
+                        <span class="tt" data-bs-placement="right"
+                            title="Make the current position the fixed base position, then reset into fixed Base mode. Use it when the receiver already has a precise position (RTK Fix or PPP Converged) and you want to send corrections from this spot without a survey-in. The position is saved when you confirm, so the reset does not lose it. Antenna height and APC are subtracted: save those first. NTRIP corrections stop while Web Config is open, so an RTK Fix from NTRIP may drop to Float: check the solution below first.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                        <div class="small mt-1">
+                            Solution: <span id="gnssSolution" style="display:inline;">No Fix</span>,
+                            horizontal accuracy: <span id="gnssHorizontalAccuracy" style="display:inline;">-</span>m
+                        </div>
+                        <button type="button" id="baseAssistButton" class="btn btn-primary mt-2"
+                            onClick="baseAssistStart()" disabled>Use Current Position as Fixed Base</button>
+                        <div id="baseAssistConfirm" class="mt-2" style="display:none">
+                            <span class="small">Save the current position as the fixed base and reset into Base mode?
+                                Unsaved changes on this page are lost.</span><br>
+                            <button type="button" id="baseAssistConfirmButton" class="btn btn-danger mt-1"
+                                onClick="baseAssistConfirm()">Confirm</button>
+                            <button type="button" id="baseAssistCancelButton" class="btn btn-secondary mt-1"
+                                onClick="baseAssistCancel()">Cancel</button>
+                        </div>
+                        <p id="baseAssistError" class="inlineError"></p>
+                        <hr>
+                    </div>
+
                     <div id="surveyInRadio">
                         <input type="radio" id="baseTypeSurveyIn" name="baseType" value="0" class="form-radio" checked>
                         <label for="baseTypeSurveyIn">Survey-In</label>
@@ -1701,6 +1725,19 @@
                             </div>
                         </div>
 
+                        <!-- Always show USB serial baud rate -->
+                        <div id="usbSerialBaudDropdown" class="mt-3 mb-2">
+                            <label for="usbSerialBaud">USB Serial Baud Rate: </label>
+                            <select name="usbSerialBaud" id="usbSerialBaud" class="form-dropdown">
+                                <option value="115200">115200</option>
+                                <option value="921600">921600</option>
+                            </select>
+                            <span class="tt" data-bs-placement="right"
+                                title="The rate of the USB serial console. Choose 921600 to pass GNSS data over USB at high fix rates. The unit always starts at 115200 and prints the rate it is changing to, so set your terminal to match. Default: 115200bps">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </div>
+
                         <!-- Always show Enable GNSS output over USB -->
                         <div class="form-check mt-3">
                             <label class="form-check-label" for="enableGnssToUsbSerial" id="enableGnssToUsbSerialLabel">Enable GNSS
@@ -1812,6 +1849,19 @@
                         title="In AP mode, the device will broadcast as an access point called RTK-Config. In WiFi mode, the device will connect to local WiFi and be configurable on the displayed IP address.">
                         <span class="icon-info-circle text-primary ms-2"></span>
                     </span>
+                </div>
+
+                <div class="form-group row mt-3">
+                    <label for="wifiChannel" class="col-sm-5 col-6 col-form-label">Default WiFi Channel:
+                        <span class="tt" data-bs-placement="right"
+                            title="A rover using ESP-NOW must be on the same channel as the base. Only change this if the base uses ESP-NOW and WiFi at the same time: set it to the channel the base uses for its WiFi network. A unit connected to WiFi uses its network's channel and saves it here. Default: 1. Limits: 1 to 14.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                    </label>
+                    <div class="col-sm-3 col-4">
+                        <input type="number" class="form-control" id="wifiChannel">
+                        <p id="wifiChannelError" class="inlineError"></p>
+                    </div>
                 </div>
 
             </div>
@@ -2034,6 +2084,18 @@
                         <div class="col-sm-4 col-5 ms-3 form-group">
                             <input type="number" class="form-control mb-2" id="loraCoordinationFrequency">
                             <p id="loraCoordinationFrequencyError" class="inlineError"></p>
+                        </div>
+
+                        <div class="form-check">
+                            Transmit Gain (dB):
+                            <span class="tt" data-bs-placement="right"
+                                title="The LoRa radio's transmit power. Raise it for more range; lower it to save battery when the radios are close together. Default: 10dB. Limits: 0 to 13dB.">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </div>
+                        <div class="col-sm-4 col-5 ms-3 form-group">
+                            <input type="number" class="form-control mb-2" id="loraTransmitGain">
+                            <p id="loraTransmitGainError" class="inlineError"></p>
                         </div>
 
                         <div id="loraSerialInteractionTimeoutConfig" class="collapse mb-2" style="display:none">
@@ -2370,10 +2432,10 @@
                     <div id="enableLoggingDetailsMosaic" class="collapse mb-2">
 
                         <div class="form-check mb-2 mt-3 box-margin20">
-                            <label class="form-check-label" for="enableLoggingRINEX">Enable RINEX Logging</label>
+                            <label class="form-check-label" for="enableLoggingRINEX" id="enableLoggingRINEXLabel">Enable RINEX Logging</label>
                             <input class="form-check-input" type="checkbox" value="" id="enableLoggingRINEX" unchecked>
-                            <span class="tt" data-bs-placement="right"
-                                title="If enabled, RINEX data will be logged to SD with the chosen interval and file duration.">
+                            <span class="tt" data-bs-placement="right" id="enableLoggingRINEXInfoText"
+                                title="Log RINEX observation files to the microSD card, for post-processing (PPK) or submitting to a service such as OPUS. Choose the observation interval and how long each file covers. Default: Disabled">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
