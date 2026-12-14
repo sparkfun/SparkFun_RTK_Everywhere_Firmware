@@ -1668,9 +1668,14 @@ static esp_err_t webServerHandlerWebSockets(httpd_req_t *req)
         }
         systemPrintf("WebServer: Packet: %p, %d bytes, type: %d%s%s%s\r\n", ws_pkt.payload, length, ws_pkt.type,
                      pktType ? " (" : "", pktType ? pktType : "", pktType ? ")" : "");
-        if (length > 0x40)
-            length = 0x40;
-        dumpBuffer(ws_pkt.payload, length);
+        // Text frames carry the settings from the page, passwords included. They are printed per setting, with
+        // passwords masked, when they are parsed.
+        if (ws_pkt.type != HTTPD_WS_TYPE_TEXT)
+        {
+            if (length > 0x40)
+                length = 0x40;
+            dumpBuffer(ws_pkt.payload, length);
+        }
     }
 
     if (ws_pkt.type == HTTPD_WS_TYPE_TEXT)

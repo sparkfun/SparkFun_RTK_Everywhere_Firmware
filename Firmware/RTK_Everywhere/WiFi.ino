@@ -2095,11 +2095,25 @@ bool RTK_WIFI::softApSetSsidPassword(const char *ssid, const char *password)
     // Local firmware update and Web Config: allow only one device to connect. Web Config's AP is open (no
     // password), so a second device can't join while the user is configuring the unit. Channel 1 and 4
     // connections are the create() defaults.
-    created = WiFi.AP.create(ssid, password, 1, 0, (otaLocalApActive || inWebConfigMode()) ? 1 : 4);
+    bool oneDevice = otaLocalApActive || inWebConfigMode();
+    created = WiFi.AP.create(ssid, password, 1, 0, oneDevice ? 1 : 4);
     if (!created)
         systemPrintf("ERROR: Failed to set soft AP SSID and Password!\r\n");
-    else if (settings.debugWifiState)
-        systemPrintf("WiFi AP: SSID: %s%s%s\r\n", ssid, password ? ", Password: " : "", secretMask(password));
+    else
+    {
+        if (settings.debugWifiState)
+            systemPrintf("WiFi AP: SSID: %s%s%s\r\n", ssid, password ? ", Password: " : "", secretMask(password));
+
+        // A device that leaves without disconnecting (a phone that walks away or switches networks) keeps the
+        // only slot until the AP's inactivity timeout, 300 seconds by default. With one device allowed, free the
+        // slot sooner. A connected browser receives page updates every second, so it is never idle this long.
+        uint16_t inactiveSeconds = oneDevice ? 30 : 300;
+        esp_err_t status = esp_wifi_set_inactive_time(WIFI_IF_AP, inactiveSeconds);
+        if (status != ESP_OK)
+            systemPrintf("WARNING: Failed to set the soft AP inactive time, error: %s\r\n", esp_err_to_name(status));
+        else if (settings.debugWifiState)
+            systemPrintf("WiFi AP: Inactive devices removed after %d seconds\r\n", inactiveSeconds);
+    }
     return created;
 }
 
