@@ -229,6 +229,7 @@ void ntpServerStop() {}
 void ntripClientPrintStatus() {systemPrintln("**NTRIP Client not compiled**");}
 void ntripClientPushGGA(const char * ggaString) {}
 void ntripClientStop(bool clientAllocated) {online.ntripClient = false;}
+bool ntripClientKeepForWebConfig() {return false;}
 void ntripClientUpdate() {}
 void ntripClientValidateTables() {}
 void ntripClientSettingsChanged() {}

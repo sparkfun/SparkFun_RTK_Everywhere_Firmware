@@ -2206,8 +2206,8 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
     {
         // Web Config's Base Assist button. Capture the position now, before the reset, so the precision of an
         // RTK Fix or a converged PPP solution is kept: the unit then starts as a fixed base, which needs no
-        // corrections. Web Config stopped the NTRIP Client when it started, so an RTK Fix from NTRIP lasts only
-        // until the receiver's corrections age out; the page shows the solution type before the user confirms.
+        // corrections. A rover's NTRIP Client keeps running in Web Config, so its RTK Fix is kept until now.
+        // The page shows the solution type before the user confirms.
         knownSetting = true;
         if (inWebConfigMode())
         {

@@ -586,8 +586,12 @@ void stateUpdate()
             wifiEspNowOff(__FILE__, __LINE__);
 
             // The GNSS UART task is left running to allow GNSS receivers to obtain LLh data for 1Hz page updates
-            // Stop any running NTRIP Client or Server
-            ntripClientStop(true); // Do not allocate new wifiClient
+            // A rover's NTRIP Client keeps running so its corrections continue (RTK Fix kept, for Base Assist).
+            // Stop any other NTRIP Client, and any NTRIP Server
+            if (ntripClientKeepForWebConfig())
+                systemPrintln("Web Config: NTRIP Client left running");
+            else
+                ntripClientStop(true); // Do not allocate new wifiClient
             for (int serverIndex = 0; serverIndex < NTRIP_SERVER_MAX; serverIndex++)
                 ntripServerStop(serverIndex, true); // Do not allocate new wifiClient
 

@@ -182,6 +182,10 @@ const RtkMode_t ntripClientMode = RTK_MODE_ROVER | RTK_MODE_BASE_SURVEY_IN;
 NetworkClient *ntripClient;
 static volatile uint8_t ntripClientState = NTRIP_CLIENT_OFF;
 
+// Set when Web Config starts while the rover's NTRIP Client is running. The client keeps running in Web Config so
+// the corrections continue: an RTK Fix is kept, and Base Assist can capture it
+static bool ntripClientKeepInWebConfig = false;
+
 // Throttle the time between connection attempts
 // ms - Max of 4,294,967,295 or 4.3M seconds or 71,000 minutes or 1193 hours or 49 days between attempts
 static int ntripClientConnectionAttempts; // Count the number of connection attempts between restarts
@@ -357,6 +361,16 @@ bool ntripClientConnectLimitReached()
         systemPrintln("NTRIP Client connection attempts exceeded!");
     return limitReached;
 }
+//----------------------------------------
+// Called when Web Config starts. Keep the NTRIP Client running if the rover is using it, so the corrections
+// continue while Web Config is open. Returns true if the client is kept
+//----------------------------------------
+bool ntripClientKeepForWebConfig()
+{
+    ntripClientKeepInWebConfig = EQ_RTK_MODE(RTK_MODE_ROVER) && (ntripClientState != NTRIP_CLIENT_OFF);
+    return ntripClientKeepInWebConfig;
+}
+
 
 //----------------------------------------
 // Determine if the NTRIP client may be enabled
@@ -370,7 +384,8 @@ bool ntripClientEnabled(const char **line)
         enabled = false;
 
         // Verify the operating mode
-        if (NEQ_RTK_MODE(ntripClientMode))
+        if (NEQ_RTK_MODE(ntripClientMode) &&
+            ((ntripClientKeepInWebConfig == false) || NEQ_RTK_MODE(RTK_MODE_WEB_CONFIG)))
         {
             if (line)
                 *line = ", Wrong mode!";

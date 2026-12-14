@@ -846,7 +846,7 @@
                     <div id="baseAssistSection" class="mb-2">
                         <label>Base Assist</label>
                         <span class="tt" data-bs-placement="right"
-                            title="Make the current position the fixed base position, then reset into fixed Base mode. Use it when the receiver already has a precise position (RTK Fix or PPP Converged) and you want to send corrections from this spot without a survey-in. The position is saved when you confirm, so the reset does not lose it. Antenna height and APC are subtracted: save those first. NTRIP corrections stop while Web Config is open, so an RTK Fix from NTRIP may drop to Float: check the solution below first.">
+                            title="Make the current position the fixed base position, then reset into fixed Base mode. Use it when the receiver already has a precise position (RTK Fix or PPP Converged) and you want to send corrections from this spot without a survey-in. The position is saved when you confirm, so the reset does not lose it. Antenna height and APC are subtracted: save those first. A rover's NTRIP corrections continue while Web Config is open. Check the solution below before you confirm.">
                             <span class="icon-info-circle text-primary ms-2"></span>
                         </span>
                         <div class="small mt-1">
@@ -2089,7 +2089,7 @@
                         <div class="form-check">
                             Transmit Gain (dB):
                             <span class="tt" data-bs-placement="right"
-                                title="The LoRa radio's transmit power. Raise it for more range; lower it to save battery when the radios are close together. Default: 10dB. Limits: 0 to 13dB.">
+                                title="The LoRa radio's transmit power. A higher number increases the transmission range. A lower number saves battery when the radios are close together. Default: 10dB. Limits: 0 to 13dB.">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
