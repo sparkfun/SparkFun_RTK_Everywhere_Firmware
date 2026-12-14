@@ -3187,15 +3187,15 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
             {
                 if (settings.debugWifiState && _verbose)
                     systemPrintf("Calling esp_wifi_set_channel\r\n");
-                status = esp_wifi_set_channel(primaryChannel, secondaryChannel);
+                status = esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE);
                 if (status != ESP_OK)
                 {
-                    systemPrintf("ERROR: Failed to set WiFi primary channel to %d, status: %d\r\n", primaryChannel,
+                    systemPrintf("ERROR: Failed to set WiFi primary channel to %d, status: %d\r\n", wifiChannel,
                                  status);
                     break;
                 }
                 if (settings.debugWifiState)
-                    systemPrintf("WiFi: Set channel %d\r\n", primaryChannel);
+                    systemPrintf("WiFi: Set channel %d\r\n", wifiChannel);
             }
             _started = _started | WIFI_EN_SET_CHANNEL;
         }
