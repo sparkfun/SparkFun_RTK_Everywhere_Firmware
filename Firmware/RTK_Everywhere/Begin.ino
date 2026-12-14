@@ -1356,7 +1356,22 @@ void beginFS()
 {
     if (online.fs == false)
     {
-        if (LittleFS.begin(true) == false) // Format LittleFS if begin fails
+        // Formatting erases every settings profile and stored key, so only format when the file system
+        // can't be mounted twice in a row
+        bool mounted = LittleFS.begin(false);
+        if (mounted == false)
+        {
+            delay(10);
+            mounted = LittleFS.begin(false);
+        }
+        if (mounted == false)
+        {
+            systemPrintln("Error: LittleFS is damaged and is being formatted. Settings and passwords stored on "
+                          "this device are lost.");
+            mounted = LittleFS.begin(true);
+        }
+
+        if (mounted == false)
         {
             systemPrintln("Error: LittleFS not online");
         }
