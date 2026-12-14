@@ -1805,10 +1805,10 @@ void printReports()
 
                 if (gnss->isRTKFix() == true)
                     systemPrint("RTK Fix");
+                else if (gnss->isPppConverged() == true) // Before RTK Float: a converged PPP solution may report as Float
+                    systemPrint("PPP Converged");
                 else if (gnss->isRTKFloat() == true)
                     systemPrint("RTK Float");
-                else if (gnss->isPppConverged() == true)
-                    systemPrint("PPP Converged");
                 else if (gnss->isPppConverging() == true)
                     systemPrint("PPP Converging");
                 else if (gnss->isDgpsFixed() == true)

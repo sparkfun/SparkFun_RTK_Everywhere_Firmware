@@ -2066,6 +2066,8 @@ void tickerBluetoothLedUpdate()
 void tickerGnssLedUpdate()
 {
     static uint8_t ledCallCounter = 0; // Used to calculate a 50% or 10% on rate for blinking
+    static int gnssFadeLevel = 0;      // PWM level while fading
+    static int gnssFadeStep = 13;      // 0 to 255 in 20 steps: one second up, one second down at 20Hz
 
     ledCallCounter++;
     ledCallCounter %= gnssTaskUpdatesHz; // Wrap to X calls per 1 second
@@ -2074,20 +2076,38 @@ void tickerGnssLedUpdate()
     {
         // Update the GNSS LED according to our state
 
+        // Solid once RTK Fix is achieved
+        if (gnss->isRTKFix() == true)
+        {
+            ledcWrite(pin_gnssStatusLED, 255);
+        }
+
+        // Fade in and out once the PPP solution has converged. This is checked before RTK Float because
+        // the receiver may report a converged PPP solution as RTK Float.
+        else if (gnss->isPppConverged())
+        {
+            gnssFadeLevel += gnssFadeStep;
+            if (gnssFadeLevel >= 255)
+            {
+                gnssFadeLevel = 255;
+                gnssFadeStep = -gnssFadeStep;
+            }
+            else if (gnssFadeLevel <= 0)
+            {
+                gnssFadeLevel = 0;
+                gnssFadeStep = -gnssFadeStep;
+            }
+            ledcWrite(pin_gnssStatusLED, gnssFadeLevel);
+        }
+
         // Blinking during RTK Float or PPP Converging
-        if (gnss->isRTKFloat() == true || gnss->isPppConverging())
+        else if (gnss->isRTKFloat() == true || gnss->isPppConverging())
         {
             // Blink at a 500ms on, 500ms off.
             if (ledCallCounter >= 10)
                 ledcWrite(pin_gnssStatusLED, 255);
             else
                 ledcWrite(pin_gnssStatusLED, 0);
-        }
-
-        // Solid once RTK Fix is achieved, or PPP converges
-        else if (gnss->isRTKFix() == true || gnss->isPppConverged())
-        {
-            ledcWrite(pin_gnssStatusLED, 255);
         }
         else
         {
