@@ -348,6 +348,10 @@ function parseIncoming(msg) {
                 hide("ntpConfig");
                 show("portsConfig");
 
+                // Torch: the USB serial path (through U18 to the CH342) is not reliable at 921600. With only
+                // 115200 left, there is nothing to choose
+                hide("usbSerialBaudDropdown");
+
                 // No RADIO port on Torch
                 // No DATA port on Torch
                 hide("externalPortOptions");
