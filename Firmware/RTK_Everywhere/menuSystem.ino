@@ -575,11 +575,14 @@ void menuDebugHardware()
         systemPrintf("%s\r\n", settings.enablePrintRtcSync ? "Enabled" : "Disabled");
 
         // SD card
-        systemPrint("4) Print log file messages: ");
-        systemPrintf("%s\r\n", settings.enablePrintLogFileMessages ? "Enabled" : "Disabled");
+        if (present.microSd)
+        {
+            systemPrint("4) Print log file messages: ");
+            systemPrintf("%s\r\n", settings.enablePrintLogFileMessages ? "Enabled" : "Disabled");
 
-        systemPrint("5) Print log file status: ");
-        systemPrintf("%s\r\n", settings.enablePrintLogFileStatus ? "Enabled" : "Disabled");
+            systemPrint("5) Print log file status: ");
+            systemPrintf("%s\r\n", settings.enablePrintLogFileStatus ? "Enabled" : "Disabled");
+        }
 
         systemPrint("7) Print SD and UART buffer sizes: ");
         systemPrintf("%s\r\n", settings.enablePrintSDBuffers ? "Enabled" : "Disabled");
@@ -591,11 +594,15 @@ void menuDebugHardware()
         systemPrint("10) Print Correction Debugging: ");
         systemPrintf("%s\r\n", settings.debugCorrections ? "Enabled" : "Disabled");
 
-        systemPrint("11) Print Tilt/IMU Debugging: ");
-        systemPrintf("%s\r\n", settings.enableImuDebug ? "Enabled" : "Disabled");
+        // Tilt sensor
+        if (present.imu_im19)
+        {
+            systemPrint("11) Print Tilt/IMU Debugging: ");
+            systemPrintf("%s\r\n", settings.enableImuDebug ? "Enabled" : "Disabled");
 
-        systemPrint("12) Print Tilt/IMU Compensation Debugging: ");
-        systemPrintf("%s\r\n", settings.enableImuCompensationDebug ? "Enabled" : "Disabled");
+            systemPrint("12) Print Tilt/IMU Compensation Debugging: ");
+            systemPrintf("%s\r\n", settings.enableImuCompensationDebug ? "Enabled" : "Disabled");
+        }
 
         // GNSS Firmware upgrades:
         // On Torch:    we need a direct connection (passthrough) from USB to CH342 B to
@@ -636,8 +643,11 @@ void menuDebugHardware()
         systemPrint("15) Print ESP-NOW Debugging: ");
         systemPrintf("%s\r\n", settings.debugEspNow ? "Enabled" : "Disabled");
 
-        systemPrint("16) Print LoRa Debugging: ");
-        systemPrintf("%s\r\n", settings.debugLora ? "Enabled" : "Disabled");
+        if (present.radio_lora)
+        {
+            systemPrint("16) Print LoRa Debugging: ");
+            systemPrintf("%s\r\n", settings.debugLora ? "Enabled" : "Disabled");
+        }
 
         // LoRa Firmware upgrades:
         // On Torch: we need a direct connection from USB to CH342 B to ESP32 UART0 to
@@ -692,9 +702,9 @@ void menuDebugHardware()
             settings.enablePrintBatteryMessages ^= 1;
         else if (incoming == 3)
             settings.enablePrintRtcSync ^= 1;
-        else if (incoming == 4)
+        else if (incoming == 4 && present.microSd)
             settings.enablePrintLogFileMessages ^= 1;
-        else if (incoming == 5)
+        else if (incoming == 5 && present.microSd)
             settings.enablePrintLogFileStatus ^= 1;
 
         else if (incoming == 7)
@@ -712,11 +722,11 @@ void menuDebugHardware()
         {
             settings.debugCorrections ^= 1;
         }
-        else if (incoming == 11)
+        else if (incoming == 11 && present.imu_im19)
         {
             settings.enableImuDebug ^= 1;
         }
-        else if (incoming == 12)
+        else if (incoming == 12 && present.imu_im19)
         {
             settings.enableImuCompensationDebug ^= 1;
         }
@@ -773,7 +783,7 @@ void menuDebugHardware()
         {
             settings.debugEspNow ^= 1;
         }
-        else if (incoming == 16)
+        else if (incoming == 16 && present.radio_lora)
         {
             settings.debugLora ^= 1;
         }
