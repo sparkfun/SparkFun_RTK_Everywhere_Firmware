@@ -634,6 +634,12 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
         else if (strcmp(settingName, "measurementRateSec") == 0)
             rateMs = number * 1000.0;
     }
+    // measurementRateMs is a uint16_t: a slower rate given in Hz or seconds would wrap around
+    if (rateMs > UINT16_MAX)
+    {
+        commandSendSetError(command, settingName, "Out of range (slowest rate is %d ms)", UINT16_MAX);
+        return false;
+    }
     if ((rateMs > 0) && (gnssMeasurementRateAllowed(rateMs) == false))
     {
         commandSendErrorResponse(command, settingName, TILT_MEASUREMENT_RATE_ERROR);
@@ -2105,6 +2111,12 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         gnssConfigure(GNSS_CONFIG_FIX_RATE);              // Request receiver to use new settings
         knownSetting = true;
     }
+    else if (strcmp(settingName, "measurementRateSec") == 0)
+    {
+        settings.measurementRateMs = settingValue * 1000; // Convert seconds to ms
+        gnssConfigure(GNSS_CONFIG_FIX_RATE);              // Request receiver to use new settings
+        knownSetting = true;
+    }
 
     else if (strstr(settingName, "stationECEF") != nullptr)
     {
@@ -2615,7 +2627,6 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             "fileSelectAll",
             "fixedBaseCoordinateTypeGeo",
             "fixedHAEAPC",
-            "measurementRateSec",
             "nicknameECEF",
             "nicknameGeodetic",
             "saveToArduino",
