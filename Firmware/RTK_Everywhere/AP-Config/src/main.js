@@ -1272,6 +1272,8 @@ function sendData() {
     clsElements = document.querySelectorAll(".form-check-input:not(.fileManagerCheck), .form-radio");
     for (let x = 0; x < clsElements.length; x++) {
         var id = clsElements[x].id;
+        // Base Assist is an action, not a stored base type: while it is selected, leave fixedBase unchanged
+        if (ge("baseTypeAssist").checked && ((id == "baseTypeSurveyIn") || (id == "baseTypeFixed"))) continue;
         // Store boolean as string 'true'/'false' for consistent comparison with initialSettings
         var currentValue = clsElements[x].checked.toString();
         if (initialSettings[id] !== currentValue) {
@@ -1328,6 +1330,8 @@ function updateInitialSettings() {
     clsElements = document.querySelectorAll(".form-check-input:not(.fileManagerCheck), .form-radio");
     for (let x = 0; x < clsElements.length; x++) {
         var id = clsElements[x].id;
+        // Base Assist is an action, not a stored base type: while it is selected, leave fixedBase unchanged
+        if (ge("baseTypeAssist").checked && ((id == "baseTypeSurveyIn") || (id == "baseTypeFixed"))) continue;
         // Store boolean as string 'true'/'false' for consistent comparison with initialSettings
         var currentValue = clsElements[x].checked.toString();
         initialSettings[id] = currentValue;
@@ -1567,7 +1571,7 @@ function validateFields() {
         checkElementValue("observationSeconds", 60, 600, "Must be between 60 to 600", "collapseBaseConfig");
         checkElementValue("observationPositionAccuracy", 1, 10, "Must be between 1.0 to 10.0", "collapseBaseConfig");
     }
-    else {
+    else if (ge("baseTypeFixed").checked == true) {
         if (ge("fixedBaseCoordinateTypeECEF").checked == true) {
             checkElementValue("fixedEcefX", -7000000, 7000000, "Must be -7000000 to 7000000", "collapseBaseConfig");
             checkElementValue("fixedEcefY", -7000000, 7000000, "Must be -7000000 to 7000000", "collapseBaseConfig");
@@ -2315,7 +2319,7 @@ function startNewLog() {
 
 // Base Assist: the firmware saves the current position as the fixed base, then resets into Base mode
 function baseAssistStart() {
-    clearError("baseAssistError");
+    clearError("baseAssist");
     hide("baseAssistButton");
     show("baseAssistConfirm");
 }
@@ -2336,7 +2340,7 @@ function baseAssistConfirm() {
 function baseAssistFailed() {
     hide("resetInProcess");
     show("mainPage");
-    showError("baseAssistError", "No GNSS fix: position not saved");
+    showError("baseAssist", "No GNSS fix: position not saved");
 }
 
 function exitConfig() {
@@ -2494,6 +2498,15 @@ document.addEventListener("DOMContentLoaded", (event) => {
     ge("baseTypeSurveyIn").addEventListener("change", function () {
         if (ge("baseTypeSurveyIn").checked == true) {
             show("surveyInConfig");
+            hide("baseAssistConfig");
+            hide("fixedConfig");
+        }
+    });
+
+    ge("baseTypeAssist").addEventListener("change", function () {
+        if (ge("baseTypeAssist").checked == true) {
+            show("baseAssistConfig");
+            hide("surveyInConfig");
             hide("fixedConfig");
         }
     });
@@ -2501,6 +2514,7 @@ document.addEventListener("DOMContentLoaded", (event) => {
     ge("baseTypeFixed").addEventListener("change", function () {
         if (ge("baseTypeFixed").checked == true) {
             show("fixedConfig");
+            hide("baseAssistConfig");
             hide("surveyInConfig");
         }
     });

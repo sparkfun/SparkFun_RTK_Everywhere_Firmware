@@ -843,30 +843,6 @@
             <div class="collapse" id="collapseBaseConfig">
                 <div class="card card-body">
 
-                    <div id="baseAssistSection" class="mb-2">
-                        <label>Base Assist</label>
-                        <span class="tt" data-bs-placement="right"
-                            title="Make the current position the fixed base position, then reset into fixed Base mode. Use it when the receiver already has a precise position (RTK Fix or PPP Converged) and you want to send corrections from this spot without a survey-in. The position is saved when you confirm, so the reset does not lose it. Antenna height and APC are subtracted: save those first. A rover's NTRIP corrections continue while Web Config is open. Check the solution below before you confirm.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                        <div class="small mt-1">
-                            Solution: <span id="gnssSolution" style="display:inline;">No Fix</span>,
-                            horizontal accuracy: <span id="gnssHorizontalAccuracy" style="display:inline;">-</span>m
-                        </div>
-                        <button type="button" id="baseAssistButton" class="btn btn-primary mt-2"
-                            onClick="baseAssistStart()" disabled>Use Current Position as Fixed Base</button>
-                        <div id="baseAssistConfirm" class="mt-2" style="display:none">
-                            <span class="small">Save the current position as the fixed base and reset into Base mode?
-                                Unsaved changes on this page are lost.</span><br>
-                            <button type="button" id="baseAssistConfirmButton" class="btn btn-danger mt-1"
-                                onClick="baseAssistConfirm()">Confirm</button>
-                            <button type="button" id="baseAssistCancelButton" class="btn btn-secondary mt-1"
-                                onClick="baseAssistCancel()">Cancel</button>
-                        </div>
-                        <p id="baseAssistError" class="inlineError"></p>
-                        <hr>
-                    </div>
-
                     <div id="surveyInRadio">
                         <input type="radio" id="baseTypeSurveyIn" name="baseType" value="0" class="form-radio" checked>
                         <label for="baseTypeSurveyIn">Survey-In</label>
@@ -897,6 +873,35 @@
                                     <p id="observationPositionAccuracyError" class="inlineError"></p>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <div id="baseAssistRadio">
+                        <input type="radio" id="baseTypeAssist" name="baseType" value="2">
+                        <label for="baseTypeAssist">Base Assist</label>
+                        <span class="tt" data-bs-placement="right"
+                            title="Make the current position the fixed base position, then reset into fixed Base mode. Use it when the receiver already has a precise position (RTK Fix or PPP Converged) and you want to send corrections from this spot without a survey-in. The position is saved when you confirm, so the reset does not lose it. Antenna height and APC are subtracted: save those first. A rover's NTRIP corrections continue while Web Config is open. Check the solution below before you confirm.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                    </div>
+
+                    <div id="baseAssistConfig" class="collapse mb-2">
+                        <div class="box-margin20 small mt-1">
+                            Solution: <span id="gnssSolution" style="display:inline;">No Fix</span>,
+                            horizontal accuracy: <span id="gnssHorizontalAccuracy" style="display:inline;">-</span>m
+                        </div>
+                        <div class="box-margin20">
+                            <button type="button" id="baseAssistButton" class="btn btn-primary mt-2"
+                                onClick="baseAssistStart()" disabled>Use Current Position as Fixed Base</button>
+                            <div id="baseAssistConfirm" class="mt-2" style="display:none">
+                                <span class="small">Save the current position as the fixed base and reset into Base mode?
+                                    Unsaved changes on this page are lost.</span><br>
+                                <button type="button" id="baseAssistConfirmButton" class="btn btn-danger mt-1"
+                                    onClick="baseAssistConfirm()">Confirm</button>
+                                <button type="button" id="baseAssistCancelButton" class="btn btn-secondary mt-1"
+                                    onClick="baseAssistCancel()">Cancel</button>
+                            </div>
+                            <p id="baseAssistError" class="inlineError"></p>
                         </div>
                     </div>
 
@@ -1539,8 +1544,33 @@
 
                     <div class="form-group mt-2">
 
+                        <!-- Always show USB serial baud rate -->
+                        <div id="usbSerialBaudDropdown" class="mb-2">
+                            <label for="usbSerialBaud">USB Serial Baud Rate: </label>
+                            <select name="usbSerialBaud" id="usbSerialBaud" class="form-dropdown">
+                                <option value="115200">115200</option>
+                                <option value="921600">921600</option>
+                            </select>
+                            <span class="tt" data-bs-placement="right"
+                                title="The rate of the USB serial console. Choose 921600 to pass GNSS data over USB at high fix rates. The unit always starts at 115200 and prints the rate it is changing to, so set your terminal to match. Default: 115200bps">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </div>
+
+                        <!-- Always show Enable GNSS output over USB -->
+                        <div class="form-check mt-3">
+                            <label class="form-check-label" for="enableGnssToUsbSerial" id="enableGnssToUsbSerialLabel">Enable GNSS
+                                output over USB</label>
+                            <input class="form-check-input" type="checkbox" value="" id="enableGnssToUsbSerial">
+                            <span class="tt" data-bs-placement="right" id="enableGnssToUsbSerialInfoText"
+                                title="Output GNSS serial data (ie, NMEA and RTCM) over the USB port instead of status messages. Default: Disabled">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </div>
+
                         <!-- For device with an external DATA port, show full option set -->
                         <div id="externalPortOptions">
+                            <hr>
                             <div id="radioPortChannelDropdown" class="mb-2">
                                 <label for="radioPortBaud" id="radioPortBaudLabel">Radio Port Baud Rate: </label>
                                 <select name="radioPortBaud" id="radioPortBaud" class="form-dropdown">
@@ -1698,16 +1728,8 @@
 
                         <!-- Facet FP: serial console on the EXT connector (RS232) -->
                         <div id="extPortConfig" style="display:none">
-                            <div class="form-check mt-3">
-                                <label class="form-check-label" for="enableExtPort">Enable Serial Console on EXT</label>
-                                <input class="form-check-input" type="checkbox" value="" id="enableExtPort">
-                                <span class="tt" data-bs-placement="right"
-                                    title="Move the serial console (configuration menus, status messages, and GNSS output when 'Enable GNSS output over USB' is on) from USB to the EXT connector (RS232). While enabled, the USB serial port is silent. Turn this off before updating firmware over USB. Default: Disabled">
-                                    <span class="icon-info-circle text-primary ms-2"></span>
-                                </span>
-                            </div>
-
-                            <div class="mt-2 mb-2">
+                            <hr>
+                            <div class="mb-2">
                                 <label for="extPortBaud">EXT Port Baud Rate: </label>
                                 <select name="extPortBaud" id="extPortBaud" class="form-dropdown">
                                     <option value="4800">4800</option>
@@ -1723,30 +1745,15 @@
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </div>
-                        </div>
 
-                        <!-- Always show USB serial baud rate -->
-                        <div id="usbSerialBaudDropdown" class="mt-3 mb-2">
-                            <label for="usbSerialBaud">USB Serial Baud Rate: </label>
-                            <select name="usbSerialBaud" id="usbSerialBaud" class="form-dropdown">
-                                <option value="115200">115200</option>
-                                <option value="921600">921600</option>
-                            </select>
-                            <span class="tt" data-bs-placement="right"
-                                title="The rate of the USB serial console. Choose 921600 to pass GNSS data over USB at high fix rates. The unit always starts at 115200 and prints the rate it is changing to, so set your terminal to match. Default: 115200bps">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </div>
-
-                        <!-- Always show Enable GNSS output over USB -->
-                        <div class="form-check mt-3">
-                            <label class="form-check-label" for="enableGnssToUsbSerial" id="enableGnssToUsbSerialLabel">Enable GNSS
-                                output over USB</label>
-                            <input class="form-check-input" type="checkbox" value="" id="enableGnssToUsbSerial">
-                            <span class="tt" data-bs-placement="right" id="enableGnssToUsbSerialInfoText"
-                                title="Output GNSS serial data (ie, NMEA and RTCM) over the USB port instead of status messages. Default: Disabled">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <div class="form-check mt-2">
+                                <label class="form-check-label" for="enableExtPort">Enable Serial Console on EXT</label>
+                                <input class="form-check-input" type="checkbox" value="" id="enableExtPort">
+                                <span class="tt" data-bs-placement="right"
+                                    title="Move the serial console (configuration menus, status messages, and GNSS output when 'Enable GNSS output over USB' is on) from USB to the EXT connector (RS232). While enabled, the USB serial port is silent. Turn this off before updating firmware over USB. Default: Disabled">
+                                    <span class="icon-info-circle text-primary ms-2"></span>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
