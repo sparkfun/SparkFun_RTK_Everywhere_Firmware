@@ -33,6 +33,13 @@ void printMosaicCardSpace()
     // mosaicSdCardSize and mosaicSdFreeSpace are updated via the SBF 4059 (storeBlock4059)
     if (present.mosaicMicroSd)
     {
+        // DiskStatus reports a size only when a card is mounted
+        if (mosaicSdCardSize == 0)
+        {
+            systemPrintln("No microSD card is detected");
+            return;
+        }
+
         char sdCardSizeChar[20];
         String cardSize;
         stringHumanReadableSize(cardSize, mosaicSdCardSize);
@@ -46,8 +53,7 @@ void printMosaicCardSpace()
         // On Flex mosaic-X5, the internal mosaic SD card is not accessible
         char myString[70];
         snprintf(myString, sizeof(myString), "SD card size: %s / Free space: %s", sdCardSizeChar, sdFreeSpaceChar);
-        if (!inMainMenu)
-            systemPrintln(myString);
+        systemPrintln(myString);
     }
 }
 
