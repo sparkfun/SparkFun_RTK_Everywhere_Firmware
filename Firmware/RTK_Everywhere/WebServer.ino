@@ -392,6 +392,10 @@ void webServerCreateDynamicDataString(char *csvList)
     stringRecord(csvList, "ecefY", ecefY, 3);
     stringRecord(csvList, "ecefZ", ecefZ, 3);
 
+    // Current solution, shown with Base Assist
+    stringRecord(csvList, "gnssSolution", gnssSolutionName());
+    stringRecord(csvList, "gnssHorizontalAccuracy", (double)gnss->getHorizontalAccuracy(), 3);
+
     if (online.batteryFuelGauge == false) // Product has no battery
     {
         stringRecord(csvList, "batteryIconFileName", (char *)"src/BatteryBlank.png");

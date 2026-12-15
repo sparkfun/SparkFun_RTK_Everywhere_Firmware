@@ -1271,8 +1271,8 @@ void beginUsbSerial()
         return;
 
     // Announce the change at the boot rate so a user who has forgotten the setting can find it
-    systemPrintf("Changing USB serial to %dbps.\r\n",
-                 settings.usbSerialBaud);
+    systemPrintf("Changing USB serial to %dbps. Set your terminal to %dbps to see the rest of the boot.\r\n",
+                 settings.usbSerialBaud, settings.usbSerialBaud);
     usbSerialSetBaud(settings.usbSerialBaud);
 }
 
