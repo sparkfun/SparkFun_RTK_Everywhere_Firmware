@@ -3597,6 +3597,9 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
     bool settingIsString = false; // Goes true when setting needs to be surrounded by quotes during command
                                   // response. Generally char arrays but some others.
 
+    // Known settings that have no value to report return an empty string, never the buffer's old contents
+    settingValueStr[0] = '\0';
+
     // Loop through the valid command entries - but skip the priority settings and use the GNSS-specific types
     i = commandLookupSettingNameAfterPriority(inCommands, settingName, truncatedName, sizeof(truncatedName), suffix,
                                               sizeof(suffix));
@@ -3963,6 +3966,16 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
         writeToString(settingValueStr, (int)commandGetLoggingState());
         knownSetting = true;
     }
+    else if (strcmp(settingName, "measurementRateHz") == 0)
+    {
+        writeToString(settingValueStr, 1000.0 / settings.measurementRateMs, 2);
+        knownSetting = true;
+    }
+    else if (strcmp(settingName, "measurementRateSec") == 0)
+    {
+        writeToString(settingValueStr, settings.measurementRateMs / 1000.0, 3);
+        knownSetting = true;
+    }
 
     // Unused variables - read to avoid errors
     // TODO: check this! Is this really what we want?
@@ -3991,8 +4004,6 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             "geoidLookup",
             "geoidLookupInternal",
             "getNewFirmware",
-            "measurementRateHz",
-            "measurementRateSec",
             "minCN0",
             "nicknameECEF",
             "nicknameGeodetic",
