@@ -634,6 +634,12 @@ bool commandValidateValue(const char *command, const char *settingName, const ch
         else if (strcmp(settingName, "measurementRateSec") == 0)
             rateMs = number * 1000.0;
     }
+    // measurementRateMs is a uint16_t: a slower rate given in Hz or seconds would wrap around
+    if (rateMs > UINT16_MAX)
+    {
+        commandSendSetError(command, settingName, "Out of range (slowest rate is %d ms)", UINT16_MAX);
+        return false;
+    }
     if ((rateMs > 0) && (gnssMeasurementRateAllowed(rateMs) == false))
     {
         commandSendErrorResponse(command, settingName, TILT_MEASUREMENT_RATE_ERROR);
@@ -2105,6 +2111,12 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
         gnssConfigure(GNSS_CONFIG_FIX_RATE);              // Request receiver to use new settings
         knownSetting = true;
     }
+    else if (strcmp(settingName, "measurementRateSec") == 0)
+    {
+        settings.measurementRateMs = settingValue * 1000; // Convert seconds to ms
+        gnssConfigure(GNSS_CONFIG_FIX_RATE);              // Request receiver to use new settings
+        knownSetting = true;
+    }
 
     else if (strstr(settingName, "stationECEF") != nullptr)
     {
@@ -2615,7 +2627,6 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             "fileSelectAll",
             "fixedBaseCoordinateTypeGeo",
             "fixedHAEAPC",
-            "measurementRateSec",
             "nicknameECEF",
             "nicknameGeodetic",
             "saveToArduino",
@@ -3597,6 +3608,9 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
     bool settingIsString = false; // Goes true when setting needs to be surrounded by quotes during command
                                   // response. Generally char arrays but some others.
 
+    // Known settings that have no value to report return an empty string, never the buffer's old contents
+    settingValueStr[0] = '\0';
+
     // Loop through the valid command entries - but skip the priority settings and use the GNSS-specific types
     i = commandLookupSettingNameAfterPriority(inCommands, settingName, truncatedName, sizeof(truncatedName), suffix,
                                               sizeof(suffix));
@@ -3963,6 +3977,16 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
         writeToString(settingValueStr, (int)commandGetLoggingState());
         knownSetting = true;
     }
+    else if (strcmp(settingName, "measurementRateHz") == 0)
+    {
+        writeToString(settingValueStr, 1000.0 / settings.measurementRateMs, 2);
+        knownSetting = true;
+    }
+    else if (strcmp(settingName, "measurementRateSec") == 0)
+    {
+        writeToString(settingValueStr, settings.measurementRateMs / 1000.0, 3);
+        knownSetting = true;
+    }
 
     // Unused variables - read to avoid errors
     // TODO: check this! Is this really what we want?
@@ -3991,8 +4015,6 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
             "geoidLookup",
             "geoidLookupInternal",
             "getNewFirmware",
-            "measurementRateHz",
-            "measurementRateSec",
             "minCN0",
             "nicknameECEF",
             "nicknameGeodetic",
