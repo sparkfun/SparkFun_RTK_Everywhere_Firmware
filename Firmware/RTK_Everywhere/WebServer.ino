@@ -61,6 +61,7 @@ const char *webServerCaptiveUrls[] = {
     "hotspot-detect.html",
     "library/test/success.html",
     "ncsi.txt",
+    "redirect", // Windows opens msftconnecttest.com/redirect after connecttest.txt fails
     "success.txt",
 };
 const uint8_t webServerCaptiveUrlCount = sizeof(webServerCaptiveUrls) / sizeof(webServerCaptiveUrls[0]);
@@ -363,7 +364,7 @@ bool webServerCheckForKnownCaptiveUrl(const char *uri)
     {
         // Check for a match
         urlLength = strlen(webServerCaptiveUrls[i]);
-        if ((uriLength == uriLength) && (strncmp(uriStart, webServerCaptiveUrls[i], urlLength) == 0))
+        if ((uriLength == urlLength) && (strncmp(uriStart, webServerCaptiveUrls[i], urlLength) == 0))
             return true;
     }
     return false;
@@ -1472,13 +1473,23 @@ esp_err_t webServerHandlerListMessages(httpd_req_t *req)
 
 //----------------------------------------
 // Generate the Not Found page
+//
+// With the captive portal's DNS answering every name with the soft AP address, a device that
+// joins the AP sends its background HTTP traffic here: OS connectivity checks, WPAD proxy
+// lookups (wpad.dat), app update checks and so on. Windows is especially busy. These clients
+// keep the connection open after the response, and esp_http_server keeps the socket until the
+// client closes it. With only 13 sockets available (CONFIG_LWIP_MAX_SOCKETS - 3), the idle
+// connections fill the server and the browser can't load the page or open the websocket.
+// Close each of these connections as soon as its response is sent.
 //----------------------------------------
 esp_err_t webServerHandlerPageNotFound(httpd_req_t *req, httpd_err_code_t err)
 {
     char ipAddress[80];
-    String logMessage;
     char *pos;
-    String redirectLocation;
+    esp_err_t status;
+
+    // Tell the client this connection closes after the response
+    httpd_resp_set_hdr(req, "Connection", "close");
 
     // Handle the captive portal pages
     // https://github.com/espressif/arduino-esp32/blob/master/libraries/DNSServer/examples/CaptivePortal/CaptivePortal.ino
@@ -1499,41 +1510,38 @@ esp_err_t webServerHandlerPageNotFound(httpd_req_t *req, httpd_err_code_t err)
             *pos = 0;
 
         // Construct the redirect location
-        redirectLocation = "http://";
+        String redirectLocation = "http://";
         redirectLocation += ipAddress;
         redirectLocation += "/";
 
         // Redirect to the main page
         httpd_resp_set_status(req, "302 Found");
         httpd_resp_set_hdr(req, "Location", redirectLocation.c_str());
-        return httpd_resp_sendstr(req, "Redirect to Web Config");
+        status = httpd_resp_sendstr(req, "Redirect to Web Config");
+    }
+    else
+    {
+        // Display the error. WPAD lookups repeat constantly, only display them when debugging.
+        if ((settings.debugWebServer == true) || (strstr(req->uri, "wpad.dat") == nullptr))
+        {
+            webServerGetClientIpAddressAndPort(req, ipAddress, sizeof(ipAddress));
+            systemPrintf("WebServer, Page %s not found, client: %s\r\n", req->uri, ipAddress);
+        }
+
+        // Set the 404 status line
+        httpd_resp_set_status(req, HTTPD_404);
+        httpd_resp_set_type(req, "text/html");
+
+        // Send the response
+        String htmlResponse = "<h1>Error 404, page not found</h1><p>The requested page (";
+        htmlResponse += req->uri;
+        htmlResponse += ") was not found.</p>";
+        status = httpd_resp_send(req, htmlResponse.c_str(), htmlResponse.length());
     }
 
-    // Display an error
-    webServerGetClientIpAddressAndPort(req, ipAddress, sizeof(ipAddress));
-    logMessage = "WebServer, Page ";
-    logMessage += req->uri;
-    logMessage += " not found, cliient: ";
-    logMessage += ipAddress;
-    systemPrintln(logMessage);
-
-    // Set the 404 status code
-    const char *statusText = "Error 404, page not found";
-    httpd_resp_set_status(req, statusText);
-
-    // Set the content type
-    httpd_resp_set_type(req, "text/html");
-
-    // Send the response
-    String htmlResponse = "<h1>";
-    htmlResponse += statusText;
-    htmlResponse += "</h1><p>The requested page (";
-    htmlResponse += req->uri;
-    htmlResponse += ") was not found.</p>";
-    httpd_resp_send(req, htmlResponse.c_str(), htmlResponse.length());
-
-    // Return ESP_OK to indicate the error was handled successfully
-    return ESP_OK;
+    // Close the socket once this handler returns, freeing it for the browser
+    httpd_sess_trigger_close(req->handle, httpd_req_to_sockfd(req));
+    return status;
 }
 
 //----------------------------------------
