@@ -344,6 +344,16 @@ typedef enum
 typedef uint8_t CORRECTION_ID_T;    // Type holding a correction ID or priority
 typedef uint16_t CORRECTION_MASK_T;  // Type holding a bitmask of correction IDs
 
+// State of one correction source, as reported by the CLI
+typedef struct
+{
+    CORRECTION_ID_T id;       // correctionsSource value
+    CORRECTION_ID_T priority; // 0 = highest priority
+    bool active;              // Corrections received within correctionsSourcesLifetime_s
+    bool inUse;               // This source is providing corrections to the GNSS
+    uint32_t ageMsec;         // Milliseconds since corrections were last received, valid when active
+} CORRECTION_STATUS_T;
+
 const char * const correctionsSourceNames[CORR_NUM] =
 {
     // These must match correctionsSource above

@@ -405,6 +405,170 @@ void correctionDisplayPriorityTable(bool menu)
 }
 
 //----------------------------------------
+// Get the state of every correction source, in priority order (highest first)
+// This only reads the correction state: the CLI calls it from the Bluetooth
+// command task, while correctionIsSourceActive changes the state from loop().
+// A source past its lifetime is reported inactive even if loop() has not yet
+// marked it inactive, and the in-use source is then the highest priority
+// source that is still active.
+// Inputs:
+//    status: Array of CORR_NUM entries to fill
+//----------------------------------------
+void correctionGetStatus(CORRECTION_STATUS_T *status)
+{
+    CORRECTION_MASK_T activeMask = correctionActive;
+    CORRECTION_ID_T currentSource = correctionSourceId;
+    uint32_t timeoutMsec = settings.correctionsSourcesLifetime_s * MILLISECONDS_IN_A_SECOND;
+    CORRECTION_ID_T inUseId = CORR_NUM;
+
+    for (CORRECTION_ID_T id = 0; id < CORR_NUM; id++)
+    {
+        CORRECTION_ID_T priority = settings.correctionsSourcesPriority[id];
+        if (priority >= CORR_NUM)
+            continue; // Invalid table, skip the entry
+
+        // Read the last seen time before millis() so that an update from another task can't make the age negative
+        uint32_t lastSeenMsec = correctionLastSeenMsec[id];
+        uint32_t ageMsec = millis() - lastSeenMsec;
+
+        CORRECTION_STATUS_T *entry = &status[priority];
+        entry->id = id;
+        entry->priority = priority;
+        entry->active = (activeMask & (1 << id)) && (ageMsec < timeoutMsec);
+        entry->inUse = false;
+        entry->ageMsec = entry->active ? ageMsec : 0;
+    }
+
+    // The current source if it is still active, otherwise the highest priority active source
+    if ((currentSource < CORR_NUM) && status[settings.correctionsSourcesPriority[currentSource]].active)
+        inUseId = currentSource;
+    else
+    {
+        for (CORRECTION_ID_T priority = 0; priority < CORR_NUM; priority++)
+            if (status[priority].active)
+            {
+                inUseId = status[priority].id;
+                break;
+            }
+    }
+    if (inUseId < CORR_NUM)
+        status[settings.correctionsSourcesPriority[inUseId]].inUse = true;
+}
+
+//----------------------------------------
+// Get the name of the source providing corrections, without changing the
+// correction state (see correctionGetStatus)
+// Outputs:
+//    Returns the source name, or "None" when no source is active
+//----------------------------------------
+const char *correctionGetInUseName()
+{
+    CORRECTION_STATUS_T status[CORR_NUM];
+
+    if (correctionPriorityTableIsValid() == false)
+        return "None";
+    correctionGetStatus(status);
+    for (CORRECTION_ID_T priority = 0; priority < CORR_NUM; priority++)
+        if (status[priority].inUse)
+            return correctionsSourceNames[status[priority].id];
+    return "None";
+}
+
+//----------------------------------------
+// Determine if each priority is used by exactly one correction source
+// Unlike correctionPriorityValidation, this does not change the table.
+//----------------------------------------
+bool correctionPriorityTableIsValid()
+{
+    CORRECTION_MASK_T priorityMask = 0;
+
+    for (CORRECTION_ID_T id = 0; id < CORR_NUM; id++)
+    {
+        CORRECTION_ID_T priority = settings.correctionsSourcesPriority[id];
+        if ((priority >= CORR_NUM) || (priorityMask & (1 << priority)))
+            return false;
+        priorityMask |= 1 << priority;
+    }
+    return true;
+}
+
+//----------------------------------------
+// Send the state of every correction source as CLI sentences, in priority order:
+//    $SPCOR,[priority],"[name]",[active],[in use],[seconds since last seen]
+// followed by
+//    $SPGET,correctionsStatus,[number of sources],OK
+// The seconds field is empty for an inactive source.
+// Inputs:
+//    command: Command being answered, "SPGET"
+//    field: Name being read, "correctionsStatus"
+//----------------------------------------
+void correctionSendStatus(const char *command, const char *field)
+{
+    CORRECTION_STATUS_T status[CORR_NUM];
+
+    if (correctionPriorityTableIsValid() == false)
+    {
+        commandSendErrorResponse(command, field, "Invalid corrections priority table");
+        return;
+    }
+    correctionGetStatus(status);
+
+    for (CORRECTION_ID_T priority = 0; priority < CORR_NUM; priority++)
+    {
+        CORRECTION_STATUS_T *entry = &status[priority];
+
+        char prefix[20]; // SPCOR,99,
+        snprintf(prefix, sizeof(prefix), "SPCOR,%d,", entry->priority);
+
+        char suffix[30]; // ,1,1,4294967.295
+        if (entry->active)
+            snprintf(suffix, sizeof(suffix), ",1,%d,%lu.%03lu", entry->inUse ? 1 : 0,
+                     (unsigned long)(entry->ageMsec / MILLISECONDS_IN_A_SECOND),
+                     (unsigned long)(entry->ageMsec % MILLISECONDS_IN_A_SECOND));
+        else
+            snprintf(suffix, sizeof(suffix), ",0,0,");
+
+        commandSendQuotedResponse(prefix, correctionsSourceNames[entry->id], suffix);
+    }
+
+    char countBuffer[6];
+    snprintf(countBuffer, sizeof(countBuffer), "%d", CORR_NUM);
+    commandSendValueOkResponse(command, field, countBuffer);
+}
+
+//----------------------------------------
+// Print the state of every correction source as a table, for the CLI
+// "corrections" command. Same layout as correctionDisplayPriorityTable, but
+// only reads the correction state (see correctionGetStatus).
+//----------------------------------------
+void correctionPrintStatus()
+{
+    CORRECTION_STATUS_T status[CORR_NUM];
+
+    if (correctionPriorityTableIsValid() == false)
+    {
+        systemPrintln("Corrections priorities are invalid");
+        return;
+    }
+    correctionGetStatus(status);
+
+    systemPrintln("Priority   Status     Last Seen     Source");
+    systemPrintln("--------  --------  -------------   ------");
+    for (CORRECTION_ID_T priority = 0; priority < CORR_NUM; priority++)
+    {
+        CORRECTION_STATUS_T *entry = &status[priority];
+        if (entry->active)
+            systemPrintf(" %c %2d     active     %4lu.%03lu Sec   %s\r\n", entry->inUse ? '*' : ' ', entry->priority,
+                         (unsigned long)(entry->ageMsec / MILLISECONDS_IN_A_SECOND),
+                         (unsigned long)(entry->ageMsec % MILLISECONDS_IN_A_SECOND),
+                         correctionsSourceNames[entry->id]);
+        else
+            systemPrintf("   %2d     inactive                  %s\r\n", entry->priority,
+                         correctionsSourceNames[entry->id]);
+    }
+}
+
+//----------------------------------------
 // Get the name of a correction source
 // Inputs:
 //    id: correctionsSource value, ID of the correction source
