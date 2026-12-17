@@ -829,6 +829,12 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
         commandSendChangedSettings();
         return (CLI_LIST); // Stay in command mode
     }
+    else if (strcmp(cmdBuffer, "corrections") == 0)
+    {
+        // Direct shortcut for the correction source table without NMEA command framing
+        correctionPrintStatus();
+        return (CLI_LIST); // Stay in command mode
+    }
     // Allow serial input to skip the validation step. Used for testing.
     else if (cmdBuffer[0] != '$')
     {
@@ -984,6 +990,20 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 bool pending = (gnssConfigureComplete() == false) || gnssConfigureInProgress;
                 snprintf(valueBuffer, sizeof(valueBuffer), "%d", pending ? 1 : 0);
                 commandSendValueResponse(tokens[0], field, valueBuffer);
+                return (CLI_OK);
+            }
+
+            // correctionsSource is not a setting: name of the source providing corrections, or "None"
+            if (strcmp(field, "correctionsSource") == 0)
+            {
+                commandSendStringResponse(tokens[0], field, (char *)correctionGetInUseName());
+                return (CLI_OK);
+            }
+
+            // correctionsStatus is not a setting: one $SPCOR sentence per correction source
+            if (strcmp(field, "correctionsStatus") == 0)
+            {
+                correctionSendStatus(tokens[0], field);
                 return (CLI_OK);
             }
 

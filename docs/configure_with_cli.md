@@ -129,6 +129,51 @@ To learn whether the receiver has finished configuring its GNSS (after a power o
 
 The receiver returns 1 while a GNSS configuration is pending or in progress, and 0 once it is complete.
 
+## Getting Correction Source Status
+
+The receiver can get corrections from several sources (external radio, ESP-NOW, LoRa, Bluetooth, USB, NTRIP, PPP, L-Band). A source is active while it has sent corrections within the last `correctionsSourcesLifetime` seconds. Of the active sources, the one with the highest priority (lowest number) supplies corrections to the GNSS.
+
+To get the name of the source supplying corrections, send:
+
+	$SPGET,correctionsSource*FF<CR><LF>
+
+The receiver returns the source name, or `None` when no source is active:
+
+	$SPGET,correctionsSource,"TCP (NTRIP)"*FF<CR><LF>
+
+To get the state of every correction source, send:
+
+	$SPGET,correctionsStatus*FF<CR><LF>
+
+The receiver sends one `$SPCOR` sentence per source, highest priority first, followed by the number of sources:
+
+	$SPCOR,[priority],"[source name]",[active],[in use],[seconds since last seen]*FF<CR><LF>
+	$SPGET,correctionsStatus,[number of sources],OK*FF<CR><LF>
+
+| Field | Description |
+|-------|-------------|
+| priority | 0 is the highest priority. Change it with `$SPSET,correctionsPriority_[source name],[priority]` |
+| source name | Name of the correction source |
+| active | 1 if corrections arrived within `correctionsSourcesLifetime` seconds, otherwise 0 |
+| in use | 1 for the source supplying corrections to the GNSS, otherwise 0. At most one source is in use |
+| seconds since last seen | Time since corrections last arrived from this source, in seconds with three decimal places. Empty when the source is inactive |
+
+For example:
+
+	$SPCOR,0,"External Radio",0,0,*FF<CR><LF>
+	$SPCOR,1,"ESP-NOW",0,0,*FF<CR><LF>
+	$SPCOR,2,"LoRa Radio",0,0,*FF<CR><LF>
+	$SPCOR,3,"Bluetooth",0,0,*FF<CR><LF>
+	$SPCOR,4,"USB Serial",0,0,*FF<CR><LF>
+	$SPCOR,5,"TCP (NTRIP)",1,1,0.412*FF<CR><LF>
+	$SPCOR,6,"PPP HAS/B2b",1,0,3.207*FF<CR><LF>
+	$SPCOR,7,"L-Band",0,0,*FF<CR><LF>
+	$SPGET,correctionsStatus,8,OK*FF<CR><LF>
+
+Here NTRIP is supplying corrections and PPP is active as a lower-priority backup. The number and names of the sources may grow in future firmware: use the count in the final sentence rather than assuming eight.
+
+For direct serial testing, enter `corrections` to print the same information as a table without NMEA command framing.
+
 ## Changing Modes
 
 To switch the device between Rover, Base, and the other modes without a reset, send:
