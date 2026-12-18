@@ -1681,6 +1681,29 @@ void menuInstrument()
         {
             systemPrint("4) Tilt Compensation: ");
             systemPrintf("%s\r\n", settings.enableTiltCompensation ? "Enabled" : "Disabled");
+
+            systemPrint("5) Tilt Compensation Minimum Fix: ");
+            if (settings.tiltMinimumFix == TILT_MINIMUM_FIX_FLOAT)
+                systemPrintln("RTK Float or PPP");
+            else if (settings.tiltMinimumFix == TILT_MINIMUM_FIX_3D)
+                systemPrintln("3D Fix");
+            else
+                systemPrintln("RTK Fix");
+
+            systemPrint("6) Base Motion Guard: ");
+            systemPrintf("%s\r\n", settings.enableBaseMotionGuard ? "Enabled" : "Disabled");
+
+            if (settings.enableBaseMotionGuard)
+                systemPrintf("7) Base Motion Threshold: %0.1f degrees\r\n", settings.baseMotionThreshold);
+
+            systemPrint("8) Tilt Outage Bridging: ");
+            if (settings.tiltBridgeSeconds > 0)
+                systemPrintf("%d seconds\r\n", settings.tiltBridgeSeconds);
+            else
+                systemPrintln("Disabled");
+
+            systemPrint("9) Heading Output (HDT): ");
+            systemPrintf("%s\r\n", settings.enableHeadingOutput ? "Enabled" : "Disabled");
         }
 
         systemPrintln("x) Exit");
@@ -1708,6 +1731,30 @@ void menuInstrument()
         else if (incoming == 4 && present.imu_im19)
         {
             settings.enableTiltCompensation ^= 1;
+        }
+        else if (incoming == 5 && present.imu_im19)
+        {
+            // Cycle RTK Fix -> RTK Float or PPP -> 3D Fix
+            settings.tiltMinimumFix++;
+            if (settings.tiltMinimumFix > TILT_MINIMUM_FIX_3D)
+                settings.tiltMinimumFix = TILT_MINIMUM_FIX_RTK;
+        }
+        else if (incoming == 6 && present.imu_im19)
+        {
+            settings.enableBaseMotionGuard ^= 1;
+        }
+        else if (incoming == 7 && present.imu_im19 && settings.enableBaseMotionGuard)
+        {
+            getNewSetting("Enter the base motion threshold in degrees", 0.5, 10.0, &settings.baseMotionThreshold);
+        }
+        else if (incoming == 8 && present.imu_im19)
+        {
+            getNewSetting("Enter the seconds the tilt sensor may bridge a GNSS outage, 0 to disable", 0, 10,
+                          &settings.tiltBridgeSeconds);
+        }
+        else if (incoming == 9 && present.imu_im19)
+        {
+            settings.enableHeadingOutput ^= 1;
         }
 
         else if (incoming == 'x')

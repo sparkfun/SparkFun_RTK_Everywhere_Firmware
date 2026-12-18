@@ -878,6 +878,81 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
     sprintf(&msg[len], "%02X", csum); // null-terminate after csum
 }
 
+// Add an NMEA sentence to the data the Apple Accessory sends over its EA Session.
+// In accessory mode the iPhone does not receive the ring buffer over SPP: it gets GGA, RMC, GST and VTG
+// through iAP2, and every other sentence (GSA, GSV, HDT, $PSPN) through the EA Session.
+// Only gnssReadTask calls this routine.
+void accessoryAddEASessionData(const char *sentence, size_t length)
+{
+#ifdef COMPILE_AUTHENTICATION
+    if ((online.authenticationCoPro == false) || (latestEASessionData == nullptr) || (length == 0))
+        return;
+
+    // If the Apple Accessory is sending the data to the EA Session, discard this sentence. Bad things would
+    // happen if we were to manipulate latestEASessionData while appleAccessory is using it.
+    if (appleAccessory->latestEASessionDataIsBlocking())
+    {
+        if (settings.debugNetworkLayer && !inMainMenu)
+            systemPrintf("Discarding %d EA Session bytes - latestEASessionDataIsBlocking\r\n", (int)length);
+        return;
+    }
+
+    // Check the buffer is large enough. Include room for the CR, LF and NULL
+    if (latestEASessionDataMaxLen < (length + 3))
+    {
+        if (settings.debugNetworkLayer && !inMainMenu)
+            systemPrintf("Increase latestEASessionDataMaxLen to > %d\r\n", (int)length);
+        return;
+    }
+
+    // Use strnlen to get the length of the stored EA session data
+    size_t latestEASessionDataLen = strnlen(latestEASessionData, latestEASessionDataMaxLen);
+    if (latestEASessionDataLen == latestEASessionDataMaxLen)
+    {
+        if (settings.debugNetworkLayer && !inMainMenu)
+            systemPrintln("latestEASessionData is full and not NULL-terminated. Discarding buffer contents...");
+        *latestEASessionData = 0;
+        latestEASessionDataLen = 0;
+    }
+
+    size_t spaceAvailable = latestEASessionDataMaxLen - latestEASessionDataLen;
+
+    // If the buffer is full, delete the oldest message(s). Include room for the CR, LF and NULL
+    while (spaceAvailable < (length + 3))
+    {
+        const char *lfPtr = strstr(latestEASessionData, "\n"); // Find the first LF
+        if (lfPtr == nullptr)
+        {
+            // LF not found. Something has gone badly wrong...
+            if (settings.debugNetworkLayer && !inMainMenu)
+                systemPrintln("latestEASessionData does not contain LF. Discarding buffer contents...");
+            *latestEASessionData = 0;
+            latestEASessionDataLen = 0;
+            spaceAvailable = latestEASessionDataMaxLen;
+        }
+        else
+        {
+            lfPtr++;                                         // Point at the byte after the LF
+            size_t oldLen = lfPtr - latestEASessionData;     // This much data is old
+            size_t newLen = latestEASessionDataLen - oldLen; // This much is new (not old)
+            // Move the new data over the old. Include the NULL
+            memmove(latestEASessionData, &latestEASessionData[oldLen], newLen + 1);
+            spaceAvailable += oldLen;
+            latestEASessionDataLen = newLen;
+        }
+    }
+
+    memcpy(&latestEASessionData[latestEASessionDataLen], sentence, length); // Add the new NMEA data
+    latestEASessionDataLen += length;
+    if (latestEASessionData[latestEASessionDataLen - 1] != '\n') // Check for LF
+    {
+        latestEASessionData[latestEASessionDataLen++] = '\r'; // Add CR
+        latestEASessionData[latestEASessionDataLen++] = '\n'; // Add LF
+    }
+    latestEASessionData[latestEASessionDataLen] = 0; // NULL terminate
+#endif // COMPILE_AUTHENTICATION
+}
+
 // Call back from within parser, for end of message
 // Process a complete message incoming from parser
 // If we get a complete NMEA/UBX/RTCM message, pass on to SD/BT/TCP/UDP interfaces
@@ -1005,78 +1080,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         else if ((strstr(sempNmeaGetSentenceName(parse), "GSA") != nullptr) ||
                  (strstr(sempNmeaGetSentenceName(parse), "GSV") != nullptr))
         {
-            // If the Apple Accessory is sending the data to the EA Session,
-            // discard this GSA / GSV. Bad things would happen if we were to
-            // manipulate latestEASessionData while appleAccessory is using it.
-#ifdef COMPILE_AUTHENTICATION
-            if (appleAccessory->latestEASessionDataIsBlocking() == false)
-            {
-                do // Use a do loop so we can break out if needed
-                {
-                    // Check the buffer is large enough. Include room for the CR, LF and NULL
-                    if (latestEASessionDataMaxLen < (parse->length + 3))
-                    {
-                        if (settings.debugNetworkLayer && !inMainMenu)
-                            systemPrintf("Increase latestEASessionDataMaxLen to > %d\r\n", parse->length);
-                        break;
-                    }
-
-                    // Use strnlen to get the length of the stored EA session data
-                    size_t latestEASessionDataLen = strnlen(latestEASessionData, latestEASessionDataMaxLen);
-                    if (latestEASessionDataLen == latestEASessionDataMaxLen)
-                    {
-                        if (settings.debugNetworkLayer && !inMainMenu)
-                            systemPrintln(
-                                "latestEASessionData is full and not NULL-terminated. Discarding buffer contents...");
-                        *latestEASessionData = 0;
-                        latestEASessionDataLen = 0;
-                    }
-
-                    size_t spaceAvailable = latestEASessionDataMaxLen - latestEASessionDataLen;
-
-                    // If the buffer is full, delete the oldest message(s). Include room for the CR, LF and NULL
-                    while (spaceAvailable < (parse->length + 3))
-                    {
-                        const char *lfPtr = strstr(latestEASessionData, "\n"); // Find the first LF
-                        if (lfPtr == nullptr)
-                        {
-                            // LF not found. Something has gone badly wrong...
-                            if (settings.debugNetworkLayer && !inMainMenu)
-                                systemPrintln("latestEASessionData does not contain LF. Discarding buffer contents...");
-                            *latestEASessionData = 0;
-                            latestEASessionDataLen = 0;
-                            spaceAvailable = latestEASessionDataMaxLen;
-                        }
-                        else
-                        {
-                            lfPtr++;                                         // Point at the byte after the LF
-                            size_t oldLen = lfPtr - latestEASessionData;     // This much data is old
-                            size_t newLen = latestEASessionDataLen - oldLen; // This much is new (not old)
-                            // Move the new data over the old. Include the NULL
-                            memmove(latestEASessionData, &latestEASessionData[oldLen], newLen + 1);
-                            spaceAvailable += oldLen;
-                            latestEASessionDataLen = newLen;
-                            // if (settings.debugNetworkLayer && !inMainMenu)
-                            //     systemPrintf("latestEASessionData is full. Discarding %d bytes...\r\n", oldLen);
-                        }
-                    }
-
-                    memcpy(&latestEASessionData[latestEASessionDataLen], parse->buffer,
-                           parse->length); // Add the new NMEA data
-                    latestEASessionDataLen += parse->length;
-                    if (latestEASessionData[latestEASessionDataLen - 1] != '\n') // Check for LF
-                    {
-                        latestEASessionData[latestEASessionDataLen++] = '\r'; // Add CR
-                        latestEASessionData[latestEASessionDataLen++] = '\n'; // Add LF
-                    }
-                    latestEASessionData[latestEASessionDataLen] = 0; // NULL terminate
-                    // if (settings.debugNetworkLayer && !inMainMenu)
-                    //     systemPrintf("latestEASessionData: added %d bytes...\r\n", parse->length);
-                } while (0);
-            }
-            else if (settings.debugNetworkLayer && !inMainMenu)
-                systemPrintf("Discarding %d GSA/GSV bytes - latestEASessionDataIsBlocking\r\n", parse->length);
-#endif // COMPILE_AUTHENTICATION
+            accessoryAddEASessionData((const char *)parse->buffer, parse->length);
         }
     }
 
@@ -1129,7 +1133,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     // Handle LLA compensation due to tilt or outputTipAltitude setting
     if (type == RTK_NMEA_PARSER_INDEX)
     {
-        nmeaApplyCompensation((char *)parse->buffer, parse->length);
+        nmeaApplyCompensation((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // Handle GST - extract the lat and lon standard deviations - on mosaic-X5 only
@@ -1137,6 +1141,11 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     {
         nmeaExtractStdDeviations((char *)parse->buffer, parse->length);
     }
+
+    // A tilt-equipped base that has been moved stops its corrections: its position no longer matches the
+    // antenna. Drop RTCM before it reaches the NTRIP Server, radios, Bluetooth, TCP and the log.
+    if (inBaseMode() && (type == RTK_RTCM_PARSER_INDEX) && tiltBaseHasMoved())
+        return;
 
     // Determine where to send RTCM data
     if (inBaseMode() && type == RTK_RTCM_PARSER_INDEX)
@@ -1162,6 +1171,10 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     if ((type == RTK_NMEA_PARSER_INDEX) && (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr))
     {
         pushGPGGA((char *)parse->buffer);
+
+        // Add the tilt sensor heading after GGA
+        if (parse->length > 0)
+            nmeaAppendHeading((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // In rover mode, suppress RTCM unless the user has enabled RTCM output

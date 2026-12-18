@@ -2761,7 +2761,7 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             "bluetoothId",           "deviceId",       "deviceName",
             "gnssModuleInfo",        "list",           "espFirmwareVersion",
             "espNewFirmwareVersion", "tiltState",      "loggingState",
-            "profileNumber",
+            "profileNumber",         "tiltAngle",      "tiltCompensating",
         };
         const int tableEntries = sizeof(table) / sizeof(table[0]);
 
@@ -4098,6 +4098,16 @@ SettingValueResponse getSettingValue(bool inCommands, const char *settingName, c
         writeToString(settingValueStr, (int)commandGetLoggingState());
         knownSetting = true;
     }
+    else if (strcmp(settingName, "tiltAngle") == 0)
+    {
+        writeToString(settingValueStr, (double)tiltGetPoleAngle(), 1); // Degrees from vertical, -1 if unknown
+        knownSetting = true;
+    }
+    else if (strcmp(settingName, "tiltCompensating") == 0)
+    {
+        writeToString(settingValueStr, tiltIsCompensating());
+        knownSetting = true;
+    }
     else if (strcmp(settingName, "measurementRateHz") == 0)
     {
         writeToString(settingValueStr, 1000.0 / settings.measurementRateMs, 2);
@@ -4517,6 +4527,14 @@ const char *commandGetName(int stringIndex, int rtkIndex)
     // Display the microSD logging state
     else if (rtkIndex == COMMAND_LOGGING_STATE)
         return "loggingState";
+
+    // Display the pole angle from vertical
+    else if (rtkIndex == COMMAND_TILT_ANGLE)
+        return "tiltAngle";
+
+    // Display whether positions are tilt compensated
+    else if (rtkIndex == COMMAND_TILT_COMPENSATING)
+        return "tiltCompensating";
 
     systemPrintf("commandGetName Error: Uncaught command type, stringIndex: %d, rtkIndex: %d\r\n", stringIndex,
                  rtkIndex);
@@ -4941,6 +4959,20 @@ void printAvailableSettings()
             char loggingStateString[4];
             snprintf(loggingStateString, sizeof(loggingStateString), "%d", (int)commandGetLoggingState());
             commandSendExecuteListResponse("loggingState", "LoggingState", loggingStateString);
+        }
+
+        // Display the pole angle from vertical
+        else if (commandIndex[i] == COMMAND_TILT_ANGLE)
+        {
+            char tiltAngleString[10];
+            snprintf(tiltAngleString, sizeof(tiltAngleString), "%0.1f", tiltGetPoleAngle());
+            commandSendExecuteListResponse("tiltAngle", "float", tiltAngleString);
+        }
+
+        // Display whether positions are tilt compensated
+        else if (commandIndex[i] == COMMAND_TILT_COMPENSATING)
+        {
+            commandSendExecuteListResponse("tiltCompensating", "bool", tiltIsCompensating() ? "true" : "false");
         }
     }
 }
