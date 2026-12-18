@@ -1134,6 +1134,11 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         nmeaExtractStdDeviations((char *)parse->buffer, parse->length);
     }
 
+    // A tilt-equipped base that has been moved stops its corrections: its position no longer matches the
+    // antenna. Drop RTCM before it reaches the NTRIP Server, radios, Bluetooth, TCP and the log.
+    if (inBaseMode() && (type == RTK_RTCM_PARSER_INDEX) && tiltBaseHasMoved())
+        return;
+
     // Determine where to send RTCM data
     if (inBaseMode() && type == RTK_RTCM_PARSER_INDEX)
     {

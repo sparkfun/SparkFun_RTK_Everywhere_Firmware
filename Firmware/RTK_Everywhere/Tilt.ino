@@ -61,6 +61,14 @@ static portMUX_TYPE tiltPositionLock = portMUX_INITIALIZER_UNLOCKED;
 static bool tiltMemsOutputOn = false; // MEMS_OUTPUT has been turned on
 static unsigned long tiltRawPrintMs;
 
+// Base motion guard: a tilt-equipped base stops sending corrections if it is moved while surveying or transmitting.
+// Its corrections would otherwise shift every rover that uses them.
+static volatile bool tiltBaseMoved = false; // Read by the GNSS read task
+static bool tiltBaseReferenceSet;
+static float tiltBaseReference[3]; // Gravity direction in the IM19 frame when the guard was armed
+static unsigned long tiltBaseGuardStartMs;
+static unsigned long tiltBaseExceededMs;
+
 // Copy the latest IM19 position for use by the GNSS read task. Call only from the task that owns tiltSensor.
 static void tiltPositionUpdate()
 {
@@ -113,6 +121,7 @@ void tiltUpdate()
     }
 
     tiltRawUpdate(); // Turn the raw MEMS output on or off, print the raw readings
+    tiltBaseGuardUpdate(); // Stop base corrections if the base is moved
 
     switch (tiltState)
     {
@@ -235,9 +244,15 @@ void tiltUpdate()
         break;
 
     case TILT_CORRECTING:
-        // Check to see if we've stopped correcting
         tiltSensor->update(); // Check for the most recent incoming binary data
-        tiltPositionUpdate(); // Publish the latest position to the GNSS read task
+
+        // Compensate positions only while the GNSS fix is one the user accepts (tiltMinimumFix). Below that,
+        // GNSS positions pass through unchanged, and compensation resumes when the fix returns. No beep: the
+        // fix type is reported in GGA for the GIS app to record with each point.
+        if (tiltFixAccepted())
+            tiltPositionUpdate(); // Publish the latest position to the GNSS read task
+        else
+            tiltPositionInvalidate();
 
         // Check IMU state at 1Hz
         if ((millis() - lastTiltCheck) > 1000)
@@ -247,8 +262,9 @@ void tiltUpdate()
             if (settings.enableImuDebug == true)
                 printTiltDebug();
 
-            // Check to see if tilt compensation is active
-            if (tiltSensor->isCorrecting() == false)
+            // The IM19 stays initialized when the fix drops from RTK Fix to RTK Float, PPP or 3D. Leave only
+            // when it stops correcting, for example after a filter reset, and needs to be initialized again.
+            if (tiltSensor->isCorrectingAnyFix() == false)
             {
                 tiltPositionInvalidate();
                 tiltState = TILT_STARTED;
@@ -258,8 +274,8 @@ void tiltUpdate()
             }
         }
 
-        // If tilt compensation is active, play a short beep every 10 seconds
-        if ((millis() - lastTiltBeepMs) > 10000)
+        // While positions are being compensated, play a short beep every 10 seconds
+        if (tiltIsCompensating() && ((millis() - lastTiltBeepMs) > 10000))
         {
             lastTiltBeepMs = millis();
             beepPlay(BEEP_TILT_HEARTBEAT);
@@ -302,7 +318,7 @@ void printTiltDebug()
     else if (tiltState == TILT_CORRECTING)
         systemPrint("CORRECTING");
 
-    systemPrintf(" Status: 0x%04X - ", naviStatus);
+    systemPrintf(" Status: 0x%04X Pole angle: %0.1f - ", naviStatus, tiltGetPoleAngle());
 
     // 0 = No fix, 1 = 3D, 4 = RTK Fix
     int solutionState = tiltSensor->getGnssSolutionState();
@@ -638,6 +654,126 @@ void tiltRawUpdate()
                  (unsigned long)tiltSensor->getMemsAge(), tiltSensor->getNaviRollAngle() * radToDeg,
                  tiltSensor->getNaviPitchAngle() * radToDeg, tiltSensor->getNaviHeading() * radToDeg,
                  tiltSensor->getNaviStatus());
+}
+
+// Return true when the GNSS fix is good enough to output tilt-compensated positions (tiltMinimumFix)
+static bool tiltFixAccepted()
+{
+    if (gnss->isRTKFix())
+        return (true);
+    if ((settings.tiltMinimumFix >= TILT_MINIMUM_FIX_FLOAT) && (gnss->isRTKFloat() || gnss->isPppConverged()))
+        return (true);
+    if ((settings.tiltMinimumFix >= TILT_MINIMUM_FIX_3D) && gnss->isFixed())
+        return (true);
+    return (false);
+}
+
+// Return true while positions are being tilt compensated
+bool tiltIsCompensating()
+{
+    double latitude;
+    double longitude;
+    double altitude;
+    return (tiltPositionGet(&latitude, &longitude, &altitude));
+}
+
+// Gravity direction in the IM19 frame from the NAVI roll and pitch (radians), as a unit vector.
+// Roll and pitch are valid from power on, without a GNSS fix.
+static void tiltGravityVector(float roll, float pitch, float *vector)
+{
+    vector[0] = -sin(pitch);
+    vector[1] = sin(roll) * cos(pitch);
+    vector[2] = cos(roll) * cos(pitch);
+}
+
+// Angle of the pole from vertical in degrees, or -1 if the attitude is not known.
+// The IM19 Z axis runs along the pole. Some products mount the IM19 upside down, so either end of Z counts.
+float tiltGetPoleAngle()
+{
+    if ((online.imu_im19 == false) || (tiltSensor == nullptr) || (tiltSensor->getNaviAge() > 2000))
+        return (-1);
+
+    float gravity[3];
+    tiltGravityVector(tiltSensor->getNaviRollAngle(), tiltSensor->getNaviPitchAngle(), gravity);
+    float cosAngle = fabs(gravity[2]);
+    if (cosAngle > 1.0)
+        cosAngle = 1.0;
+    return (acos(cosAngle) * 180.0 / PI);
+}
+
+// Return true when the base has moved and its corrections are stopped
+bool tiltBaseHasMoved()
+{
+    return (tiltBaseMoved);
+}
+
+// Watch the attitude of a base while it surveys in or transmits corrections. If it tilts by more than
+// baseMotionThreshold degrees for 2 seconds, stop its corrections. Re-starting the base clears the stop.
+void tiltBaseGuardUpdate()
+{
+    bool guarded = (systemState == STATE_BASE_TEMP_SURVEY_STARTED) || (systemState == STATE_BASE_TEMP_TRANSMITTING) ||
+                   (systemState == STATE_BASE_FIXED_TRANSMITTING);
+
+    if ((settings.baseMotionThreshold <= 0) || (guarded == false) || (online.imu_im19 == false) ||
+        (tiltSensor == nullptr))
+    {
+        // Leaving the base states (mode change, new survey) or turning the guard off clears a stop
+        if (tiltBaseMoved && (settings.baseMotionThreshold > 0) && (guarded == false))
+            systemPrintln("Base corrections resumed");
+        tiltBaseMoved = false;
+        tiltBaseReferenceSet = false;
+        tiltBaseGuardStartMs = 0;
+        return;
+    }
+
+    if (tiltBaseMoved)
+        return; // Stay stopped until the base is re-started
+
+    if (tiltSensor->getNaviAge() > 2000)
+        return; // No attitude data
+
+    float gravity[3];
+    tiltGravityVector(tiltSensor->getNaviRollAngle(), tiltSensor->getNaviPitchAngle(), gravity);
+
+    if (tiltBaseGuardStartMs == 0)
+        tiltBaseGuardStartMs = millis();
+
+    // Let the tripod settle after the user walks away, then record the reference attitude
+    if (tiltBaseReferenceSet == false)
+    {
+        if ((millis() - tiltBaseGuardStartMs) < 10000)
+            return;
+        memcpy(tiltBaseReference, gravity, sizeof(gravity));
+        tiltBaseReferenceSet = true;
+        tiltBaseExceededMs = 0;
+        if (settings.enableImuDebug == true)
+            systemPrintln("Base motion guard armed");
+        return;
+    }
+
+    float dot = (gravity[0] * tiltBaseReference[0]) + (gravity[1] * tiltBaseReference[1]) +
+                (gravity[2] * tiltBaseReference[2]);
+    if (dot > 1.0)
+        dot = 1.0;
+    float angle = acos(dot) * 180.0 / PI;
+
+    if (angle < settings.baseMotionThreshold)
+    {
+        tiltBaseExceededMs = 0;
+        return;
+    }
+
+    // Ignore a knock that settles back: the change must last 2 seconds
+    if (tiltBaseExceededMs == 0)
+    {
+        tiltBaseExceededMs = millis();
+        return;
+    }
+    if ((millis() - tiltBaseExceededMs) < 2000)
+        return;
+
+    tiltBaseMoved = true;
+    systemPrintf("Base moved %0.2f degrees. Corrections stopped: re-start the base to resume.\r\n", angle);
 }
 
 // Stops serial inteface. Marks tilt offline.

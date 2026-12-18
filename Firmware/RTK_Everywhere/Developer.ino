@@ -335,6 +335,9 @@ void menuTilt() {}
 void nmeaApplyCompensation(char *nmeaSentence, int arraySize) {}
 void tiltDetect() {systemPrintln("**Tilt Not Compiled**");}
 void tiltForceDetectionReboot() {}
+bool tiltBaseHasMoved() {return(false);}
+float tiltGetPoleAngle() {return(-1);}
+bool tiltIsCompensating() {return(false);}
 bool tiltIsCorrecting() {return(false);}
 void tiltRequestStop() {}
 void tiltSensorFactoryReset() {}

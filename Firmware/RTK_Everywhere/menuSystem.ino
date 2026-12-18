@@ -1681,6 +1681,21 @@ void menuInstrument()
         {
             systemPrint("4) Tilt Compensation: ");
             systemPrintf("%s\r\n", settings.enableTiltCompensation ? "Enabled" : "Disabled");
+
+            systemPrint("5) Tilt Compensation Minimum Fix: ");
+            if (settings.tiltMinimumFix == TILT_MINIMUM_FIX_FLOAT)
+                systemPrintln("RTK Float or PPP");
+            else if (settings.tiltMinimumFix == TILT_MINIMUM_FIX_3D)
+                systemPrintln("3D Fix");
+            else
+                systemPrintln("RTK Fix");
+
+            systemPrint("6) Base Motion Guard: ");
+            if (settings.baseMotionThreshold > 0)
+                systemPrintf("Stop corrections if the base tilts more than %0.1f degrees\r\n",
+                             settings.baseMotionThreshold);
+            else
+                systemPrintln("Disabled");
         }
 
         systemPrintln("x) Exit");
@@ -1708,6 +1723,18 @@ void menuInstrument()
         else if (incoming == 4 && present.imu_im19)
         {
             settings.enableTiltCompensation ^= 1;
+        }
+        else if (incoming == 5 && present.imu_im19)
+        {
+            // Cycle RTK Fix -> RTK Float or PPP -> 3D Fix
+            settings.tiltMinimumFix++;
+            if (settings.tiltMinimumFix > TILT_MINIMUM_FIX_3D)
+                settings.tiltMinimumFix = TILT_MINIMUM_FIX_RTK;
+        }
+        else if (incoming == 6 && present.imu_im19)
+        {
+            getNewSetting("Enter the base motion threshold in degrees, 0 to disable", 0.0, 10.0,
+                          &settings.baseMotionThreshold);
         }
 
         else if (incoming == 'x')

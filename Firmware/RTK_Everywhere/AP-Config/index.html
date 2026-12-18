@@ -2204,6 +2204,32 @@
                             <span class="icon-info-circle text-primary ms-2"></span>
                         </span>
                     </div>
+
+                    <div class="mt-3">
+                        <label for="tiltMinimumFix">Tilt Compensation Minimum Fix: </label>
+                        <select name="tiltMinimumFix" id="tiltMinimumFix" class="form-dropdown">
+                            <option value="0">RTK Fix</option>
+                            <option value="1">RTK Float or PPP</option>
+                            <option value="2">3D Fix</option>
+                        </select>
+                        <span class="tt" data-bs-placement="right"
+                            title="Tilt compensation always starts with RTK Fix. It then continues while the fix is this good or better. Each position keeps its real fix type. Default: RTK Fix.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                    </div>
+
+                    <div class="form-group row mt-3">
+                        <label for="baseMotionThreshold" class="col-sm-4 col-6 col-form-label">Base Motion Guard (degrees):
+                            <span class="tt" data-bs-placement="right"
+                                title="In Base mode, stop sending corrections if the base tilts more than this after it starts. Re-start the base to resume. 0 to disable. Default: 1.0.">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </label>
+                        <div class="col-sm-4 col-6">
+                            <input type="number" class="form-control" id="baseMotionThreshold" step="0.1">
+                            <p id="baseMotionThresholdError" class="inlineError"></p>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-check mt-3">
