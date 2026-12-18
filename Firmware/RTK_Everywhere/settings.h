@@ -1205,6 +1205,7 @@ struct Settings
     // UM980
     bool enableImuCompensationDebug = false;
     bool enableImuDebug = false; // Turn on to display IMU library debug messages
+    float imuRawPrintRate = 0; // Seconds between prints of the raw IMU readings, 0 = off
     bool enableTiltCompensation = true; // Allow user to disable tilt compensation on the models that have an IMU
 #ifdef COMPILE_UM980
     uint8_t um980Constellations[MAX_UM980_CONSTELLATIONS] = {254}; // Mark first record with key so defaults will be applied.
@@ -1896,6 +1897,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 0, 1, 0, NON, 0, _bool,     3, & settings.enableMultipathMitigation, "enableMultipathMitigation", gnssCmdUpdateSetting, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuCompensationDebug, "enableImuCompensationDebug", nullptr, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuDebug, "enableImuDebug", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.imuRawPrintRate, "imuRawPrintRate", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", nullptr, },
 
     // UM980 GNSS Receiver

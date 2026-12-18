@@ -57,6 +57,10 @@ struct TiltPosition
 static TiltPosition tiltPosition = {false, 0, 0, 0};
 static portMUX_TYPE tiltPositionLock = portMUX_INITIALIZER_UNLOCKED;
 
+// Raw MEMS output (accelerometer, gyro, magnetometer) from the IM19, enabled by imuRawPrintRate
+static bool tiltMemsOutputOn = false; // MEMS_OUTPUT has been turned on
+static unsigned long tiltRawPrintMs;
+
 // Copy the latest IM19 position for use by the GNSS read task. Call only from the task that owns tiltSensor.
 static void tiltPositionUpdate()
 {
@@ -108,6 +112,8 @@ void tiltUpdate()
         tiltState = TILT_DISABLED;
     }
 
+    tiltRawUpdate(); // Turn the raw MEMS output on or off, print the raw readings
+
     switch (tiltState)
     {
     default:
@@ -156,12 +162,15 @@ void tiltUpdate()
         break;
 
     case TILT_STARTED:
+        // Parse the incoming data even without RTK Fix. This keeps the UART buffer from overflowing, and keeps
+        // the attitude and raw MEMS readings current.
+        tiltSensor->update(); // Check for the most recent incoming binary data
+
         // RTK Fix required for isInitialized so don't check tilt until we have RTK Fix.
         if (gnss->isRTKFix() == false)
             break;
 
         // Waiting for user to rock unit back and forth
-        tiltSensor->update(); // Check for the most recent incoming binary data
 
         // Check IMU state at 1Hz
         if (millis() - lastTiltCheck > 1000)
@@ -453,6 +462,7 @@ void beginTilt()
     // Turn off MEMS output.
     // result &= tiltSensor->sendCommand("MEMS_OUTPUT=UART1,ON"); //Stock firmware enables MEMS
     result &= tiltSensor->sendCommand("MEMS_OUTPUT=UART1,OFF");
+    tiltMemsOutputOn = false; // tiltRawUpdate() turns it on at run time, never saved
 
     // The 'CORRECT_HOLDER' command is not supported on app versions 11.1 and later.
     // The command *is* supported on older 6.1 and 9.2 firmware. The command is not documented in the IM19 datasheet,
@@ -568,6 +578,68 @@ bool tiltGetVersion(int &major, int &minor, int &patch, int &revision, int &rele
     return true;
 }
 
+// Turn the IM19 raw MEMS output (100Hz) on or off. Not saved: the IM19 boots with it off.
+static void tiltMemsOutputSet(bool enable)
+{
+    // Record the request even if the IM19 does not answer, so a failure is not retried on every loop
+    tiltMemsOutputOn = enable;
+
+    // The binary stream can corrupt a command response, so try more than once
+    for (int x = 0; x < 3; x++)
+    {
+        if (tiltSensor->setMems("UART1", enable ? "ON" : "OFF"))
+        {
+            if (settings.enableImuDebug == true)
+                systemPrintf("IMU raw output %s\r\n", enable ? "on" : "off");
+            return;
+        }
+    }
+    systemPrintf("Failed to turn %s the IMU raw output\r\n", enable ? "on" : "off");
+}
+
+// Follow imuRawPrintRate: turn the raw MEMS output on or off, and print the raw readings at that rate
+void tiltRawUpdate()
+{
+    if (online.imu_im19 == false || tiltSensor == nullptr)
+        return;
+
+    bool rawWanted = (settings.imuRawPrintRate > 0);
+    if (rawWanted != tiltMemsOutputOn)
+        tiltMemsOutputSet(rawWanted);
+
+    if (rawWanted == false)
+        return;
+
+    // Print at most 10 times a second: more would overrun the console
+    float intervalSec = settings.imuRawPrintRate;
+    if (intervalSec < 0.1)
+        intervalSec = 0.1;
+    if ((millis() - tiltRawPrintMs) < (unsigned long)(intervalSec * 1000))
+        return;
+    tiltRawPrintMs = millis();
+
+    if (inMainMenu)
+        return;
+
+    IM19_MEMS_data_t mems;
+    if (tiltSensor->getMems(mems) == false)
+    {
+        systemPrintln("IMU raw: no MEMS data received");
+        return;
+    }
+
+    // MEMS: accelerometer in g, gyro in rad/s (printed in deg/s), magnetometer in uT
+    // NAVI: attitude in radians (printed in degrees)
+    const float radToDeg = 180.0 / PI;
+    systemPrintf("IMU raw %09.2f acc(g) %7.4f %7.4f %7.4f gyro(dps) %8.3f %8.3f %8.3f mag(uT) %7.2f %7.2f %7.2f "
+                 "age %lums | roll %7.2f pitch %7.2f yaw %7.2f status 0x%06X\r\n",
+                 mems.timestamp, mems.accelX, mems.accelY, mems.accelZ, mems.gyroX * radToDeg,
+                 mems.gyroY * radToDeg, mems.gyroZ * radToDeg, mems.magX, mems.magY, mems.magZ,
+                 (unsigned long)tiltSensor->getMemsAge(), tiltSensor->getNaviRollAngle() * radToDeg,
+                 tiltSensor->getNaviPitchAngle() * radToDeg, tiltSensor->getNaviHeading() * radToDeg,
+                 tiltSensor->getNaviStatus());
+}
+
 // Stops serial inteface. Marks tilt offline.
 void tiltStop()
 {
@@ -577,6 +649,10 @@ void tiltStop()
     // Free the resources
     if (tiltSensor != nullptr)
     {
+        // A 100Hz binary stream breaks the command responses: stop it so the next beginTilt() can configure the IM19
+        if (tiltMemsOutputOn)
+            tiltMemsOutputSet(false);
+
         delete tiltSensor;
         tiltSensor = nullptr;
     }
