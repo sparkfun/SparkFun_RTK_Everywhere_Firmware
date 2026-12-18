@@ -3000,7 +3000,7 @@ void createSettingsString(char *newSettings)
 #ifdef COMPILE_TCP_SERVER
         // Pairing is done from the CLI or the serial menu, where the token is shown once
         stringRecord(newSettings, "tcpServerPaired",
-                     tcpServerTlsPaired() ? "Client token: paired" : "Client token: not paired, TLS clients are refused");
+                     tcpServerTlsPaired() ? "Client token: paired" : "Client token: not paired - TLS clients are refused");
 #endif // COMPILE_TCP_SERVER
     }
 
