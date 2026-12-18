@@ -1060,6 +1060,10 @@ void nmeaAppendHeading(char *nmeaSentence, size_t *sentenceLength, size_t buffer
         return;
     memcpy(&nmeaSentence[*sentenceLength], hdt, length + 1); // Include the zero termination
     *sentenceLength += length;
+
+    // An iPhone connected through the Apple Accessory gets the GGA through iAP2 and the HDT through the
+    // EA Session
+    accessoryAddEASessionData(hdt, length);
 }
 
 // Modify a GGA sentence with tilt compensation
