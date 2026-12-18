@@ -747,6 +747,7 @@ function parseIncoming(msg) {
             || id.includes("profile7Name")
             || id.includes("radioMAC")
             || id.includes("deviceBTID")
+            || id.includes("tcpServerPaired")
             || id.includes("logFileName")
             || id.includes("batteryPercent")
         ) {
@@ -1113,6 +1114,11 @@ function parseIncoming(msg) {
         }
         else if (id.includes("tiltOnline")) {
             tiltOnline = true;
+        }
+
+        // TCP server TLS needs PSRAM. Show its check box only on devices that have it.
+        else if (id.includes("hasPsram")) {
+            show("tcpServerTlsConfig");
         }
 
         // PointPerfect configuration has been removed from the Web Config interface. It will be restored if u-blox offers

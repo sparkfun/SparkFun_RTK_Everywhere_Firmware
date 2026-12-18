@@ -54,6 +54,136 @@ Ethernet TCP Client connection
 
 The above animation was generated using [TCP_Server.py](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/Tools/TCP_Server.py) and demonstrates connecting to an RTK device over TCP from a desktop.
 
+## TCP Server TLS (Encrypted Connections)
+
+By default, the TCP Server sends data unencrypted, and any device on the network can connect to it. When TLS is enabled, the TCP Server encrypts every connection and accepts only clients that know the device's **client token**. TLS applies to the TCP Server only: the TCP Client, the UDP Server and the NTRIP Caster are unchanged.
+
+TLS needs a device with PSRAM. On devices without PSRAM, the TLS options are not shown.
+
+Security works in two directions:
+
+* **The client checks the device.** The device has its own self-signed certificate, created the first time TLS is used. The client checks the certificate's SHA-256 fingerprint, so it knows it is talking to this device and not an impostor.
+* **The device checks the client.** The client sends the client token, a 68-character secret unique to the device. Clients without the token are disconnected.
+
+The token is shown only once, when it is created. The device stores only a one-way hash of the token, so the token can't be read back from the device later. A lost token can't be recovered: create a new one by pairing again.
+
+### Pairing
+
+Pairing creates the client token and turns on TLS. Pair from any interface that can reach the [command line interface](configure_with_cli.md): USB, Bluetooth, or the unencrypted TCP Server connection (send `+++`, press Enter to open the main menu, then `+` to enter the command interface). Send:
+
+	$SPEXE,TCPPAIR*3A<CR><LF>
+
+The device replies with the token and the certificate fingerprint:
+
+	$SPEXE,TCPPAIR,rtk_3f9c1e07a2b84d65c0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7,9B:41:0C:7E:22:D5:6A:13:F0:88:4B:C2:19:E6:57:A0:3D:71:CE:05:94:B8:2F:6C:E1:47:0A:93:D8:25:BF:6E,OK*1B<CR><LF>
+
+Store both in the client. The reply goes only to the interface that sent the command.
+
+After pairing, the TCP Server disconnects its clients, including the one that paired, and accepts only TLS connections. The network stays up: a client on the device's access point keeps its WiFi connection and reconnects with TLS.
+
+!!! warning
+	Pairing over the unencrypted TCP Server connection sends the token across the network unencrypted, once. Pair over USB or Bluetooth when possible. Otherwise pair on a network you trust.
+
+Pairing again creates a new token. The old token stops working immediately, and connected clients are disconnected.
+
+The TCP/UDP serial menu can also pair: **p** creates a new token and displays it once. **d** deletes the token. The menu shows whether a token exists and when it was last used, never the token itself.
+
+### Connecting
+
+To connect, a client must:
+
+1. Open a TCP connection to the TCP Server port (default 2948).
+2. Complete a TLS 1.2 handshake. The device offers ECDHE-ECDSA with AES-GCM.
+3. Compute the SHA-256 fingerprint of the certificate the device presents, and disconnect if it does not match the fingerprint from pairing.
+4. Within 5 seconds, send the client token followed by a line feed (`\n`). A carriage return before the line feed is fine.
+
+The device does not reply to the token. If the token is correct, data starts to flow. Otherwise the device closes the connection: for a wrong token, a missing token, a token sent too late, or when no token has been paired. The device's serial console shows the reason.
+
+After the token is accepted, the connection works like an unencrypted TCP Server connection, including `+++` to enter the serial menu.
+
+This Python 3 example connects, checks the fingerprint, sends the token and prints the incoming NMEA:
+
+```python
+import hashlib, socket, ssl
+
+HOST = "192.168.4.1"        # The device's IP address
+PORT = 2948                 # TCP Server port
+TOKEN = "rtk_..."           # From the pairing reply
+FINGERPRINT = "9B:41:..."   # From the pairing reply
+
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+context.check_hostname = False
+context.verify_mode = ssl.CERT_NONE  # The certificate is checked by its fingerprint below
+
+sock = context.wrap_socket(socket.create_connection((HOST, PORT)))
+digest = hashlib.sha256(sock.getpeercert(binary_form=True)).hexdigest().upper()
+if ":".join(digest[i:i + 2] for i in range(0, 64, 2)) != FINGERPRINT:
+    raise SystemExit("Wrong device: certificate fingerprint does not match")
+
+sock.sendall(TOKEN.encode() + b"\n")
+while data := sock.recv(4096):
+    print(data.decode(errors="replace"), end="")
+```
+
+Clients that can't check a fingerprint can instead trust the certificate itself: menu option **c** prints it. Save the lines from BEGIN to END in a `.pem` file and load that as the trusted (CA) certificate. To test from a desktop with OpenSSL:
+
+	openssl s_client -connect 192.168.4.1:2948 -CAfile rtk.pem
+
+Look for `Verify return code: 0 (ok)`, then paste the token and press Enter within 5 seconds.
+
+The certificate and its fingerprint are not secret: the device sends its certificate to every client during the handshake. What matters is where the client got the fingerprint. Trust a fingerprint only if it came from pairing over USB or Bluetooth, or from the menu over USB. A fingerprint read over the same network connection it is meant to check proves nothing, because an impostor would simply report its own.
+
+### Recovering a Connection
+
+**After a firmware update**, the device keeps its settings, certificate and token. Clients are disconnected while the device restarts, then reconnect as before. A client only needs to retry the connection for a minute or so.
+
+**After a factory reset**, the device erases its certificate, its token and all of its settings, including the WiFi networks and the TCP Server setting. The device no longer joins the network, so clients can't reach it over TCP at all. Bluetooth is still on after a factory reset, under the same Bluetooth name, so the device can be set up again over Bluetooth.
+
+A client should tell these failures apart rather than show a single error:
+
+| What the client sees | Likely cause | What to do |
+|---|---|---|
+| Connection refused or timed out | The device is restarting, out of range, or was factory reset | Retry with increasing delays. If the device stays unreachable, set it up again over Bluetooth (below). |
+| The TLS handshake fails (OpenSSL reports a wrong version number) | The TCP Server is not using TLS: TLS was turned off, or the device was set up again without pairing | Pair again |
+| The certificate fingerprint does not match | The device made a new certificate (factory reset or menu option **r**), or this is a different device | Stop, and do not send the token. Ask the user to pair again. Never accept a new fingerprint automatically. |
+| The device closes the connection right after the token | The token was replaced or deleted (paired again or `TCPUNPAIR`) | Pair again |
+
+To set the device up again, and to set it up the first time, use the [command line interface](configure_with_cli.md) over Bluetooth:
+
+1. Check whether a token exists:
+
+		$SPGET,tcpServerPaired*10<CR><LF>
+
+	The reply `$SPGET,tcpServerPaired,0*0C` means the device was factory reset or unpaired.
+
+2. Give the device the WiFi network, and turn on the TCP Server over WiFi:
+
+		$SPSET,wifiNetwork_0SSID,"ShopWiFi"*59<CR><LF>
+		$SPSET,wifiNetwork_0Password,"shop-password"*68<CR><LF>
+		$SPSET,enableTcpServer,true*34<CR><LF>
+		$SPSET,tcpOverWiFiStation,true*55<CR><LF>
+		$SPEXE,SAVE*76<CR><LF>
+
+	To have the device host its own WiFi access point instead, set `tcpOverWiFiStation` to `false` and skip the WiFi network settings.
+
+	The Bluetooth connection may drop when WiFi starts. Reconnect over Bluetooth and continue with the next step.
+
+3. Pair, and store the new token and fingerprint:
+
+		$SPEXE,TCPPAIR*3A<CR><LF>
+
+4. Connect with TLS as described above.
+
+Pairing over Bluetooth keeps the token off the network, and Bluetooth's short range means whoever pairs is near the device. Identify the device by its Bluetooth name (for example `SparkPNT FPX-T-9EDE06`), which does not change after a factory reset. Don't identify it by its IP address, which can change.
+
+### Other Commands and Options
+
+* `$SPEXE,TCPUNPAIR*21` deletes the token. With TLS on, every client is refused until the next pairing.
+* `$SPGET,tcpServerPaired*10` returns `1` if a token exists, `0` otherwise.
+* `tcpServerUseTls` turns TLS on or off without changing the token. Turning TLS off and on again keeps the same token.
+* Menu option **r** creates a new certificate. Clients must then be given the new fingerprint, but the token is unchanged.
+* A factory reset deletes the certificate and the token.
+
 ## UDP Server
 
 NMEA messages can also be broadcast via UDP rather than TCP. If enabled, the UDP Server will begin broadcasting NMEA data over the specific port (default 10110).

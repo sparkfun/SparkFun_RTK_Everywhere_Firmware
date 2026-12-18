@@ -2037,6 +2037,16 @@
                         </div>
                     </div>
 
+                    <div id="tcpServerTlsConfig" class="form-check mt-3" style="display:none">
+                        <label class="form-check-label" for="tcpServerUseTls">TLS</label>
+                        <input class="form-check-input" type="checkbox" value="" id="tcpServerUseTls">
+                        <span class="tt" data-bs-placement="right"
+                            title="If enabled, TCP Server clients must connect with TLS and send the client token. Pair with the $SPEXE,TCPPAIR command or the TCP/UDP serial menu to create the token. The device uses a self-signed certificate: clients check its SHA-256 fingerprint. Not used by the NTRIP Caster.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                        <br><span id="tcpServerPaired" class="form-text"></span>
+                    </div>
+
                     <div class="form-check mt-3">
                         <label class="form-check-label" for="enableNtripCaster">NTRIP Caster</label>
                         <input class="form-check-input" type="checkbox" value="" id="enableNtripCaster"

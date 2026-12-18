@@ -209,7 +209,26 @@ void menuTcpUdp()
         systemPrintf("4) TCP Server: %s\r\n", settings.enableTcpServer ? "Enabled" : "Disabled");
 
         if (settings.enableTcpServer)
+        {
             systemPrintf("5) TCP Server Port: %ld\r\n", settings.tcpServerPort);
+#ifdef COMPILE_TCP_SERVER
+            systemPrintf("s) TCP Server TLS: %s%s\r\n", settings.tcpServerUseTls ? "Enabled" : "Disabled",
+                         online.psram ? "" : " (needs PSRAM)");
+            if (settings.tcpServerUseTls)
+            {
+                systemPrintln("c) Show the TCP Server TLS certificate");
+                systemPrintln("r) Create a new TCP Server TLS certificate");
+                systemPrint("   TCP Server client token: ");
+                tcpServerTlsPrintTokenStatus();
+            }
+            if (online.psram)
+            {
+                systemPrintln("p) Pair: create a new TCP Server client token and turn on TLS");
+                if (tcpServerTlsPaired())
+                    systemPrintln("d) Delete the TCP Server client token");
+            }
+#endif // COMPILE_TCP_SERVER
+        }
 
         systemPrintf("6) UDP Server: %s\r\n", settings.enableUdpServer ? "Enabled" : "Disabled");
 
@@ -297,6 +316,57 @@ void menuTcpUdp()
         {
             getNewSetting("Enter the TCP port to use", 0, 65535, &settings.tcpServerPort);
         }
+
+#ifdef COMPILE_TCP_SERVER
+        else if ((incoming == 's') && settings.enableTcpServer)
+        {
+            if ((settings.tcpServerUseTls == false) && (online.psram == false))
+                systemPrintln("TLS needs PSRAM, which this device does not have");
+            else
+                settings.tcpServerUseTls ^= 1;
+        }
+
+        else if ((incoming == 'c') && settings.enableTcpServer && settings.tcpServerUseTls)
+            tcpServerTlsPrintCertificate();
+
+        else if ((incoming == 'r') && settings.enableTcpServer && settings.tcpServerUseTls)
+        {
+            systemPrint("TCP clients will no longer trust this device until they are given the new certificate. "
+                        "Continue? (y/n) ");
+            byte bContinue = getUserInputCharacterNumber();
+            systemPrintln();
+            if ((bContinue == 'y') || (bContinue == 'Y'))
+                tcpServerTlsReplaceIdentity();
+        }
+
+        else if ((incoming == 'p') && settings.enableTcpServer && online.psram)
+        {
+            if (tcpServerTlsPaired())
+            {
+                systemPrint("The current client token stops working and connected clients are dropped. Continue? (y/n) ");
+                byte bContinue = getUserInputCharacterNumber();
+                systemPrintln();
+                if ((bContinue == 'y') || (bContinue == 'Y'))
+                    tcpServerTlsPairFromMenu();
+            }
+            else
+                tcpServerTlsPairFromMenu();
+        }
+
+        else if ((incoming == 'd') && settings.enableTcpServer && online.psram && tcpServerTlsPaired())
+        {
+            systemPrint("TLS clients are refused until the next pairing. Continue? (y/n) ");
+            byte bContinue = getUserInputCharacterNumber();
+            systemPrintln();
+            if ((bContinue == 'y') || (bContinue == 'Y'))
+            {
+                if (tcpServerTlsUnpair())
+                    systemPrintln("TCP Server client token deleted");
+                else
+                    systemPrintln("ERROR: Failed to delete the TCP Server client token");
+            }
+        }
+#endif // COMPILE_TCP_SERVER
 
         //------------------------------
         // Get the UDP server parameters

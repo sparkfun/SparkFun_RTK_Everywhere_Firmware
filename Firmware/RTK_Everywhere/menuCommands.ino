@@ -17,6 +17,9 @@ int systemWriteCounts = -1;
 // Where commandSendAllInterfaces() sends CLI responses. Normally all interfaces, but responses containing
 // a password or key go only to the interface that sent the request (see processCommand())
 PrintEndpoint commandResponseEndpoint = PRINT_ENDPOINT_ALL;
+// Set when $SPEXE,TCPPAIR arrives over the Bluetooth command channel, whose task's stack is too small to pair
+// (see commandTcpPairService())
+static volatile bool commandTcpPairRequested;
 
 // Sends the responses for the rest of a command to only the requesting interface when the command reads or
 // writes a password or key, then restores the default when the command completes
@@ -940,10 +943,12 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
         tokens[x][k] = '\0';
     }
 
-    // Responses that read or write a password or key go only to the requesting interface
+    // Responses that read or write a password or key go only to the requesting interface. So does the
+    // TCP server client token created by $SPEXE,TCPPAIR.
     bool secretResponse = (tokenCount >= 2) &&
-                          ((strcmp(tokens[0], "SPGET") == 0) || (strcmp(tokens[0], "SPSET") == 0)) &&
-                          commandIsSecretSetting(tokens[1]);
+                          ((((strcmp(tokens[0], "SPGET") == 0) || (strcmp(tokens[0], "SPSET") == 0)) &&
+                            commandIsSecretSetting(tokens[1])) ||
+                           ((strcmp(tokens[0], "SPEXE") == 0) && (strcmp(tokens[1], "TCPPAIR") == 0)));
     CommandSecretResponse secretResponseScope(secretResponse, requester);
 
     // Valid commands: CMD, GET, SET, EXE,
@@ -1011,6 +1016,16 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 correctionSendStatus(tokens[0], field);
                 return (CLI_OK);
             }
+
+#ifdef COMPILE_TCP_SERVER
+            // tcpServerPaired is not a setting: 1 when a TCP server client token exists, else 0
+            if (strcmp(field, "tcpServerPaired") == 0)
+            {
+                snprintf(valueBuffer, sizeof(valueBuffer), "%d", tcpServerTlsPaired() ? 1 : 0);
+                commandSendValueResponse(tokens[0], field, valueBuffer);
+                return (CLI_OK);
+            }
+#endif // COMPILE_TCP_SERVER
 
             // Large enough for the longest setting, so keep it off the Bluetooth command task's stack
             char *settingValue = (char *)rtkMalloc(COMMAND_VALUE_LENGTH, "SPGET value");
@@ -1322,6 +1337,38 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
                 commandSendExecuteOkResponse(tokens[0], tokens[1]);
                 return (CLI_OK);
             }
+#ifdef COMPILE_TCP_SERVER
+            else if (strcmp(tokens[1], "TCPPAIR") == 0)
+            {
+                // Create a new TCP server client token, replacing any old one, and turn on TLS. The reply goes
+                // only to the requesting interface (see commandTcpPair()).
+                if (requester == PRINT_ENDPOINT_BLUETOOTH_COMMAND)
+                {
+                    // The Bluetooth command task's stack is too small to create the certificate: the main loop
+                    // pairs and sends the reply (tcpServerUpdate())
+                    commandTcpPairRequested = true;
+                    return (CLI_OK);
+                }
+                commandTcpPair();
+
+                // Leave the menus so the main loop restarts the TCP server with TLS. A client paired over the
+                // plain TCP connection is dropped and reconnects with TLS.
+                forceMenuExit = true;
+                return (CLI_EXIT);
+            }
+            else if (strcmp(tokens[1], "TCPUNPAIR") == 0)
+            {
+                // Delete the TCP server client token. With TLS on, every client is refused until paired again.
+                if (tcpServerTlsUnpair() == false)
+                {
+                    commandSendExecuteErrorResponse(tokens[0], tokens[1], "Failed to delete the token");
+                    return (CLI_OK);
+                }
+                commandSendExecuteOkResponse(tokens[0], tokens[1]);
+                forceMenuExit = true; // Let the main loop drop the connected clients
+                return (CLI_EXIT);
+            }
+#endif // COMPILE_TCP_SERVER
             else if (strcmp(tokens[1], "UPDATEFIRMWARE") == 0)
             {
                 // Begin a firmware update. WiFi networks should previously be set.
@@ -1347,6 +1394,49 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
 
     return (CLI_UNKNOWN); // We should not get here
 }
+
+#ifdef COMPILE_TCP_SERVER
+// Called from the main loop: pair for the Bluetooth command channel and send the reply only to that channel
+void commandTcpPairService()
+{
+    if (commandTcpPairRequested == false)
+        return;
+    commandTcpPairRequested = false;
+    commandResponseEndpoint = PRINT_ENDPOINT_BLUETOOTH_COMMAND;
+    commandTcpPair();
+    commandResponseEndpoint = PRINT_ENDPOINT_ALL;
+}
+
+// Pair a TCP server client: create a new client token and turn on TLS. Sends the reply, the only time the token
+// is shown, to commandResponseEndpoint, which the caller sets to the requesting interface:
+// $SPEXE,TCPPAIR,rtk_<64 hex digits>,<server certificate SHA-256 fingerprint>,OK*FF
+// or $SPEXE,TCPPAIR,ERROR,<reason>*FF
+void commandTcpPair()
+{
+    const size_t innerSize = 256;
+    const size_t fingerprintSize = 100;
+    const size_t bufferSize = innerSize + TCP_SERVER_TLS_TOKEN_LINE_SIZE + fingerprintSize;
+
+    char *innerBuffer = (char *)rtkMalloc(bufferSize, "TCPPAIR response");
+    if (innerBuffer == nullptr)
+    {
+        commandSendExecuteErrorResponse("SPEXE", "TCPPAIR", "Insufficient memory");
+        return;
+    }
+    char *token = &innerBuffer[innerSize];
+    char *fingerprint = &token[TCP_SERVER_TLS_TOKEN_LINE_SIZE];
+    const char *errorText = "";
+    if (tcpServerTlsPair(token, TCP_SERVER_TLS_TOKEN_LINE_SIZE, fingerprint, fingerprintSize, &errorText))
+    {
+        snprintf(innerBuffer, innerSize, "SPEXE,TCPPAIR,%s,%s,OK", token, fingerprint);
+        commandSendResponse(innerBuffer);
+    }
+    else
+        commandSendExecuteErrorResponse("SPEXE", "TCPPAIR", errorText);
+    memset(innerBuffer, 0, bufferSize);
+    rtkFree(innerBuffer, "TCPPAIR response");
+}
+#endif // COMPILE_TCP_SERVER
 
 // Given a command, send structured OK response
 // Ex: SPCMD = "$SPCMD,OK*61"
@@ -2907,6 +2997,17 @@ void createSettingsString(char *newSettings)
     // A tilt sensor is online: with tilt compensation enabled the measurement rate must stay at 5Hz or faster
     if (present.imu_im19 == true)
         stringRecord(newSettings, "tiltOnline", "1");
+
+    // Web Config shows the TCP server TLS check box only when TLS can run
+    if (online.psram == true)
+    {
+        stringRecord(newSettings, "hasPsram", "1");
+#ifdef COMPILE_TCP_SERVER
+        // Pairing is done from the CLI or the serial menu, where the token is shown once
+        stringRecord(newSettings, "tcpServerPaired",
+                     tcpServerTlsPaired() ? "Client token: paired" : "Client token: not paired, TLS clients are refused");
+#endif // COMPILE_TCP_SERVER
+    }
 
     char apDeviceBTID[30];
     snprintf(apDeviceBTID, sizeof(apDeviceBTID), "Device Bluetooth ID: %s", serialNumber);

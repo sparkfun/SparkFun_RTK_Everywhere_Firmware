@@ -1179,6 +1179,7 @@ struct Settings
     bool debugTcpServer = false;
     bool enableTcpServer = false;
     uint16_t tcpServerPort = 2948; // TCP server port, 2948 is GPS Daemon: http://tcp-udp-ports.com/port-2948.htm
+    bool tcpServerUseTls = false; // Encrypt TCP server connections with TLS (TCP server mode only, needs PSRAM)
     bool tcpOverWiFiStation = true; // Should TCP server use Station (true) or AP (false)
     bool udpOverWiFiStation = true; // Should UDP server use Station (true) or AP (false)
 
@@ -1855,6 +1856,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugTcpServer, "debugTcpServer", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enableTcpServer, "enableTcpServer", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.tcpServerPort, "tcpServerPort", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.tcpServerUseTls, "tcpServerUseTls", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.tcpOverWiFiStation, "tcpOverWiFiStation", nullptr, },
 
     // Time Zone
