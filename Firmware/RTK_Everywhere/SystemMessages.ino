@@ -7,7 +7,8 @@ SystemMessages.ino
   log.
 
   Each periodic message has a rate setting (systemMessageRate_PSPNxxx): the
-  number of seconds between reports, 0 = off. $PSPNDEV is sent once each time a
+  number of seconds between reports, 0 = off. Fractions are allowed down to 0.1
+  (10 Hz). $PSPNDEV is sent once each time a
   client connects or a log file is opened (systemMessageDeviceOnConnect).
 
       $PSPNDEV,[device ID],[platform],[firmware version]*CS
@@ -19,7 +20,8 @@ SystemMessages.ino
 
   $PSPNANT is the antenna position from the GGA before tilt compensation. It is
   sent only while tilt compensation is active, directly after the compensated
-  GGA of the same fix.
+  GGA of the same fix. Its rate is applied to the UTC time of the fix, so it
+  can't be faster than the GGA rate.
 
   Only gnssReadTask adds messages to the ring buffer (ringBufferAddMessage), so a
   system message never lands inside another message. Other tasks request
@@ -32,6 +34,9 @@ SystemMessages.ino
 
 // The NMEA 0183 limit, including the $ and the CR LF
 #define SYSTEM_MESSAGE_MAX_LENGTH 82
+
+// Fastest report rate of the timed messages (10 Hz)
+#define SYSTEM_MESSAGE_MIN_INTERVAL_MSEC 100
 
 // Periodic system messages
 enum
@@ -46,10 +51,12 @@ enum
 static volatile bool systemMessageDeviceRequested; // Send $PSPNDEV from gnssReadTask
 static uint32_t systemMessageLastMsec[SYSTEM_MESSAGE_PERIODIC_COUNT]; // Time of the last report
 static uint32_t systemMessageAntLastMsec;                            // Time of the last $PSPNANT
+static int32_t systemMessageAntLastSlot = -1;                        // Interval number of the last $PSPNANT
 
 // Antenna position fields of the latest GGA, captured before tilt compensation
 static char systemMessageAntFields[SYSTEM_MESSAGE_MAX_LENGTH];
 static bool systemMessageAntFieldsValid;
+static int32_t systemMessageAntUtcMsec; // UTC time of the GGA in milliseconds since midnight, -1 = none
 
 //----------------------------------------
 // Request a $PSPNDEV sentence. Called when a client connects or a log file opens.
@@ -104,12 +111,23 @@ bool systemMessageDue(float rate, uint32_t *lastMsec)
     if (rate <= 0)
         return false;
 
+    uint32_t intervalMsec = lroundf(rate * MILLISECONDS_IN_A_SECOND);
+    if (intervalMsec < SYSTEM_MESSAGE_MIN_INTERVAL_MSEC)
+        intervalMsec = SYSTEM_MESSAGE_MIN_INTERVAL_MSEC;
+
     uint32_t currentMsec = millis();
-    uint32_t intervalMsec = (uint32_t)(rate * MILLISECONDS_IN_A_SECOND);
-    if ((*lastMsec != 0) && ((currentMsec - *lastMsec) < intervalMsec))
+    uint32_t elapsedMsec = currentMsec - *lastMsec;
+    if ((*lastMsec != 0) && (elapsedMsec < intervalMsec))
         return false;
 
-    *lastMsec = currentMsec ? currentMsec : 1; // 0 means never sent
+    // Advance by whole intervals so the period does not drift. Start over after
+    // the first report or a long gap (rate change, menu, etc.)
+    if ((*lastMsec != 0) && (elapsedMsec < (2 * intervalMsec)))
+        *lastMsec += intervalMsec;
+    else
+        *lastMsec = currentMsec;
+    if (*lastMsec == 0)
+        *lastMsec = 1; // 0 means never sent
     return true;
 }
 
@@ -239,6 +257,7 @@ void systemMessagesService()
 void systemMessagesCaptureGga(const char *gga, int length)
 {
     systemMessageAntFieldsValid = false;
+    systemMessageAntUtcMsec = -1;
     if ((settings.systemMessageRate_PSPNANT <= 0) || (tiltIsCorrecting() == false))
         return;
 
@@ -270,6 +289,25 @@ void systemMessagesCaptureGga(const char *gga, int length)
     memcpy(systemMessageAntFields, &gga[start], fieldsLength);
     systemMessageAntFields[fieldsLength] = 0;
     systemMessageAntFieldsValid = true;
+
+    // Get the UTC time of the fix (hhmmss.sss) in milliseconds since midnight
+    const char *utc = systemMessageAntFields;
+    for (int index = 0; index < 6; index++)
+        if ((utc[index] < '0') || (utc[index] > '9'))
+            return;
+    int32_t msec = ((((utc[0] - '0') * 10 + (utc[1] - '0')) * 60 + ((utc[2] - '0') * 10 + (utc[3] - '0'))) * 60 +
+                    ((utc[4] - '0') * 10 + (utc[5] - '0'))) *
+                   MILLISECONDS_IN_A_SECOND;
+    if (utc[6] == '.')
+    {
+        int scale = 100;
+        for (int index = 7; (scale > 0) && (utc[index] >= '0') && (utc[index] <= '9'); index++)
+        {
+            msec += (utc[index] - '0') * scale;
+            scale /= 10;
+        }
+    }
+    systemMessageAntUtcMsec = msec;
 }
 
 //----------------------------------------
@@ -282,7 +320,20 @@ void systemMessagesAfterGga()
         return;
     systemMessageAntFieldsValid = false;
 
-    if (systemMessageDue(settings.systemMessageRate_PSPNANT, &systemMessageAntLastMsec) == false)
+    // Use the time of the fix rather than the arrival time, so serial and task
+    // delays don't skip a fix. At 5 Hz with a rate of 1, every fix on a whole
+    // second gets a report. Reports can't be faster than the GGA rate.
+    if (systemMessageAntUtcMsec >= 0)
+    {
+        int32_t intervalMsec = lroundf(settings.systemMessageRate_PSPNANT * MILLISECONDS_IN_A_SECOND);
+        if (intervalMsec < 1)
+            intervalMsec = 1;
+        int32_t slot = systemMessageAntUtcMsec / intervalMsec;
+        if (slot == systemMessageAntLastSlot)
+            return;
+        systemMessageAntLastSlot = slot;
+    }
+    else if (systemMessageDue(settings.systemMessageRate_PSPNANT, &systemMessageAntLastMsec) == false)
         return;
 
     char body[SYSTEM_MESSAGE_MAX_LENGTH];
