@@ -1215,7 +1215,7 @@ struct Settings
     bool enableImuCompensationDebug = false;
     bool enableImuDebug = false; // Turn on to display IMU library debug messages
     float imuRawPrintRate = 0; // Seconds between prints of the raw IMU readings, 0 = off
-    uint8_t tiltMinimumFix = TILT_MINIMUM_FIX_RTK; // Lowest fix type tilt-compensated positions are output for
+    uint8_t tiltMinimumFix = TILT_MINIMUM_FIX_FLOAT; // Lowest fix type tilt-compensated positions are output for
     bool enableBaseMotionGuard = false; // Stop base corrections if a tilt-equipped base tilts after it starts
     float baseMotionThreshold = 3.0; // Degrees a tilt-equipped base may tilt before its corrections stop
     uint8_t tiltBridgeSeconds = 0; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
