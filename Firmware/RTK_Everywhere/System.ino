@@ -3027,9 +3027,9 @@ void gpioExpanderSelectLoraCommunication()
 }
 
 //----------------------------------------
-// Connect Facet FP GNSS UART2 to 4-pin JST RADIO port via SW4 (Default)
+// Connect Facet FP GNSS UART2 to the DATA port (4-pin locking JST) via SW4 (Default)
 //----------------------------------------
-void gpioExpanderSelectRadioPort()
+void gpioExpanderSelectDataPort()
 {
     if (online.gpioExpanderSwitches == true)
         gpioExpanderSwitches->digitalWrite(gpioExpanderSwitch_S4, LOW);
@@ -3229,7 +3229,7 @@ void gpioExpanderDisplay()
             systemPrintf("    LoRa BOOT\r\n");
         systemPrintf("    GNSS: %s\r\n", (data & 0x20) ? "Run" : "Reset");
         systemPrintf("    LoRa: %s\r\n", (data & 0x10) ? "Enable" : "Disable");
-        systemPrintf("    GNSS UART 2 -> %s\r\n", (data & 0x08) ? "LoRa UART 0" : "JST TTL Serial");
+        systemPrintf("    GNSS UART 2 -> %s\r\n", (data & 0x08) ? "LoRa UART 0" : "DATA port (JST)");
         systemPrintf("    ESP32 UART 2 -> %s\r\n", (data & 0x04) ? "LoRa UART 2" : "GNSS UART 3");
         switch (data & 3)
         {

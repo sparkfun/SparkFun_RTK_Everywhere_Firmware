@@ -755,7 +755,7 @@ void loraHangup()
     // And restore the baud rate
     if (present.loraDedicatedUart == true)
     {
-        gpioExpanderSelectRadioPort();
+        gpioExpanderSelectDataPort();
         gnssConfigure(GNSS_CONFIG_BAUD_RATE_RADIO);
     }
 }
