@@ -54,10 +54,10 @@ typedef struct
 // Retired services keep their entry so the table stays aligned with the stored setting
 const PP_Service ppServices[] = {
     {"Disabled", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},                 // Do not use PointPerfect corrections
-    {"Flex NTRIP/RTCM (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE}, // Service ended
+    {"Flex NTRIP/RTCM (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE}, // ZTP provisioning ended
     {"Global", PP_MODEL_SSR, PP_DELIVERY_LBAND_GLOBAL, PP_ENCODING_SPARTN},          // Uses "ZTP-Global" profile
     {"Live", PP_MODEL_OSR, PP_DELIVERY_NTRIP, PP_ENCODING_RTCM},                     // Uses "ZTP-Live" profile
-    {"Flex MQTT (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},       // Service ended
+    {"Flex MQTT (Retired)", PP_MODEL_NONE, PP_DELIVERY_NONE, PP_ENCODING_NONE},       // ZTP provisioning ended
 };
 
 const int ppServiceCount = sizeof(ppServices) / sizeof(ppServices[0]);
@@ -422,7 +422,7 @@ bool pointPerfectMenuAvailable()
     return false;
 }
 
-// Determine if the given service has been retired by u-blox
+// Determine if the given service can no longer be provisioned from the device
 bool pointPerfectServiceIsRetired(uint8_t pointPerfectService)
 {
     return (pointPerfectService == PP_NICKNAME_RETIRED_FLEX_RTCM) ||
@@ -437,16 +437,11 @@ bool pointPerfectRetireService()
     if ((service == PP_NICKNAME_DISABLED) || (pointPerfectServiceIsRetired(service) == false))
         return false;
 
-    if (service < PP_NICKNAME_MAX)
-        systemPrintf("PointPerfect %s is no longer supported. PointPerfect provisioning is now disabled.\r\n",
-                     ppServices[service].serviceName);
-    else
-        systemPrintf("Unknown PointPerfect service %d. PointPerfect provisioning is now disabled.\r\n", service);
-
     // Flex NTRIP/RTCM provisioning wrote the caster credentials into the NTRIP Client. Those credentials
-    // remain valid, so the NTRIP Client settings are left untouched and keep working.
-    if (service == PP_NICKNAME_RETIRED_FLEX_RTCM)
-        systemPrintln("NTRIP Client settings are unchanged.");
+    // remain valid, so the NTRIP Client settings are left untouched and keep working. Nothing changes
+    // for the user, so this is only reported when debugging corrections.
+    if (settings.debugCorrections)
+        systemPrintln("Provisioning over ZTP is no longer supported for PointPerfect. NTRIP credentials left in place.");
 
     settings.pointPerfectService = PP_NICKNAME_DISABLED;
     settings.requestKeyUpdate = false;
