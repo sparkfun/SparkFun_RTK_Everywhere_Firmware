@@ -1216,7 +1216,10 @@ struct Settings
     bool enableImuDebug = false; // Turn on to display IMU library debug messages
     float imuRawPrintRate = 0; // Seconds between prints of the raw IMU readings, 0 = off
     uint8_t tiltMinimumFix = TILT_MINIMUM_FIX_RTK; // Lowest fix type tilt-compensated positions are output for
-    float baseMotionThreshold = 1.0; // Degrees a tilt-equipped base may tilt before its corrections stop, 0 = off
+    bool enableBaseMotionGuard = false; // Stop base corrections if a tilt-equipped base tilts after it starts
+    float baseMotionThreshold = 3.0; // Degrees a tilt-equipped base may tilt before its corrections stop
+    uint8_t tiltBridgeSeconds = 0; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
+    bool enableHeadingOutput = false; // Add an HDT sentence with the IM19 heading after each GGA
     bool enableTiltCompensation = true; // Allow user to disable tilt compensation on the models that have an IMU
 #ifdef COMPILE_UM980
     uint8_t um980Constellations[MAX_UM980_CONSTELLATIONS] = {254}; // Mark first record with key so defaults will be applied.
@@ -1912,7 +1915,10 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuDebug, "enableImuDebug", nullptr, },
     { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.imuRawPrintRate, "imuRawPrintRate", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltMinimumFix, "tiltMinimumFix", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableBaseMotionGuard, "enableBaseMotionGuard", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.baseMotionThreshold, "baseMotionThreshold", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltBridgeSeconds, "tiltBridgeSeconds", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableHeadingOutput, "enableHeadingOutput", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", nullptr, },
 
     // UM980 GNSS Receiver

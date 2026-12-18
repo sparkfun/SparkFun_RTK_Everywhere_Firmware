@@ -1691,11 +1691,19 @@ void menuInstrument()
                 systemPrintln("RTK Fix");
 
             systemPrint("6) Base Motion Guard: ");
-            if (settings.baseMotionThreshold > 0)
-                systemPrintf("Stop corrections if the base tilts more than %0.1f degrees\r\n",
-                             settings.baseMotionThreshold);
+            systemPrintf("%s\r\n", settings.enableBaseMotionGuard ? "Enabled" : "Disabled");
+
+            if (settings.enableBaseMotionGuard)
+                systemPrintf("7) Base Motion Threshold: %0.1f degrees\r\n", settings.baseMotionThreshold);
+
+            systemPrint("8) Tilt Outage Bridging: ");
+            if (settings.tiltBridgeSeconds > 0)
+                systemPrintf("%d seconds\r\n", settings.tiltBridgeSeconds);
             else
                 systemPrintln("Disabled");
+
+            systemPrint("9) Heading Output (HDT): ");
+            systemPrintf("%s\r\n", settings.enableHeadingOutput ? "Enabled" : "Disabled");
         }
 
         systemPrintln("x) Exit");
@@ -1733,8 +1741,20 @@ void menuInstrument()
         }
         else if (incoming == 6 && present.imu_im19)
         {
-            getNewSetting("Enter the base motion threshold in degrees, 0 to disable", 0.0, 10.0,
-                          &settings.baseMotionThreshold);
+            settings.enableBaseMotionGuard ^= 1;
+        }
+        else if (incoming == 7 && present.imu_im19 && settings.enableBaseMotionGuard)
+        {
+            getNewSetting("Enter the base motion threshold in degrees", 0.5, 10.0, &settings.baseMotionThreshold);
+        }
+        else if (incoming == 8 && present.imu_im19)
+        {
+            getNewSetting("Enter the seconds the tilt sensor may bridge a GNSS outage, 0 to disable", 0, 10,
+                          &settings.tiltBridgeSeconds);
+        }
+        else if (incoming == 9 && present.imu_im19)
+        {
+            settings.enableHeadingOutput ^= 1;
         }
 
         else if (incoming == 'x')

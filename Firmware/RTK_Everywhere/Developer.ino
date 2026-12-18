@@ -332,7 +332,8 @@ void imuBeginFirmwareUpdate() {}
 bool imuCheckPassthroughFile() {return false;}
 bool imuCreatePassthroughFile() {return false;}
 void menuTilt() {}
-void nmeaApplyCompensation(char *nmeaSentence, int arraySize) {}
+void nmeaApplyCompensation(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
+void nmeaAppendHeading(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
 void tiltDetect() {systemPrintln("**Tilt Not Compiled**");}
 void tiltForceDetectionReboot() {}
 bool tiltBaseHasMoved() {return(false);}

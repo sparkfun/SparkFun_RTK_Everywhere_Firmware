@@ -1667,8 +1667,10 @@ function validateFields() {
     //Instrument Config
     checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseInstrumentConfig");
     checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseInstrumentConfig");
-    if (isElementShown("tiltConfig"))
-        checkElementValue("baseMotionThreshold", 0, 10, "Must be 0 to 10", "collapseInstrumentConfig");
+    if (isElementShown("tiltConfig")) {
+        checkElementValue("baseMotionThreshold", 0.5, 10, "Must be 0.5 to 10", "collapseInstrumentConfig");
+        checkElementValue("tiltBridgeSeconds", 0, 10, "Must be 0 to 10", "collapseInstrumentConfig");
+    }
 
     //System Config
     if (ge("enableLogging").checked == true) {

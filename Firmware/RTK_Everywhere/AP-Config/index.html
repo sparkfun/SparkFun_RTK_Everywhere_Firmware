@@ -2218,10 +2218,19 @@
                         </span>
                     </div>
 
+                    <div class="form-check mt-3">
+                        <label class="form-check-label" for="enableBaseMotionGuard">Enable Base Motion Guard</label>
+                        <input class="form-check-input" type="checkbox" value="" id="enableBaseMotionGuard">
+                        <span class="tt" data-bs-placement="right"
+                            title="In Base mode, stop sending corrections if the base tilts after it starts, for example if the tripod is knocked. Re-start the base to resume. Default: Disabled.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+                    </div>
+
                     <div class="form-group row mt-3">
-                        <label for="baseMotionThreshold" class="col-sm-4 col-6 col-form-label">Base Motion Guard (degrees):
+                        <label for="baseMotionThreshold" class="col-sm-4 col-6 col-form-label">Base Motion Threshold (degrees):
                             <span class="tt" data-bs-placement="right"
-                                title="In Base mode, stop sending corrections if the base tilts more than this after it starts. Re-start the base to resume. 0 to disable. Default: 1.0.">
+                                title="How far the base may tilt before its corrections stop. Wind can rock a mount by a degree or so. 0.5 to 10. Default: 3.0.">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </label>
@@ -2229,6 +2238,28 @@
                             <input type="number" class="form-control" id="baseMotionThreshold" step="0.1">
                             <p id="baseMotionThresholdError" class="inlineError"></p>
                         </div>
+                    </div>
+
+                    <div class="form-group row mt-3">
+                        <label for="tiltBridgeSeconds" class="col-sm-4 col-6 col-form-label">Tilt Outage Bridging (seconds):
+                            <span class="tt" data-bs-placement="right"
+                                title="If GNSS loses its position while tilt compensating, keep reporting the tilt sensor position for this long, marked as GGA fix quality 6 (estimated). The error grows quickly: about 10cm after 5 seconds. 0 to disable. Default: 0.">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </label>
+                        <div class="col-sm-4 col-6">
+                            <input type="number" class="form-control" id="tiltBridgeSeconds" step="1">
+                            <p id="tiltBridgeSecondsError" class="inlineError"></p>
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-3">
+                        <label class="form-check-label" for="enableHeadingOutput">Enable Heading Output (HDT)</label>
+                        <input class="form-check-input" type="checkbox" value="" id="enableHeadingOutput">
+                        <span class="tt" data-bs-placement="right"
+                            title="Add an HDT sentence with the tilt sensor heading after each GGA. The heading is valid once tilt compensation has started. Default: Disabled.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
                     </div>
                 </div>
 

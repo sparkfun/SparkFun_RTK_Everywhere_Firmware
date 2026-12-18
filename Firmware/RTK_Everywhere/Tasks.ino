@@ -1125,7 +1125,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     // Handle LLA compensation due to tilt or outputTipAltitude setting
     if (type == RTK_NMEA_PARSER_INDEX)
     {
-        nmeaApplyCompensation((char *)parse->buffer, parse->length);
+        nmeaApplyCompensation((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // Handle GST - extract the lat and lon standard deviations - on mosaic-X5 only
@@ -1163,6 +1163,10 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     if ((type == RTK_NMEA_PARSER_INDEX) && (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr))
     {
         pushGPGGA((char *)parse->buffer);
+
+        // Add the tilt sensor heading after GGA
+        if (parse->length > 0)
+            nmeaAppendHeading((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // In rover mode, suppress RTCM unless the user has enabled RTCM output
