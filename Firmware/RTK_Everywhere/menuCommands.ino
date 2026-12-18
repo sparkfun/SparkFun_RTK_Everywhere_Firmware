@@ -615,6 +615,7 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7},                 //
     {"surveyInStartingAccuracy", 0.1, maxSurveyInStartingAccuracy},     // Meters
     {"systemMessageRate_PSPNANT", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNATT", 0, 3600},                             // Seconds, 0 = off
     {"systemMessageRate_PSPNBAT", 0, 3600},                             // Seconds, 0 = off
     {"systemMessageRate_PSPNCOR", 0, 3600},                             // Seconds, 0 = off
     {"systemMessageRate_PSPNSYS", 0, 3600},                             // Seconds, 0 = off

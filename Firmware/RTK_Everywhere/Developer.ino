@@ -333,6 +333,7 @@ bool imuCheckPassthroughFile() {return false;}
 bool imuCreatePassthroughFile() {return false;}
 void menuTilt() {}
 void nmeaApplyCompensation(char *nmeaSentence, int arraySize) {}
+bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingValid) {*headingValid = false; return false;}
 void tiltDetect() {systemPrintln("**Tilt Not Compiled**");}
 void tiltForceDetectionReboot() {}
 bool tiltIsCorrecting() {return(false);}

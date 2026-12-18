@@ -4,7 +4,8 @@ SystemMessages.ino
   System messages are proprietary NMEA sentences ($PSPNxxx) that report the state
   of the device. They are added to the GNSS ring buffer, so they reach every
   consumer of the GNSS data: Bluetooth, TCP and UDP clients, USB and the microSD
-  log.
+  log. With an iPhone connected through the Apple Accessory (MFi), which does
+  not receive the ring buffer over SPP, they also go to the EA Session.
 
   Each periodic message has a rate setting (systemMessageRate_PSPNxxx): the
   number of seconds between reports, 0 = off. Fractions are allowed down to 0.1
@@ -15,6 +16,7 @@ SystemMessages.ino
       $PSPNBAT,[battery %],[voltage],[charge rate %/hour]*CS
       $PSPNTLT,[tilt state],[pole length m]*CS
       $PSPNANT,[UTC],[lat],[N/S],[lon],[E/W],[fix quality],[satellites],[HDOP],[altitude]*CS
+      $PSPNATT,[roll deg],[pitch deg],[heading deg]*CS
       $PSPNCOR,[source in use],[seconds since last seen],[active sources]*CS
       $PSPNSYS,[mode],[system state],[logging state]*CS
 
@@ -23,12 +25,19 @@ SystemMessages.ino
   GGA of the same fix. Its rate is applied to the UTC time of the fix, so it
   can't be faster than the GGA rate.
 
+  $PSPNATT is the tilt sensor attitude. Roll and pitch are reported from power
+  on, without a GNSS fix. The heading is empty until the tilt sensor filter is
+  initialized (RTK Fix and rocking the pole). The fields are all empty when the
+  sensor has no current attitude. A $PSPNATT rate keeps the tilt sensor running
+  when tilt compensation is off, for roll and pitch only.
+
   Only gnssReadTask adds messages to the ring buffer (ringBufferAddMessage), so a
   system message never lands inside another message. Other tasks request
   $PSPNDEV with systemMessagesRequestDevice().
 
   The messages are built from values the main loop already maintains. This code
-  does not access the fuel gauge or the tilt sensor, which other tasks own.
+  does not access the fuel gauge or the tilt sensor, which other tasks own: the
+  attitude comes from the copy tiltUpdate() publishes (tiltAttitudeGet).
 
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 
@@ -41,7 +50,8 @@ SystemMessages.ino
 // Periodic system messages
 enum
 {
-    SYSTEM_MESSAGE_BAT = 0,
+    SYSTEM_MESSAGE_ATT = 0,
+    SYSTEM_MESSAGE_BAT,
     SYSTEM_MESSAGE_TLT,
     SYSTEM_MESSAGE_COR,
     SYSTEM_MESSAGE_SYS,
@@ -96,6 +106,9 @@ void systemMessageSend(const char *body)
 
     int length = snprintf(sentence, sizeof(sentence), "$%s*%02X\r\n", body, checksum);
     ringBufferAddMessage((const uint8_t *)sentence, length);
+
+    // An iPhone connected through the Apple Accessory gets the sentence through the EA Session
+    accessoryAddEASessionData(sentence, length);
 }
 
 //----------------------------------------
@@ -174,6 +187,30 @@ void systemMessageSendTilt()
 }
 
 //----------------------------------------
+// $PSPNATT,[roll deg],[pitch deg],[heading deg]
+// The heading is empty until the tilt sensor filter is initialized. All the
+// fields are empty when the tilt sensor has no current attitude.
+//----------------------------------------
+void systemMessageSendAttitude()
+{
+    if (present.imu_im19 == false)
+        return;
+
+    float roll;
+    float pitch;
+    float heading;
+    bool headingValid;
+    char body[SYSTEM_MESSAGE_MAX_LENGTH];
+    if (tiltAttitudeGet(&roll, &pitch, &heading, &headingValid) == false)
+        snprintf(body, sizeof(body), "PSPNATT,,,");
+    else if (headingValid)
+        snprintf(body, sizeof(body), "PSPNATT,%0.2f,%0.2f,%0.2f", roll, pitch, heading);
+    else
+        snprintf(body, sizeof(body), "PSPNATT,%0.2f,%0.2f,", roll, pitch);
+    systemMessageSend(body);
+}
+
+//----------------------------------------
 // $PSPNCOR,[source in use],[seconds since last seen],[active sources]
 // The source is the name shown by the corrections menu, or None
 //----------------------------------------
@@ -238,6 +275,8 @@ void systemMessagesService()
         systemMessageSendDevice();
     }
 
+    if (systemMessageDue(settings.systemMessageRate_PSPNATT, &systemMessageLastMsec[SYSTEM_MESSAGE_ATT]))
+        systemMessageSendAttitude();
     if (systemMessageDue(settings.systemMessageRate_PSPNBAT, &systemMessageLastMsec[SYSTEM_MESSAGE_BAT]))
         systemMessageSendBattery();
     if (systemMessageDue(settings.systemMessageRate_PSPNTLT, &systemMessageLastMsec[SYSTEM_MESSAGE_TLT]))
@@ -355,6 +394,7 @@ void menuMessagesSystem()
         {"PSPNBAT", "Battery", &settings.systemMessageRate_PSPNBAT},
         {"PSPNTLT", "Tilt sensor state", &settings.systemMessageRate_PSPNTLT},
         {"PSPNANT", "Antenna position before tilt compensation", &settings.systemMessageRate_PSPNANT},
+        {"PSPNATT", "Tilt sensor roll, pitch and heading", &settings.systemMessageRate_PSPNATT},
         {"PSPNCOR", "Correction source", &settings.systemMessageRate_PSPNCOR},
         {"PSPNSYS", "System mode and logging state", &settings.systemMessageRate_PSPNSYS},
     };

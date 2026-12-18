@@ -1276,6 +1276,7 @@ struct Settings
     // System messages ($PSPNxxx proprietary NMEA sentences, see SystemMessages.ino)
     // Seconds between reports, 0 = off
     float systemMessageRate_PSPNANT = 0; // Antenna position before tilt compensation
+    float systemMessageRate_PSPNATT = 0; // Tilt sensor attitude (roll, pitch, heading)
     float systemMessageRate_PSPNBAT = 0; // Battery
     float systemMessageRate_PSPNCOR = 0; // Correction source
     float systemMessageRate_PSPNSYS = 0; // System mode and logging state
@@ -1935,6 +1936,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     // System messages
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.systemMessageDeviceOnConnect, "systemMessageDeviceOnConnect", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.systemMessageRate_PSPNANT, "systemMessageRate_PSPNANT", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.systemMessageRate_PSPNATT, "systemMessageRate_PSPNATT", nullptr, },
     { 1, 1, 0, 0, 1, 1, 1, ALL, 1, _float,    1, & settings.systemMessageRate_PSPNBAT, "systemMessageRate_PSPNBAT", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _float,    1, & settings.systemMessageRate_PSPNCOR, "systemMessageRate_PSPNCOR", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _float,    1, & settings.systemMessageRate_PSPNSYS, "systemMessageRate_PSPNSYS", nullptr, },

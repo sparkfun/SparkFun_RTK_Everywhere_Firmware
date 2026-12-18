@@ -881,6 +881,19 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div id="systemMessageRow_PSPNATT" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNATT" class="col-sm-4 col-6 col-form-label">PSPNATT (s):
+                                            <span class="tt" data-bs-placement="right" title="Tilt sensor roll, pitch and heading in degrees. Roll and pitch are reported without a GNSS fix; the heading is reported once tilt compensation has started. With tilt compensation off, this keeps the tilt sensor running for roll and pitch. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNATT">
+                                            <p id="systemMessageRate_PSPNATTError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div id="systemMessageRow_PSPNCOR" style="display:none">
                                     <div class="form-group row">
                                         <label for="systemMessageRate_PSPNCOR" class="col-sm-4 col-6 col-form-label">PSPNCOR (s):

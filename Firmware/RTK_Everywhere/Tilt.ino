@@ -98,14 +98,97 @@ static bool tiltPositionGet(double *latitude, double *longitude, double *altitud
     return position.valid;
 }
 
+// Attitude shared with the GNSS read task ($PSPNATT). loop() copies it after each update(), as it does
+// the position above.
+struct TiltAttitude
+{
+    bool valid;        // Roll and pitch are current
+    bool headingValid; // The IM19 filter is initialized and the heading is current
+    float roll;        // Degrees
+    float pitch;       // Degrees
+    float heading;     // Degrees, 0 to 360
+    uint32_t copiedMs; // millis() of the copy
+};
+static TiltAttitude tiltAttitude = {false, false, 0, 0, 0, 0};
+
+// Copy the latest IM19 attitude for use by the GNSS read task. Call only from the task that owns tiltSensor.
+static void tiltAttitudeUpdate()
+{
+    TiltAttitude attitude = {false, false, 0, 0, 0, (uint32_t)millis()};
+
+    if ((online.imu_im19 == true) && (tiltSensor != nullptr) && (tiltSensor->getNaviAge() < 1000))
+    {
+        attitude.roll = tiltSensor->getNaviRollAngle() * RAD_TO_DEG;
+        attitude.pitch = tiltSensor->getNaviPitchAngle() * RAD_TO_DEG;
+        attitude.valid = true;
+
+        // Roll and pitch are output from power on. The heading is estimated only once the filter is initialized
+        // (status bit 17), which needs RTK Fix. Until then the heading reads 10 radians.
+        float heading = tiltSensor->getNaviHeading();
+        if ((tiltSensor->getNaviStatus() & (1 << 17)) && (heading > -7.0) && (heading < 7.0))
+        {
+            heading *= RAD_TO_DEG;
+            while (heading < 0)
+                heading += 360.0;
+            while (heading >= 360.0)
+                heading -= 360.0;
+            attitude.heading = heading;
+            attitude.headingValid = true;
+        }
+    }
+
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltAttitude = attitude;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Stop the GNSS read task from reporting the attitude
+static void tiltAttitudeInvalidate()
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltAttitude.valid = false;
+    tiltAttitude.headingValid = false;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Get a consistent copy of the attitude, in degrees. Returns false if roll and pitch are not current.
+// *headingValid is false until the IM19 filter is initialized.
+bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingValid)
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    TiltAttitude attitude = tiltAttitude;
+    portEXIT_CRITICAL(&tiltPositionLock);
+
+    // loop() may stop copying (menus, IM19 stopped): don't report an old attitude
+    if ((millis() - attitude.copiedMs) > 2000)
+        attitude.valid = false;
+
+    *roll = attitude.roll;
+    *pitch = attitude.pitch;
+    *heading = attitude.heading;
+    *headingValid = attitude.valid && attitude.headingValid;
+    return attitude.valid;
+}
+
 // Tilt compensation sensor state machine
 void tiltUpdate()
 {
+    // With tilt compensation off, $PSPNATT keeps the IM19 running for its attitude (roll and pitch)
+    bool tiltWanted = settings.enableTiltCompensation || (settings.systemMessageRate_PSPNATT > 0);
+
     // If the user has disabled the device, shut it down
-    if (settings.enableTiltCompensation == false && tiltState != TILT_DISABLED)
+    if ((tiltWanted == false) && (tiltState != TILT_DISABLED))
     {
         tiltStop(); // Stop serial inteface. Mark IMU offline.
         tiltState = TILT_DISABLED;
+    }
+
+    // Tilt compensation turned off while the IM19 stays on for $PSPNATT: stop compensating
+    if ((settings.enableTiltCompensation == false) &&
+        ((tiltState == TILT_INITIALIZED) || (tiltState == TILT_CORRECTING)))
+    {
+        tiltPositionInvalidate();
+        tiltState = TILT_STARTED;
     }
 
     switch (tiltState)
@@ -149,19 +232,27 @@ void tiltUpdate()
         break;
 
     case TILT_DISABLED:
-        if (settings.enableTiltCompensation == true && tiltFailedBegin == false)
+        if ((tiltWanted == true) && (tiltFailedBegin == false))
         {
             tiltState = TILT_NOT_PRESENT; // Begin the machine again
         }
         break;
 
     case TILT_STARTED:
+        // Parse the incoming data even without RTK Fix. This keeps the UART buffer from overflowing, and keeps
+        // the attitude current.
+        tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
+
+        // With tilt compensation off the IM19 only reports its attitude
+        if (settings.enableTiltCompensation == false)
+            break;
+
         // RTK Fix required for isInitialized so don't check tilt until we have RTK Fix.
         if (gnss->isRTKFix() == false)
             break;
 
         // Waiting for user to rock unit back and forth
-        tiltSensor->update(); // Check for the most recent incoming binary data
 
         // Check IMU state at 1Hz
         if (millis() - lastTiltCheck > 1000)
@@ -200,6 +291,7 @@ void tiltUpdate()
     case TILT_INITIALIZED:
         // Waiting for user to rock unit back and forth
         tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
         // Check IMU state at 1Hz
         if ((millis() - lastTiltCheck) > 1000)
@@ -229,6 +321,7 @@ void tiltUpdate()
         // Check to see if we've stopped correcting
         tiltSensor->update(); // Check for the most recent incoming binary data
         tiltPositionUpdate(); // Publish the latest position to the GNSS read task
+        tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
         // Check IMU state at 1Hz
         if ((millis() - lastTiltCheck) > 1000)
@@ -573,6 +666,7 @@ void tiltStop()
 {
     // The GNSS read task must stop using the tilt position before the sensor goes away
     tiltPositionInvalidate();
+    tiltAttitudeInvalidate();
 
     // Free the resources
     if (tiltSensor != nullptr)
