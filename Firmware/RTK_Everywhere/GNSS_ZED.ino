@@ -2384,7 +2384,7 @@ bool GNSS_ZED::setMessagesRTCMBase()
     // On Facet FPX:
     //
     // Messages output on UART1 are parsed by the SEMP and logged / forwarded to clients as needed
-    // Messages output on UART2 are passed directly to LoRa or the Ext Radio JST connector
+    // Messages output on UART2 are passed directly to LoRa or the DATA port (4-pin JST)
     // Messages output on USB could be picked up through the USB Hub
     // Messages output on I2C will be processed by the callbacks:
     //   TIM_TM2 for events

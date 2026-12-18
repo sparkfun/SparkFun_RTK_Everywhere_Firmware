@@ -616,7 +616,7 @@ void menuDebugHardware()
         //              ZED-X20P needs the direct connection. Update via USB is not possible.
         //              LG290P needs the direct connection.
         //              A future UM980 variant will also need a direct connection.
-        //              Updates via the 4-pin JST RADIO connector and GNSS UART2 may also be possible.
+        //              Updates via the 4-pin JST DATA connector and GNSS UART2 may also be possible.
 
         if (productVariant == RTK_FACET_FP)
             systemPrintln("13) GNSS direct connect for firmware update");

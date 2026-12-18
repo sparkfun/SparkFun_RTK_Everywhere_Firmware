@@ -50,7 +50,7 @@ menuCorrectionsPriorities.ino
 
     On Facet FP, LoRa and Radio Ext are almost the same thing:
     GNSS UART2 is connected to SW4
-    SW4 switches between LoRa (UART1) and the 4-pin JST Radio connector
+    SW4 switches between LoRa (UART1) and the 4-pin JST DATA connector
     LoRa baud is 115200
     Radio settings.radioPortBaud defaults to 57600
     On GNSS that support it, we can monitor RTCM data via the UART2 byte counts (MON_COMMS etc.)

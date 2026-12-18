@@ -1324,8 +1324,11 @@ void extPortApply()
             // Leave all menus and command modes, so the unit runs normally and its buttons work (ie, to enter
             // Web Config)
             forceMenuExit = true;
+            uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
+            extPortDiscardSwitchGlitch();
         }
-        uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
+        else
+            uart0SetBaud(settings.extPortBaud, SERIAL_8N1);
     }
     else if (onExtPort)
     {
@@ -1335,11 +1338,20 @@ void extPortApply()
         Serial.flush();
         gpioExpanderSelectUsbSerial();
         uart0SetBaud(usbSerialBaudActive, SERIAL_8N1);
+        extPortDiscardSwitchGlitch();
         systemPrintln("Serial console is on USB");
 
         // Leave all menus: nobody may be on USB to use them, and the buttons don't work in the menus
         forceMenuExit = true;
     }
+}
+
+// Moving SW1 can glitch the UART0 RX line. The glitch arrives as a 0x00 byte and opens the menu ("Unknown choice").
+// uart0SetBaud() clears the input only when the rate changes, so clear it after every switch.
+void extPortDiscardSwitchGlitch()
+{
+    delay(2); // Let a glitch byte finish arriving (one character at 4800bps)
+    serialInputClear(&Serial);
 }
 
 // Called after enableExtPort or extPortBaud is set from the CLI or Web Config
