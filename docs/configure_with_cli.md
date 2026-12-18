@@ -174,6 +174,10 @@ Here NTRIP is supplying corrections and PPP is active as a lower-priority backup
 
 For direct serial testing, enter `corrections` to print the same information as a table without NMEA command framing.
 
+## System Messages
+
+Instead of polling, the device can report its battery, tilt, correction, and mode status periodically with `$PSPN` sentences in the GNSS data stream. Set the seconds between reports with `$SPSET,systemMessageRate_PSPNBAT,[seconds]` (and `_PSPNTLT`, `_PSPNANT`, `_PSPNCOR`, `_PSPNSYS`), 0 = off. `systemMessageDeviceOnConnect` controls the `$PSPNDEV` sentence sent when a client connects. See [System Messages](menu_messages.md#system-messages) for the sentence fields.
+
 ## Changing Modes
 
 To switch the device between Rover, Base, and the other modes without a reset, send:
