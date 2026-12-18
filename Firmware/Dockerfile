@@ -68,7 +68,6 @@ RUN arduino-cli lib install "SparkFun u-blox GNSS v3"@3.1.14
 RUN arduino-cli lib install "SparkFun Qwiic OLED Arduino Library"@1.0.15
 RUN arduino-cli lib install SSLClientESP32@2.0.0
 RUN arduino-cli lib install "SparkFun BQ40Z50 Battery Manager Arduino Library"@1.0.0
-RUN arduino-cli lib install "SparkFun IM19 IMU Arduino Library"@1.2.0
 RUN arduino-cli lib install "SparkFun UM980 Triband RTK GNSS Arduino Library"@2.0.3
 RUN arduino-cli lib install "SparkFun LG290P Quadband RTK GNSS Arduino Library"@3.1.2
 RUN arduino-cli lib install "SparkFun I2C Expander Arduino Library"@1.0.1
@@ -86,6 +85,10 @@ RUN arduino-cli lib install "SparkFun Extensible Message Parser"@2.0.2
 
 # Enable external libs
 RUN arduino-cli config set library.enable_unsafe_install true
+
+# Install v1.2.0 of the SparkFun IM19 IMU Arduino Library from its release tag until the Arduino Library
+# Manager lists it, then go back to: arduino-cli lib install "SparkFun IM19 IMU Arduino Library"@1.2.0
+RUN arduino-cli lib install --git-url https://github.com/sparkfun/SparkFun_IM19_IMU_Arduino_Library.git#v1.2.0
 
 # Install SparkFun fork of ESP32_BleSerial
 RUN arduino-cli lib install --git-url https://github.com/sparkfun/ESP32_BleSerial.git
