@@ -1565,6 +1565,19 @@ const SETTINGS_DEFAULTS = {
       "Torch"
     ]
   },
+  "tcpServerUseTls": {
+    "default": false,
+    "platforms": [
+      "EVK",
+      "FPL",
+      "FPM",
+      "FPX",
+      "FacetX5",
+      "Postcard",
+      "TX2",
+      "Torch"
+    ]
+  },
   "udpOverWiFiStation": {
     "default": 1,
     "platforms": [

@@ -99,6 +99,7 @@ static const char *const webConfigKnownDefaultNames[] = {
     "tcpClientPort",
     "tcpOverWiFiStation",
     "tcpServerPort",
+    "tcpServerUseTls",
     "udpOverWiFiStation",
     "udpServerPort",
     "um980FixedBaseLLHSubtractSeparation",

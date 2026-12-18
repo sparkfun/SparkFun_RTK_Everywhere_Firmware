@@ -222,6 +222,7 @@ const uint16_t HTTPS_PORT = 443;                                                
 #include <esp_mac.h> // MAC address support
 #include <esp_task_wdt.h> // Task watchdog, used during LittleFS format
 #include "OTA.h"     // Over-The-Air (OTA) support
+#include "TcpServerTls.h" // TLS for the TCP server
 #include "JSON_Helpers.h" // PSRAM-backed allocator for JsonDocument (jsonPsramAllocator)
 
 #define MAX_CPU_CORES 2

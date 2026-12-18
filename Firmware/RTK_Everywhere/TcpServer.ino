@@ -85,6 +85,8 @@ const int tcpServerStateNameEntries = sizeof(tcpServerStateName) / sizeof(tcpSer
 enum tcpServerClientStates
 {
     TCP_SERVER_CLIENT_OFF = 0,
+    TCP_SERVER_CLIENT_TLS_HANDSHAKE,
+    TCP_SERVER_CLIENT_TLS_TOKEN,
     TCP_SERVER_CLIENT_WAIT_REQUEST,
     TCP_SERVER_CLIENT_GET_REQUEST,
     TCP_SERVER_CLIENT_SENDING_DATA,
@@ -94,6 +96,8 @@ enum tcpServerClientStates
 
 const char *const tcpServerClientStateName[] = {
     "TCP_SERVER_CLIENT_OFF",
+    "TCP_SERVER_CLIENT_TLS_HANDSHAKE",
+    "TCP_SERVER_CLIENT_TLS_TOKEN",
     "TCP_SERVER_CLIENT_WAIT_REQUEST",
     "TCP_SERVER_CLIENT_GET_REQUEST",
     "TCP_SERVER_CLIENT_SENDING_DATA",
@@ -131,6 +135,8 @@ static uint16_t tcpServerPort;
 static uint8_t tcpServerState;
 static uint32_t tcpServerTimer;
 static bool tcpServerWiFiSoftAp;
+static bool tcpServerTls; // Clients of the running server use TLS
+volatile bool tcpServerRestartRequested; // Set when pairing changes the client token: drop the clients and restart
 static const char *tcpServerName = tcpServerModeNames[TCP_SERVER_MODE_UNINITIALIZED];
 
 // TCP server clients
@@ -143,6 +149,8 @@ static NetworkClient *tcpServerClient[TCP_SERVER_MAX_CLIENTS];
 static IPAddress tcpServerClientIpAddress[TCP_SERVER_MAX_CLIENTS];
 static uint8_t tcpServerClientState[TCP_SERVER_MAX_CLIENTS];
 static volatile RING_BUFFER_OFFSET tcpServerClientTails[TCP_SERVER_MAX_CLIENTS];
+static char tcpServerClientToken[TCP_SERVER_MAX_CLIENTS][TCP_SERVER_TLS_TOKEN_LINE_SIZE]; // Token line being received
+static uint8_t tcpServerClientTokenLength[TCP_SERVER_MAX_CLIENTS];
 
 #define TCP_SERVER_NO_CONFIG_CLIENT 255
 uint8_t tcpServerRemoteClientIndex =
@@ -233,6 +241,7 @@ bool tcpServerEnabled(const char **line)
     const char *name = tcpServerModeNames[TCP_SERVER_MODE_UNINITIALIZED];
     uint16_t port;
     bool softAP;
+    bool tls;
 
     do
     {
@@ -286,6 +295,17 @@ bool tcpServerEnabled(const char **line)
             break;
         }
 
+        // TLS is used only in TCP server mode, never by the NTRIP caster
+        tls = (casterMode == false) && settings.tcpServerUseTls;
+
+        // TLS needs PSRAM. Don't fall back to an unencrypted server.
+        if (tls && (online.psram == false))
+        {
+            if (line)
+                *line = ", TLS needs PSRAM!";
+            break;
+        }
+
         // Only change modes when in off state
         if (tcpServerState == TCP_SERVER_STATE_OFF)
         {
@@ -294,11 +314,12 @@ bool tcpServerEnabled(const char **line)
             tcpServerInCasterMode = casterMode;
             tcpServerPort = port;
             tcpServerWiFiSoftAp = softAP;
+            tcpServerTls = tls;
         }
 
         // Shutdown and restart the TCP server when configuration changes
         else if ((name != tcpServerName) || (casterMode != tcpServerInCasterMode) || (port != tcpServerPort) ||
-                 (softAP != tcpServerWiFiSoftAp))
+                 (softAP != tcpServerWiFiSoftAp) || (tls != tcpServerTls))
         {
             if (line)
                 *line = ", Wrong state to switch configuration!";
@@ -425,6 +446,42 @@ void tcpServerClientUpdate(uint8_t index)
             systemPrintf("Unknown %s client state: %d\r\n", tcpServerName, tcpServerClientState[index]);
             delay(250);
             break;
+
+        // Wait for the TLS handshake to finish. tcpServerClientTimer holds the connection
+        // time: nothing updates it until data flows.
+        case TCP_SERVER_CLIENT_TLS_HANDSHAKE: {
+            TlsHandshakeResult result = tcpServerTlsHandshake(tcpServerClient[index], tcpServerClientTimer[index],
+                                                              tcpServerName, tcpServerClientIpAddress[index]);
+            if (result == TLS_HANDSHAKE_FAILED)
+                tcpServerStopClient(index);
+            else if (result == TLS_HANDSHAKE_DONE)
+            {
+                // The client must now send its token. The timer holds the handshake end time.
+                tcpServerClientTimer[index] = millis();
+                tcpServerClientDataSent = tcpServerClientDataSent | (1 << index);
+                tcpServerClientTokenLength[index] = 0;
+                tcpServerClientState[index] = TCP_SERVER_CLIENT_TLS_TOKEN;
+            }
+            break;
+        }
+
+        // Wait for the client token. Nothing is sent to the client, and '+++' is not
+        // recognized, until the token is accepted.
+        case TCP_SERVER_CLIENT_TLS_TOKEN: {
+            TlsHandshakeResult result = tcpServerTlsReadToken(
+                tcpServerClient[index], tcpServerClientToken[index], &tcpServerClientTokenLength[index],
+                sizeof(tcpServerClientToken[index]), tcpServerClientTimer[index], tcpServerName,
+                tcpServerClientIpAddress[index]);
+            if (result == TLS_HANDSHAKE_FAILED)
+                tcpServerStopClient(index);
+            else if (result == TLS_HANDSHAKE_DONE)
+            {
+                tcpServerClientTimer[index] = millis();
+                tcpServerClientDataSent = tcpServerClientDataSent | (1 << index);
+                tcpServerClientStartData(index);
+            }
+            break;
+        }
 
         // Wait until the request is received from the NTRIP client
         case TCP_SERVER_CLIENT_WAIT_REQUEST:
@@ -562,26 +619,26 @@ void tcpServerClientUpdate(uint8_t index)
     // Determine if the client data structure is not in use
     if ((tcpServerClientConnected & (1 << index)) == 0)
     {
-        // Data structure not in use
-        if (tcpServerClient[index] == nullptr)
-        {
-            tcpServerClient[index] = new NetworkClient;
-
-            // Check for allocation failure
-            if (tcpServerClient[index] == nullptr)
-            {
-                if (settings.debugTcpServer)
-                    systemPrintf("ERROR: Failed to allocate %s client!\r\n", tcpServerName);
-                return;
-            }
-        }
-
         // Check for another incoming TCP server client connection request
-        *tcpServerClient[index] = tcpServer->accept();
+        NetworkClient acceptedClient = tcpServer->accept();
 
         // Exit if no TCP server client found
-        if (!*tcpServerClient[index])
+        if (!acceptedClient)
             return;
+
+        // Allocate the client, which shares the accepted socket
+        if (tcpServerTls)
+            tcpServerClient[index] = tcpServerTlsNewClient(acceptedClient);
+        else
+            tcpServerClient[index] = new NetworkClient(acceptedClient);
+
+        // Check for allocation failure
+        if (tcpServerClient[index] == nullptr)
+        {
+            systemPrintf("ERROR: Failed to allocate %s client!\r\n", tcpServerName);
+            acceptedClient.stop();
+            return;
+        }
 
         // Get the remote IP address
         tcpServerClientIpAddress[index] = tcpServerClient[index]->remoteIP();
@@ -599,14 +656,25 @@ void tcpServerClientUpdate(uint8_t index)
         tcpServerClientDataSent = tcpServerClientDataSent | (1 << index);
 
         // Set the client state
-        if (tcpServerInCasterMode)
-            tcpServerClientState[index] = TCP_SERVER_CLIENT_WAIT_REQUEST;
+        if (tcpServerTls)
+            tcpServerClientState[index] = TCP_SERVER_CLIENT_TLS_HANDSHAKE;
         else
-        {
-            // Make client online after any NTRIP injections so ring buffer can start outputting data to it
-            tcpServerClientSendingData = tcpServerClientSendingData | (1 << index);
-            tcpServerClientState[index] = TCP_SERVER_CLIENT_SENDING_DATA;
-        }
+            tcpServerClientStartData(index);
+    }
+}
+
+//----------------------------------------
+// Move a newly connected client to its first data state
+//----------------------------------------
+void tcpServerClientStartData(uint8_t index)
+{
+    if (tcpServerInCasterMode)
+        tcpServerClientState[index] = TCP_SERVER_CLIENT_WAIT_REQUEST;
+    else
+    {
+        // Make client online after any NTRIP injections so ring buffer can start outputting data to it
+        tcpServerClientSendingData = tcpServerClientSendingData | (1 << index);
+        tcpServerClientState[index] = TCP_SERVER_CLIENT_SENDING_DATA;
     }
 }
 
@@ -645,16 +713,24 @@ bool tcpServerStart()
     if (settings.debugTcpServer && (!inMainMenu))
         systemPrintf("%s starting the server\r\n", tcpServerName);
 
+    // Load the TLS certificate before accepting clients
+    if (tcpServerTls && (tcpServerTlsStart() == false))
+        return false;
+
     // Start the TCP server
     tcpServer = new NetworkServer(tcpServerPort, TCP_SERVER_MAX_CLIENTS);
     if (!tcpServer)
+    {
+        tcpServerTlsStop();
         return false;
+    }
 
     tcpServer->begin();
     online.tcpServer = true;
 
     localIp = networkGetIpAddress();
-    systemPrintf("%s online, IP address %s:%d\r\n", tcpServerName, localIp.toString().c_str(), tcpServerPort);
+    systemPrintf("%s online, IP address %s:%d%s\r\n", tcpServerName, localIp.toString().c_str(), tcpServerPort,
+                 tcpServerTls ? " (TLS)" : "");
     return true;
 }
 
@@ -694,6 +770,9 @@ void tcpServerStop()
         delete tcpServer;
         tcpServer = nullptr;
     }
+
+    // Release the TLS configuration now that its clients are gone
+    tcpServerTlsStop();
 
     // Stop using the network
     if (settings.debugTcpServer && (!inMainMenu))
@@ -758,6 +837,8 @@ void tcpServerStopClient(int index)
         if (locked)
             xSemaphoreGive(ringBufferSemaphore);
     }
+    memset(tcpServerClientToken[index], 0, sizeof(tcpServerClientToken[index])); // Any partial token
+    tcpServerClientTokenLength[index] = 0;
     tcpServerClientConnected = tcpServerClientConnected & (~(1 << index));
     tcpServerClientWriteError = tcpServerClientWriteError & (~(1 << index));
 
@@ -782,6 +863,41 @@ void tcpServerUpdate()
     int index;
     IPAddress ipAddress;
     const char *line = "";
+
+    // Pair for the Bluetooth command channel, whose task can't. The reply goes only to that channel.
+    commandTcpPairService();
+
+    // Pairing changed the client token: drop the clients that used the old one. Switch a running server to
+    // TLS in place, so the network (ie, the soft AP that the client may be using) stays up.
+    if (tcpServerRestartRequested)
+    {
+        tcpServerRestartRequested = false;
+        if (tcpServerState == TCP_SERVER_STATE_RUNNING)
+        {
+            bool tls = (tcpServerInCasterMode == false) && settings.tcpServerUseTls;
+
+            if (!inMainMenu)
+                systemPrintf("%s dropping its clients for the new client token\r\n", tcpServerName);
+            for (index = 0; index < TCP_SERVER_MAX_CLIENTS; index++)
+                tcpServerStopClient(index);
+
+            if (tls != tcpServerTls)
+            {
+                if (tls && (tcpServerTlsStart() == false))
+                    tcpServerStop(); // Leave tcpServerEnabled() to report the problem
+                else
+                {
+                    if (tls == false)
+                        tcpServerTlsStop();
+                    tcpServerTls = tls;
+                    if (!inMainMenu)
+                        systemPrintf("%s now uses %s\r\n", tcpServerName, tls ? "TLS" : "plain TCP");
+                }
+            }
+        }
+        else if (tcpServerState > TCP_SERVER_STATE_OFF)
+            tcpServerStop(); // Not running yet: start over with the new settings
+    }
 
     // Shutdown the TCP server when the mode or setting changes
     DMW_st(tcpServerSetState, tcpServerState);
