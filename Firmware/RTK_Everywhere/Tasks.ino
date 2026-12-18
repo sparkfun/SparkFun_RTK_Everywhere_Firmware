@@ -938,6 +938,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
 
     // Save GGA / RMC / GST for the Apple device
     // We should optimse this with a Lee table... TODO
+    // This runs before nmeaApplyCompensation changes parse->buffer (the GNSS libraries need the original
+    // sentences), so the GGA and RMC copies get the tilt compensation and tip altitude applied here.
     if ((online.authenticationCoPro) && (type == RTK_NMEA_PARSER_INDEX))
     {
         if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
@@ -946,6 +948,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPGGA, parse->buffer, parse->length);
                 latestGPGGA[parse->length] = 0; // NULL terminate
+                nmeaApplyCompensation(latestGPGGA, parse->length); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPGGA) > 10) && (latestGPGGA[strlen(latestGPGGA) - 2] == '\r'))
                     latestGPGGA[strlen(latestGPGGA) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPGGA, latestNmeaMaxLen);
@@ -960,6 +963,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPRMC, parse->buffer, parse->length);
                 latestGPRMC[parse->length] = 0; // NULL terminate
+                nmeaApplyCompensation(latestGPRMC, parse->length); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPRMC) > 10) && (latestGPRMC[strlen(latestGPRMC) - 2] == '\r'))
                     latestGPRMC[strlen(latestGPRMC) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPRMC, latestNmeaMaxLen);
