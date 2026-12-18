@@ -255,7 +255,7 @@ $PSPNSYS,0,2,0*5A
 ```
 
 - `$PSPNDEV` lets an app identify the device it is connected to. Turn it off with the last option of the System Messages menu (`systemMessageDeviceOnConnect`).
-- `$PSPNTLT` tilt states: 0 = no tilt sensor, 1 = tilt compensation off, 2 = sensor offline, 3 = sensor started, 4 = initialized (rock the pole to begin), 5 = compensating, 6 = stopping. These are the `tiltState` values.
+- `$PSPNTLT` tilt states: 0 = no tilt sensor, 1 = tilt compensation off, 3 = sensor started (waiting for an RTK fix), 4 = initialized (rock the pole to begin), 5 = compensating, 6 = stopping. These are the `tiltState` values.
 - `$PSPNANT` follows the GGA, so GGA must be enabled. Its rate uses the time of the fix: at a 5Hz measurement rate, a rate of 1 reports the fix on each whole second. It can't be reported more often than the GGA.
 - `$PSPNCOR` reports `$PSPNCOR,None,,0` when no correction source is active. The source names are those of the [correction source status](configure_with_cli.md#getting-correction-source-status) settings.
 - `$PSPNSYS` mode is the `setState` value (0 = Rover, 1 = Base, 3 = Base Caster, 5 = Web Config, -1 = another state). The logging state is the `loggingState` value. The system state is an internal number for troubleshooting and may change between firmware versions.
