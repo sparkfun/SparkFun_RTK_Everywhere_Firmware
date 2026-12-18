@@ -1667,11 +1667,15 @@ void GNSS_LG290P::menuMessages()
         if (namedSettingAvailableOnPlatform("rtcmMinElev")) // Redundant - but good practice for code reuse
             systemPrintf("14) Minimum Elevation for RTCM: %d\r\n", settings.rtcmMinElev);
 
+        systemPrintln("20) Set System Messages");
+
         systemPrintln("x) Exit");
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
 
-        if (incoming == 1)
+        if (incoming == 20)
+            menuMessagesSystem();
+        else if (incoming == 1)
             menuMessagesSubtype(settings.lg290pMessageRatesNMEA, "NMEA");
         else if (incoming == 2)
             menuMessagesSubtype(settings.lg290pMessageRatesRTCMRover, "RTCMRover");

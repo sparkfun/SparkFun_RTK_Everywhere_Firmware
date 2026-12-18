@@ -68,6 +68,9 @@ void bluetoothUpdate()
             systemPrintln("BT client connected");
             bluetoothState = BT_CONNECTED;
 
+            // Identify the device to the new client
+            systemMessagesRequestDevice();
+
             // Provide audible feedback when a Bluetooth connection is established
             beepPlay(BEEP_BT_CONNECT);
 

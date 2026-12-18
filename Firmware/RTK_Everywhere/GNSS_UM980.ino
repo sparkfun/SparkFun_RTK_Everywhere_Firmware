@@ -1277,11 +1277,15 @@ void GNSS_UM980::menuMessages()
         systemPrintln("11) Reset to PPP Logging (NMEAx5 / RTCMx4 - 30 second decimation)");
         systemPrintln("12) Reset to High-rate PPP Logging (NMEAx5 / RTCMx4 - 1Hz)");
 
+        systemPrintln("20) Set System Messages");
+
         systemPrintln("x) Exit");
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
 
-        if (incoming == 1)
+        if (incoming == 20)
+            menuMessagesSystem();
+        else if (incoming == 1)
             menuMessagesSubtype(settings.um980MessageRatesNMEA, "NMEA");
         else if (incoming == 2)
             menuMessagesSubtype(settings.um980MessageRatesRTCMRover, "RTCMRover");
