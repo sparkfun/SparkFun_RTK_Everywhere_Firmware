@@ -428,6 +428,8 @@ The following actions shall be implemented.
 - **`EXIT`**: Exits the command interface. Over USB this also leaves the serial menu.
 - **`REBOOT`**: Restarts the receiver firmware without applying settings.
 - **`LIST`**: List all firmware configuration fields.
+- **`TCPPAIR`**: Creates a new TCP Server client token and turns on TCP Server TLS. The reply, sent only to the interface that sent the command, is the only time the token is shown: `$SPEXE,TCPPAIR,[token],[certificate SHA-256 fingerprint],OK*FF`. The receiver then exits the command interface and disconnects its TCP Server clients. See [TCP Server TLS](menu_tcp_udp.md#tcp-server-tls-encrypted-connections). Needs PSRAM: otherwise `$SPEXE,TCPPAIR,ERROR,TLS needs PSRAM*0D`.
+- **`TCPUNPAIR`**: Deletes the TCP Server client token. With TLS on, every TCP Server client is refused until the next `TCPPAIR`. The receiver exits the command interface.
 - **`CHECKFIRMWARE`**: Checks online for new firmware. WiFi networks must already be set. The receiver replies `OK` and exits the command interface. The result follows once the check completes: `$SPGET,newSubsystemFirmware,"CURRENT"` when everything is up to date, the subsystems with new firmware otherwise, or `$SPEXE,CHECKFIRMWARE,ERROR,No Internet`. `$SPGET,espNewFirmwareVersion` starts the same check, but is deprecated: a GET should only read a value.
 
 ## LIST Action
