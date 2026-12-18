@@ -443,6 +443,9 @@ bool beginLogging(const char *customFileName)
             if(!inMainMenu)
                 systemPrintf("Log file name: %s\r\n", logFileName);
             online.logging = true;
+
+            // Identify the device at the start of the log
+            systemMessagesRequestDevice();
         } // online.sd, enable.logging, online.rtc
     } // online.logging
 

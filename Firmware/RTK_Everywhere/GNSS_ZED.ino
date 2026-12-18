@@ -1657,11 +1657,15 @@ void GNSS_ZED::menuMessages()
         systemPrintln("12) Turn off all messages");
         systemPrintln("13) Turn on all messages");
 
+        systemPrintln("20) Set System Messages");
+
         systemPrintln("x) Exit");
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
 
-        if (incoming == 1)
+        if (incoming == 20)
+            menuMessagesSystem();
+        else if (incoming == 1)
             menuMessagesSubtype(settings.ubxMessageRates,
                                 "NMEA_"); // The following _ avoids listing NMEANAV2 messages
         else if (incoming == 2)

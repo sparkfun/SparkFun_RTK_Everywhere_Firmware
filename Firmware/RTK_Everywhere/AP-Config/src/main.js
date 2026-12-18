@@ -1101,6 +1101,13 @@ function parseIncoming(msg) {
             }
         }
 
+        // System message rates: show only the messages this platform supports
+        else if (id.startsWith("systemMessageRate_")) {
+            ge(id).value = val;
+            show("systemMessageRow_" + id.split('_')[1]);
+            show("systemMessagesConfig");
+        }
+
         // enableTiltCompensation setting is sent across for all FP models, even on non-tilt enabled units. Show section if special setting is present.
         else if (id.includes("hasTilt")) {
             show("tiltConfig");
@@ -1569,6 +1576,17 @@ function validateFields() {
         for (let x = 0; x < messages.length; x++) {
             let messageName = messages[x].id;
             checkMessageValueLG290P0255(messageName);
+        }
+    }
+
+    //System message rates - only the rows this platform shows
+    let systemMessages = document.querySelectorAll('input[id^=systemMessageRate_]');
+    for (let x = 0; x < systemMessages.length; x++) {
+        let messageName = systemMessages[x].id;
+        if (isElementShown("systemMessageRow_" + messageName.split('_')[1])) {
+            checkElementValue(messageName, 0, 3600, "Must be between 0 and 3600", "collapseSystemMessages");
+            if (erroredFields.includes(messageName))
+                ge("collapseGNSSConfig").classList.add('show');
         }
     }
 

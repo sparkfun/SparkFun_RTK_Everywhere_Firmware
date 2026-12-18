@@ -1768,11 +1768,15 @@ void GNSS_MOSAIC::menuMessages()
         systemPrintln("11) Reset to PPP Logging (NMEAx5 / RTCMx5 - 30 second decimation)");
         systemPrintln("12) Reset to High-rate PPP Logging (NMEAx5 / RTCMx5 - 1Hz)");
 
+        systemPrintln("20) Set System Messages");
+
         systemPrintln("x) Exit");
 
         int incoming = getUserInputNumber(); // Returns EXIT, TIMEOUT, or long
 
-        if (incoming == 1)
+        if (incoming == 20)
+            menuMessagesSystem();
+        else if (incoming == 1)
             menuMessagesNMEA();
         else if (incoming == 2)
             menuMessagesRTCM(true);

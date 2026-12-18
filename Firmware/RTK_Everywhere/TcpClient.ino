@@ -347,6 +347,9 @@ bool tcpClientStart()
             tcpClient = client;
             tcpClientWriteError = false;
             online.tcpClient = true;
+
+            // Identify the device to the server
+            systemMessagesRequestDevice();
             if (settings.debugTcpClient)
                 systemPrintln("TCP client online");
             return true;

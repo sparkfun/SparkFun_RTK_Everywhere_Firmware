@@ -675,6 +675,9 @@ void tcpServerClientStartData(uint8_t index)
         // Make client online after any NTRIP injections so ring buffer can start outputting data to it
         tcpServerClientSendingData = tcpServerClientSendingData | (1 << index);
         tcpServerClientState[index] = TCP_SERVER_CLIENT_SENDING_DATA;
+
+        // Identify the device to the new client
+        systemMessagesRequestDevice();
     }
 }
 

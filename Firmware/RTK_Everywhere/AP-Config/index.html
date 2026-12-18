@@ -828,6 +828,111 @@
                             </div>
                         </div>
                     </div>
+
+                    <div id="systemMessagesConfig" style="display:none">
+                        <button class="btn btn-md btn-outline-primary mt-3 toggle-btn" type="button"
+                            data-toggle="collapse" data-target="#collapseSystemMessages" aria-expanded="false"
+                            aria-controls="collapseSystemMessages">
+                            System Messages <i id="systemMessagesCaret" class="caret-icon bi icon-caret-down"></i>
+                        </button>
+                        <span class="tt" data-bs-placement="right"
+                            title="Proprietary NMEA sentences ($PSPNxxx) that report the state of the device. They are sent with the GNSS messages to Bluetooth, TCP, UDP, USB and the microSD log. Set the seconds between reports, 0 = off. Default: Off. Limits: 0 to 3600.">
+                            <span class="icon-info-circle text-primary ms-2"></span>
+                        </span>
+
+                        <div class="collapse" id="collapseSystemMessages">
+                            <div class="card card-body" style="margin-top:5px;">
+                                <div id="systemMessageRow_PSPNBAT" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNBAT" class="col-sm-4 col-6 col-form-label">PSPNBAT (s):
+                                            <span class="tt" data-bs-placement="right" title="Battery level, voltage and charge rate. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNBAT">
+                                            <p id="systemMessageRate_PSPNBATError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="systemMessageRow_PSPNTLT" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNTLT" class="col-sm-4 col-6 col-form-label">PSPNTLT (s):
+                                            <span class="tt" data-bs-placement="right" title="Tilt sensor state and pole length. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNTLT">
+                                            <p id="systemMessageRate_PSPNTLTError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="systemMessageRow_PSPNANT" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNANT" class="col-sm-4 col-6 col-form-label">PSPNANT (s):
+                                            <span class="tt" data-bs-placement="right" title="Antenna position before tilt compensation, sent with the GGA of the same fix while tilt compensation is active. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNANT">
+                                            <p id="systemMessageRate_PSPNANTError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="systemMessageRow_PSPNATT" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNATT" class="col-sm-4 col-6 col-form-label">PSPNATT (s):
+                                            <span class="tt" data-bs-placement="right" title="Tilt sensor roll, pitch and heading in degrees. Roll and pitch are reported without a GNSS fix; the heading is reported once tilt compensation has started. With tilt compensation off, this keeps the tilt sensor running for roll and pitch. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNATT">
+                                            <p id="systemMessageRate_PSPNATTError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="systemMessageRow_PSPNCOR" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNCOR" class="col-sm-4 col-6 col-form-label">PSPNCOR (s):
+                                            <span class="tt" data-bs-placement="right" title="Correction source in use and seconds since it was last seen. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNCOR">
+                                            <p id="systemMessageRate_PSPNCORError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="systemMessageRow_PSPNSYS" style="display:none">
+                                    <div class="form-group row">
+                                        <label for="systemMessageRate_PSPNSYS" class="col-sm-4 col-6 col-form-label">PSPNSYS (s):
+                                            <span class="tt" data-bs-placement="right" title="System mode and logging state. 0 = off.">
+                                                <span class="icon-info-circle text-primary ms-2"></span>
+                                            </span>
+                                        </label>
+                                        <div class="col-sm-4 col-4">
+                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNSYS">
+                                            <p id="systemMessageRate_PSPNSYSError" class="inlineError"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-check mt-1">
+                                    <label class="form-check-label" for="systemMessageDeviceOnConnect">Send PSPNDEV
+                                        when a client connects</label>
+                                    <input class="form-check-input" type="checkbox" value=""
+                                        id="systemMessageDeviceOnConnect">
+                                    <span class="tt" data-bs-placement="right"
+                                        title="Send $PSPNDEV (device ID, platform and firmware version) once when a Bluetooth or TCP client connects, or a log file is opened, so apps can identify the device. Default: Enabled.">
+                                        <span class="icon-info-circle text-primary ms-2"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 

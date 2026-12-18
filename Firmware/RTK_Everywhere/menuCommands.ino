@@ -614,6 +614,12 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"observationSeconds", 60, 60 * 10},                                //
     {"shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7},                 //
     {"surveyInStartingAccuracy", 0.1, maxSurveyInStartingAccuracy},     // Meters
+    {"systemMessageRate_PSPNANT", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNATT", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNBAT", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNCOR", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNSYS", 0, 3600},                             // Seconds, 0 = off
+    {"systemMessageRate_PSPNTLT", 0, 3600},                             // Seconds, 0 = off
 };
 
 // Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise sends the

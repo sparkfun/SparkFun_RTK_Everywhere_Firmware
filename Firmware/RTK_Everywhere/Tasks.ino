@@ -568,6 +568,9 @@ void gnssReadTask(void *e)
             }
         }
 
+        // Add any system messages that are due, between complete GNSS messages
+        systemMessagesService();
+
         feedWdt();
         taskYIELD();
     }
@@ -958,12 +961,7 @@ void accessoryAddEASessionData(const char *sentence, size_t length)
 // If we get a complete NMEA/UBX/RTCM message, pass on to SD/BT/TCP/UDP interfaces
 void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
 {
-    int32_t bytesToCopy;
-    const char *consumer;
     uint16_t message;
-    RING_BUFFER_OFFSET remainingBytes;
-    int32_t space;
-    int32_t use;
 
     // Display the message
     if ((settings.enablePrintLogFileMessages || PERIODIC_DISPLAY(PD_GNSS_DATA_RX)) && (!inMainMenu))
@@ -1023,7 +1021,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPGGA, parse->buffer, parse->length);
                 latestGPGGA[parse->length] = 0; // NULL terminate
-                nmeaApplyCompensation(latestGPGGA, parse->length); // Report the pole tip, as on the other outputs
+                size_t length = parse->length;
+                nmeaApplyCompensation(latestGPGGA, &length, latestNmeaMaxLen); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPGGA) > 10) && (latestGPGGA[strlen(latestGPGGA) - 2] == '\r'))
                     latestGPGGA[strlen(latestGPGGA) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPGGA, latestNmeaMaxLen);
@@ -1038,7 +1037,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPRMC, parse->buffer, parse->length);
                 latestGPRMC[parse->length] = 0; // NULL terminate
-                nmeaApplyCompensation(latestGPRMC, parse->length); // Report the pole tip, as on the other outputs
+                size_t length = parse->length;
+                nmeaApplyCompensation(latestGPRMC, &length, latestNmeaMaxLen); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPRMC) > 10) && (latestGPRMC[strlen(latestGPRMC) - 2] == '\r'))
                     latestGPRMC[strlen(latestGPRMC) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPRMC, latestNmeaMaxLen);
@@ -1133,6 +1133,10 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     // Handle LLA compensation due to tilt or outputTipAltitude setting
     if (type == RTK_NMEA_PARSER_INDEX)
     {
+        // Save the antenna position for $PSPNANT before tilt compensation changes it
+        if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
+            systemMessagesCaptureGga((char *)parse->buffer, parse->length);
+
         nmeaApplyCompensation((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
@@ -1199,6 +1203,27 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     if (parse->length == 0)
         return;
 
+    // Pass the message to the SD/BT/TCP/UDP interfaces
+    ringBufferAddMessage(parse->buffer, parse->length);
+
+    // Follow a GGA with the system messages that belong to the same fix
+    if ((type == RTK_NMEA_PARSER_INDEX) && (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr))
+        systemMessagesAfterGga();
+}
+
+// Add a complete message to the ring buffer, discarding the oldest data when it is full
+// Only gnssReadTask calls this routine, so messages are never interleaved
+void ringBufferAddMessage(const uint8_t *buffer, int32_t length)
+{
+    int32_t bytesToCopy;
+    const char *consumer;
+    RING_BUFFER_OFFSET remainingBytes;
+    int32_t space;
+    int32_t use;
+
+    if (length <= 0)
+        return;
+
     // Use a semaphore to prevent handleGnssDataTask from gatecrashing
     if (ringBufferSemaphore == nullptr)
         ringBufferSemaphore = xSemaphoreCreateMutex();
@@ -1213,11 +1238,11 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     // to see this in action. No more gatecrashing!
     if (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS)
     {
-        ringBufferSemaphoreHolder = "processUart1Message";
+        ringBufferSemaphoreHolder = "ringBufferAddMessage";
 
         // Determine if this message will fit into the ring buffer
         int32_t discardedBytes = 0;
-        bytesToCopy = parse->length;
+        bytesToCopy = length;
         space = availableHandlerSpace; // Take a copy of availableHandlerSpace here
         use = settings.gnssHandlerBufferSize - space;
         consumer = (char *)slowConsumer;
@@ -1428,17 +1453,17 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             systemPrintf("DH: %4d --> ", newDataHead);
 
         // Copy the data into the ring buffer
-        memcpy(&ringBuffer[newDataHead], parse->buffer, bytesToCopy);
+        memcpy(&ringBuffer[newDataHead], buffer, bytesToCopy);
         newDataHead = newDataHead + bytesToCopy;
         if (newDataHead >= settings.gnssHandlerBufferSize)
             newDataHead = newDataHead - settings.gnssHandlerBufferSize;
 
         // Determine the remaining bytes
-        remainingBytes = parse->length - bytesToCopy;
+        remainingBytes = length - bytesToCopy;
         if (remainingBytes)
         {
             // Copy the remaining bytes into the beginning of the ring buffer
-            memcpy(ringBuffer, &parse->buffer[bytesToCopy], remainingBytes);
+            memcpy(ringBuffer, &buffer[bytesToCopy], remainingBytes);
             newDataHead = newDataHead + remainingBytes;
             if (newDataHead >= settings.gnssHandlerBufferSize)
                 newDataHead = newDataHead - settings.gnssHandlerBufferSize;
@@ -1462,7 +1487,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     else
     {
         if (settings.debugGnss && (!inMainMenu))
-            systemPrintf("processUart1Message could not get ringBuffer semaphore - held by %s\r\n",
+            systemPrintf("ringBufferAddMessage could not get ringBuffer semaphore - held by %s\r\n",
                          ringBufferSemaphoreHolder);
     }
 }
