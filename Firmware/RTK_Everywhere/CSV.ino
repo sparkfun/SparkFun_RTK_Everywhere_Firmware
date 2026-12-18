@@ -388,7 +388,7 @@ bool csvOpenCsvFile(const char * url,
                                  getServerFromUrl(url).c_str());
                     break;
                 }
-                if ((millis() - lastDataMsec) > OTA_DATA_TIMEOUT)
+                if ((millis() - lastDataMsec) > CSV_DATA_TIMEOUT)
                 {
                     bytesRead = -1;
                     systemPrintf("ERROR: Timed out reading CSV file from %s!\r\n",
