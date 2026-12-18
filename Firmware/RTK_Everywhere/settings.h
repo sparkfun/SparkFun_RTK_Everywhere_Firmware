@@ -1218,7 +1218,7 @@ struct Settings
     uint8_t tiltMinimumFix = TILT_MINIMUM_FIX_FLOAT; // Lowest fix type tilt-compensated positions are output for
     bool enableBaseMotionGuard = false; // Stop base corrections if a tilt-equipped base tilts after it starts
     float baseMotionThreshold = 3.0; // Degrees a tilt-equipped base may tilt before its corrections stop
-    uint8_t tiltBridgeSeconds = 0; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
+    uint8_t tiltBridgeSeconds = 5; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
     bool enableHeadingOutput = false; // Add an HDT sentence with the IM19 heading after each GGA
     bool enableTiltCompensation = true; // Allow user to disable tilt compensation on the models that have an IMU
 #ifdef COMPILE_UM980
