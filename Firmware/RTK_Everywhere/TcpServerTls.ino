@@ -95,6 +95,7 @@ static bool tcpServerTlsTokenPresent;          // A token is paired
 static uint8_t tcpServerTlsTokenHash[32];      // SHA-256 of the token text
 static uint32_t tcpServerTlsTokenCreated;      // Epoch seconds, 0 when the clock was not set
 static uint32_t tcpServerTlsTokenLastUsedMsec; // millis() of the last accepted token, 0 when not used since boot
+static bool tcpServerTlsTokenNew;              // Token was created since boot, so it has never been used
 
 //----------------------------------------
 // TlsServerClient
@@ -804,6 +805,7 @@ bool tcpServerTlsPair(char *token, size_t tokenSize, char *fingerprint, size_t f
     memcpy(tcpServerTlsTokenHash, hash, sizeof(hash));
     tcpServerTlsTokenCreated = created;
     tcpServerTlsTokenLastUsedMsec = 0;
+    tcpServerTlsTokenNew = true;
     tcpServerTlsTokenPresent = true;
     tcpServerTlsTokenCached = true;
 
@@ -877,6 +879,8 @@ void tcpServerTlsPrintTokenStatus()
     if (tcpServerTlsTokenLastUsedMsec)
         systemPrintf(", last used %lu minutes ago",
                      (unsigned long)((millis() - tcpServerTlsTokenLastUsedMsec) / (60 * 1000)));
+    else if (tcpServerTlsTokenNew)
+        systemPrint(", not used yet");
     else
         systemPrint(", not used since power on");
     systemPrintln();

@@ -332,10 +332,14 @@ void imuBeginFirmwareUpdate() {}
 bool imuCheckPassthroughFile() {return false;}
 bool imuCreatePassthroughFile() {return false;}
 void menuTilt() {}
-void nmeaApplyCompensation(char *nmeaSentence, int arraySize) {}
+void nmeaApplyCompensation(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
+void nmeaAppendHeading(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
 bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingValid) {*headingValid = false; return false;}
 void tiltDetect() {systemPrintln("**Tilt Not Compiled**");}
 void tiltForceDetectionReboot() {}
+bool tiltBaseHasMoved() {return(false);}
+float tiltGetPoleAngle() {return(-1);}
+bool tiltIsCompensating() {return(false);}
 bool tiltIsCorrecting() {return(false);}
 void tiltRequestStop() {}
 void tiltSensorFactoryReset() {}

@@ -50,15 +50,32 @@ float previousGGAUndulation = -9999.9999;
 struct TiltPosition
 {
     bool valid; // True only while tilt is correcting
+    bool bridging; // GNSS has no position: the IM19 position bridges the outage, reported as GGA fix quality 6
     double latitude;
     double longitude;
     double altitude; // Height above ellipsoid
+    bool headingValid; // The IM19 filter is initialized, so its yaw is valid
+    float heading;     // True heading in degrees, 0 to 360
 };
-static TiltPosition tiltPosition = {false, 0, 0, 0};
+static TiltPosition tiltPosition = {false, false, 0, 0, 0, false, 0};
+static unsigned long tiltLastAcceptedMs; // Last time a tilt-compensated position was output with an accepted fix
 static portMUX_TYPE tiltPositionLock = portMUX_INITIALIZER_UNLOCKED;
 
+// Raw MEMS output (accelerometer, gyro, magnetometer) from the IM19, enabled by imuRawPrintRate
+static bool tiltMemsOutputOn = false; // MEMS_OUTPUT has been turned on
+static unsigned long tiltRawPrintMs;
+
+// Base motion guard: a tilt-equipped base stops sending corrections if it is moved while surveying or transmitting.
+// Its corrections would otherwise shift every rover that uses them.
+static volatile bool tiltBaseMoved = false; // Read by the GNSS read task
+static bool tiltBaseReferenceSet;
+static float tiltBaseReference[3]; // Gravity direction in the IM19 frame when the guard was armed
+static unsigned long tiltBaseGuardStartMs;
+static unsigned long tiltBaseExceededMs;
+
 // Copy the latest IM19 position for use by the GNSS read task. Call only from the task that owns tiltSensor.
-static void tiltPositionUpdate()
+// bridging is true when GNSS has no position and the IM19 position stands in for it.
+static void tiltPositionUpdate(bool bridging)
 {
     if (tiltSensor == nullptr)
         return;
@@ -72,8 +89,50 @@ static void tiltPositionUpdate()
     tiltPosition.latitude = latitude;
     tiltPosition.longitude = longitude;
     tiltPosition.altitude = altitude;
+    tiltPosition.bridging = bridging;
     tiltPosition.valid = true;
     portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Copy the IM19 heading for the GNSS read task (HDT output). Call only from the task that owns tiltSensor.
+static void tiltHeadingUpdate()
+{
+    bool headingValid = false;
+    float heading = 0;
+    if ((online.imu_im19 == true) && (tiltSensor != nullptr) && (tiltSensor->getNaviAge() < 1000) &&
+        tiltSensor->isHeadingValid())
+    {
+        heading = tiltSensor->getNaviHeading() * 180.0 / PI;
+        while (heading < 0)
+            heading += 360.0;
+        while (heading >= 360.0)
+            heading -= 360.0;
+        headingValid = true;
+    }
+
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltPosition.headingValid = headingValid;
+    tiltPosition.heading = heading;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+// Get the heading for HDT. Returns false if it is not valid.
+static bool tiltHeadingGet(float *heading)
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    bool headingValid = tiltPosition.headingValid;
+    *heading = tiltPosition.heading;
+    portEXIT_CRITICAL(&tiltPositionLock);
+    return (headingValid);
+}
+
+// Return true while the IM19 position is bridging a GNSS outage
+static bool tiltIsBridging()
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    bool bridging = tiltPosition.valid && tiltPosition.bridging;
+    portEXIT_CRITICAL(&tiltPositionLock);
+    return (bridging);
 }
 
 // Stop the GNSS read task from applying tilt compensation
@@ -81,6 +140,7 @@ static void tiltPositionInvalidate()
 {
     portENTER_CRITICAL(&tiltPositionLock);
     tiltPosition.valid = false;
+    tiltPosition.bridging = false;
     portEXIT_CRITICAL(&tiltPositionLock);
 }
 
@@ -122,12 +182,11 @@ static void tiltAttitudeUpdate()
         attitude.pitch = tiltSensor->getNaviPitchAngle() * RAD_TO_DEG;
         attitude.valid = true;
 
-        // Roll and pitch are output from power on. The heading is estimated only once the filter is initialized
-        // (status bit 17), which needs RTK Fix. Until then the heading reads 10 radians.
-        float heading = tiltSensor->getNaviHeading();
-        if ((tiltSensor->getNaviStatus() & (1 << 17)) && (heading > -7.0) && (heading < 7.0))
+        // Roll and pitch are output from power on. The heading is estimated only once the filter is initialized,
+        // which needs RTK Fix.
+        if (tiltSensor->isHeadingValid())
         {
-            heading *= RAD_TO_DEG;
+            float heading = tiltSensor->getNaviHeading() * RAD_TO_DEG;
             while (heading < 0)
                 heading += 360.0;
             while (heading >= 360.0)
@@ -191,6 +250,10 @@ void tiltUpdate()
         tiltState = TILT_STARTED;
     }
 
+    tiltRawUpdate(); // Turn the raw MEMS output on or off, print the raw readings
+    tiltBaseGuardUpdate(); // Stop base corrections if the base is moved
+    tiltHeadingUpdate(); // Publish the heading for HDT
+
     switch (tiltState)
     {
     default:
@@ -240,7 +303,7 @@ void tiltUpdate()
 
     case TILT_STARTED:
         // Parse the incoming data even without RTK Fix. This keeps the UART buffer from overflowing, and keeps
-        // the attitude current.
+        // the attitude and raw MEMS readings current.
         tiltSensor->update(); // Check for the most recent incoming binary data
         tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
@@ -272,7 +335,8 @@ void tiltUpdate()
 
                 lastTiltBeepMs = millis();
 
-                tiltPositionUpdate(); // Have a position ready before NMEA compensation begins
+                tiltPositionUpdate(false); // Have a position ready before NMEA compensation begins
+                tiltLastAcceptedMs = millis();
                 tiltState = TILT_CORRECTING;
             }
 
@@ -311,17 +375,31 @@ void tiltUpdate()
 
                 lastTiltBeepMs = millis();
 
-                tiltPositionUpdate(); // Have a position ready before NMEA compensation begins
+                tiltPositionUpdate(false); // Have a position ready before NMEA compensation begins
+                tiltLastAcceptedMs = millis();
                 tiltState = TILT_CORRECTING;
             }
         }
         break;
 
     case TILT_CORRECTING:
-        // Check to see if we've stopped correcting
         tiltSensor->update(); // Check for the most recent incoming binary data
-        tiltPositionUpdate(); // Publish the latest position to the GNSS read task
         tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
+
+        // Compensate positions only while the GNSS fix is one the user accepts (tiltMinimumFix). Below that,
+        // GNSS positions pass through unchanged, and compensation resumes when the fix returns. No beep: the
+        // fix type is reported in GGA for the GIS app to record with each point.
+        // When GNSS loses its position entirely, the IM19 position bridges the outage for up to
+        // tiltBridgeSeconds, reported as GGA fix quality 6 (estimated).
+        if (tiltFixAccepted())
+        {
+            tiltPositionUpdate(false); // Publish the latest position to the GNSS read task
+            tiltLastAcceptedMs = millis();
+        }
+        else if (tiltBridgeAllowed())
+            tiltPositionUpdate(true);
+        else
+            tiltPositionInvalidate();
 
         // Check IMU state at 1Hz
         if ((millis() - lastTiltCheck) > 1000)
@@ -331,8 +409,9 @@ void tiltUpdate()
             if (settings.enableImuDebug == true)
                 printTiltDebug();
 
-            // Check to see if tilt compensation is active
-            if (tiltSensor->isCorrecting() == false)
+            // The IM19 stays initialized when the fix drops from RTK Fix to RTK Float, PPP or 3D. Leave only
+            // when it stops correcting, for example after a filter reset, and needs to be initialized again.
+            if (tiltSensor->isCorrectingAnyFix() == false)
             {
                 tiltPositionInvalidate();
                 tiltState = TILT_STARTED;
@@ -342,8 +421,8 @@ void tiltUpdate()
             }
         }
 
-        // If tilt compensation is active, play a short beep every 10 seconds
-        if ((millis() - lastTiltBeepMs) > 10000)
+        // While positions are being compensated, play a short beep every 10 seconds
+        if (tiltIsCompensating() && ((millis() - lastTiltBeepMs) > 10000))
         {
             lastTiltBeepMs = millis();
             beepPlay(BEEP_TILT_HEARTBEAT);
@@ -386,7 +465,7 @@ void printTiltDebug()
     else if (tiltState == TILT_CORRECTING)
         systemPrint("CORRECTING");
 
-    systemPrintf(" Status: 0x%04X - ", naviStatus);
+    systemPrintf(" Status: 0x%04X Pole angle: %0.1f - ", naviStatus, tiltGetPoleAngle());
 
     // 0 = No fix, 1 = 3D, 4 = RTK Fix
     int solutionState = tiltSensor->getGnssSolutionState();
@@ -546,6 +625,7 @@ void beginTilt()
     // Turn off MEMS output.
     // result &= tiltSensor->sendCommand("MEMS_OUTPUT=UART1,ON"); //Stock firmware enables MEMS
     result &= tiltSensor->sendCommand("MEMS_OUTPUT=UART1,OFF");
+    tiltMemsOutputOn = false; // tiltRawUpdate() turns it on at run time, never saved
 
     // The 'CORRECT_HOLDER' command is not supported on app versions 11.1 and later.
     // The command *is* supported on older 6.1 and 9.2 firmware. The command is not documented in the IM19 datasheet,
@@ -661,6 +741,203 @@ bool tiltGetVersion(int &major, int &minor, int &patch, int &revision, int &rele
     return true;
 }
 
+// Turn the IM19 raw MEMS output (100Hz) on or off. Not saved: the IM19 boots with it off.
+static void tiltMemsOutputSet(bool enable)
+{
+    // Record the request even if the IM19 does not answer, so a failure is not retried on every loop
+    tiltMemsOutputOn = enable;
+
+    // The binary stream can corrupt a command response, so try more than once
+    for (int x = 0; x < 3; x++)
+    {
+        if (tiltSensor->setMems("UART1", enable ? "ON" : "OFF"))
+        {
+            if (settings.enableImuDebug == true)
+                systemPrintf("IMU raw output %s\r\n", enable ? "on" : "off");
+            return;
+        }
+    }
+    systemPrintf("Failed to turn %s the IMU raw output\r\n", enable ? "on" : "off");
+}
+
+// Follow imuRawPrintRate: turn the raw MEMS output on or off, and print the raw readings at that rate
+void tiltRawUpdate()
+{
+    if (online.imu_im19 == false || tiltSensor == nullptr)
+        return;
+
+    bool rawWanted = (settings.imuRawPrintRate > 0);
+    if (rawWanted != tiltMemsOutputOn)
+        tiltMemsOutputSet(rawWanted);
+
+    if (rawWanted == false)
+        return;
+
+    // Print at most 10 times a second: more would overrun the console
+    float intervalSec = settings.imuRawPrintRate;
+    if (intervalSec < 0.1)
+        intervalSec = 0.1;
+    if ((millis() - tiltRawPrintMs) < (unsigned long)(intervalSec * 1000))
+        return;
+    tiltRawPrintMs = millis();
+
+    if (inMainMenu)
+        return;
+
+    IM19_MEMS_data_t mems;
+    if (tiltSensor->getMems(mems) == false)
+    {
+        systemPrintln("IMU raw: no MEMS data received");
+        return;
+    }
+
+    // MEMS: accelerometer in g, gyro in rad/s (printed in deg/s), magnetometer in uT
+    // NAVI: attitude in radians (printed in degrees)
+    const float radToDeg = 180.0 / PI;
+    systemPrintf("IMU raw %09.2f acc(g) %7.4f %7.4f %7.4f gyro(dps) %8.3f %8.3f %8.3f mag(uT) %7.2f %7.2f %7.2f "
+                 "age %lums | roll %7.2f pitch %7.2f yaw %7.2f status 0x%06X\r\n",
+                 mems.timestamp, mems.accelX, mems.accelY, mems.accelZ, mems.gyroX * radToDeg,
+                 mems.gyroY * radToDeg, mems.gyroZ * radToDeg, mems.magX, mems.magY, mems.magZ,
+                 (unsigned long)tiltSensor->getMemsAge(), tiltSensor->getNaviRollAngle() * radToDeg,
+                 tiltSensor->getNaviPitchAngle() * radToDeg, tiltSensor->getNaviHeading() * radToDeg,
+                 tiltSensor->getNaviStatus());
+}
+
+// Return true when the GNSS fix is good enough to output tilt-compensated positions (tiltMinimumFix)
+static bool tiltFixAccepted()
+{
+    if (gnss->isRTKFix())
+        return (true);
+    if ((settings.tiltMinimumFix >= TILT_MINIMUM_FIX_FLOAT) && (gnss->isRTKFloat() || gnss->isPppConverged()))
+        return (true);
+    if ((settings.tiltMinimumFix >= TILT_MINIMUM_FIX_3D) && gnss->isFixed())
+        return (true);
+    return (false);
+}
+
+// Return true when the IM19 position may bridge a GNSS outage: GNSS has no position at all, a tilt-compensated
+// position with an accepted fix was output within tiltBridgeSeconds, and the IM19 output is current.
+// The IM19 error grows quickly without GNSS: about 10cm after 5 seconds, 4m after 30 seconds.
+static bool tiltBridgeAllowed()
+{
+    if (settings.tiltBridgeSeconds == 0)
+        return (false);
+    if (gnss->isFixed())
+        return (false); // GNSS has a position, possibly below tiltMinimumFix: report it instead
+    if ((millis() - tiltLastAcceptedMs) >= (settings.tiltBridgeSeconds * 1000UL))
+        return (false);
+    return (tiltSensor->getNaviAge() < 500);
+}
+
+// Return true while positions are being tilt compensated
+bool tiltIsCompensating()
+{
+    double latitude;
+    double longitude;
+    double altitude;
+    return (tiltPositionGet(&latitude, &longitude, &altitude));
+}
+
+// Gravity direction in the IM19 frame from the NAVI roll and pitch (radians), as a unit vector.
+// Roll and pitch are valid from power on, without a GNSS fix.
+static void tiltGravityVector(float roll, float pitch, float *vector)
+{
+    vector[0] = -sin(pitch);
+    vector[1] = sin(roll) * cos(pitch);
+    vector[2] = cos(roll) * cos(pitch);
+}
+
+// Angle of the pole from vertical in degrees, or -1 if the attitude is not known.
+// The IM19 Z axis runs along the pole. Some products mount the IM19 upside down, so either end of Z counts.
+float tiltGetPoleAngle()
+{
+    if ((online.imu_im19 == false) || (tiltSensor == nullptr) || (tiltSensor->getNaviAge() > 2000))
+        return (-1);
+
+    float gravity[3];
+    tiltGravityVector(tiltSensor->getNaviRollAngle(), tiltSensor->getNaviPitchAngle(), gravity);
+    float cosAngle = fabs(gravity[2]);
+    if (cosAngle > 1.0)
+        cosAngle = 1.0;
+    return (acos(cosAngle) * 180.0 / PI);
+}
+
+// Return true when the base has moved and its corrections are stopped
+bool tiltBaseHasMoved()
+{
+    return (tiltBaseMoved);
+}
+
+// Watch the attitude of a base while it surveys in or transmits corrections. If it tilts by more than
+// baseMotionThreshold degrees for 2 seconds, stop its corrections. Re-starting the base clears the stop.
+void tiltBaseGuardUpdate()
+{
+    bool guarded = (systemState == STATE_BASE_TEMP_SURVEY_STARTED) || (systemState == STATE_BASE_TEMP_TRANSMITTING) ||
+                   (systemState == STATE_BASE_FIXED_TRANSMITTING);
+
+    bool enabled = settings.enableBaseMotionGuard && (settings.baseMotionThreshold > 0);
+
+    if ((enabled == false) || (guarded == false) || (online.imu_im19 == false) || (tiltSensor == nullptr))
+    {
+        // Leaving the base states (mode change, new survey) or turning the guard off clears a stop
+        if (tiltBaseMoved)
+            systemPrintln("Base corrections resumed");
+        tiltBaseMoved = false;
+        tiltBaseReferenceSet = false;
+        tiltBaseGuardStartMs = 0;
+        return;
+    }
+
+    if (tiltBaseMoved)
+        return; // Stay stopped until the base is re-started
+
+    if (tiltSensor->getNaviAge() > 2000)
+        return; // No attitude data
+
+    float gravity[3];
+    tiltGravityVector(tiltSensor->getNaviRollAngle(), tiltSensor->getNaviPitchAngle(), gravity);
+
+    if (tiltBaseGuardStartMs == 0)
+        tiltBaseGuardStartMs = millis();
+
+    // Let the tripod settle after the user walks away, then record the reference attitude
+    if (tiltBaseReferenceSet == false)
+    {
+        if ((millis() - tiltBaseGuardStartMs) < 10000)
+            return;
+        memcpy(tiltBaseReference, gravity, sizeof(gravity));
+        tiltBaseReferenceSet = true;
+        tiltBaseExceededMs = 0;
+        if (settings.enableImuDebug == true)
+            systemPrintln("Base motion guard armed");
+        return;
+    }
+
+    float dot = (gravity[0] * tiltBaseReference[0]) + (gravity[1] * tiltBaseReference[1]) +
+                (gravity[2] * tiltBaseReference[2]);
+    if (dot > 1.0)
+        dot = 1.0;
+    float angle = acos(dot) * 180.0 / PI;
+
+    if (angle < settings.baseMotionThreshold)
+    {
+        tiltBaseExceededMs = 0;
+        return;
+    }
+
+    // Ignore a knock that settles back: the change must last 2 seconds
+    if (tiltBaseExceededMs == 0)
+    {
+        tiltBaseExceededMs = millis();
+        return;
+    }
+    if ((millis() - tiltBaseExceededMs) < 2000)
+        return;
+
+    tiltBaseMoved = true;
+    systemPrintf("Base moved %0.2f degrees. Corrections stopped: re-start the base to resume.\r\n", angle);
+}
+
 // Stops serial inteface. Marks tilt offline.
 void tiltStop()
 {
@@ -671,6 +948,10 @@ void tiltStop()
     // Free the resources
     if (tiltSensor != nullptr)
     {
+        // A 100Hz binary stream breaks the command responses: stop it so the next beginTilt() can configure the IM19
+        if (tiltMemsOutputOn)
+            tiltMemsOutputSet(false);
+
         delete tiltSensor;
         tiltSensor = nullptr;
     }
@@ -711,16 +992,35 @@ void tiltSensorFactoryReset()
 // Auto-detects sentence type and will only modify sentences that have lat/lon/alt (ie GGA yes, GSV no)
 // Which sentences have altitude? Yes: GGA, GNS No: RMC, GLL
 // Which sentences have undulation? Yes: GGA, GNS No: RMC, GLL
-void nmeaApplyCompensation(char *nmeaSentence, int sentenceLength)
+// While the IM19 bridges a GNSS outage, a GGA without a position is rebuilt from the IM19 position, which
+// changes its length: *sentenceLength is updated and bufferLength limits the new sentence.
+void nmeaApplyCompensation(char *nmeaSentence, size_t *sentenceLengthPtr, size_t bufferLength)
 {
     // If tilt is off, and outputTipAltitude is disabled, then pass GNSS data without modification
     if (tiltIsCorrecting() == false && settings.outputTipAltitude == false)
+        return;
+
+    int sentenceLength = *sentenceLengthPtr;
+    if (sentenceLength < 7)
         return;
 
     // Identify sentence type
     char sentenceType[strlen("GGA") + 1] = {0};
     strncpy(sentenceType, &nmeaSentence[3],
             3); // Copy three letters, starting in spot 3. Null terminated from array initializer.
+
+    // While bridging, GNSS has no position: only GGA is rebuilt, the other sentences pass unchanged
+    if (tiltIsBridging())
+    {
+        if (strncmp(sentenceType, "GGA", sizeof(sentenceType)) == 0)
+        {
+            if (nmeaBuildBridgedGGA(nmeaSentence, sentenceLengthPtr, bufferLength))
+                return;
+            // GNSS regained a position: compensate it normally
+        }
+        else
+            return;
+    }
 
     // GGA and GNS sentences get modified in the same way
     if (strncmp(sentenceType, "GGA", sizeof(sentenceType)) == 0)
@@ -744,6 +1044,116 @@ void nmeaApplyCompensation(char *nmeaSentence, int sentenceLength)
         // This type of sentence does not have lat/lon/alt that needs modification
         return;
     }
+}
+
+// Rebuild a GGA that has no position (fix quality 0) from the IM19 position, as fix quality 6 (estimated).
+// Returns false, leaving the sentence unchanged, if the GGA has a position or can't be rebuilt.
+static bool nmeaBuildBridgedGGA(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength)
+{
+    //$GNGGA,213441.00,,,,,0,00,99.99,,,,,,*6F
+    // Fields: 0 $GNGGA, 1 time, 2 lat, 3 N/S, 4 lon, 5 E/W, 6 quality, 7 satellites, 8 HDOP, 9 altitude,
+    // 10 M, 11 undulation, 12 M, 13 correction age, 14 station ID
+    const int fieldCount = 15;
+    int fieldStart[fieldCount] = {0};
+    int fieldLength[fieldCount] = {0};
+    int field = 0;
+    int length = strnlen(nmeaSentence, *sentenceLength);
+    int x;
+    for (x = 0; x < length; x++)
+    {
+        if ((nmeaSentence[x] == ',') || (nmeaSentence[x] == '*'))
+        {
+            if (field < fieldCount)
+                fieldLength[field] = x - fieldStart[field];
+            field++;
+            if (field < fieldCount)
+                fieldStart[field] = x + 1;
+            if (nmeaSentence[x] == '*')
+                break;
+        }
+    }
+    if ((x >= length) || (field < 9))
+        return (false); // No checksum or too few fields
+
+    // Only a GGA without a position is rebuilt
+    if ((fieldLength[6] != 1) || (nmeaSentence[fieldStart[6]] != '0'))
+        return (false);
+
+    // The IM19 height is above the ellipsoid: the undulation from the last GGA with a position converts it
+    if (previousGGAUndulation < -9900.0)
+        return (false);
+
+    double tiltLatitude;
+    double tiltLongitude;
+    double tiltAltitude;
+    if (tiltPositionGet(&tiltLatitude, &tiltLongitude, &tiltAltitude) == false)
+        return (false);
+
+    double altitude = tiltAltitude - previousGGAUndulation;
+    if (settings.outputTipAltitude == false)
+        altitude += (settings.antennaHeight_mm + settings.antennaPhaseCenter_mm) / 1000.0;
+
+    char latitude[strlen("10511.12345678") + 1];
+    char longitude[strlen("10511.12345678") + 1];
+    coordinateConvertInput(fabs(tiltLatitude), COORDINATE_INPUT_TYPE_DDMM, latitude, sizeof(latitude));
+    coordinateConvertInput(fabs(tiltLongitude), COORDINATE_INPUT_TYPE_DDDMM, longitude, sizeof(longitude));
+
+    char newSentence[150];
+    int newLength = snprintf(newSentence, sizeof(newSentence), "%.*s,%.*s,%s,%c,%s,%c,6,%.*s,%.*s,%.4f,M,%.4f,M,,",
+                             fieldLength[0], &nmeaSentence[fieldStart[0]], // $GNGGA
+                             fieldLength[1], &nmeaSentence[fieldStart[1]], // Time
+                             latitude, (tiltLatitude < 0) ? 'S' : 'N', longitude, (tiltLongitude < 0) ? 'W' : 'E',
+                             fieldLength[7], &nmeaSentence[fieldStart[7]], // Satellites
+                             fieldLength[8], &nmeaSentence[fieldStart[8]], // HDOP
+                             altitude, previousGGAUndulation);
+    if ((newLength <= 0) || (newLength + 6 >= (int)sizeof(newSentence)))
+        return (false);
+
+    // XOR the characters between '$' and '*'
+    uint8_t crc = 0;
+    for (int i = 1; i < newLength; i++)
+        crc ^= newSentence[i];
+    newLength += snprintf(&newSentence[newLength], sizeof(newSentence) - newLength, "*%02X\r\n", crc);
+
+    if ((size_t)newLength + 1 > bufferLength)
+        return (false);
+
+    memcpy(nmeaSentence, newSentence, newLength + 1); // Include the zero termination
+    *sentenceLength = newLength;
+
+    if (settings.enableImuCompensationDebug == true && !inMainMenu)
+        systemPrintf("Bridged GGA:\r\n%s", nmeaSentence);
+    return (true);
+}
+
+// Add an HDT sentence with the IM19 heading after a GGA sentence. *sentenceLength is updated.
+void nmeaAppendHeading(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength)
+{
+    if ((settings.enableHeadingOutput == false) || (*sentenceLength < 7))
+        return;
+    if (strncmp(&nmeaSentence[3], "GGA", 3) != 0)
+        return;
+
+    float heading;
+    if (tiltHeadingGet(&heading) == false)
+        return;
+
+    // Use the talker ID of the GGA sentence
+    char hdt[32];
+    int length = snprintf(hdt, sizeof(hdt), "$%c%cHDT,%.1f,T", nmeaSentence[1], nmeaSentence[2], heading);
+    uint8_t crc = 0;
+    for (int i = 1; i < length; i++)
+        crc ^= hdt[i];
+    length += snprintf(&hdt[length], sizeof(hdt) - length, "*%02X\r\n", crc);
+
+    if (*sentenceLength + length + 1 > bufferLength)
+        return;
+    memcpy(&nmeaSentence[*sentenceLength], hdt, length + 1); // Include the zero termination
+    *sentenceLength += length;
+
+    // An iPhone connected through the Apple Accessory gets the GGA through iAP2 and the HDT through the
+    // EA Session
+    accessoryAddEASessionData(hdt, length);
 }
 
 // Modify a GGA sentence with tilt compensation

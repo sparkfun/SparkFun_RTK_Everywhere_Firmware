@@ -1011,6 +1011,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
 
     // Save GGA / RMC / GST for the Apple device
     // We should optimse this with a Lee table... TODO
+    // This runs before nmeaApplyCompensation changes parse->buffer (the GNSS libraries need the original
+    // sentences), so the GGA and RMC copies get the tilt compensation and tip altitude applied here.
     if ((online.authenticationCoPro) && (type == RTK_NMEA_PARSER_INDEX))
     {
         if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
@@ -1019,6 +1021,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPGGA, parse->buffer, parse->length);
                 latestGPGGA[parse->length] = 0; // NULL terminate
+                size_t length = parse->length;
+                nmeaApplyCompensation(latestGPGGA, &length, latestNmeaMaxLen); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPGGA) > 10) && (latestGPGGA[strlen(latestGPGGA) - 2] == '\r'))
                     latestGPGGA[strlen(latestGPGGA) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPGGA, latestNmeaMaxLen);
@@ -1033,6 +1037,8 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
             {
                 memcpy(latestGPRMC, parse->buffer, parse->length);
                 latestGPRMC[parse->length] = 0; // NULL terminate
+                size_t length = parse->length;
+                nmeaApplyCompensation(latestGPRMC, &length, latestNmeaMaxLen); // Report the pole tip, as on the other outputs
                 if ((strlen(latestGPRMC) > 10) && (latestGPRMC[strlen(latestGPRMC) - 2] == '\r'))
                     latestGPRMC[strlen(latestGPRMC) - 2] = 0; // Truncate the \r\n
                 forceTalkerId("P", latestGPRMC, latestNmeaMaxLen);
@@ -1131,7 +1137,7 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         if (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr)
             systemMessagesCaptureGga((char *)parse->buffer, parse->length);
 
-        nmeaApplyCompensation((char *)parse->buffer, parse->length);
+        nmeaApplyCompensation((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // Handle GST - extract the lat and lon standard deviations - on mosaic-X5 only
@@ -1139,6 +1145,11 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     {
         nmeaExtractStdDeviations((char *)parse->buffer, parse->length);
     }
+
+    // A tilt-equipped base that has been moved stops its corrections: its position no longer matches the
+    // antenna. Drop RTCM before it reaches the NTRIP Server, radios, Bluetooth, TCP and the log.
+    if (inBaseMode() && (type == RTK_RTCM_PARSER_INDEX) && tiltBaseHasMoved())
+        return;
 
     // Determine where to send RTCM data
     if (inBaseMode() && type == RTK_RTCM_PARSER_INDEX)
@@ -1164,6 +1175,10 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     if ((type == RTK_NMEA_PARSER_INDEX) && (strstr(sempNmeaGetSentenceName(parse), "GGA") != nullptr))
     {
         pushGPGGA((char *)parse->buffer);
+
+        // Add the tilt sensor heading after GGA
+        if (parse->length > 0)
+            nmeaAppendHeading((char *)parse->buffer, &parse->length, parse->bufferLength);
     }
 
     // In rover mode, suppress RTCM unless the user has enabled RTCM output

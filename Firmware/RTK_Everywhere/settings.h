@@ -263,6 +263,15 @@ typedef enum
     TILT_REQUEST_STOP,
 } TiltState;
 
+// Lowest GNSS fix type that tilt-compensated positions are output for (tiltMinimumFix).
+// The tilt sensor always needs RTK Fix to initialize. Values are part of the CLI API, only add to the end.
+enum
+{
+    TILT_MINIMUM_FIX_RTK = 0, // RTK Fix only
+    TILT_MINIMUM_FIX_FLOAT,   // RTK Float or a converged PPP solution
+    TILT_MINIMUM_FIX_3D,      // Any 3D fix
+};
+
 // Reported by $SPGET,loggingState. Values are part of the CLI API, only add to the end.
 typedef enum
 {
@@ -1205,6 +1214,12 @@ struct Settings
     // UM980
     bool enableImuCompensationDebug = false;
     bool enableImuDebug = false; // Turn on to display IMU library debug messages
+    float imuRawPrintRate = 0; // Seconds between prints of the raw IMU readings, 0 = off
+    uint8_t tiltMinimumFix = TILT_MINIMUM_FIX_FLOAT; // Lowest fix type tilt-compensated positions are output for
+    bool enableBaseMotionGuard = false; // Stop base corrections if a tilt-equipped base tilts after it starts
+    float baseMotionThreshold = 3.0; // Degrees a tilt-equipped base may tilt before its corrections stop
+    uint8_t tiltBridgeSeconds = 5; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
+    bool enableHeadingOutput = false; // Add an HDT sentence with the IM19 heading after each GGA
     bool enableTiltCompensation = true; // Allow user to disable tilt compensation on the models that have an IMU
 #ifdef COMPILE_UM980
     uint8_t um980Constellations[MAX_UM980_CONSTELLATIONS] = {254}; // Mark first record with key so defaults will be applied.
@@ -1378,8 +1393,10 @@ typedef struct
 #define COMMAND_DEVICE_ID                  (COMMAND_DEVICE_NAME - 1)            // -18 - 1 = -19
 #define COMMAND_TILT_STATE                 (COMMAND_DEVICE_ID - 1)              // -19 - 1 = -20
 #define COMMAND_LOGGING_STATE              (COMMAND_TILT_STATE - 1)             // -20 - 1 = -21
-#define COMMAND_UNKNOWN                    (COMMAND_LOGGING_STATE - 1)          // -21 - 1 = -22
-#define COMMAND_COUNT                      (-(COMMAND_UNKNOWN))                 // -22
+#define COMMAND_TILT_ANGLE                 (COMMAND_LOGGING_STATE - 1)          // -21 - 1 = -22
+#define COMMAND_TILT_COMPENSATING          (COMMAND_TILT_ANGLE - 1)             // -22 - 1 = -23
+#define COMMAND_UNKNOWN                    (COMMAND_TILT_COMPENSATING - 1)      // -23 - 1 = -24
+#define COMMAND_COUNT                      (-(COMMAND_UNKNOWN))                 // -24
 
 // Exit types for processCommand
 typedef enum
@@ -1906,6 +1923,12 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 0, 1, 0, NON, 0, _bool,     3, & settings.enableMultipathMitigation, "enableMultipathMitigation", gnssCmdUpdateSetting, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuCompensationDebug, "enableImuCompensationDebug", nullptr, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuDebug, "enableImuDebug", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.imuRawPrintRate, "imuRawPrintRate", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltMinimumFix, "tiltMinimumFix", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableBaseMotionGuard, "enableBaseMotionGuard", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.baseMotionThreshold, "baseMotionThreshold", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltBridgeSeconds, "tiltBridgeSeconds", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableHeadingOutput, "enableHeadingOutput", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", nullptr, },
 
     // UM980 GNSS Receiver
