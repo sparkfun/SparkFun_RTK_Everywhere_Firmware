@@ -550,6 +550,10 @@ def station_caster(ctx):
     ctx.set_temp("tcpOverWiFiStation", 1)
     ctx.set_temp("enableTcpServer", 1)
     port = int(dev.get("tcpServerPort"))
+    # System messages are on, but NTRIP Caster clients must receive only RTCM
+    for name in ("systemMessageRate_PSPNBAT", "systemMessageRate_PSPNCOR", "systemMessageRate_PSPNSYS"):
+        if name in ctx.caps["settings"]:
+            ctx.set_temp(name, 1.0)
     dev.exe("SAVE")
     to_rover(ctx)
     since = dev.mark()
@@ -601,6 +605,7 @@ def station_caster(ctx):
     ctx.check(len(st.rtcm) >= 10, f"caster sends RTCM ({len(st.rtcm)} frames in 15 s, types {st.types()})")
     ctx.check(1005 in st.types() or 1006 in st.types(), "1005/1006 present")
     ctx.check(st.bad_rtcm == 0, f"no RTCM CRC errors ({st.bad_rtcm})")
+    ctx.check(b"$PSPN" not in data, f"no system messages in the caster stream ({data.count(b'$PSPN')})")
     to_rover(ctx)
 
 
