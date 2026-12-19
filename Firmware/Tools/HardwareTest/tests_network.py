@@ -757,6 +757,60 @@ def tcp_server_tls(ctx):
             ctx.note(f"cleanup: {e!r}")
 
 
+SYSTEM_MESSAGE_TEST_RATES = {"PSPNBAT": 1.0, "PSPNCOR": 1.0, "PSPNSYS": 0.1, "PSPNTLT": 1.0, "PSPNATT": 0.2}
+
+
+@test("Q-SYS-01", "System messages: each $PSPN message the platform has arrives at its rate, and no others",
+      needs="wifi", timeout_s=300)
+def system_messages(ctx):
+    dev = ctx.dev
+    tcp_port = int(dev.get("tcpServerPort"))
+    # A message the platform doesn't have has no rate setting
+    present = {}
+    for name, rate in SYSTEM_MESSAGE_TEST_RATES.items():
+        try:
+            dev.get(f"systemMessageRate_{name}")
+        except Exception:
+            continue
+        present[name] = rate
+    # Facet FP units have the tilt settings whether or not an IMU is fitted: only a tilt sensor sends TLT and ATT
+    try:
+        tilt = dev.get("tiltState") not in (None, "0")
+    except Exception:
+        tilt = False
+    if not tilt:
+        for name in ("PSPNTLT", "PSPNATT"):
+            if present.pop(name, None) is not None:
+                ctx.set_temp(f"systemMessageRate_{name}", 1.0)  # Set anyway: nothing may be sent
+    ctx.note(f"rate settings on this platform: {sorted(present)} (tilt sensor online: {tilt})")
+    ctx.require("PSPNSYS" in present and "PSPNCOR" in present, "SYS and COR rate settings exist")
+    for name, rate in present.items():
+        ctx.set_temp(f"systemMessageRate_{name}", rate)
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    time.sleep(5)
+    seconds = 12
+    with socket.create_connection((unit_ip, tcp_port), timeout=15) as s:
+        raw, _ = read_stream(s, seconds)
+    lines = raw.decode(errors="replace").splitlines()
+    pspn = [l for l in lines if l.startswith("$PSPN")]
+    bad = [l for l in pspn if not nmea_ok(l)]
+    ctx.check(not bad, f"every $PSPN sentence has a good checksum ({len(bad)} bad{': ' + bad[0] if bad else ''})")
+    counts = {}
+    for l in pspn:
+        counts[l[1:8]] = counts.get(l[1:8], 0) + 1
+    ctx.metric("pspn_counts", counts)
+    for name, rate in present.items():
+        expected = seconds / rate
+        got = counts.get(name, 0)
+        ctx.check(0.6 * expected <= got <= 1.3 * expected,
+                  f"{name} every {rate} s: {got} in {seconds} s (expected about {expected:.0f})")
+        sample = next((l for l in pspn if l.startswith("$" + name)), None)
+        if sample:
+            ctx.note(sample)
+    others = {k: v for k, v in counts.items() if k not in present and k != "PSPNDEV"}
+    ctx.check(not others, f"no messages without a rate setting on this platform ({others})")
+
+
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)
 def web_config(ctx):
     dev = ctx.dev
