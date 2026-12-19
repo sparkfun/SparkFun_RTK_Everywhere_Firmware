@@ -51,6 +51,8 @@ Before the first test each run prints an estimated run time, from each test's me
 
 `--firmware` is an ESP32 image of the firmware already on the unit. The update tests serve it from this computer, with `csvUrl` pointed at a local firmware list that offers only that image as version 100.0, then install it. Nothing else is listed, so the GNSS, LoRa and IMU firmware are never touched; GitHub's list would update the mosaic-X5.
 
+After U-FW-04 the unit boots from the second app partition (app1), which now holds the `--firmware` image. A later app-only flash at 0x10000 writes app0, which the bootloader ignores: the unit keeps running the old image. Write a blank otadata with it (8 KB of 0xFF at 0xE000), for example `esptool.py write_flash -z 0x10000 new.bin 0xE000 otadata_blank.bin`, then check the version the unit reports.
+
 The radio tests check what one unit can show: the peer list, pairing timing out, RTCM going out over ESP-NOW, the LoRa radio configured to receive or transmit. Checking that corrections arrive needs a second unit: any RTK unit for ESP-NOW, a Torch or a second Facet FP for LoRa.
 
 `--peer` is the USB port of that second unit's ESP32. R-ESPNOW-10 pairs the two units. R-ESPNOW-11/12 and R-LORA-10/11 make each unit a fixed base in turn and check that the other receives the corrections and reaches RTK. Both units need a GNSS antenna with sky view: a unit without a fix can't start a base, and on the Facet FP LoRa reception shows only as RTK, because the radio feeds the GNSS directly. Without a fix the ESP-NOW tests still check that the RTCM arrives, and the LoRa tests skip. Each unit's peer list and settings are restored afterwards. The second unit's log is `serial_peer.log` in the results folder.

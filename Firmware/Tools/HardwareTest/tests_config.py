@@ -649,10 +649,13 @@ GEOID_LOOKUP_LOG = r"Geoid separation at (-?[\d.]+), (-?[\d.]+): (-?[\d.]+) m \(
 def geoid_lookup(ctx):
     import json
     import urllib.request
+    from tests_network import wifi_ready
     dev = ctx.dev
     rx = mosaic(ctx)
     for name in ("enableCustomGeoidSeparation", "customGeoidSeparation"):
         ctx.restore.setdefault(name, dev.get(name))
+    # The lookup uses the unit's stored WiFi networks
+    wifi_ready(ctx)
     dev.set("enableCustomGeoidSeparation", "false")
     since = dev.mark()
     r = dev.command("SPEXE,LOOKUPGEOID", timeout=10)
