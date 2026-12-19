@@ -10,6 +10,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
+| F-073 | Fix committed (2b2ca3c3), PR not merged | 2026-12-18 RC gate | TX2, FPL, FPX-T (CI builds) | `CORRUPT HEAP: Bad tail` (heap report on) right after `Rover configured`: the Apple Accessory NMEA edits write 3 bytes past a 100-byte PSRAM buffer when a sentence has no fix |
 | F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
 
 ### NTP suite results (EVK, 2026-12-04, d99.99-Dec 4 2026)
@@ -19,6 +20,18 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Load:** see F-072.
 - **After the fixes (2026-12-04, bfc8a948):** 8 of 9 pass, N-NTP-10 skipped (needs the ZED's USB port). N-NTP-04 failed once on one resync step of -7062 us (others +278, +389); run again it passed: 100 of 100 answered, -0.28 ms from time.cloudflare.com, jitter 0.14 ms SD over the lower-delay half, resync steps +264 to +352 us. On 1f61e4e0 (before bfc8a948) all 9 passed. Boot to SYNC is now about 21.5 s (was about 18 s): the first time pulse sync waits for a confirming pulse (F-069).
 - **Resync steps of several ms (not fixed, seen before and after the F-069 changes):** a -7.06 ms step means the clock was set about 7 ms late, so `tpISR()` ran about 7 ms after the pulse edge; the earlier +5.6 ms step is the same in reverse. The clock is then off by that much until the next resync (59 s). Interrupt latency is the likely cause (flash writes or another interrupt holding the core). Not investigated further; N-NTP-04's 1 ms check catches it.
+
+### F-073: Apple Accessory NMEA edits write past their buffer (fix in PR)
+
+- **Seen (RC gate, d3.6-Dec 18 2026 CI build, heap report on):** `CORRUPT HEAP: Bad tail at 0x3f8099c0. Expected 0xbaad5678 got 0x00363878` and `HALTED: Corrupt heap!` on the FPL in Q-CLI-04, Q-SET-01, C-GEOID-01 and W-WEB-03; on the TX2 in Q-MODE-02 (0x3f8041f4) and once on the FPX-T. Always just after `Rover configured` (the LG290P rover configuration, also run after a CLI EXIT). Reproduced on the FPL on the first base to rover cycle.
+- **The tail bytes:** the canary is stored 78 56 AD BA. Each bad tail keeps the 0x78 and has two hex digits and a null in the other three bytes ("x86", "x2A", "x9C"), so something wrote a two-digit checksum and its null at offsets 101-103 of a 100-byte block.
+- **Cause (Tasks.ino, since v3.1):** in accessory builds (`COMPILE_AUTHENTICATION`) the latest GGA, RMC and GST are copied into 100-byte PSRAM buffers and edited for the iPhone. `utcAdjust()` (`accessoryTimeOffset_s` defaults to -1 s) read the time field as six digits without checking them. With no fix the field is empty, so it wrote a time over the next fields, and in a short sentence (`$GNGST,,,,,,,*57`, `$GNRMC,,V,,,,,,,,,,N,V*37`) its restored comma replaced the `*`. The checksum update then searched for the `*` up to `maxLen`, stepped one past it and wrote at `msg[101]`. Local builds without the private libraries leave the code out, so they don't show it.
+- **Field impact:** the 3 bytes land in the heap's tail canary, which only the heap report checks (the buffers are never freed), so units in the field don't halt. They do send the iPhone garbled time fields before the first fix.
+- **Also found:** `forceRmcCog()` dropped the comma before the RMC date when it inserted the missing COG (`0.0,0.00230394`), so every RMC with an empty COG had a broken date. `removeRmcNavStat()` recomputed `strlen` while shortening the string (runs off the end for a field longer than one character). The comma searches read past the null into older sentences.
+- **Fix (2b2ca3c3, no RAM):** `nmeaUpdateChecksum()` replaces the five checksum updates and does nothing when there is no `*` or no room for the checksum and null. `utcAdjust()` only changes `hhmmss[.s]` times and `ddmmyy` dates. The searches stop at the null. `forceRmcCog()` keeps the comma and needs room for the null. `removeRmcNavStat()` uses one `memmove`.
+- **Verified (host):** the helpers compiled with g++ on the no-fix and fixed sentences above (no write past 100, date rollover 010125 -> 311224), and 2,000,000 random, truncated and mutated sentences with stale data after the null: no write past the buffer.
+- **Verified (FPL, no antenna, heap report on):** local builds with `COMPILE_AUTHENTICATION` and the current private libraries. Without the fix, the first base to rover cycle halted; a dump of the damaged block showed the RMC buffer holding `$GPRMC,235959.500,V,,,,,0.00060180,160618,D` with no `*` and a tail of "x42". With 2b2ca3c3: 15 base to rover cycles (16 rover configurations, `Authentication coprocessor online`), no heap error.
+- **Not verified:** the sentences an iPhone receives (no iPhone on the bench). Worth an MFi check before the fix merges: Location Information before and after the first fix, and an RMC with an empty COG.
 
 ### F-048: FPL as LoRa base: USB drops and the FPM rover receives nothing (open)
 
