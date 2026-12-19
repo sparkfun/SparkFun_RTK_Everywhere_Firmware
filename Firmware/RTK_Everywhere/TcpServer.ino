@@ -758,9 +758,14 @@ void tcpServerStop()
     // Determine if TCP server clients are active
     if (tcpServerClientConnected)
     {
-        // Shutdown the TCP server client links
+        // Shutdown the TCP server client links. A client still being written to is left allocated by
+        // tcpServerStopClient(): try again until the write ends (40 x 300 ms)
         for (index = 0; index < TCP_SERVER_MAX_CLIENTS; index++)
+        {
             tcpServerStopClient(index);
+            for (int retry = 0; (retry < 40) && tcpServerClient[index]; retry++)
+                tcpServerStopClient(index);
+        }
     }
 
     // Shutdown the TCP server
@@ -831,13 +836,17 @@ void tcpServerStopClient(int index)
                          tcpServerClientIpAddress[index].toString().c_str());
 
         // Shutdown the TCP server client link. handleGnssDataTask holds ringBufferSemaphore while it writes
-        // to the clients: hold it here so the client isn't freed in the middle of a write
-        bool locked = (ringBufferSemaphore != nullptr) &&
-                      (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) == pdPASS);
+        // to the clients, and a write to a broken connection can block for seconds. Free the client only
+        // while holding the semaphore. Otherwise leave it for the next pass: tcpServerClientUpdate() calls
+        // this again, and the GNSS data task doesn't start a new write while the client's
+        // tcpServerClientSendingData bit is clear
+        if ((ringBufferSemaphore != nullptr) &&
+            (xSemaphoreTake(ringBufferSemaphore, ringBuffer_longWait_ms) != pdPASS))
+            return;
         tcpServerClient[index]->stop();
         delete tcpServerClient[index];
         tcpServerClient[index] = nullptr;
-        if (locked)
+        if (ringBufferSemaphore != nullptr)
             xSemaphoreGive(ringBufferSemaphore);
     }
     memset(tcpServerClientToken[index], 0, sizeof(tcpServerClientToken[index])); // Any partial token

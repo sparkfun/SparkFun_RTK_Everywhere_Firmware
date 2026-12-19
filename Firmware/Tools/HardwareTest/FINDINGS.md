@@ -115,6 +115,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
+| F-074 | f200b437 | Postcard: Q-TCP-01 4/4, Q-TCP-02, Q-TCP-03 pass; 30 connect, stall and drop cycles with no panic (the race itself could not be forced on demand) | TCP server client deleted while the GNSS data task was still writing to it |
 | F-069 | fc75035f, 9cb4398f, bfc8a948 | EVK: N-NTP-02 10 of 10 reboots agree with the next resync (-0.342 to +0.053 ms); before, 5 of 8 boots were 1 s or 8 s off, and 2 of 9 with fc75035f alone | NTP time a whole second (once 8 s) behind for up to a minute after a time pulse sync: the sync used a TIM-TP that reached the main loop after its pulse |
 | F-065 | 2d2ca953, bfc8a948 | EVK: the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). GNSS loss itself (N-NTP-10) not run: needs the ZED's USB port | NTP kept answering stratum 1 forever after GNSS time was lost |
 | F-071 | ef985338 | EVK ntp suite: no rate change in NTP mode (every `setting 250 ms` line is in rover); measurementRateMs stays 250 | NTP mode forced 1Hz, then the full reconfiguration set the user's rate again |
@@ -181,6 +182,14 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 | F-045 | 0d0be2b8 | Code reading | Firmware menu key `T` (file length and CRC32 for a URL) worked without developer options, though it is only listed with them |
 | F-046 | 614fb5b5 | Code reading | `microSDScanForFirmware()` read before the start of the name for microSD file names of one or two characters |
 | F-043 | c4ed7faa | FPM (failed on the pre-fix build, passes after): U-FW-03 (second attempt failed before the fix), U-FW-04 | After a failed ESP32 OTA update (timeout, CRC mismatch) every later attempt failed with "failed to enter bootloader mode" until a reboot |
+
+### F-074: TCP server client deleted during a write
+
+- **Seen (Postcard, RC gate Q-TCP-01, d3.6-Dec 18 2026):** 0.37 s after `TCP Server client 0 disconnected from 10.10.10.44`, `[E][NetworkClient.cpp:429] write(): fail on fd -1, errno: 128` and then `Guru Meditation Error: Core 1 panic'ed (InstrFetchProhibited)` with PC 0x00c000e0 (a call through a freed object).
+- **Cause:** the rest of F-050. Fix 2 there made `tcpServerStopClient` take `ringBufferSemaphore` around `stop()` and `delete`, but with a 300 ms timeout after which it deleted the client anyway. A write to a broken connection can block for seconds (NetworkClient retries), so the main loop deleted the client while `handleGnssDataTask` was inside `write()`. The TCP client got the stronger version in 3a8091c0; the TCP server didn't.
+- **Fix (f200b437, no RAM):** when the semaphore isn't free, leave the client for the next pass (`tcpServerClientUpdate` calls the stop again; the GNSS task doesn't start a new write once the sending bit is clear). `tcpServerStop` retries for up to 12 s.
+- **Verified (Postcard):** see the table. Not reproduced on demand: clean closes, resets and a stalled receiver all made the unit's write fail fast (`errno 104`) before the stop took the lock, on the RC build as well (200 cycles).
+- **Same pattern left:** `udpServerStop` still deletes the UDP server after a 300 ms lock timeout. UDP sends don't block for long, so it hasn't been seen failing.
 
 ### F-069: NTP time a whole second behind after a time pulse sync (fixed)
 
