@@ -13,8 +13,10 @@
 #
 ######################################################################################
 
+import hashlib
 import re
 import socket
+import ssl
 import threading
 import time
 import urllib.request
@@ -93,7 +95,8 @@ def start_ntrip_client(ctx):
         ctx.skip("rtk2go needs a valid email: set caster_user in hwtest_config.json")
     wifi_ready(ctx)
     for key, setting in (("caster_host", "ntripClientCasterHost"), ("caster_port", "ntripClientCasterPort"),
-                         ("caster_mountpoint", "ntripClientMountPoint"), ("caster_user", "ntripClientCasterUser")):
+                         ("caster_mountpoint", "ntripClientMountPoint"), ("caster_user", "ntripClientCasterUser"),
+                         ("caster_password", "ntripClientCasterUserPW")):
         if ctx.config.get(key):
             value = ctx.config[key]
             ctx.set_temp(setting, value if isinstance(value, int) else f'"{value}"')
@@ -134,6 +137,18 @@ def ntrip_client(ctx):
     failed = [l for l in dev.lines_since(idx) if "NTRIP Client connection" in l and "failed" in l]
     ctx.check(not failed, "no NTRIP client connection failures")
 
+    # The CLI reports the NTRIP client's RTCM as an active correction source, seen within the last few seconds
+    since = dev.mark()
+    resp = dev.command("SPGET,correctionsStatus")
+    rows = [l for l in dev.lines_since(since) if l.startswith("$SPCOR,")]
+    ctx.check(not resp.is_error and len(rows) == int(resp.fields[1]),
+              f"correctionsStatus: {len(rows)} $SPCOR rows, count {resp.fields[1:2]}")
+    tcp = next((r for r in rows if '"TCP (NTRIP)"' in r), None)
+    ctx.note(f"correctionsStatus TCP (NTRIP): {tcp}")
+    fields = tcp.split("*")[0].split(",") if tcp else []
+    ctx.check(len(fields) == 6 and fields[3] == "1" and fields[5] and float(fields[5]) < 5,
+              f"correctionsStatus: TCP (NTRIP) active and seen in the last 5 s ({tcp})")
+
 
 # =====================================================================================
 # Helpers for tests that reach the unit over the LAN
@@ -143,7 +158,7 @@ STATION_ONLINE = r"^WiFi: Station online \((.*): ([0-9.]+)\)"
 # F-025 (firmware before the fix) could report 0.0.0.0 first: the real address follows
 STATION_ONLINE_IP = r"^WiFi: Station online \((.*): ((?!0\.0\.0\.0\))[0-9.]+)\)"
 STATUS_STATION_IP = r"WiFi Station Online, ()((?!0\.0\.0\.0\b)[0-9.]+)"  # The status screen: "*1: WiFi Station Online, ip"
-NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}),[^*]*\*([0-9A-F]{2})$")
+NMEA_SENTENCE = re.compile(r"^\$(G[A-Z]{4}|P[A-Z]{3,7}),[^*]*\*([0-9A-F]{2})$")  # GNSS and proprietary ($PSPN)
 
 
 def nmea_ok(line):
@@ -580,6 +595,7 @@ def tcp_client(ctx):
         ctx.note(f"TCP server {host}:{port}, unit {unit_ip}")
         ctx.set_temp("tcpClientHost", f'"{host}"')
         ctx.set_temp("tcpClientPort", port)
+        ctx.set_temp("systemMessageDeviceOnConnect", 1)
         ctx.set_temp("enableTcpClient", 1)
         dev.exit_cli()
 
@@ -590,6 +606,8 @@ def tcp_client(ctx):
         ctx.metric("first_connect_s", round(connect_s, 1))
         ctx.check(len(good) >= 10, f"NMEA streams over the client connection ({len(good)} good sentences in 10 s)")
         ctx.check(any(l[3:6] == "GGA" for l in good), "GGA present")
+        devs = [i for i, l in enumerate(good) if l.startswith("$PSPNDEV,")]
+        ctx.check(len(devs) == 1 and devs[0] < 5, f"one $PSPNDEV at the start of the connection (at sentence {devs})")
 
         # This computer closes the connection: the unit must notice and connect again
         reconnects = []
@@ -598,6 +616,8 @@ def tcp_client(ctx):
             conn, good, connect_s = accept_and_read(listener, 45, 3)
             ctx.check(conn is not None and good, f"cycle {i}: reconnects and streams after this computer closed "
                       f"({len(good)} sentences)")
+            devs = [j for j, l in enumerate(good) if l.startswith("$PSPNDEV,")]
+            ctx.check(len(devs) == 1, f"cycle {i}: one $PSPNDEV after the reconnect (at sentence {devs})")
             if conn is None:
                 break
             reconnects.append(round(connect_s, 1))
@@ -626,6 +646,115 @@ def tcp_client(ctx):
         if conn is not None:
             conn.close()
         listener.close()
+
+
+def read_stream(sock, seconds):
+    """Read a connection for up to 'seconds'. Returns (bytes, closed): closed when the unit ended it."""
+    sock.settimeout(0.5)
+    raw, end = b"", time.time() + seconds
+    while time.time() < end:
+        try:
+            chunk = sock.recv(4096)
+        except (socket.timeout, TimeoutError):
+            continue
+        except (ssl.SSLError, ConnectionResetError, ConnectionAbortedError):
+            return raw, True  # Windows reports the unit closing the socket as a reset
+        if not chunk:
+            return raw, True
+        raw += chunk
+    return raw, False
+
+
+def tls_client(unit_ip, port, token, seconds):
+    """Connect with TLS, send the token and read. Returns (fingerprint, bytes, closed)."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE  # The caller compares the pinned fingerprint
+    with socket.create_connection((unit_ip, port), timeout=15) as plain:
+        with context.wrap_socket(plain) as s:
+            digest = hashlib.sha256(s.getpeercert(binary_form=True)).hexdigest().upper()
+            fingerprint = ":".join(digest[i:i + 2] for i in range(0, 64, 2))
+            s.sendall(token.encode() + b"\n")
+            raw, closed = read_stream(s, seconds)
+    return fingerprint, raw, closed
+
+
+def device_sentences(raw):
+    """(good NMEA sentences, indexes of the $PSPNDEV sentences among them)."""
+    good = [l for l in raw.decode(errors="replace").splitlines() if nmea_ok(l)]
+    return good, [i for i, l in enumerate(good) if l.startswith("$PSPNDEV,")]
+
+
+@test("Q-TCP-04", "TCP server TLS: pairing, NMEA over TLS, a wrong token refused, $PSPNDEV at each connect",
+      needs="wifi", timeout_s=420)
+def tcp_server_tls(ctx):
+    dev = ctx.dev
+    tcp_port = int(dev.get("tcpServerPort"))
+    ctx.set_temp("systemMessageDeviceOnConnect", 1)
+    ctx.set_temp("tcpServerUseTls", 0)
+    unit_ip = wait_station_ip(ctx, start_station(ctx))
+    try:
+        # Plain TCP first: $PSPNDEV once, at the start of the connection
+        time.sleep(5)
+        with socket.create_connection((unit_ip, tcp_port), timeout=15) as s:
+            raw, _ = read_stream(s, 8)
+        good, dev_idx = device_sentences(raw)
+        ctx.check(len(good) >= 10, f"plain: NMEA streams ({len(good)} good sentences in 8 s)")
+        ctx.check(len(dev_idx) == 1, f"plain: one $PSPNDEV ({len(dev_idx)}, at sentence {dev_idx})")
+        if dev_idx:
+            ctx.note(f"plain: {good[dev_idx[0]]}")
+            ctx.check(dev_idx[0] < 5, f"plain: $PSPNDEV near the start (sentence {dev_idx[0]})")
+
+        # Pair over USB: the reply carries the token and the certificate fingerprint, and TLS turns on
+        since = dev.mark()
+        reply = dev.command("SPEXE,TCPPAIR", timeout=30)
+        dev.in_cli = dev.in_menu = False  # Pairing leaves command mode so the server restarts with TLS
+        fields = reply.raw.split("*")[0].split(",")
+        ctx.require(len(fields) == 5 and fields[4] == "OK" and fields[2].startswith("rtk_"),
+                    f"TCPPAIR reply has a token and a fingerprint ({reply.raw[:40]}...)")
+        token, fingerprint = fields[2], fields[3].upper()
+        ctx.check(len(token) == 4 + 64, f"token is rtk_ + 64 hex digits ({len(token)} characters)")
+        ctx.check(dev.get("tcpServerUseTls") in ("1", "true"), "pairing turned TLS on")
+        ctx.check(dev.get("tcpServerPaired") == "1", "tcpServerPaired reads 1")
+        dev.exit_cli()
+        time.sleep(5)
+
+        # The paired client over TLS: the fingerprint matches, NMEA streams, $PSPNDEV once at the start
+        got_fp, raw, closed = tls_client(unit_ip, tcp_port, token, 10)
+        good, dev_idx = device_sentences(raw)
+        ctx.check(got_fp == fingerprint, "TLS: the certificate matches the paired fingerprint")
+        ctx.check(len(good) >= 10, f"TLS: NMEA streams ({len(good)} good sentences in 10 s, closed early: {closed})")
+        ctx.check(len(dev_idx) == 1, f"TLS: one $PSPNDEV ({len(dev_idx)}, at sentence {dev_idx})")
+        if dev_idx:
+            ctx.check(dev_idx[0] < 5, f"TLS: $PSPNDEV near the start (sentence {dev_idx[0]})")
+
+        # A wrong token: closed with nothing sent
+        wrong = "rtk_" + ("0" * 64)
+        _, raw, closed = tls_client(unit_ip, tcp_port, wrong, 10)
+        ctx.check(closed and not raw, f"wrong token: closed without data ({len(raw)} bytes, closed {closed})")
+
+        # A plain client with TLS on: no NMEA in the clear
+        with socket.create_connection((unit_ip, tcp_port), timeout=15) as s:
+            raw, closed = read_stream(s, 12)
+        good, _ = device_sentences(raw)
+        ctx.check(not good, f"plain client with TLS on: no NMEA ({len(good)} sentences, closed {closed})")
+
+        # Unpair: the old token no longer works
+        reply = dev.command("SPEXE,TCPUNPAIR", timeout=10)
+        dev.in_cli = dev.in_menu = False
+        ctx.check(reply.raw.startswith("$SPEXE,TCPUNPAIR,OK"), f"TCPUNPAIR answers OK ({reply.raw[:30]})")
+        dev.exit_cli()
+        time.sleep(3)
+        _, raw, closed = tls_client(unit_ip, tcp_port, token, 10)
+        ctx.check(closed and not raw, f"after TCPUNPAIR the old token is refused ({len(raw)} bytes, closed {closed})")
+        ctx.check(dev.get("tcpServerPaired") == "0", "tcpServerPaired reads 0")
+    finally:
+        try:
+            if dev.get("tcpServerPaired") == "1":
+                dev.command("SPEXE,TCPUNPAIR", timeout=10)
+                dev.in_cli = dev.in_menu = False
+        except Exception as e:
+            ctx.note(f"cleanup: {e!r}")
 
 
 @test("Q-WEB-01", "Web Config page loads over the WiFi station", needs="wifi", timeout_s=240)

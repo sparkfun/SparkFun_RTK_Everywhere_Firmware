@@ -11,6 +11,7 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 | ID | Status | Found | Unit | Summary |
 |---|---|---|---|---|
 | F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
+| F-075 | Open (pre-existing) | 2026-12-18 RC gate R-ESPNOW-01 | Torch | Turning ESP-NOW on or off starts a blocking WiFi scan: with a saved network out of range the CLI freezes for about 11 s, twice per toggle |
 
 ### NTP suite results (EVK, 2026-12-04, d99.99-Dec 4 2026)
 
@@ -64,6 +65,13 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **gnssRead checked (2026-12-03, quick suite with a task watermark build):** lowest unused of 5120 bytes: FPX-T (ZED-X20P, tilt on) 3332, Torch (UM980, tilt on) 2944. With the LG290P (3328) and mosaic-X5 (3232) results, 5120 holds on every GNSS. Internal heap low point: FPX-T 16.8 KB, Torch 21.6 KB.
 - **Released firmware vs RC (FPL, 2026-12-03, Bluetooth dual mode, WiFi station, each check from a fresh boot):** v3.4 release 5 of 5 checks succeeded (15-20 s); RC at HEAD 5 of 5 (Q-FW-01, about 19 s). The Nov 28 failure on this FPL came before the stack and libbt changes, so those are taken as the fix. Watch Q-FW-01 and Q-HEAP-01 on later runs.
 
+### F-075: ESP-NOW on or off freezes the CLI for a WiFi scan (open)
+
+- **Seen (Torch, RC gate radio suite):** R-ESPNOW-01 to 04 errored with `No response to SPEXE,SAVE`. The Torch's only saved network was out of range. With sparkfun-iot saved as well, the same four tests passed; on the FPX-T they passed in the gate.
+- **Cause:** enabling or disabling ESP-NOW restarts WiFi, and the station start runs `wifi.stationScanForAPs` (WiFi.ino, "Scanning for WiFi") in the main loop. With a saved network that isn't there, the scan takes about 11 s, and the CLI, menus and buttons wait for it. It happens on the way on and again on the way off. The harness waits 10 s for a reply.
+- **Field impact:** a user with a home network saved who turns ESP-NOW on or off away from home sees the unit freeze for about 11 s each time.
+- **Fix (not done):** an asynchronous scan, or skipping the scan when the station isn't needed for ESP-NOW. Larger than a release-candidate change.
+
 ## Watching
 
 Set aside for now. Not being fixed, but the harness reports it if it happens again: after any panic, `recover()` in testlib.py notes `possible F-003` when the unit doesn't answer within a few seconds.
@@ -115,7 +123,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 
 | ID | Fix | Verified | Summary |
 |---|---|---|---|
-| F-074 | f200b437 | Postcard: Q-TCP-01 4/4, Q-TCP-02, Q-TCP-03 pass; 30 connect, stall and drop cycles with no panic (the race itself could not be forced on demand) | TCP server client deleted while the GNSS data task was still writing to it |
+| F-074 | f200b437 | Postcard on the RC build with the fix (d3.6-Dec 19 2026): Q-TCP-01, Q-TCP-02, Q-TCP-03 pass; 30 stall and drop cycles with no panic (the race itself could not be forced on demand) | TCP server client deleted while the GNSS data task was still writing to it |
 | F-069 | fc75035f, 9cb4398f, bfc8a948 | EVK: N-NTP-02 10 of 10 reboots agree with the next resync (-0.342 to +0.053 ms); before, 5 of 8 boots were 1 s or 8 s off, and 2 of 9 with fc75035f alone | NTP time a whole second (once 8 s) behind for up to a minute after a time pulse sync: the sync used a TIM-TP that reached the main loop after its pulse |
 | F-065 | 2d2ca953, bfc8a948 | EVK: the main menu held open for 200 s (no time pulse syncs while it is open): on leaving it the server went to NO_SYNC, answered nothing for 2.5 s, then went back to SYNC with a confirmed sync at the same offset (46.05 ms against 45.97 ms before). GNSS loss itself (N-NTP-10) not run: needs the ZED's USB port | NTP kept answering stratum 1 forever after GNSS time was lost |
 | F-071 | ef985338 | EVK ntp suite: no rate change in NTP mode (every `setting 250 ms` line is in rover); measurementRateMs stays 250 | NTP mode forced 1Hz, then the full reconfiguration set the user's rate again |
@@ -188,7 +196,7 @@ Set aside for now. Not being fixed, but the harness reports it if it happens aga
 - **Seen (Postcard, RC gate Q-TCP-01, d3.6-Dec 18 2026):** 0.37 s after `TCP Server client 0 disconnected from 10.10.10.44`, `[E][NetworkClient.cpp:429] write(): fail on fd -1, errno: 128` and then `Guru Meditation Error: Core 1 panic'ed (InstrFetchProhibited)` with PC 0x00c000e0 (a call through a freed object).
 - **Cause:** the rest of F-050. Fix 2 there made `tcpServerStopClient` take `ringBufferSemaphore` around `stop()` and `delete`, but with a 300 ms timeout after which it deleted the client anyway. A write to a broken connection can block for seconds (NetworkClient retries), so the main loop deleted the client while `handleGnssDataTask` was inside `write()`. The TCP client got the stronger version in 3a8091c0; the TCP server didn't.
 - **Fix (f200b437, no RAM):** when the semaphore isn't free, leave the client for the next pass (`tcpServerClientUpdate` calls the stop again; the GNSS task doesn't start a new write once the sending bit is clear). `tcpServerStop` retries for up to 12 s.
-- **Verified (Postcard):** see the table. Not reproduced on demand: clean closes, resets and a stalled receiver all made the unit's write fail fast (`errno 104`) before the stop took the lock, on the RC build as well (200 cycles).
+- **Verified (Postcard):** see the table. A first round on 2026-12-18 ran the old build by mistake (the update suite had left the unit booting app1, see README); it was repeated on the CI build of 5ed34b2a. Not reproduced on demand: clean closes, resets and a stalled receiver all made the unit's write fail fast (`errno 104`) before the stop took the lock, on the RC build as well (200 cycles).
 - **Same pattern left:** `udpServerStop` still deletes the UDP server after a 300 ms lock timeout. UDP sends don't block for long, so it hasn't been seen failing.
 
 ### F-069: NTP time a whole second behind after a time pulse sync (fixed)

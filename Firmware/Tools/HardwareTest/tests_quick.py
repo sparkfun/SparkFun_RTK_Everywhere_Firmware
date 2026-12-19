@@ -92,6 +92,7 @@ def identity(ctx):
 @test("Q-BOOT-01", "Clean boot from reset")
 def boot_clean(ctx):
     dev = ctx.dev
+    reopens = dev.events.port_reopens
     since = hard_reboot(ctx)
     t0 = dev.lines[since].t if since < len(dev.lines) else time.time()
     idx, _ = dev.wait_for(ANY_STEADY, 60, since, raise_on_timeout=False)
@@ -100,7 +101,11 @@ def boot_clean(ctx):
 
     boot = dev.lines_since(since)[: idx - since + 1]
     banner = [l for l in boot if BANNER_PATTERN.match(l)]
-    ctx.check(bool(banner), "boot banner printed")
+    if not banner and dev.events.port_reopens > reopens:
+        # The Torch drops off USB for ~1.5 s when RTS resets it: the start of the boot output is lost
+        ctx.note("boot banner not seen: the USB serial port reopened during the boot")
+    else:
+        ctx.check(bool(banner), "boot banner printed")
     ctx.check(any(re.search(r"(?i)gnss \w+ online|GNSS .*online", l) for l in boot), "GNSS reported online")
     resets = sum(1 for l in boot if REBOOT_PATTERN.search(l)) or sum(1 for l in boot if APP_BOOT_PATTERN.search(l))
     ctx.check(resets == 1, f"exactly one reset during boot ({resets})")
@@ -230,7 +235,8 @@ SIDE_EFFECT_GETS = {
     "espNewFirmwareVersion": "GET starts an online firmware check, answers OK and leaves command mode",
 }
 # Live readings: LIST and GET a moment apart may differ
-LIVE_VALUES = {"batteryLevelPercent", "batteryVoltage", "batteryChargingPercentPerHour", "tiltState"}
+LIVE_VALUES = {"batteryLevelPercent", "batteryVoltage", "batteryChargingPercentPerHour", "tiltState", "tiltAngle",
+               "tiltCompensating", "loggingState"}
 
 
 @test("Q-CLI-03", "GET matches LIST for every setting")
