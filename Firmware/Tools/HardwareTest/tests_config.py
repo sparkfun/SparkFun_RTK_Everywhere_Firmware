@@ -580,6 +580,9 @@ MENU_RANGES = [
     ("shutdownNoChargeTimeoutMinutes", 0, 60 * 24 * 7, 1),
     ("surveyInStartingAccuracy", 0.1, 10.0, 0.1),
     ("customGeoidSeparation", -200.0, 200.0, 1),
+    ("baseMotionThreshold", 0.5, 10.0, 0.1),
+    ("tiltBridgeSeconds", 0, 10, 1),
+    ("tiltMinimumFix", 0, 2, 1),
 ]
 
 

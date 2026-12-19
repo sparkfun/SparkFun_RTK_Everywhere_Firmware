@@ -598,6 +598,7 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"antennaHeight", -15000, 15000},                                   // mm
     {"antennaPhaseCenter", -200.0, 200.0},                              // mm
     {"autoFirmwareCheckMinutes", 1, 999999},                            //
+    {"baseMotionThreshold", 0.5, 10.0},                                 // Degrees
     {"correctionsSourcesLifetime", 5, 120},                             // Seconds
     {"customGeoidSeparation", -200.0, 200.0},                           // Meters
     {"espnowPeerCount", 0, ESPNOW_MAX_PEERS},                           // Entries used in espnowPeers
@@ -620,6 +621,8 @@ static const CommandSettingRange commandSettingRanges[] = {
     {"systemMessageRate_PSPNCOR", 0, 3600},                             // Seconds, 0 = off
     {"systemMessageRate_PSPNSYS", 0, 3600},                             // Seconds, 0 = off
     {"systemMessageRate_PSPNTLT", 0, 3600},                             // Seconds, 0 = off
+    {"tiltBridgeSeconds", 0, 10},                                       // Seconds, 0 = off
+    {"tiltMinimumFix", TILT_MINIMUM_FIX_RTK, TILT_MINIMUM_FIX_3D},      // RTK Fix, RTK Float or PPP, 3D Fix
 };
 
 // Check that an SPSET value fits the type of the setting. Returns true when it does, otherwise sends the
