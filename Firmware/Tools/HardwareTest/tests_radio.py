@@ -324,6 +324,19 @@ def rover_rtk(ctx, rover, since, timeout, label):
     return t
 
 
+def check_corrections_status(ctx, rover, name):
+    """$SPGET,correctionsStatus on the rover: the source is active, in use and seen in the last 5 s."""
+    since = rover.dev.mark()
+    resp = rover.dev.command("SPGET,correctionsStatus")
+    rows = [l for l in rover.dev.lines_since(since) if l.startswith("$SPCOR,")]
+    row = next((r for r in rows if f'"{name}"' in r), None)
+    fields = row.split("*")[0].split(",") if row else []  # $SPCOR,priority,"name",active,inUse,age
+    ctx.check(not resp.is_error and len(fields) == 6 and fields[3] == "1" and fields[4] == "1"
+              and fields[5] != "" and float(fields[5]) < 5,
+              f"correctionsStatus: {name} active, in use and seen in the last 5 s ({row})")
+    rover.dev.exit_cli()
+
+
 def reboot_both(a, b):
     """Reboot both units, then wait until both answer and have finished configuring the GNSS (an LG290P
     with no satellites can keep the menu from answering for half a minute after boot)."""
@@ -430,6 +443,8 @@ def espnow_corrections(ctx, base, rover):
             ctx.metric("espnow_rssi_median", sorted(r for _, r in rx)[len(rx) // 2])
         ctx.check(len(rx) >= 10, f"rover receives RTCM over ESP-NOW and pushes it to the GNSS ({len(rx)} packets)")
         ctx.check(not refused, f"no ESP-NOW RTCM refused for priority ({refused[:1]})")
+        if rx:
+            check_corrections_status(ctx, rover, "ESP-NOW")
         to_rover(base)
     finally:
         restore_debug(rover, 15, "Print ESP-NOW Debugging", debug_was)
@@ -492,6 +507,9 @@ def lora_corrections(ctx, base, rover):
               for m in [re.search(r"LoRa (?:should have )?transmitted (\d+) RTCM bytes", l)] if m]
         ctx.metric("lora_tx_bytes", sum(tx))
         ctx.check(sum(tx) > 0, f"base sends RTCM over LoRa ({sum(tx)} bytes)")
+        if t is not None:
+            # The radio feeds the GNSS directly: the ESP32 marks LoRa seen while the GNSS reports corrections on that port
+            check_corrections_status(ctx, rover, "LoRa Radio")
         # The radio also feeds the rover's GNSS directly. A mosaic-X5 rover reports its COM2 byte count
         # (debugGnss): it shows whether anything arrived even without RTK.
         rx = [int(m.group(1)) for l in rover.dev.lines_since(since)
