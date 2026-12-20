@@ -822,6 +822,11 @@ void beginDisplay(TwoWire *i2cBus)
     }
 }
 
+// Keep a message on the display for a while without blocking: displayUpdate() skips the status screen
+// until the time has passed, or until a button press forces an update
+static uint32_t displayHoldStartMsec;
+static uint16_t displayHoldMsec;
+
 // Given the system state, display the appropriate information
 void displayUpdate()
 {
@@ -834,6 +839,11 @@ void displayUpdate()
         unsigned long displayUpdateInterval = 500; // Update display at 2Hz
         if (present.display_type == DISPLAY_184x88)
             displayUpdateInterval = 2000; // Update e-paper every 2 seconds to extend the display lifetime
+        // Leave a held message up until its time has passed
+        if (displayHoldMsec && (forceDisplayUpdate == false) && ((millis() - displayHoldStartMsec) < displayHoldMsec))
+            return;
+        displayHoldMsec = 0;
+
         if (((millis() - lastDisplayUpdate) > displayUpdateInterval) || (forceDisplayUpdate == true))
         {
             lastDisplayUpdate = millis();
@@ -4304,9 +4314,17 @@ void displayTiltNotDetected(uint16_t displayTime)
     displayMessage("No Tilt", displayTime);
 }
 
+// Show a message and keep it up for displayTime milliseconds without blocking
+void displayMessageHold(const char *message, uint16_t displayTime)
+{
+    displayMessage(message, 0);
+    displayHoldStartMsec = millis();
+    displayHoldMsec = displayTime;
+}
+
 void displayNoWiFi(uint16_t displayTime)
 {
-    displayMessage("No WiFi", displayTime);
+    displayMessageHold("No WiFi", displayTime);
 }
 
 void displayNoNetwork(uint16_t displayTime)
@@ -4316,7 +4334,7 @@ void displayNoNetwork(uint16_t displayTime)
 
 void displayNoSSIDs(uint16_t displayTime)
 {
-    displayMessage("No SSIDs", displayTime);
+    displayMessageHold("No SSIDs", displayTime);
 }
 
 void displayAccountExpired(uint16_t displayTime)
