@@ -1203,6 +1203,9 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
     if (parse->length == 0)
         return;
 
+    // A newly connected client gets $PSPNDEV before any more GNSS data
+    systemMessagesServiceDevice();
+
     // Pass the message to the SD/BT/TCP/UDP interfaces
     ringBufferAddMessage(parse->buffer, parse->length);
 
