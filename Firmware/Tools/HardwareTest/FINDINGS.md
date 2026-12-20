@@ -12,7 +12,11 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 |---|---|---|---|---|
 | F-073 | Fix committed (2b2ca3c3), PR not merged | 2026-12-18 RC gate | TX2, FPL, FPX-T (CI builds) | `CORRUPT HEAP: Bad tail` (heap report on) right after `Rover configured`: the Apple Accessory NMEA edits write 3 bytes past a 100-byte PSRAM buffer when a sentence has no fix |
 | F-048 | Fix committed (027d0e05), verify on HEAD | 2026-12-02 R-LORA-11 | FPL + FPM/FPX-T | Facet FP LoRa base transmits nothing while reporting LORA_TX: radio 3.0.1 stops its data port after a UART error, and the ESP32 configured the radio before the LG290P reset. Radio 3.0.3 published as the OTA update |
-| F-075 | Open (pre-existing) | 2026-12-18 RC gate R-ESPNOW-01 | Torch | Turning ESP-NOW on or off starts a blocking WiFi scan: with a saved network out of range the CLI freezes for about 11 s, twice per toggle |
+| F-075 | Open (pre-existing), fix in progress | 2026-12-18 RC gate R-ESPNOW-01 | Torch | Every WiFi station start (scan, connect, IP) runs in the main loop: menus, CLI and buttons freeze for about 11 s. Turning ESP-NOW on or off also restarts a station that never connected, skipping its retry delay |
+| F-076 | Open (pre-existing?), not reproduced | 2026-12-19 base/rover soak | TX2 | `CORRUPT HEAP: Bad head` (head canary overwritten with `54 45 00 ff`, text) 100 ms into STATE_BASE_CONFIG_WAIT, once in about 1,700 cycles |
+| F-077 | Open (pre-existing) | 2026-12-19 RC gate Q-TCP-03 | FPX-T, Postcard | LoadProhibited in `bluetoothFlush()` on a menu exit: the BLE serial object's vtable word reads `00 78 56 AD`, a NUL then a heap tail canary, so its internal RAM block was freed and handed out again while still in use |
+| F-078 | Documented, not fixed | 2026-12-19 R-LORA-02 | Torch | USB serial input is lost or garbled while the Torch is a LoRa base: the USB port and the LoRa radio share UART0, switched per RTCM message. Commands go over Bluetooth in this mode |
+| F-079 | Open, unexplained | 2026-12-19 RC gate R-LORA-02 | FPX-T | After `setState,0` from a LoRa fixed base the unit went silent and its CH342 USB channel then wouldn't open (`Incorrect function`) until a replug |
 
 ### NTP suite results (EVK, 2026-12-04, d99.99-Dec 4 2026)
 
@@ -84,6 +88,29 @@ The firmware is very short of RAM: proposed fixes must use PSRAM (`rtkMalloc()`)
 - **Cause:** enabling or disabling ESP-NOW restarts WiFi, and the station start runs `wifi.stationScanForAPs` (WiFi.ino, "Scanning for WiFi") in the main loop. With a saved network that isn't there, the scan takes about 11 s, and the CLI, menus and buttons wait for it. It happens on the way on and again on the way off. The harness waits 10 s for a reply.
 - **Field impact:** a user with a home network saved who turns ESP-NOW on or off away from home sees the unit freeze for about 11 s each time.
 - **Fix (not done):** an asynchronous scan, or skipping the scan when the station isn't needed for ESP-NOW. Larger than a release-candidate change.
+
+### F-076: TX2 bad heap head during a base/rover soak (not reproduced)
+
+- **Seen (TX2, CI RC 5ed34b2a, cycle 19 of a base/rover soak):** `CORRUPT HEAP: Bad head at 0x3f823898. Expected 0xabba1234 got 0xff004554`, then an assert in `multi_heap_free`. The bytes `54 45 00 ff` are text (`TE`, a NUL): a string written past the end of the block before it. The unit stayed silent until reset.
+- **Not reproduced:** about 1,700 more cycles on the TX2 (local build and two CI images) and 860 on other units. Different from F-073, which only reaches tail canaries.
+
+### F-077: BLE serial object freed while in use (open)
+
+- **Seen:** FPX-T, RC gate Q-TCP-03 (CI c005378c), 0.36 s after `SPSET,enableTcpClient,0` and EXIT: `LoadProhibited`, EXCVADDR 0xad56782c, A8 0xad567800. The Postcard showed the same panic once on d99.99-Dec 7 (about 2 of 47 Q-TCP-03 runs over both units).
+- **Decoded** (CI image byte-matched to a local build's ELF): PC in `bluetoothFlush()`, the virtual `bluetoothSerialBle->flush()`, from `menuMain()` `clearBuffer()` -> `systemFlush()` on the menu exit. A8 is the object's vtable word, EXCVADDR the flush slot.
+- **What the vtable word says:** `0xad567800` is the bytes `00 78 56 ad`: a NUL, then the start of the heap tail canary (0xBAAD5678 is stored `78 56 ad ba`). The heap writes that canary right after a block it hands out, so the object's memory (internal RAM, A2 0x3ffc9298) was freed and reallocated, probably to a string, while `bluetoothSerialBle` still pointed at it. Bluetooth isn't stopped in Q-TCP-03, so the object was never deleted on purpose: something freed it through a stale pointer.
+- **Not F-073:** that overflow is in PSRAM; this block is internal RAM.
+- **Hunt:** a debug build wraps `free`/`realloc` and prints a backtrace for any free inside the Bluetooth serial objects, and checks their vtable words every loop.
+
+### F-078: Torch USB serial input lost while a LoRa base (documented)
+
+- **Seen:** R-LORA-02 on the Torch failed 4 of 20 runs: after `setState,0` from a transmitting LoRa base, USB commands went unanswered for 20-46 s, then arrived garbled (`$SP,,,ERROR,Bad command structure`). A build timing each loop step showed no step over 1 s: the loop ran, the input didn't arrive.
+- **Cause:** the Torch's USB (CH340) and LoRa STM32 share UART0 through a switch. In LoRa base, `loraProcessRTCM()` switches the UART to the radio for every RTCM message, so bytes from USB are dropped while it is switched.
+- **Handling:** documented: send commands over Bluetooth while the Torch is a LoRa base. R-LORA-02 on the Torch resends the change back to rover until it is taken.
+
+### F-079: FPX-T silent after leaving a LoRa base (open)
+
+- **Seen:** RC gate radio suite on the FPX-T (CI c005378c): R-ESPNOW-01 to 04 and R-LORA-01 passed, then after `setState,0` + EXIT in R-LORA-02 the serial output stopped and the harness waited 5.5 hours (no limit on the USB write; fixed in the harness). The CH342 channel then failed to open with `Incorrect function` until a replug. Unknown whether the unit hung or only its USB link. The Facet FP has its own LoRa UART, so F-078 doesn't apply.
 
 ## Watching
 

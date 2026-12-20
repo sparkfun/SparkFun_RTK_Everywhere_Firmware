@@ -45,6 +45,8 @@ Tests whose needs aren't met are skipped. Some tests need two: Q-ETH-01 (NTP mod
 
 Before the first test each run prints an estimated run time, from each test's median time in `results/history.csv` (this product's runs first; tests that will skip count as zero, tests never run before are guessed from their timeout). Runs of 5 minutes or more also print the expected finish time. `compat.py` adds its install time per version.
 
+A test still running at three times its timeout (at least its timeout plus 5 minutes) is stopped with an ERROR, and USB writes give up after 5 s, so a unit whose USB serial port stops responding can't hold up a gate run.
+
 `--zed-usb` (EVK) is the ZED-F9P's own USB port. N-NTP-10 stops and restarts the receiver's GNSS through it (UBX-CFG-RST, configuration kept) to see what the NTP server does without GNSS time. It first reads the receiver's unique ID and skips unless it matches the unit's, so a wrong port can't stop another unit's receiver. The NTP suite also queries a public NTP server (`ntp_reference_servers` in `hwtest_config.json`) as a reference for this computer's clock; see TEST_PLAN.md.
 
 `--mosaic-usb` (Facet mosaic and Facet FP) is one of the mosaic-X5's own USB serial ports (`Septentrio Virtual USB COM Port`). The config and radio tests send it read-only `get` commands to check that a setting reached the receiver: elevation and signal masks, tracked constellations, the NMEA streams on COM2.

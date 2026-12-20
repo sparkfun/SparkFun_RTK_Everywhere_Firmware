@@ -18,6 +18,7 @@
 #
 ######################################################################################
 
+import threading
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -160,6 +161,11 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
         peer.expected_reboots = 0
         peer_reboots_before = len(peer.dev.events.reboots)
         peer_panics_before = len(peer.dev.events.panics)
+    # A test that blocks (a wedged USB serial port, a wait with no limit) is stopped well past its time limit
+    limit = max(3 * t.timeout_s, t.timeout_s + 300)
+    watchdog = threading.Timer(limit, dev.abort, (f"test stopped after {limit} s (time limit {t.timeout_s} s)",))
+    watchdog.daemon = True
+    watchdog.start()
     try:
         t.func(ctx)
     except Skip as e:
@@ -173,6 +179,8 @@ def run_one(t: TestDef, ctx: Ctx) -> Result:
         tb = traceback.extract_tb(e.__traceback__)
         res.details.append("at " + " <- ".join(f"{f.filename.split(chr(92))[-1].split('/')[-1]}:{f.lineno}" for f in reversed(tb[-3:])))
     finally:
+        watchdog.cancel()
+        dev.clear_abort()
         try:
             ctx.restore_settings()
         except Exception as e:
