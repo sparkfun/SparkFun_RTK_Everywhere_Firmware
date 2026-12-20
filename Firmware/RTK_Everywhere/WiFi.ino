@@ -1452,7 +1452,7 @@ RTK_WIFI::RTK_WIFI(bool verbose)
     : _apCount{0}, _apDnsAddress{IPAddress((uint32_t)0)}, _apFirstDhcpAddress{IPAddress("192.168.4.32")},
       _apGatewayAddress{IPAddress("192.168.4.1")}, _apIpAddress{IPAddress("192.168.4.1")},
       _apMacAddress{0, 0, 0, 0, 0, 0}, _apSubnetMask{IPAddress("255.255.255.0")},
-      _scanRunning{false}, _scanStartMsec{0}, _startPending{false}, _staConnectMsec{0}, _staIpAddress{IPAddress((uint32_t)0)}, _staIpType{0}, _staMacAddress{0, 0, 0, 0, 0, 0},
+      _scanRunning{false}, _scanStartMsec{0}, _startPending{false}, _updating{false}, _staConnectMsec{0}, _staIpAddress{IPAddress((uint32_t)0)}, _staIpType{0}, _staMacAddress{0, 0, 0, 0, 0, 0},
       _staRemoteApSsid{nullptr}, _staRemoteApPassword{nullptr}, _started{false},
       _usingDefaultChannel{true}, _verbose{verbose}
 {
@@ -1629,6 +1629,16 @@ bool RTK_WIFI::enable(bool enableESPNow, bool enableSoftAP, bool enableStation, 
         // Stop the WiFi station
         stopping |= WIFI_START_STATION;
         wifiStationRunning = false;
+    }
+
+    // A station start is waiting for its scan or IP address. Leave any other change that keeps the
+    // station to that start: update() applies the requested state on its next call. Changing the
+    // WiFi mode, protocols or channel now would end the scan or the connection attempt.
+    if (_startPending && !_updating && enableStation && wifiStationRunning)
+    {
+        if (settings.debugWifiState && _verbose)
+            systemPrintf("WiFi: RTK_WIFI::enable deferred to the pending station start\r\n");
+        return true;
     }
 
     // Stop and start the WiFi components
@@ -2415,7 +2425,11 @@ bool RTK_WIFI::startPending()
 void RTK_WIFI::update()
 {
     if (_startPending)
+    {
+        _updating = true;
         enable(wifiEspNowRunning, wifiSoftApRunning, wifiStationRunning, __FILE__, __LINE__);
+        _updating = false;
+    }
 }
 
 //*********************************************************************
@@ -2657,8 +2671,9 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         if (settings.debugWifiState && _verbose)
             systemPrintf("channel: Determine by remote AP scan\r\n");
 
-        // Restart ESP-NOW if necessary
-        if (wifiEspNowRunning)
+        // Restart ESP-NOW if necessary. A resumed start already did this before its scan began:
+        // doing it again would change the WiFi protocols, restarting the station and ending the scan.
+        if (wifiEspNowRunning && !resuming)
             stopping |= WIFI_START_ESP_NOW;
     }
 
@@ -2948,8 +2963,9 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         // Channel reset
         //****************************************
 
-        // Reset the channel if all components are stopped
-        if ((softApOnline() == false) && (stationOnline() == false))
+        // Reset the channel if all components are stopped. A resumed start keeps the channel chosen
+        // by its scan: the station is not online yet while it waits for its IP address.
+        if ((!resuming) && (softApOnline() == false) && (stationOnline() == false))
         {
             wifiChannel = 0;
             _usingDefaultChannel = true;
