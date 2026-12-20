@@ -2829,6 +2829,15 @@ bool GNSS_LG290P::setRate(double secondsBetweenSolutions)
     if (gnss->gnssInBaseSurveyInMode() || gnss->gnssInBaseFixedMode()) // Base
         return (true);                                                 // Nothing to modify at this time
 
+    // A change from base to rover takes effect at the next receiver reset. Until then the receiver refuses
+    // the fix interval, so leave the request pending: gnssUpdate() services it again after the reset.
+    if (gnssConfigureRequested(GNSS_CONFIG_RESET))
+    {
+        if (settings.debugGnssConfig)
+            systemPrintln("setRate: waiting for the receiver reset");
+        return (false);
+    }
+
     bool response = true;
 
     // Change to rover mode
