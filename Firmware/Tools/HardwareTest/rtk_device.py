@@ -134,6 +134,9 @@ class DeviceTimeout(Exception):
     pass
 
 
+WRITE_TIMEOUT_S = 5.0
+
+
 class DeviceCrashed(Exception):
     """The unit panicked or rebooted while a command was outstanding."""
 
@@ -162,6 +165,8 @@ class RtkDevice:
         self.ser.port = port
         self.ser.baudrate = baud
         self.ser.timeout = 0.05
+        # A wedged USB serial driver can leave a write pending forever: give up instead
+        self.ser.write_timeout = WRITE_TIMEOUT_S
         # Don't touch EN/IO0 when opening (DTR/RTS drive the auto-reset circuit)
         self.ser.dtr = False
         self.ser.rts = False
@@ -178,6 +183,7 @@ class RtkDevice:
         self.in_cli = False
         self.in_menu = False
         self._reopen_lock = threading.Lock()
+        self._abort = None  # Set by abort(): waits and writes raise DeviceTimeout until clear_abort()
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
@@ -262,6 +268,8 @@ class RtkDevice:
                     if m:
                         return idx, m
                     idx += 1
+                if self._abort:
+                    raise DeviceTimeout(self._abort)
                 remaining = deadline - time.time()
                 if remaining <= 0:
                     if raise_on_timeout:
@@ -284,16 +292,40 @@ class RtkDevice:
         return False
 
     def write(self, text: str):
+        if self._abort:
+            raise DeviceTimeout(self._abort)
         try:
             self.ser.write(text.encode("latin-1"))
-            self.ser.flush()
+            self._drain()
         except serial.SerialException:
             # The USB serial port went away for a moment (a hub glitch, a unit resetting on a low battery):
             # reopen it and send again once. Counted, so the run reports it.
             self.events.port_reopens += 1
             self._reopen()
             self.ser.write(text.encode("latin-1"))
-            self.ser.flush()
+            self._drain()
+
+    def _drain(self):
+        # pyserial's flush() waits for the output queue with no limit: a wedged driver kept a run waiting for hours
+        end = time.time() + WRITE_TIMEOUT_S
+        while self.ser.out_waiting:
+            if time.time() > end:
+                raise serial.SerialTimeoutException("USB serial output did not drain")
+            time.sleep(0.01)
+
+    def abort(self, reason: str):
+        """Make the waits and writes in progress raise DeviceTimeout (a test over its time limit)."""
+        self._abort = reason
+        for cancel in ("cancel_write", "cancel_read"):
+            try:
+                getattr(self.ser, cancel)()
+            except Exception:
+                pass
+        with self._cond:
+            self._cond.notify_all()
+
+    def clear_abort(self):
+        self._abort = None
 
     def _reopen(self, timeout: float = 30.0):
         with self._reopen_lock:

@@ -145,7 +145,7 @@ def check_newer(ctx):
 
 
 @test("U-FW-03", "Firmware update with a wrong CRC is refused, twice, and the unit keeps running", suite="update",
-      needs="wifi", timeout_s=400)
+      needs="wifi", timeout_s=900)
 def update_bad_crc(ctx):
     dev = ctx.dev
     path = firmware_path(ctx)
@@ -166,7 +166,8 @@ def update_bad_crc(ctx):
             since = dev.mark()
             dev.exe("UPDATEFIRMWARE", timeout=10)
             dev.in_cli = dev.in_menu = False
-            idx, m = dev.wait_for(r"firmware update failed|Firmware update failed|" + BOOT_START_PATTERN.pattern, 300, since,
+            # Over this computer's WiFi the 4 MB download can take 5 minutes or more
+            idx, m = dev.wait_for(r"firmware update failed|Firmware update failed|" + BOOT_START_PATTERN.pattern, 600, since,
                                   raise_on_timeout=False)
             lines = dev.lines_since(since)
             ctx.check(any("is in bootloader mode" in l for l in lines), f"attempt {attempt}: the update starts")

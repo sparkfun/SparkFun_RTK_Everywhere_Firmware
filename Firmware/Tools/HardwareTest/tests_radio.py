@@ -16,7 +16,8 @@ import time
 
 from testlib import test
 from tests_config import MosaicUsb
-from tests_modes import BASE_FIXED_STEADY, save_fixed_coordinates, to_rover
+from rtk_device import CommandError, DeviceTimeout
+from tests_modes import BASE_FIXED_STEADY, ROVER_STEADY, save_fixed_coordinates, to_rover
 from tests_quick import wait_state
 
 ESPNOW_MAX_PEERS = 5
@@ -234,6 +235,31 @@ def lora_enable(ctx):
     ctx.check(not errors, f"LoRa turns off cleanly ({errors[:1]})")
 
 
+def torch_leave_lora_base(ctx, timeout=180):
+    """Back to rover from a Torch LoRa base. The Torch's USB serial port and its LoRa radio share one ESP32 UART:
+    while the base transmits, the port is switched to the radio for each RTCM message and USB input is lost or
+    garbled, sometimes for 30-45 s. Users send commands over Bluetooth in this mode; here, resend until the unit
+    takes the command."""
+    dev = ctx.dev
+    since = dev.mark()
+    end = time.time() + timeout
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            dev.set_state(0)
+            break
+        except (DeviceTimeout, CommandError) as e:
+            dev.in_cli = dev.in_menu = False
+            if time.time() > end:
+                raise
+            ctx.note(f"Torch LoRa base: attempt {attempt} to leave base not taken over USB ({e})")
+            time.sleep(5)
+    t = wait_state(ctx, ROVER_STEADY, 120, since)
+    ctx.check(t is not None, f"reached rover ({t:.0f} s)" if t is not None else "reached rover")
+    ctx.metric("torch_leave_base_attempts", attempt)
+
+
 @test("R-LORA-02", "LoRa in fixed base: the radio is configured to transmit", suite="radio", needs="sky",
       timeout_s=400)
 def lora_base(ctx):
@@ -250,7 +276,10 @@ def lora_base(ctx):
     idx, m = dev.wait_for(r"LoRa radio (configured for transmitting|failed.*)", 60, since, raise_on_timeout=False)
     ctx.check(idx is not None and "transmitting" in m.group(1), f"base: {m.group(0) if m else 'no LoRa configure line'}")
     since = dev.mark()
-    to_rover(ctx)
+    if dev.caps["product"] == "Torch":
+        torch_leave_lora_base(ctx)
+    else:
+        to_rover(ctx)
     idx, m = dev.wait_for(r"LoRa radio (configured for receiving|failed.*)", 60, since, raise_on_timeout=False)
     ctx.check(idx is not None and "receiving" in m.group(1), f"back to rover: {m.group(0) if m else 'no line'}")
 
