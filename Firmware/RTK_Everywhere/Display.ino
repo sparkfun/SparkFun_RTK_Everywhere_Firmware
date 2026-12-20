@@ -1828,8 +1828,8 @@ void setRadioIcons(std::vector<iconPropertyBlinking> *iconList)
             }
             else if (wifiStationRunning && (networkInterfaceHasInternet(NETWORK_WIFI_STATION) == false))
             {
-                // We are not connected, blink icon
-                displayWiFiFullIcon(iconList, prop, ICON_POSITION_CENTER, 0b01010101);
+                // We are not connected: animate while connecting, otherwise blink
+                displayWiFiNotOnlineIcon(iconList, prop, ICON_POSITION_CENTER, 0b01010101);
             }
             else if (wifiSoftApRunning)
             {
@@ -2620,7 +2620,7 @@ void setWiFiIcon_TwoRadios(std::vector<iconPropertyBlinking> *iconList)
     }
     else // We are not paired, blink icon
     {
-        displayWiFiFullIcon(iconList, prop, ICON_POSITION_LEFT, 0b00001111);
+        displayWiFiNotOnlineIcon(iconList, prop, ICON_POSITION_LEFT, 0b00001111);
     }
 #endif // COMPILE_WIFI
 }
@@ -2659,7 +2659,7 @@ void setWiFiIcon_ThreeRadios(std::vector<iconPropertyBlinking> *iconList)
             displayWiFiIcon(iconList, prop, ICON_POSITION_RIGHT, 0b11111111);
     }
     else // We are not paired, blink icon
-        displayWiFiFullIcon(iconList, prop, ICON_POSITION_RIGHT, 0b00001111);
+        displayWiFiNotOnlineIcon(iconList, prop, ICON_POSITION_RIGHT, 0b00001111);
 #endif // COMPILE_WIFI
 }
 
@@ -4413,6 +4413,25 @@ void pushRadioIcon(std::vector<iconPropertyBlinking> *iconList, iconPropertyBlin
 }
 
 // Display the full WiFi icon
+// Display the WiFi icon while not connected: step through the arcs while the station connects,
+// otherwise blink the full icon
+void displayWiFiNotOnlineIcon(std::vector<iconPropertyBlinking> *iconList, iconPropertyBlinking prop, uint8_t position,
+                              uint8_t blinkDutyCycle)
+{
+#ifdef COMPILE_WIFI
+    if (wifiStationConnecting())
+    {
+        static uint8_t step;
+        step = (step + 1) % 4;
+        prop.duty = 0b11111111;
+        prop.icon = *wifiIconTable[position][step];
+        pushRadioIcon(iconList, prop);
+        return;
+    }
+#endif // COMPILE_WIFI
+    displayWiFiFullIcon(iconList, prop, position, blinkDutyCycle);
+}
+
 void displayWiFiFullIcon(std::vector<iconPropertyBlinking> *iconList, iconPropertyBlinking prop, uint8_t position,
                          uint8_t dutyCycle)
 {

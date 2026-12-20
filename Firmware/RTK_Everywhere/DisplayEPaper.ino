@@ -14,7 +14,8 @@ DisplayEPaper.ino
       rows 64-87   Fixed spots: connections | corrections | device | recording. An empty spot
                    stays empty, so nothing moves when an icon comes or goes
 
-  Nothing blinks. A single partial update leaves outlines of the previous words in white on
+  Nothing blinks; the WiFi icon steps through its arcs while the station connects. A single
+  partial update leaves outlines of the previous words in white on
   black, so every change of the strip is cleaned by epPushStatus(): the strip is pushed white,
   then black again with the new content. Only the strip blinks, not the whole screen.
 
@@ -443,7 +444,17 @@ const epIcon_t *epWifiIcon()
     if (dtWifiStationRunning())
     {
         if (!dtWifiStationInternet())
-            return &epIcon_wifiNoInternet;
+        {
+            // While connecting, step through the arcs, one step per status update
+            if (dtWifiStationConnecting())
+            {
+                static const epIcon_t *steps[] = {&epIcon_wifi1, &epIcon_wifi2, &epIcon_wifi3};
+                static uint8_t step;
+                step = (step + 1) % 3;
+                return steps[step];
+            }
+            return &epIcon_wifiNoInternet; // Waiting before the next attempt
+        }
         if (dtWifiRssi() >= -40) // Same levels as the OLEDs
             return &epIcon_wifi3;
         if (dtWifiRssi() >= -60)

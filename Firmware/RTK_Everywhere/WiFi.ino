@@ -914,6 +914,15 @@ const char *wifiStationGetStateName(uint8_t state)
 }
 
 //*********************************************************************
+// Determine if the WiFi station is trying to connect: running, without internet access yet, and not
+// waiting between attempts. The display animates the WiFi icon while this is true.
+bool wifiStationConnecting()
+{
+    return wifiStationRunning && (wifiStationState >= WIFI_STATION_STATE_STARTING) &&
+           (networkInterfaceHasInternet(NETWORK_WIFI_STATION) == false);
+}
+
+//*********************************************************************
 // Determine if at least one set of remote access point credentials
 // (SSID, password) are available
 bool wifiStationIsSsidSet()

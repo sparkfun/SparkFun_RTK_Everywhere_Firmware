@@ -341,6 +341,11 @@ bool dtWifiStationInternet()
                       : networkInterfaceHasInternet(NETWORK_WIFI_STATION);
 }
 
+bool dtWifiStationConnecting()
+{
+    return dtActive() ? false : wifiStationConnecting();
+}
+
 bool dtWifiSoftApRunning()
 {
     return dtActive() ? false : wifiSoftApRunning;
