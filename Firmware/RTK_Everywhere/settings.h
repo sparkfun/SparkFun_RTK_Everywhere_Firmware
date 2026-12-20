@@ -2392,6 +2392,7 @@ class RTK_WIFI
     volatile bool _scanRunning; // Scan running
     uint32_t _scanStartMsec;    // millis() when the scan started
     bool _startPending;         // A station start is waiting for its scan or IP address
+    bool _updating;             // update() is continuing the pending station start
     uint32_t _staConnectMsec;   // millis() when the connection to the remote AP was requested
     int _staAuthType;           // Authorization type for the remote AP
     bool _staConnected;         // True when station is connected
