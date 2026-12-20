@@ -4322,11 +4322,6 @@ void displayMessageHold(const char *message, uint16_t displayTime)
     displayHoldMsec = displayTime;
 }
 
-void displayNoWiFi(uint16_t displayTime)
-{
-    displayMessageHold("No WiFi", displayTime);
-}
-
 void displayNoNetwork(uint16_t displayTime)
 {
     displayMessage("No Network", displayTime);
