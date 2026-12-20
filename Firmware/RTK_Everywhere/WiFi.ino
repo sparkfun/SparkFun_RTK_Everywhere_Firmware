@@ -3037,7 +3037,6 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
                     systemPrintf("channel: %d\r\n", channel);
 
                 systemPrintln("Scanning for WiFi...");
-                displayWiFiConnect();
                 apCount = stationScanStart(channel) ? WIFI_SCAN_RUNNING : WIFI_SCAN_FAILED;
             }
             else

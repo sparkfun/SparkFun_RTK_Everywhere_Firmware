@@ -4390,12 +4390,6 @@ void displaySerialConfig()
     displayMessage("Serial Config", 0);
 }
 
-// Display during blocking stop during to prevent screen freeze
-void displayWiFiConnect()
-{
-    displayMessage("WiFi Connect", 0);
-}
-
 // When user does a factory reset, let us know
 void displaySystemReset()
 {
