@@ -260,6 +260,20 @@ void systemMessageSendSystem()
 }
 
 //----------------------------------------
+// Send a requested $PSPNDEV. Called by gnssReadTask before each GNSS message
+// enters the ring buffer, so a new client gets $PSPNDEV first even when the
+// GNSS UART stays busy for a long time.
+//----------------------------------------
+void systemMessagesServiceDevice()
+{
+    if (systemMessageDeviceRequested && (ringBuffer != nullptr))
+    {
+        systemMessageDeviceRequested = false;
+        systemMessageSendDevice();
+    }
+}
+
+//----------------------------------------
 // Send the system messages that are due. Called by gnssReadTask between
 // messages, so it runs even when no GNSS data is arriving.
 //----------------------------------------
@@ -269,11 +283,7 @@ void systemMessagesService()
     if (ringBuffer == nullptr)
         return;
 
-    if (systemMessageDeviceRequested)
-    {
-        systemMessageDeviceRequested = false;
-        systemMessageSendDevice();
-    }
+    systemMessagesServiceDevice();
 
     if (systemMessageDue(settings.systemMessageRate_PSPNATT, &systemMessageLastMsec[SYSTEM_MESSAGE_ATT]))
         systemMessageSendAttitude();
