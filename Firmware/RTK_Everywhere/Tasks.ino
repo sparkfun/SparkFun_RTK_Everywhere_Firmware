@@ -588,6 +588,23 @@ void gnssReadTask(void *e)
     vTaskDelete(NULL);
 }
 
+// Update the checksum of an NMEA sentence: XOR the chars between '$' and '*', then write the two hex digits
+// and a null after the '*'. This overwrites the \r (if there is one).
+// Returns false, leaving the sentence unchanged, when there is no '*' or no room for the checksum and null.
+bool nmeaUpdateChecksum(char *msg, size_t maxLen)
+{
+    size_t len = 1;
+    uint8_t csum = 0;
+    while ((len < maxLen) && msg[len] && (msg[len] != '*'))
+        csum = csum ^ msg[len++];
+
+    if ((len >= maxLen) || (msg[len] != '*') || ((len + 3) >= maxLen))
+        return false;
+
+    snprintf(&msg[len + 1], maxLen - (len + 1), "%02X", csum);
+    return true;
+}
+
 // Force the NMEA Talker ID - if needed
 // Note: this places a null directly after the csum, overwriting the \r (if there is one)
 void forceTalkerId(const char *Id, char *msg, size_t maxLen)
@@ -598,21 +615,8 @@ void forceTalkerId(const char *Id, char *msg, size_t maxLen)
     char oldTalker = msg[2];
     msg[2] = *Id; // Force the Talker ID
 
-    // Update the checksum: XOR chars between '$' and '*'
-    size_t len = 1;
-    uint8_t csum = 0;
-    while ((len < maxLen) && (msg[len] != '*'))
-        csum = csum ^ msg[len++];
-
-    if (len >= (maxLen - 3))
-    {
-        // Something went horribly wrong. Restore the Talker ID
-        msg[2] = oldTalker;
-        return;
-    }
-
-    len++;                            // Point at the checksum and update it
-    sprintf(&msg[len], "%02X", csum); // null-terminate after csum
+    if (nmeaUpdateChecksum(msg, maxLen) == false)
+        msg[2] = oldTalker; // Something went horribly wrong. Restore the Talker ID
 }
 
 // Force the RMC COG entry - if needed
@@ -624,13 +628,13 @@ void forceRmcCog(char *msg, size_t maxLen)
     if (strstr(msg, "RMC") == nullptr)
         return; // Nothing to do
 
-    if (maxLen < (strlen(msg) + strlen(noCog)))
-        return; // No room for the COG!
+    if ((strlen(msg) + strlen(noCog)) >= maxLen)
+        return; // No room for the COG and the NULL!
 
     // Find the start of COG ("Track made good") - after the 8th comma
     int numCommas = 0;
     size_t len = 0;
-    while ((numCommas < 8) && (len < maxLen))
+    while ((numCommas < 8) && (len < maxLen) && msg[len])
     {
         if (msg[len++] == ',')
             numCommas++;
@@ -644,20 +648,14 @@ void forceRmcCog(char *msg, size_t maxLen)
         return;
 
     // If the next char is a ',' - add "0.0" manually
-    // Start by creating space for the "0.0"
-    for (size_t i = strlen(msg); i > len; i--) // Work backwards from the NULL
-        msg[i + strlen(noCog)] = msg[i];
+    // Start by creating space for the "0.0". Move everything from the comma through the NULL
+    for (size_t i = strlen(msg) + 1; i > len; i--) // Work backwards from the NULL
+        msg[i - 1 + strlen(noCog)] = msg[i - 1];
 
     // Now insert the "0.0"
     memcpy(&msg[len], noCog, strlen(noCog));
 
-    // Update the checksum: XOR chars between '$' and '*'
-    len = 1;
-    uint8_t csum = 0;
-    while ((len < maxLen) && (msg[len] != '*'))
-        csum = csum ^ msg[len++];
-    len++;                            // Point at the checksum and update it
-    sprintf(&msg[len], "%02X", csum); // null-terminate after csum
+    nmeaUpdateChecksum(msg, maxLen);
 }
 
 // Replace the RMC Mode Indicator - if needed
@@ -674,7 +672,7 @@ void replaceRmcModeIndicator(char *msg, size_t maxLen)
     // Find the start of Mode Indicator - at the 12th comma
     int numCommas = 0;
     size_t len = 0;
-    while ((numCommas < 12) && (msg[len] != '*') && (len < maxLen))
+    while ((numCommas < 12) && (len < maxLen) && msg[len] && (msg[len] != '*'))
     {
         if (msg[len++] == ',')
             numCommas++;
@@ -697,13 +695,7 @@ void replaceRmcModeIndicator(char *msg, size_t maxLen)
     else
         msg[len] = 'D'; // Change everything else to Differential
 
-    // Update the checksum: XOR chars between '$' and '*'
-    len = 1;
-    uint8_t csum = 0;
-    while ((len < maxLen) && (msg[len] != '*'))
-        csum = csum ^ msg[len++];
-    len++;                            // Point at the checksum and update it
-    sprintf(&msg[len], "%02X", csum); // null-terminate after csum
+    nmeaUpdateChecksum(msg, maxLen);
 }
 
 // Remove the RMC Navigational Status field - if needed
@@ -716,7 +708,7 @@ void removeRmcNavStat(char *msg, size_t maxLen)
     // Find the start of Nav Stat - at the 13th comma
     int numCommas = 0;
     size_t len = 0;
-    while ((numCommas < 13) && (msg[len] != '*') && (len < maxLen))
+    while ((numCommas < 13) && (len < maxLen) && msg[len] && (msg[len] != '*'))
     {
         if (msg[len++] == ',')
             numCommas++;
@@ -733,23 +725,16 @@ void removeRmcNavStat(char *msg, size_t maxLen)
     size_t asterix = len;
     len--;
 
-    while ((msg[asterix] != '*') && (asterix < maxLen))
+    while ((asterix < maxLen) && msg[asterix] && (msg[asterix] != '*'))
         asterix++;
 
-    if (msg[asterix] != '*') // Something went horribly wrong
+    if ((asterix >= maxLen) || (msg[asterix] != '*')) // Something went horribly wrong
         return;
 
-    // Delete the NavStat - overwrite it with the asterix
-    for (size_t i = 0; i < (strlen(msg) + 1 - asterix); i++) // Copy the * CSUM NULL
-        msg[len + i] = msg[asterix + i];
+    // Delete the NavStat - overwrite it with the asterix. Copy the * CSUM NULL
+    memmove(&msg[len], &msg[asterix], strlen(&msg[asterix]) + 1);
 
-    // Update the checksum: XOR chars between '$' and '*'
-    len = 1;
-    uint8_t csum = 0;
-    while ((len < maxLen) && (msg[len] != '*'))
-        csum = csum ^ msg[len++];
-    len++;                            // Point at the checksum and update it
-    sprintf(&msg[len], "%02X", csum); // null-terminate after csum
+    nmeaUpdateChecksum(msg, maxLen);
 }
 
 // Apply offsetSeconds to the UTC time in GGA / RMC / GST
@@ -764,13 +749,35 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
     // Find the start of UTC - at the 1st comma
     int numCommas = 0;
     size_t len = 0;
-    while ((numCommas < 1) && (msg[len] != '*') && (len < maxLen))
+    while ((numCommas < 1) && (len < maxLen) && msg[len] && (msg[len] != '*'))
     {
         if (msg[len++] == ',')
             numCommas++;
     }
 
     if (len >= (maxLen - 3)) // Something went horribly wrong
+        return;
+
+    // Leave the sentence alone unless the time field holds hhmmss or hhmmss.s... (it is empty before
+    // the receiver knows the time)
+    size_t timeEnd = len;
+    while ((timeEnd < maxLen) && isdigit((unsigned char)msg[timeEnd]))
+        timeEnd++;
+    if ((timeEnd - len) != 6)
+        return;
+    if ((timeEnd < maxLen) && (msg[timeEnd] == '.'))
+    {
+        timeEnd++;
+        size_t decimals = 0;
+        while ((timeEnd < maxLen) && isdigit((unsigned char)msg[timeEnd]))
+        {
+            timeEnd++;
+            decimals++;
+        }
+        if ((decimals == 0) || (decimals > 6))
+            return;
+    }
+    if ((timeEnd >= maxLen) || (msg[timeEnd] != ','))
         return;
 
     // Assemble the time
@@ -839,10 +846,20 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
 
     if (isRMC && (dateAdjust != 0))
     {
-        while ((numCommas < 9) && (msg[len] != '*') && (len < maxLen))
+        while ((numCommas < 9) && (len < maxLen) && msg[len] && (msg[len] != '*'))
         {
             if (msg[len++] == ',')
                 numCommas++;
+        }
+
+        // Leave the date alone unless it holds ddmmyy
+        bool dateValid = (numCommas == 9) && ((len + 6) < maxLen) && (msg[len + 6] == ',');
+        for (size_t i = len; dateValid && (i < (len + 6)); i++)
+            dateValid = isdigit((unsigned char)msg[i]);
+        if (dateValid == false)
+        {
+            nmeaUpdateChecksum(msg, maxLen);
+            return;
         }
 
         // Assemble the date
@@ -851,9 +868,9 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
 
         struct tm tm_actual;
         struct tm *tm = &tm_actual;
-        tm->tm_mday = (((int)(msg[len++] - 0x30)) * 10) + ((int)(msg[len++] - 0x30));
-        tm->tm_mon = (((int)(msg[len++] - 0x30)) * 10) + ((int)(msg[len++] - 0x30)) - 1;
-        tm->tm_year = (((int)(msg[len++] - 0x30)) * 10) + ((int)(msg[len++] - 0x30)) + 100;
+        tm->tm_mday = (((int)(msg[datestart] - 0x30)) * 10) + ((int)(msg[datestart + 1] - 0x30));
+        tm->tm_mon = (((int)(msg[datestart + 2] - 0x30)) * 10) + ((int)(msg[datestart + 3] - 0x30)) - 1;
+        tm->tm_year = (((int)(msg[datestart + 4] - 0x30)) * 10) + ((int)(msg[datestart + 5] - 0x30)) + 100;
         tm->tm_hour = hours;
         tm->tm_min = mins;
         tm->tm_sec = secs;
@@ -872,13 +889,7 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
         msg[datestart + 6] = ','; // Restore the comma (it was overwritten by the null)
     }
 
-    // Update the checksum: XOR chars between '$' and '*'
-    len = 1;
-    uint8_t csum = 0;
-    while ((len < maxLen) && (msg[len] != '*'))
-        csum = csum ^ msg[len++];
-    len++;                            // Point at the checksum and update it
-    sprintf(&msg[len], "%02X", csum); // null-terminate after csum
+    nmeaUpdateChecksum(msg, maxLen);
 }
 
 // Add an NMEA sentence to the data the Apple Accessory sends over its EA Session.
