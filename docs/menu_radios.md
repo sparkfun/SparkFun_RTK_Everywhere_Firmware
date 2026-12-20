@@ -183,6 +183,9 @@ The *Seconds without user serial that must elapse before LoRa radio goes into de
 !!! note
 	If a timeout has occurred, USB communication can be restored by unplugging and plugging the cable back in.
 
+!!! note
+	While an RTK Torch is a Base transmitting corrections over LoRa, it switches the shared serial port to the LoRa radio for every correction message it sends. Characters sent over USB while the port is switched are lost, so commands sent over USB can be ignored or arrive garbled, sometimes for 30 seconds or more. To configure an RTK Torch while it is a LoRa Base, connect over Bluetooth. Over USB, a command may need to be sent more than once.
+
 ## Bluetooth Mode
 
 The device can operate in a variety of Bluetooth modes. Use this menu to select between the following:
