@@ -43,6 +43,7 @@ enum WIFI_STATION_STATES
     WIFI_STATION_STATE_WAIT_NO_USERS,
     WIFI_STATION_STATE_RESTART_DELAY,
     WIFI_STATION_STATE_STARTING,
+    WIFI_STATION_STATE_CONNECTING,
     WIFI_STATION_STATE_ONLINE,
     WIFI_STATION_STATE_STABLE,
     // The following line must be the last in the list
@@ -55,6 +56,7 @@ const char *wifiStationStateName[] = {
     "WIFI_STATION_STATE_WAIT_NO_USERS",
     "WIFI_STATION_STATE_RESTART_DELAY",
     "WIFI_STATION_STATE_STARTING",
+    "WIFI_STATION_STATE_CONNECTING",
     "WIFI_STATION_STATE_ONLINE",
     "WIFI_STATION_STATE_STABLE",
 };
@@ -348,6 +350,7 @@ const int wifiStartNamesEntries = sizeof(wifiStartNames) / sizeof(wifiStartNames
 #define WIFI_STA_FAILED_SCAN (WIFI_STA_START_SCAN | WIFI_STA_SELECT_REMOTE_AP | WIFI_STA_NO_REMOTE_AP)
 
 #define WIFI_MAX_TIMEOUT (15 * 60 * 1000) // Timeout in milliseconds
+#define WIFI_SCAN_TIMEOUT_MSEC (20 * 1000) // Longest wait for a scan for remote APs
 #define WIFI_MIN_TIMEOUT (15 * 1000)      // Timeout in milliseconds
 
 //****************************************
@@ -643,6 +646,17 @@ void wifiDisplayState()
 }
 
 //*********************************************************************
+// Determine the station request for an ESP-NOW or soft AP change: keep the station only while it is
+// online or still starting. A station that failed to start (no remote AP found, no IP address) is
+// started again by wifiStationUpdate() after its retry delay, not by an ESP-NOW or soft AP change.
+// Outputs:
+//   Returns true when the station should stay enabled
+bool wifiStationKeep()
+{
+    return wifiStationRunning && (wifi.stationOnline() || wifi.startPending());
+}
+
+//*********************************************************************
 // Stop ESP-NOW
 // Inputs:
 //   fileName: Name of file calling the enable routine
@@ -657,7 +671,7 @@ bool wifiEspNowOff(const char *fileName, uint32_t lineNumber)
 
     // Turn off ESP-NOW when enabled
     if (wifiEspNowRunning)
-        return wifi.enable(false, wifiSoftApRunning, wifiStationRunning, __FILE__, __LINE__);
+        return wifi.enable(false, wifiSoftApRunning, wifiStationKeep(), __FILE__, __LINE__);
     return true;
 }
 
@@ -676,7 +690,7 @@ bool wifiEspNowOn(const char *fileName, uint32_t lineNumber)
 
     // Turn on ESP-NOW when it is enabled
     if (settings.enableEspNow && !wifiEspNowRunning)
-        return wifi.enable(true, wifiSoftApRunning, wifiStationRunning, __FILE__, __LINE__);
+        return wifi.enable(true, wifiSoftApRunning, wifiStationKeep(), __FILE__, __LINE__);
     return settings.enableEspNow;
 }
 
@@ -788,7 +802,7 @@ bool wifiSoftApOff(const char *fileName, uint32_t lineNumber)
     if (settings.debugWifiState)
         systemPrintf("wifiSoftApOff called in %s at line %d\r\n", fileName, lineNumber);
 
-    return wifi.enable(wifiEspNowRunning, false, wifiStationRunning, __FILE__, __LINE__);
+    return wifi.enable(wifiEspNowRunning, false, wifiStationKeep(), __FILE__, __LINE__);
 }
 
 //*********************************************************************
@@ -822,7 +836,7 @@ bool wifiSoftApOn(const char *fileName, uint32_t lineNumber)
         wifiSoftApPassword = nullptr; // Open network
     }
 
-    status = wifi.enable(settings.enableEspNow, true, wifiStationRunning, __FILE__, __LINE__);
+    status = wifi.enable(settings.enableEspNow, true, wifiStationKeep(), __FILE__, __LINE__);
 
     // Enable mDNS
     networkMulticastDNSUpdate(wifiSoftApOnline);
@@ -1001,6 +1015,14 @@ void wifiStationSetState(uint8_t newState)
 }
 
 //*********************************************************************
+// Continue a WiFi start that is waiting for its scan or IP address. Starts nothing new, so it is
+// also called while the menus are open, where networkUpdate() isn't.
+void wifiStartUpdate()
+{
+    wifi.update();
+}
+
+//*********************************************************************
 // Update the WiFi station state
 void wifiStationUpdate()
 {
@@ -1075,6 +1097,9 @@ void wifiStationUpdate()
          in wifiStationEnabled
 
     */
+
+    // Continue a WiFi start that is waiting for its scan or IP address
+    wifiStartUpdate();
 
     // Determine if WiFi station should start or stop
     enabled = wifiStationEnabled(&reason);
@@ -1222,14 +1247,29 @@ void wifiStationUpdate()
         // Account for this connection attempt
         connectionAttempts++;
 
-        // Attempt to start WiFi station
-        if (wifiStationOn(__FILE__, __LINE__) == false)
+        // Attempt to start WiFi station. The scan and the wait for an IP address run in the background,
+        // so the start completes in the connecting state.
+        wifiStationOn(__FILE__, __LINE__);
+        wifiStationSetState(WIFI_STATION_STATE_CONNECTING);
+
+        //          |
+        //          | Fall through
+        //          V
+
+    // Wait for the scan, the connection and the IP address, which run in the background
+    case WIFI_STATION_STATE_CONNECTING:
+        if (wifi.stationOnline())
+        {
+            if (settings.debugWifiState)
+                systemPrintf("WiFi: WiFi station successfully started\r\n");
+            timer = millis();
+            wifiStationSetState(WIFI_STATION_STATE_ONLINE);
+        }
+        else if (wifi.startPending() == false)
         {
             // Failed to connect to a remote AP
             if (settings.debugWifiState)
                 systemPrintf("WiFi: WiFi station failed to start!\r\n");
-
-            // Display the delay
             systemPrintf("WiFi Retry in %s\r\n", printMinuteSecondFromMilliseconds(startTimeout));
 
             // Start the next network interface if necessary
@@ -1239,16 +1279,6 @@ void wifiStationUpdate()
             // Perform the restart delay
             timer = millis();
             wifiStationSetState(WIFI_STATION_STATE_RESTART_DELAY);
-        }
-        else
-        {
-            // Successfully connected to a remote AP
-            if (settings.debugWifiState)
-                systemPrintf("WiFi: WiFi station successfully started\r\n");
-
-            // WiFi station is now available
-            timer = millis();
-            wifiStationSetState(WIFI_STATION_STATE_ONLINE);
         }
         break;
 
@@ -1422,7 +1452,7 @@ RTK_WIFI::RTK_WIFI(bool verbose)
     : _apCount{0}, _apDnsAddress{IPAddress((uint32_t)0)}, _apFirstDhcpAddress{IPAddress("192.168.4.32")},
       _apGatewayAddress{IPAddress("192.168.4.1")}, _apIpAddress{IPAddress("192.168.4.1")},
       _apMacAddress{0, 0, 0, 0, 0, 0}, _apSubnetMask{IPAddress("255.255.255.0")},
-      _scanRunning{false}, _staIpAddress{IPAddress((uint32_t)0)}, _staIpType{0}, _staMacAddress{0, 0, 0, 0, 0, 0},
+      _scanRunning{false}, _scanStartMsec{0}, _startPending{false}, _staConnectMsec{0}, _staIpAddress{IPAddress((uint32_t)0)}, _staIpType{0}, _staMacAddress{0, 0, 0, 0, 0, 0},
       _staRemoteApSsid{nullptr}, _staRemoteApPassword{nullptr}, _started{false},
       _usingDefaultChannel{true}, _verbose{verbose}
 {
@@ -2372,55 +2402,103 @@ bool RTK_WIFI::stationOnline()
 }
 
 //*********************************************************************
-// Scan the WiFi network for remote APs
+// Determine if a WiFi start is still in progress
+// Outputs:
+//   Returns true while the station's scan or IP address is pending
+bool RTK_WIFI::startPending()
+{
+    return _startPending;
+}
+
+//*********************************************************************
+// Continue a WiFi start that is in progress
+void RTK_WIFI::update()
+{
+    if (_startPending)
+        enable(wifiEspNowRunning, wifiSoftApRunning, wifiStationRunning, __FILE__, __LINE__);
+}
+
+//*********************************************************************
+// Start a scan of the WiFi network for remote APs. The scan runs in the background: call
+// stationScanCheck() for the result, so the main loop keeps running during the scan.
 // Inputs:
 //   channel: Channel number for the scan, zero (0) scan all channels
 // Outputs:
-//   Returns the number of access points
-int16_t RTK_WIFI::stationScanForAPs(WIFI_CHANNEL_t channel)
+//   Returns true when the scan started
+bool RTK_WIFI::stationScanStart(WIFI_CHANNEL_t channel)
 {
-    int16_t apCount;
     int16_t status;
 
-    do
+    // Determine if scanning a single channel or all channels
+    if (settings.debugWifiState)
     {
-        // Determine if the WiFi scan is already running
-        if (_scanRunning)
-        {
-            if (settings.debugWifiState)
-                systemPrintf("WiFi scan already running");
-            break;
-        }
+        if (channel)
+            systemPrintf("WiFi starting scan for remote APs on channel %d\r\n", channel);
+        else
+            systemPrintf("WiFi starting scan for remote APs\r\n");
+    }
 
-        // Determine if scanning a single channel or all channels
-        if (settings.debugWifiState)
-        {
-            if (channel)
-                systemPrintf("WiFi starting scan for remote APs on channel %d\r\n", channel);
-            else
-                systemPrintf("WiFi starting scan for remote APs\r\n");
-        }
+    // Start the WiFi scan
+    status = WiFi.scanNetworks(true,     // async
+                               false,    // show_hidden
+                               false,    // passive
+                               300,      // max_ms_per_chan
+                               channel,  // channel number
+                               nullptr,  // ssid *
+                               nullptr); // bssid *
+    if (status != WIFI_SCAN_RUNNING)
+    {
+        systemPrintf("ERROR: WiFi scan failed to start, status: %d!\r\n", status);
+        return false;
+    }
+    _scanRunning = true;
+    _scanStartMsec = millis();
+    return true;
+}
 
-        // Start the WiFi scan
-        apCount = WiFi.scanNetworks(false,    // async
-                                    false,    // show_hidden
-                                    false,    // passive
-                                    300,      // max_ms_per_chan
-                                    channel,  // channel number
-                                    nullptr,  // ssid *
-                                    nullptr); // bssid *
-        if (settings.debugWifiState && _verbose)
-            systemPrintf("apCount: %d\r\n", apCount);
-        if (apCount < 0)
-        {
-            systemPrintf("ERROR: WiFi scan failed, status: %d!\r\n", apCount);
-            break;
-        }
-        _apCount = apCount;
-        if (settings.debugWifiState)
-            systemPrintf("WiFi scan complete, found %d remote APs\r\n", _apCount);
-    } while (0);
+//*********************************************************************
+// Check the WiFi scan for remote APs started by stationScanStart()
+// Outputs:
+//   Returns WIFI_SCAN_RUNNING while the scan is running, a negative value when the scan failed,
+//   otherwise the number of access points found
+int16_t RTK_WIFI::stationScanCheck()
+{
+    int16_t apCount;
+
+    apCount = WiFi.scanComplete();
+    if (apCount == WIFI_SCAN_RUNNING)
+    {
+        // A full scan takes about 4 seconds (300 ms per channel): give up if it never finishes
+        if ((millis() - _scanStartMsec) < WIFI_SCAN_TIMEOUT_MSEC)
+            return apCount;
+        systemPrintf("ERROR: WiFi scan did not finish!\r\n");
+        stationScanStop();
+        return WIFI_SCAN_FAILED;
+    }
+    _scanRunning = false;
+    if (apCount < 0)
+    {
+        systemPrintf("ERROR: WiFi scan failed, status: %d!\r\n", apCount);
+        return apCount;
+    }
+    _apCount = apCount;
+    if (settings.debugWifiState)
+        systemPrintf("WiFi scan complete, found %d remote APs\r\n", _apCount);
     return apCount;
+}
+
+//*********************************************************************
+// Stop a WiFi scan that is running and release its results
+void RTK_WIFI::stationScanStop()
+{
+    if (_scanRunning)
+    {
+        if (settings.debugWifiState)
+            systemPrintf("WiFi: Stopping the scan for remote APs\r\n");
+        esp_wifi_scan_stop();
+        WiFi.scanDelete();
+        _scanRunning = false;
+    }
 }
 
 //*********************************************************************
@@ -2539,6 +2617,10 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
     // Determine the next actions
     notStarted = 0;
 
+    // A start in progress (scan or IP address pending) continues here: the steps already done are in _started
+    bool resuming = _startPending;
+    _startPending = false;
+
     // Display the parameters
     if (settings.debugWifiState && _verbose)
     {
@@ -2604,6 +2686,10 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
     // Perform some optimizations
     //****************************************
 
+    // A scan in progress is not in _started yet: stop it with the station
+    if ((stopping & WIFI_STA_START_SCAN) && !(starting & WIFI_STA_START_SCAN))
+        stationScanStop();
+
     // Only stop the started components
     stopping &= _started;
 
@@ -2637,7 +2723,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         bool stopStation = stopping & WIFI_STA_ONLINE;
         bool stop = stopEspNow || stopSoftAP || stopStation;
 
-        if (start || stop)
+        if ((start || stop) && !(resuming && !stop))
             systemPrintf("WiFi:%s%s%s%s%s%s%s%s%s%s%s%s%s%s\r\n", start ? " Starting (" : "",
                          startEspNow ? "ESP-NOW" : "", (startEspNow && (startSoftAP || startStation)) ? ", " : "",
                          startSoftAP ? "Soft AP" : "", (startSoftAP && startStation) ? ", " : "",
@@ -2873,7 +2959,8 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         // Delay to allow mDNS to shutdown and restart properly
         //****************************************
 
-        delay(100);
+        if (stopping)
+            delay(100);
 
         //****************************************
         // Display the items already started and being started
@@ -2947,18 +3034,32 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
             _started = _started | (starting & (WIFI_EN_SET_PROTOCOLS | WIFI_STA_SET_PROTOCOLS));
         }
 
-        // Start the WiFi scan for remote APs
+        // Scan for remote APs. The scan runs in the background: leave and continue here on a later call
+        // (update()) once it is done, so the main loop isn't held for the seconds a scan takes.
         if (starting & WIFI_STA_START_SCAN)
         {
-            if (settings.debugWifiState && _verbose)
-                systemPrintf("channel: %d\r\n", channel);
+            int16_t apCount;
+
+            if (_scanRunning == false)
+            {
+                if (settings.debugWifiState && _verbose)
+                    systemPrintf("channel: %d\r\n", channel);
+
+                systemPrintln("Scanning for WiFi...");
+                apCount = stationScanStart(channel) ? WIFI_SCAN_RUNNING : WIFI_SCAN_FAILED;
+            }
+            else
+                apCount = stationScanCheck();
+
+            if (apCount == WIFI_SCAN_RUNNING)
+            {
+                _startPending = true;
+                break;
+            }
             _started = _started | WIFI_STA_START_SCAN;
 
-            systemPrintln("Scanning for WiFi...");
-            displayWiFiConnect();
-
             // Determine if WiFi scan failed, stop WiFi station startup
-            if (wifi.stationScanForAPs(channel) < 0)
+            if (apCount < 0)
             {
                 starting &= ~WIFI_STA_FAILED_SCAN;
                 notStarted |= WIFI_STA_FAILED_SCAN;
@@ -2976,8 +3077,6 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
                     systemPrintf("WiFi STA: No matching remote AP found on channel %d!\r\n", wifiChannel);
                 else
                     systemPrintf("WiFi STA: No matching remote AP found!\r\n");
-
-                displayNoWiFi(2000);
 
                 // Stop bringing up WiFi station
                 starting &= ~WIFI_STA_NO_REMOTE_AP;
@@ -3126,26 +3225,31 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         // Connect to the remote AP
         if (starting & WIFI_STA_CONNECT_TO_REMOTE_AP)
         {
-            IPAddress ipAddress;
-            uint32_t timer;
-
             if (!stationConnectAP())
                 break;
             _started = _started | WIFI_STA_CONNECT_TO_REMOTE_AP;
+            _staConnectMsec = millis();
+        }
 
-            // Wait for an IP address
+        // Wait for an IP address. Leave and check again on a later call (update()) rather than holding the
+        // main loop while the AP connects and DHCP answers.
+        if ((starting & WIFI_STA_ONLINE) && (_started & WIFI_STA_CONNECT_TO_REMOTE_AP))
+        {
+            IPAddress ipAddress;
+
             ipAddress = WiFi.STA.localIP();
-            timer = millis();
-            while (!(uint32_t)ipAddress)
+            if (!(uint32_t)ipAddress)
             {
-                if ((millis() - timer) >= WIFI_IP_ADDRESS_TIMEOUT_MSEC)
+                if ((millis() - _staConnectMsec) < WIFI_IP_ADDRESS_TIMEOUT_MSEC)
+                {
+                    _startPending = true;
                     break;
-                delay(10);
-                ipAddress = WiFi.STA.localIP();
-            }
-            if ((millis() - timer) >= WIFI_IP_ADDRESS_TIMEOUT_MSEC)
-            {
+                }
                 systemPrintf("ERROR: Failed to get WiFi station IP address!\r\n");
+
+                // Disconnect, so the next attempt scans and connects again
+                stationDisconnect();
+                notStarted |= WIFI_STA_RECONNECT;
                 break;
             }
 
@@ -3282,7 +3386,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
 
     // Determine which components were not stopped
     stopping &= stillRunning;
-    if (settings.debugWifiState && stopping)
+    if (settings.debugWifiState && stopping && !_startPending)
         displayComponents("ERROR: Items NOT stopped", stopping);
 
     //****************************************
@@ -3295,7 +3399,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         systemPrintf("0x%08x: _started\r\n", _started);
     }
     startingNow &= ~_started;
-    if (settings.debugWifiState && startingNow)
+    if (settings.debugWifiState && startingNow && !_startPending)
         displayComponents("ERROR: Items NOT started", startingNow);
 
     //****************************************
@@ -3321,7 +3425,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
 
     // Return the enable status
     bool enabled = ((_started & allOnline) == expected);
-    if (settings.debugWifiState && !enabled)
+    if (settings.debugWifiState && !enabled && !_startPending)
         systemPrintf("ERROR: RTK_WIFI::stopStart failed!\r\n");
     if (settings.debugWifiState && _verbose)
     {
