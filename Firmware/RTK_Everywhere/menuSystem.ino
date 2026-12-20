@@ -685,6 +685,8 @@ void menuDebugHardware()
             systemPrintln("28) IM19 direct connect for firmware upgrade"); // Torch / FP
         if (present.beeper)
             systemPrintln("29) Play beeper sounds"); // Torch / Torch X2 / FP
+        if (present.imu_im19)
+            systemPrintln("30) Tilt geometry calibration"); // Torch / FP
 
         systemPrintln("c) Display configuration");
 
@@ -885,6 +887,8 @@ void menuDebugHardware()
         }
         else if (incoming == 29 && present.beeper)
             menuBeeperSounds();
+        else if (incoming == 30 && present.imu_im19)
+            menuTiltCal();
         else if (incoming == 'c')
             systemDisplayConfiguration();
         else if (incoming == 'e')

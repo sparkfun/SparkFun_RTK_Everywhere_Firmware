@@ -233,7 +233,8 @@ bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingVal
 void tiltUpdate()
 {
     // With tilt compensation off, $PSPNATT keeps the IM19 running for its attitude (roll and pitch)
-    bool tiltWanted = settings.enableTiltCompensation || (settings.systemMessageRate_PSPNATT > 0);
+    // A tilt calibration session also needs it
+    bool tiltWanted = settings.enableTiltCompensation || (settings.systemMessageRate_PSPNATT > 0) || tiltCalIsActive();
 
     // If the user has disabled the device, shut it down
     if ((tiltWanted == false) && (tiltState != TILT_DISABLED))
@@ -304,7 +305,7 @@ void tiltUpdate()
     case TILT_STARTED:
         // Parse the incoming data even without RTK Fix. This keeps the UART buffer from overflowing, and keeps
         // the attitude and raw MEMS readings current.
-        tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltCalParse(); // Check for the most recent incoming binary data
         tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
         // With tilt compensation off the IM19 only reports its attitude
@@ -354,7 +355,7 @@ void tiltUpdate()
 
     case TILT_INITIALIZED:
         // Waiting for user to rock unit back and forth
-        tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltCalParse(); // Check for the most recent incoming binary data
         tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
         // Check IMU state at 1Hz
@@ -383,7 +384,7 @@ void tiltUpdate()
         break;
 
     case TILT_CORRECTING:
-        tiltSensor->update(); // Check for the most recent incoming binary data
+        tiltCalParse(); // Check for the most recent incoming binary data
         tiltAttitudeUpdate(); // Publish the attitude for $PSPNATT
 
         // Compensate positions only while the GNSS fix is one the user accepts (tiltMinimumFix). Below that,
@@ -421,8 +422,9 @@ void tiltUpdate()
             }
         }
 
-        // While positions are being compensated, play a short beep every 10 seconds
-        if (tiltIsCompensating() && ((millis() - lastTiltBeepMs) > 10000))
+        // While positions are being compensated, play a short beep every 10 seconds. Not during a tilt
+        // calibration session: its own sounds guide the user.
+        if (tiltIsCompensating() && (tiltCalIsActive() == false) && ((millis() - lastTiltBeepMs) > 10000))
         {
             lastTiltBeepMs = millis();
             beepPlay(BEEP_TILT_HEARTBEAT);
@@ -435,6 +437,8 @@ void tiltUpdate()
         tiltState = TILT_DISABLED;
         break;
     }
+
+    tiltCalUpdate(); // Tilt geometry calibration session
 }
 
 /*Datasheet initialization steps:
@@ -766,11 +770,12 @@ void tiltRawUpdate()
     if (online.imu_im19 == false || tiltSensor == nullptr)
         return;
 
-    bool rawWanted = (settings.imuRawPrintRate > 0);
+    // A tilt calibration session records the raw output
+    bool rawWanted = (settings.imuRawPrintRate > 0) || tiltCalIsActive();
     if (rawWanted != tiltMemsOutputOn)
         tiltMemsOutputSet(rawWanted);
 
-    if (rawWanted == false)
+    if (settings.imuRawPrintRate == 0)
         return;
 
     // Print at most 10 times a second: more would overrun the console
@@ -2474,6 +2479,9 @@ void im19InitUart()
     }
     else
         SerialForTilt->end();
+
+    // NAVI plus raw MEMS output at 100Hz is about 12kB/s. Hold more than a loop() stall's worth.
+    SerialForTilt->setRxBufferSize(4096);
     SerialForTilt->begin(115200, SERIAL_8N1, pin_IMU_RX, pin_IMU_TX);
 }
 

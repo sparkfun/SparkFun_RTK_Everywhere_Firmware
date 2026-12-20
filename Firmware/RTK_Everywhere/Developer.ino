@@ -345,6 +345,8 @@ void tiltRequestStop() {}
 void tiltSensorFactoryReset() {}
 void tiltStop() {}
 void tiltUpdate() {}
+bool tiltCalIsActive() {return false;}
+void menuTiltCal() {}
 #endif  // COMPILE_IM19_IMU
 
 //----------------------------------------

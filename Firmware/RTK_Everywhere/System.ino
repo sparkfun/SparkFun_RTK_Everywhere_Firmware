@@ -1157,6 +1157,23 @@ const BeepStep_t beepPowerOff[] = {
 
 const BeepStep_t beepLoraData[] = {{300, 0, BEEP_FREQ_C5}};
 
+// Tilt calibration. Ticks get higher (Facet FP) and faster (all) as the pole nears an angle that is needed.
+const BeepStep_t beepCalTickFar[] = {{30, 0, BEEP_FREQ_C5}};
+const BeepStep_t beepCalTickNear[] = {{30, 0, BEEP_FREQ_G5}};
+const BeepStep_t beepCalTickZone[] = {{30, 0, BEEP_FREQ_C6}};
+const BeepStep_t beepCalTickHold[] = {{80, 0, BEEP_FREQ_E6}};
+const BeepStep_t beepCalCaptured[] = {{100, 30, BEEP_FREQ_C6}, {100, 30, BEEP_FREQ_E6}, {250, 0, BEEP_FREQ_G6}};
+const BeepStep_t beepCalLost[] = {{200, 50, BEEP_FREQ_E5}, {400, 0, BEEP_FREQ_C5}};
+const BeepStep_t beepCalDuplicate[] = {{60, 80, BEEP_FREQ_C5}, {60, 0, BEEP_FREQ_C5}};
+const BeepStep_t beepCalWaiting[] = {{600, 0, BEEP_FREQ_D5}};
+const BeepStep_t beepCalStepDone[] = {
+    {150, 50, BEEP_FREQ_C5}, {150, 50, BEEP_FREQ_E5}, {150, 50, BEEP_FREQ_G5}, {400, 0, BEEP_FREQ_C6}};
+const BeepStep_t beepCalTwistPrompt[] = {{80, 80, BEEP_FREQ_A5}, {80, 80, BEEP_FREQ_A5}, {80, 0, BEEP_FREQ_A5}};
+const BeepStep_t beepCalRockPrompt[] = {{400, 150, BEEP_FREQ_A5}, {400, 0, BEEP_FREQ_A5}};
+const BeepStep_t beepCalProgress[] = {{60, 0, BEEP_FREQ_E6}};
+const BeepStep_t beepCalComplete[] = {{150, 50, BEEP_FREQ_C5}, {150, 50, BEEP_FREQ_E5}, {150, 50, BEEP_FREQ_G5},
+                                      {150, 50, BEEP_FREQ_C6}, {150, 50, BEEP_FREQ_E6}, {600, 0, BEEP_FREQ_G6}};
+
 #define BEEP_PATTERN(steps, name) {steps, sizeof(steps) / sizeof(steps[0]), name}
 
 // Same order as BeepSound_e
@@ -1171,6 +1188,19 @@ const BeepPattern_t beepPatterns[] = {
     BEEP_PATTERN(beepModeExit, "Mode exit"),
     BEEP_PATTERN(beepPowerOff, "Power off"),
     BEEP_PATTERN(beepLoraData, "LoRa data"),
+    BEEP_PATTERN(beepCalTickFar, "Tilt calibration: tick, far"),
+    BEEP_PATTERN(beepCalTickNear, "Tilt calibration: tick, near"),
+    BEEP_PATTERN(beepCalTickZone, "Tilt calibration: tick, at the angle"),
+    BEEP_PATTERN(beepCalTickHold, "Tilt calibration: tick, holding"),
+    BEEP_PATTERN(beepCalCaptured, "Tilt calibration: pose recorded"),
+    BEEP_PATTERN(beepCalLost, "Tilt calibration: pose dropped"),
+    BEEP_PATTERN(beepCalDuplicate, "Tilt calibration: already recorded"),
+    BEEP_PATTERN(beepCalWaiting, "Tilt calibration: waiting"),
+    BEEP_PATTERN(beepCalStepDone, "Tilt calibration: step done"),
+    BEEP_PATTERN(beepCalTwistPrompt, "Tilt calibration: twist"),
+    BEEP_PATTERN(beepCalRockPrompt, "Tilt calibration: rock"),
+    BEEP_PATTERN(beepCalProgress, "Tilt calibration: progress"),
+    BEEP_PATTERN(beepCalComplete, "Tilt calibration: complete"),
 };
 static_assert(sizeof(beepPatterns) / sizeof(beepPatterns[0]) == BEEP_MAX, "Update beepPatterns to match BeepSound_e");
 

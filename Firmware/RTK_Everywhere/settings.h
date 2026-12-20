@@ -618,6 +618,19 @@ typedef enum
     BEEP_MODE_EXIT,        // Leaving web config or direct connect
     BEEP_POWER_OFF,
     BEEP_LORA_DATA, // Data received while in LoRa direct connect
+    BEEP_CAL_TICK_FAR,     // Tilt calibration: approaching an angle that still needs a pose
+    BEEP_CAL_TICK_NEAR,    // Tilt calibration: close to that angle
+    BEEP_CAL_TICK_ZONE,    // Tilt calibration: at the angle, hold still
+    BEEP_CAL_TICK_HOLD,    // Tilt calibration: holding, pose being recorded
+    BEEP_CAL_CAPTURED,     // Tilt calibration: pose recorded, move on
+    BEEP_CAL_LOST,         // Tilt calibration: moved too early, pose dropped
+    BEEP_CAL_DUPLICATE,    // Tilt calibration: this angle and direction is already recorded
+    BEEP_CAL_WAITING,      // Tilt calibration: waiting for RTK Fix or IMU data
+    BEEP_CAL_STEP_DONE,    // Tilt calibration: step finished, next step begins
+    BEEP_CAL_TWIST_PROMPT, // Tilt calibration: twist the pole about its axis
+    BEEP_CAL_ROCK_PROMPT,  // Tilt calibration: rock the pole back and forth
+    BEEP_CAL_PROGRESS,     // Tilt calibration: another 20% of a motion step
+    BEEP_CAL_COMPLETE,     // Tilt calibration: session complete
     // Add new sounds above this line
     BEEP_MAX,
     BEEP_NONE = BEEP_MAX,
