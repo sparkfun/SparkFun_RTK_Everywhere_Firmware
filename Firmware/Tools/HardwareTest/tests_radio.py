@@ -276,7 +276,7 @@ def lora_base(ctx):
     idx, m = dev.wait_for(r"LoRa radio (configured for transmitting|failed.*)", 60, since, raise_on_timeout=False)
     ctx.check(idx is not None and "transmitting" in m.group(1), f"base: {m.group(0) if m else 'no LoRa configure line'}")
     since = dev.mark()
-    if dev.caps["product"] == "Torch":
+    if ctx.caps["product"] == "Torch":
         torch_leave_lora_base(ctx)
     else:
         to_rover(ctx)
