@@ -1551,6 +1551,8 @@ void waitingForMenuInput()
 
     // Update the network services
     // Don't call networkUpdate() here. It will spin up WiFi for NTRIP etc. before we're ready
+    DMW_w("wifiStartUpdate");
+    wifiStartUpdate(); // Finish a WiFi start already in progress (scan or IP address pending)
     DMW_w("ntpServerUpdate");
     ntpServerUpdate(); // Process any received NTP requests
     DMW_w("ntripClientUpdate");

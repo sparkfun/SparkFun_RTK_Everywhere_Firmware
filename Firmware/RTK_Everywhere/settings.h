@@ -2377,6 +2377,9 @@ class RTK_WIFI
     uint8_t _apMacAddress[6];   // MAC address of the soft AP
     IPAddress _apSubnetMask;    // Subnet mask for soft AP
     volatile bool _scanRunning; // Scan running
+    uint32_t _scanStartMsec;    // millis() when the scan started
+    bool _startPending;         // A station start is waiting for its scan or IP address
+    uint32_t _staConnectMsec;   // millis() when the connection to the remote AP was requested
     int _staAuthType;           // Authorization type for the remote AP
     bool _staConnected;         // True when station is connected
     bool _staHasIp;             // True when station has IP address
@@ -2491,12 +2494,21 @@ class RTK_WIFI
     //   Returns true if successful and false upon failure
     bool stationHostName(const char * hostName);
 
-    // Start the WiFi scan
+    // Start the WiFi scan in the background
     // Inputs:
     //   channel: Channel number for the scan, zero (0) scan all channels
     // Outputs:
-    //   Returns the number of access points
-    int16_t stationScanForAPs(WIFI_CHANNEL_t channel);
+    //   Returns true when the scan started
+    bool stationScanStart(WIFI_CHANNEL_t channel);
+
+    // Check the WiFi scan started by stationScanStart()
+    // Outputs:
+    //   Returns WIFI_SCAN_RUNNING while running, a negative value on failure, otherwise the number of
+    //   access points
+    int16_t stationScanCheck();
+
+    // Stop a WiFi scan that is running
+    void stationScanStop();
 
     // Select the AP and channel to use for WiFi station
     // Inputs:
@@ -2619,6 +2631,15 @@ class RTK_WIFI
     // Outputs:
     //   Returns true when the WiFi station is online and ready for use
     bool stationOnline();
+
+    // Determine if a WiFi start is still in progress: the station's scan or IP address is pending.
+    // update() continues it; the components it is starting are online once it completes.
+    // Outputs:
+    //   Returns true while the start is in progress
+    bool startPending();
+
+    // Continue a WiFi start that is in progress, called from the main loop
+    void update();
 
     // Get the SSID of the remote AP
     const char * stationSsid();

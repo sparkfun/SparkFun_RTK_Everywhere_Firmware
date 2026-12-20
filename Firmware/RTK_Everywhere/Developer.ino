@@ -109,6 +109,7 @@ void wifiStationDisplayData()                   {}
 bool wifiStationIsSsidSet()                     {return false;};
 bool wifiStationOff(const char * fileName, uint32_t lineNumber) {return true;}
 bool wifiStationOn(const char * fileName, uint32_t lineNumber) {return false;}
+void wifiStartUpdate()                          {}
 void wifiStationUpdate()                        {}
 void wifiStopAll()                              {}
 void wifiUpdateSettings()                       {}
