@@ -61,12 +61,19 @@ ESP-NOW is a free radio included in every RTK product and works well, but it has
 </figcaption>
 </figure>
 
-For most setups, pairing is not needed. By default, any device that has ESP-NOW enabled will receive communication from any other device that has ESP-NOW enabled. This allows a Base to communicate with dozens of Rovers without further configuration, simply enable ESP-NOW and enter Base mode. However, if you are in an environment where other Base units may be setup and broadcasting using the ESP-NOW radios, then devices can be paired to each other to limit communication to only paired devices.
+For most setups, pairing is not needed. By default, any device that has ESP-NOW enabled will receive communication from any other device that has ESP-NOW enabled. This allows a Base to broadcast to any number of Rovers without further configuration, simply enable ESP-NOW and enter Base mode. However, if you are in an environment where other Base units may be setup and broadcasting using the ESP-NOW radios, then devices can be paired to each other to limit communication to only paired devices.
 
 !!! note
-	A Base can be paired with multiple Rovers. This allows multipoint or multicasting of corrections to multiple Rovers.
+	A Base can be paired with up to **5** Rovers. A sixth attempt is refused with *ESP-NOW pairing failed: 5 radios are already paired. Forget the paired radios to pair another.* Use *Forget all paired radios* to clear the list and start again, or leave the base unpaired to broadcast to any number of Rovers.
 
-On devices that have a display, clicking the Mode button will display the various submenus. Double-clicking on E-Pair will put the unit into ESP-NOW pairing mode. If another RTK device is detected nearby in pairing mode, they will exchange MAC addresses and pair with each other. Multiple Rover units can be paired to a Base in the same fashion.
+Pairing can be started in any of these ways. In each case the unit listens for **30 seconds**, and stops as soon as a radio is paired. Both units must be in pairing mode at the same time; they exchange MAC addresses and pair with each other.
+
+- **Display** - On devices that have a display, clicking the Mode button will display the various submenus. Double-clicking on E-Pair will put the unit into ESP-NOW pairing mode. Pairing started by any other method is shown on the display as well.
+- **Serial menu** - Option `2) Pairing` of the Radios menu. Pairing begins once the menus are closed.
+- **Web Config** - The **Pair Radios** button in the Radios section. The page waits 30 seconds and reports *Paired!*, or *No radio found within 30 seconds. Put the other unit into pairing mode too, then try again.*
+- **Command line interface** - `$SPEXE,PAIR*7D` starts pairing and `$SPEXE,PAIRSTOP*65` stops it. See [Receiver Actions](configure_with_cli.md#receiver-actions).
+
+A change in fix type does not cancel pairing.
 
 <figure markdown>
 ![Radio menu during AP-Config](./img/WiFi Config/SparkFun%20RTK%20Radio%20Config.png)
@@ -75,7 +82,9 @@ Radio configuration through WiFi
 </figcaption>
 </figure>
 
-The radio system can be configured over WiFi. The radio subsystem is disabled by default. Enabling the radio to ESP-NOW will expose the above options. The unit's radio MAC can be seen as well as a button to forget all paired radios. This button is disabled until the 'Enable Forget All Radios' checkbox is checked. If a Base device has no paired radios, it will broadcast its correction data to any listening Rover by default.
+The radio system can be configured over WiFi. The radio subsystem is disabled by default. Enabling the radio to ESP-NOW will expose the above options. The unit's radio MAC can be seen as well as a **Forget All Radios** button. This button is disabled until the *Enable Forget All Radios* checkbox is checked. Forgetting the radios erases every stored MAC address, and the unit returns to broadcasting to, and listening to, any device with ESP-NOW enabled. If a Base device has no paired radios, it will broadcast its correction data to any listening Rover by default.
+
+In the serial menu, the same is done with option `3) Forget all paired radios`, which is only shown while at least one radio is paired.
 
 <figure markdown>
 ![Radio menu showing ESP-NOW](./img/Terminal/SparkFun RTK Everywhere - Radios Menu.png)
@@ -95,7 +104,7 @@ Radio menu showing channel 11
 </figcaption>
 </figure>
 
-All devices must be on the same WiFi channel to communicate over ESP-NOW. Option **4 - Current channel** shows the current channel and allows a user to select a new one. Allowable channel numbers are 1 to 14. By default, devices will communicate on Channel 1. A user may select any channel they prefer.
+All devices must be on the same WiFi channel to communicate over ESP-NOW. Option **20) Set default WiFi channel** shows the current channel and allows a user to select a new one. Allowable channel numbers are 1 to 14. By default, devices will communicate on Channel 1. A user may select any channel they prefer. The same setting is shown as `d) Set default WiFi channel` in the [WiFi menu](menu_wifi.md).
 
 !!! note
 	ESP-NOW can operate at the same time as WiFi but the user should be aware of the channel numbers of the devices. When a device connects to a WiFi network, the ESP-NOW channel number may be altered by the WiFi radio so that the RTK device can communicate with the WiFi Access Point.
@@ -174,9 +183,15 @@ Configuring the LoRa radio
 From the radios menu, the LoRa radio can be enabled and configured.
 
 !!! tip "Don't see a LoRa menu?"
-	Support was added starting in version v1.4. Please upgrade the [ESP32 firmware](firmware_update_esp32.md) on your device. Additionally, you may need to update the firmware on the [LoRa radio firmware](firmware_update_stm32.md).
+	Please upgrade the [ESP32 firmware](firmware_update_esp32.md) on your device. The radio's own firmware version is shown at the top of the Radios menu; if it reads *LoRa firmware: Unknown*, update the [LoRa radio firmware](firmware_update_stm32.md).
 
-The *LoRa Coordination Frequency* must be the same between all Base and Rovers. The default is usually sufficient but if other RTK Torches are operating LoRa radios in the area, switching frequencies will allow multiple networks to operate simultaneously.
+The LoRa radio firmware is updated over WiFi along with the ESP32 firmware. See [Updating RTK Device Firmware](firmware_update.md#updating-over-wifi). If an update over WiFi stops partway, run it again.
+
+The *LoRa Coordination Frequency* must be the same between all Base and Rovers. It accepts 903 to 927MHz. The default is usually sufficient but if other RTK Torches are operating LoRa radios in the area, switching frequencies will allow multiple networks to operate simultaneously.
+
+The *LoRa Transmit Gain* sets the output power of the radio, from 0 to 13dB. Lowering it shortens the range and saves power.
+
+*LoRa Save Settings to Flash* stores the frequency and gain in the radio itself, so they survive a radio restart.
 
 The *Seconds without user serial that must elapse before LoRa radio goes into dedicated listening mode* is our longest user setting name to date! Because of hardware limitations, the device cannot communicate over USB at the same time it communicates with the LoRa radio. For normal Rover operation in the field where a device is usually connected over Bluetooth or other wireless protocols, LoRa operation happens seamlessly and this setting can be ignored. But if a device is connected over USB, and no serial input is received over USB for 30 seconds (default), the USB connection will be severed and LoRa communication will be prioritized. A user may want to increase this timeout if a system is communicating with the device over USB, or decrease it if a device is connected to USB (ie, for charging) and LoRa communication should initiate as quickly as possible.
 
