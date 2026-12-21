@@ -967,7 +967,34 @@ double GNSS_ZED::getGeoidalSeparation()
 //----------------------------------------
 float GNSS_ZED::getHorizontalAccuracy()
 {
-    return (_horizontalAccuracy);
+    bool usingCovariance;
+    return getHorizontalAccuracy(usingCovariance);
+}
+
+float GNSS_ZED::getHorizontalAccuracy(bool &usingCovariance)
+{
+    portENTER_CRITICAL(&accuracyMux);
+    const NavCov sample = covariance;
+    const float hAcc = _horizontalAccuracy;
+    const uint32_t epoch = hpTow;
+    portEXIT_CRITICAL(&accuracyMux);
+
+    usingCovariance = present.gnss_zedf9p && inRoverMode() && isRTKFix() && sample.fresh(millis(), epoch);
+    return usingCovariance ? sample.rms : hAcc;
+}
+
+// Called by the UART task after the message parser verifies the UBX checksum.
+// Return true only for internal messages which should not reach the log or clients.
+bool GNSS_ZED::captureNavCov(const uint8_t *frame, size_t length)
+{
+    if (length < 8 || frame[2] != UBX_CLASS_NAV || frame[3] != UBX_NAV_COV)
+        return false;
+
+    const NavCov sample = NavCov::decode(frame + 6, length - 8, millis());
+    portENTER_CRITICAL(&accuracyMux);
+    covariance = sample; // An invalid packet immediately retires the previous estimate.
+    portEXIT_CRITICAL(&accuracyMux);
+    return getMessageRateByName("NAV_COV") == 0;
 }
 
 //----------------------------------------
@@ -1992,7 +2019,24 @@ bool GNSS_ZED::saveConfiguration()
     if (online.gnss == false)
         return false;
 
-    _zed->saveConfiguration(); // Save the current settings to flash and BBR on the ZED-F9P
+    // Rover and message-rate configuration both end here. Remove our RAM override
+    // before CFG-CFG copies the current configuration to flash and BBR.
+    const bool internalCov = present.gnss_zedf9p && messageSupported(getMessageNumberByName("NAV_COV")) &&
+                             getMessageRateByName("NAV_COV") == 0;
+    if (internalCovEnabled && internalCov && !_zed->setVal8(UBLOX_CFG_MSGOUT_UBX_NAV_COV_UART1, 0, VAL_LAYER_RAM))
+        return false;
+
+    _zed->saveConfiguration();
+
+    // Respect explicit output rates. Otherwise request about 1 Hz for the display.
+    // Failure to enable this optional message leaves HPPOSLLH available.
+    internalCovEnabled = false;
+    if (internalCov && inRoverMode())
+    {
+        const uint32_t interval = settings.measurementRateMs;
+        const uint8_t rate = (interval > 0 && interval < 1000) ? 1000 / interval : 1;
+        internalCovEnabled = _zed->setVal8(UBLOX_CFG_MSGOUT_UBX_NAV_COV_UART1, rate, VAL_LAYER_RAM);
+    }
     return true;
 }
 
@@ -2697,7 +2741,11 @@ void GNSS_ZED::storeHPdataRadio(UBX_NAV_HPPOSLLH_data_t *ubxDataStruct)
     longitude = ((double)ubxDataStruct->lon) / 10000000.0;
     longitude += ((double)ubxDataStruct->lonHp) / 1000000000.0;
 
-    _horizontalAccuracy = ((float)ubxDataStruct->hAcc) / 10000.0; // Convert hAcc from mm*0.1 to m
+    const float hAcc = ubxDataStruct->hAcc * 0.0001f; // 0.1 mm to meters
+    portENTER_CRITICAL(&accuracyMux);
+    hpTow = ubxDataStruct->iTOW;
+    _horizontalAccuracy = hAcc;
+    portEXIT_CRITICAL(&accuracyMux);
     _latitude = latitude;
     _longitude = longitude;
 }

@@ -884,6 +884,12 @@ void utcAdjust(double offsetSeconds, char *msg, size_t maxLen)
 // If we get a complete NMEA/UBX/RTCM message, pass on to SD/BT/TCP/UDP interfaces
 void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
 {
+#ifdef COMPILE_ZED
+    if (type == RTK_UBLOX_PARSER_INDEX && present.gnss_zedf9p && gnss &&
+        ((GNSS_ZED *)gnss)->captureNavCov(parse->buffer, parse->length))
+        return;
+#endif
+
     int32_t bytesToCopy;
     const char *consumer;
     uint16_t message;
