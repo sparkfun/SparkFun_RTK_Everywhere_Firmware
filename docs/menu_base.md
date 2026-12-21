@@ -76,7 +76,7 @@ Base Menu showing Survey-In Mode
 </figcaption>
 </figure>
 
-In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds. The device will wait for the position accuracy to be better than 1 meter before a Survey-In is started. Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
+In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed *and* the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (1.00m by default, 0.1 to 10.0m accepted). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
 
 <figure markdown>
 ![Fixed Base Coordinate input](./img/Terminal/SparkFun RTK Everywhere - Base Menu Fixed ECEF.png)
@@ -85,7 +85,11 @@ Base Menu showing Fixed Base Mode with ECEF Coordinates
 </figcaption>
 </figure>
 
-In **Fixed** mode, the coordinates of the antenna need to be set. These can be entered in ECEF or Geographic coordinates.
+In **Fixed** mode, the coordinates of the antenna need to be set. These can be entered in ECEF or Geographic coordinates. The antenna height (the pole length) and the antenna phase center are set in this menu as well, and are added to the entered altitude to give the position of the antenna.
+
+Coordinates are checked as they are entered. A latitude outside -90 to 90, a longitude outside -180 to 180, minutes or seconds outside their range, an antenna height outside -15000 to 15000mm, or an antenna phase center outside -200 to 200mm is refused and nothing is changed.
+
+Coordinates, the antenna height and the antenna phase center can be changed while the device is already operating as a fixed base. The change is applied right away: the base restarts with the new position without a reboot.
 
 Once the device has been configured, a user enters Base mode by changing the mode in the [System Menu](menu_system.md).
 
@@ -93,7 +97,10 @@ If the device is configured for *Survey-In* base mode, the survey will begin. Th
 
 In *Fixed Base* mode the GNSS receiver will go into Base mode with the defined coordinates and immediately begin outputting RTCM correction data.
 
-On RTK Facet mosaic, the minimum observation time and required initial positional accuracy do not apply. The mosaic-X5 continually refines its base position.
+On RTK Facet mosaic, the Survey-In starts as soon as Base mode is entered: the required initial positional accuracy does not apply. The minimum observation time and the required mean 3D standard deviation do apply, and the mean of the positions observed over that time becomes the base position.
+
+!!! note
+	If the GNSS receiver cannot be put into fixed base mode within **5 minutes**, the device prints *Failed to start fixed base within 300 seconds. Returning to Rover mode*, shows a failure on the display, and returns to Rover mode rather than retrying forever. The most common cause is a receiver that is waiting for a fix before it will accept geodetic coordinates, so check the antenna's view of the sky.
 
 ## NTRIP Server
 
@@ -122,7 +129,9 @@ The RTK device will monitor each NTRIP Server connection and automatically attem
 
 The Caster User PW and Mountpoint PW of each server are shown as `********`. To see them, select **39) Show NTRIP Server passwords** (shown when the NTRIP Server is enabled). The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies `Passwords can only be shown over the USB serial port`.
 
-## Commonly Use Coordinates
+<a id="commonly-use-coordinates"></a>
+
+## Commonly Used Coordinates
 
 <figure markdown>
 ![List of common coordinates](./img/WiFi Config/SparkFun%20RTK%20Base%20Configure%20-%20Commonly%20Used%20Points%20Menu.png)

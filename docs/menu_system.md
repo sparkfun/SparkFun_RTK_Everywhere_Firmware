@@ -75,13 +75,17 @@ System Menu Options serial menu
 </figcaption>
 </figure>
 
-The device can be in Rover, Base, or WiFi Config mode. The selected mode will be entered once the user exits the menu system.
+The current mode is shown at the top of the menu. The selected mode will be entered once the user exits the menu system. Only the modes the device supports are shown.
 
+- Base <b><u>A</u></b>ssist - The device will start a fixed base at the position it is reporting now, without a survey-in. It waits for a fix first, then copies that position into the fixed base coordinates. The position is only as good as that fix, so this is meant for a rover that needs to hand corrections to another unit rather than for survey-grade work. Switching from Rover with an RTK Fix, or from a temporary base after its survey-in, gives the best result.
 - <b><u>B</u></b>ase - The device will reconfigure for base mode. It will begin transmitting corrections over Bluetooth, WiFi (NTRIP Server, TCP, etc), or other (ESP-NOW, external radio if compatible, etc).
 - Base<b><u>C</u></b>aster - The device will reconfigure for base caster mode. It will broadcast a WiFi access point, allow incoming NTRIP Client connections on port 2101. See [BaseCast Mode](menu_base.md#base-cast).
+- <b><u>N</u></b>TP Server - On devices with Ethernet, the device will serve network time. See [NTP](menu_ntp.md).
 - <b><u>R</u></b>over - This is the default mode. The device transmits its NMEA and other messages (if enabled) over Bluetooth. It can receive corrections over Bluetooth (or other transport methods such as NTRIP Client) to achieve RTK Fix.
 - <b><u>W</u></b>eb Config - The device will shut down GNSS operations and serve a configuration web page over WiFi or ethernet.
 - <b><u>S</u></b>hut Down - If supported, the device will immediately shut down.
+
+The mode can also be changed without leaving the menu over the [command line interface](configure_with_cli.md#changing-modes), with `$SPSET,setState`.
 
 ## Settings
 
@@ -92,13 +96,14 @@ System Menu Options serial menu
 </figcaption>
 </figure>
 
-- **a** - On devices that support it, a beeper is used to indicate various system states (system power on/off, tilt compensation in use, etc). This can be disabled if desired.
-- **b** - Change the Bluetooth protocol. By default, the RTK device begins dual broadcasting over Bluetooth Classic SPP (Serial Port Profile) **and** Bluetooth Low-Energy (BLE). The following options are available: *Dual*, *Classic*, *BLE*, or *Off*. Bluetooth v2.0 SPP (Serial Port Profile) is supported by nearly all data collectors and Android tablets. BLE is used for configuration and to be compatible with Apple iOS-based devices. Additionally, the Bluetooth radio can be turned off.
-- **c** - On devices that support it, a device will continue to operate until the battery is exhausted. If desired, a timeout can be entered: If no charging is detected, the device will power off once this amount of time has expired.
+- **a** - Automatically reboot the device after this number of minutes. Disabled by default. This can be helpful for an unattended station.
+- **c** - On devices that support it, a device will continue to operate until the battery is exhausted. If desired, a timeout can be entered: If no charging is detected, the device will power off once this amount of time has expired. 0 to 10080 minutes (one week) is accepted.
 - **d** - Enters the [Debug Software menu](menu_debug_software.md) that is for advanced users.
 - **e** - Controls the printing of local characters (also known as 'echoing').
 - **f** - On devices that support it, show any files on the microSD card (if present).
+- **g** - On devices that support it, a beeper is used to indicate various system states (system power on/off, tilt compensation in use, etc). This can be disabled if desired.
 - **h** - Enters the [Debug Hardware menu](menu_debug_hardware.md) that is for advanced users.
+- **l** - Lists, dumps and CRC-checks the settings files held in the device's internal flash or on the microSD card. For advanced users.
 - **n** - Enters the [Debug Network menu](menu_debug_network.md) that is for advanced users.
 - **o** - Enters the [Configure RTK operation menu](menu_debug_rtk_operation.md) that is for advanced users.
 - **p** - Enters the [Configure periodic print menu](menu_debug_periodic_print.md) that is for advanced users.
@@ -106,6 +111,8 @@ System Menu Options serial menu
 - **u** - Change between metric and Imperial units. This only modifies the units shown on serial status messages and on the display (if available), it does not change NMEA output.
 - **z** - A local timezone in hours, minutes and seconds may be set by pressing 'z'. The timezone values change the RTC clock setting and the file system's timestamps for new files.
 - **~** - If desired, the external button(s) can be disabled to prevent accidental mode changes.
+
+The Bluetooth protocol, the accessory time offset, and the clearing of Bluetooth pairings have moved to the [Radios menu](menu_radios.md#bluetooth-mode).
 
 !!! note
 	Bluetooth SPP cannot operate concurrently with ESP-NOW radio transmissions. Therefore, if you plan to use the ESP-NOW radio system to connect RTK products, the BLE protocol must be used to communicate over Bluetooth to data collectors. Alternatively, ESP-NOW works concurrently with WiFi so connecting to a data collector over WiFi can be used.
@@ -125,6 +132,8 @@ Issuing and confirming a Factory Reset
 </figure>
 
 If a device gets into an unknown state it can be returned to default settings. Press 'r' then 'y' to confirm. Factory Default will erase any user settings and reset the internal receiver to stock settings. If SD is supported, any settings file and commonly used coordinate files on the SD card associated with the current profile will be removed.
+
+A factory reset can also be started over the [command line interface](configure_with_cli.md#receiver-actions) with `$SPEXE,FACTORYRESET*76`. There is no confirmation step, and the device restarts when the reset is complete.
 
 <figure markdown>
 ![Factory Default button](./img/WiFi Config/SparkFun%20RTK%20WiFi%20Factory%20Defaults.png)

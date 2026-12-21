@@ -17,7 +17,7 @@ Which device are you using?
 
 [![RTK Postcard](img/SparkFun_RTK_Postcard_Small.png)](quickstart-postcard.md)
 
-- [RTK Postcard Quick Start](quickstart-evk.md)
+- [RTK Postcard Quick Start](quickstart-postcard.md)
 - [RTK Postcard Hookup Guide](https://docs.sparkfun.com/SparkFun_RTK_Postcard/)
 
 [![RTK Torch](img/SparkFun_RTK_Torch.png)](quickstart-torch.md)

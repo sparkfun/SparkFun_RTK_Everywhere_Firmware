@@ -28,6 +28,22 @@ Configuration from the Display
 
 On devices that have an external display, pressing buttons can navigate through a limited set of menus and options.
 
+## Menu Items
+
+The menu shows the following items, in this order. Only the items the device supports are shown.
+
+| Item | Description |
+|---|---|
+| **Rover** | Switch to [Rover](menu_system.md) mode |
+| **Base** | Switch to [Base](menu_base.md) mode, using the configured survey-in or fixed base setup |
+| **BaseCast** | Switch to [Base Caster](menu_base.md#base-cast) mode |
+| **BaseAssist** | Start a fixed base at the position the device is reporting now |
+| **NTP** | Switch to [NTP Server](menu_ntp.md) mode. Shown on devices with Ethernet |
+| **Config** | Start [Web Config](configure_with_browser.md) |
+| **E-Pair** | Start [ESP-NOW pairing](menu_radios.md#pairing) |
+| *Profile names* | Switch to another [profile](menu_userprofiles.md). Shown only when more than one profile is in use |
+| **Exit** | Close the menu without changing anything |
+
 ## RTK EVK
 
 <figure markdown>

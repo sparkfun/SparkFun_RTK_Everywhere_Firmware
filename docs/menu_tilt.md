@@ -26,10 +26,21 @@ Tilt Compensation menu
 </figcaption>
 </figure>
 
-The Tilt Compensation menu controls how the tilt sensor is configured.
+The tilt sensor is configured from the **Configure Instrument Setup** menu (`t` in the Main menu), together with the pole length and antenna phase center that the compensation depends on.
 
-- **1** - By default, tilt compensation is enabled but can be disabled if desired.
-- **2** - The pole length must be set accurately to enter tilt compensation mode. The default is 1.8 meters.
+- **1) Set Antenna Height (a.k.a. Pole Length)** - The pole length must be set accurately to enter tilt compensation mode. The default is 1.8 meters, and -15 to 15m is accepted.
+- **2) Set Antenna Phase Center** - See [Height of Instrument Calculation](#height-of-instrument-calculation). -200 to 200mm is accepted.
+- **3) Report Tip Altitude** - Subtracts the pole length and the antenna phase center from the altitude the GNSS receiver reports, so the altitude of the pole tip is output even when tilt compensation is not active.
+- **4) Tilt Compensation** - By default, tilt compensation is enabled but can be disabled if desired.
+- **5) Tilt Compensation Minimum Fix** - The lowest fix type that tilt-compensated positions are output for: *RTK Fix*, *RTK Float or PPP* (the default), or *3D Fix*. A lower setting keeps tilt compensation running through brief losses of RTK, at the cost of a less accurate position.
+- **6) Base Motion Guard** - On a tilt-equipped device used as a base, stops the corrections if the device tilts after the base has started, so a knocked tripod does not keep sending corrections from the wrong position. Disabled by default. Enabling it adds **7) Base Motion Threshold**, the number of degrees of tilt allowed before the corrections stop (3.0 degrees by default).
+- **8) Tilt Outage Bridging** - The number of seconds the tilt sensor's own position may bridge a short GNSS outage, reported with GGA fix quality 6 (dead reckoning). 5 seconds by default; 0 turns it off.
+- **9) Heading Output (HDT)** - Adds an NMEA HDT sentence with the tilt sensor's heading after each GGA. Disabled by default.
+
+!!! note
+	The tilt sensor needs GNSS measurements at **5Hz or faster**. While tilt compensation is enabled, a slower [measurement rate](menu_gnss.md#measurement-frequency) is refused by the serial menu, Web Config and the [command line interface](configure_with_cli.md). Turn tilt compensation off to use a slower rate.
+
+The tilt sensor's own firmware is updated over WiFi along with the ESP32 firmware. See [Updating RTK Device Firmware](firmware_update.md#updating-over-wifi).
 
 ## Entering Tilt Compensation Mode
 
@@ -57,7 +68,9 @@ Tilt compensation mode can be entered using the following steps:
 
 ## Height of Instrument Calculation
 
-During tilt compensation, the length of the pole, and the APC (antenna phase center) must be accurately configured. It is recommended to leave the default APC (116.5mm for the RTK Torch) and use a 1.8m length pole. Once tilt is activated, the IMU will automatically adjust the reported location *from* the APC *to* the pole tip.
+During tilt compensation, the length of the pole, and the APC (antenna phase center) must be accurately configured. It is recommended to leave the default APC (129.0mm for the RTK Torch) and use a 1.8m length pole. Once tilt is activated, the IMU will automatically adjust the reported location *from* the APC *to* the pole tip.
+
+The **Combined Height of Instrument** shown at the top of the menu is the pole length plus the antenna phase center, the total height from the pole tip to the antenna phase center.
 
 The pole length is the distance measured from the pole tip (usually on the ground) to where the bottom of the RTK device interfaces with the pole.
 

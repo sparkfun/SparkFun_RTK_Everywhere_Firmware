@@ -19,7 +19,9 @@ Compatibility Icons
 
 </div>
 
-The u-blox ZED-F9P is the GNSS receiver inside the RTK EVK. The RTK EVK also contains the u-blox NEO-D9S for receiving L-Band corrections. The following describes how to update the firmware on the ZED-F9P and NEO-D9S modules.
+The u-blox ZED-F9P is the GNSS receiver inside the RTK EVK. The RTK EVK also contains the u-blox NEO-D9S for receiving L-Band corrections. Neither module can be updated over WiFi; the steps below, over a USB cable, are the only way to change their firmware. The [ESP32 firmware](firmware_update_esp32.md) of the RTK EVK is updated [over WiFi](firmware_update.md#updating-over-wifi).
+
+The following describes how to update the firmware on the ZED-F9P and NEO-D9S modules.
 
 The firmware loaded onto the ZED-F9P and NEO-D9S receivers is written by u-blox and can vary depending on the manufacture date. The RTK Firmware (that runs on the ESP32) is designed to flexibly work with any u-blox firmware. Upgrading the ZED-F9x/NEO-D9S is a good thing to consider but is not crucial to the use of RTK products.
 

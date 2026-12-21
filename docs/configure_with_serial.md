@@ -34,6 +34,9 @@ The Main Menu
 
 To configure an RTK device using serial attach a [USB C cable](https://www.sparkfun.com/products/25630) to the device. Any USB C cable should work. Connect your device to a computer and you should see a Serial port appear. Open this port at 115200bps using your favorite terminal program and press any key to open the Main Menu.
 
+!!! note
+	The USB serial port runs at 115200bps by default and can be set to 921600bps from the [Ports menu](menu_ports.md#usb-serial-baud-rate). The boot messages are always printed at 115200bps, so a device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
+
 ### RTK EVK
 
 <figure markdown>
@@ -105,7 +108,10 @@ Configuring the RTK device is done over the *USB-Enhanced-SERIAL-B CH342* COM po
 
 ## Terminal Window
 
-Open a terminal window at 115200bps; you should see various status messages every second. Press any key to open the configuration menu. Not sure how to use a terminal? Check out our [Serial Terminal Basics](https://learn.sparkfun.com/tutorials/terminal-basics) tutorial.
+Open a terminal window at 115200bps (or 921600bps if the [USB serial baud rate](menu_ports.md#usb-serial-baud-rate) has been changed); you should see various status messages every second. Press any key to open the configuration menu. Not sure how to use a terminal? Check out our [Serial Terminal Basics](https://learn.sparkfun.com/tutorials/terminal-basics) tutorial.
+
+!!! note
+	While *Output GNSS data to USB serial* is enabled, a single key press no longer opens the menu: the port is carrying GNSS data. Send `+++` instead. See [Output GNSS Data over USB](menu_ports.md#output-gnss-data-over-usb).
 
 Note that some Windows terminal programs (e.g. Tera Term) may reboot the RTK device when the terminal connection is closed. You can disconnect the USB cable first to prevent this from happening.
 
@@ -120,7 +126,7 @@ The Main Menu
 Pressing any button will display the Main menu. The Main menu will display the current firmware version and the Bluetooth broadcast name.
 
 !!! note
-	 When powered on, the RTK device will broadcast itself as either *[Platform] Rover-XXXX* or *[Platform] Base-XXXX* depending on which state it is in. The Platform is 'Torch', 'EVK', etc.
+	 When powered on, the RTK device broadcasts as *&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;*, for example *SparkFun EVK-3AF100*. See [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
 
 Pressing '1' or 's' for example, will open those submenus.
 
@@ -164,7 +170,7 @@ Terminal showing System Status
 	- 40.090355193 : Latitude	
 	- -105.184764700 : Longitude	
 	- 1560.56 : Altitude	
-	- 3 : Fix type (0 = no fix, 2 = 2D fix, 3 = 3D fix, 4 = 3D + Dead Reackoning, 5 = Time)	
+	- 3 : Fix type (0 = no fix, 2 = 2D fix, 3 = 3D fix, 4 = 3D + Dead Reckoning, 5 = Time)	
 	- 0 : Carrier solution (0 = No RTK, 1 = RTK Float, 2 = RTK Fix)
 	- 86 : Battery level (% remaining)
 	- *71 : The completion of the sentence and a [CRC](http://engineeringnotes.blogspot.com/2015/02/generate-crc-for-nmea-strings-arduino.html)

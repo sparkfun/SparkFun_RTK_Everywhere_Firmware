@@ -125,7 +125,7 @@ Return to the home screen and open 'World Imagery'. Confirm the device is report
 ArcGIS QuickCapture connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running QuickCapture. Generally, this is an iPhone or iPad operating as a hotspot.
 
 !!! note
-	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md/#hotspot-settings).
+	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md#hotspot-settings).
 
 <figure markdown>
 ![WiFi network setup via Web Config](./img/ArcGIS/SparkFun RTK - ArcGIS WiFi Hotspot Web Config.png)
@@ -245,7 +245,7 @@ ArcGIS Survey123 Home Screen
 ArcGIS Survey123 connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running ArcGIS. Generally, this is an iPhone or iPad.
 
 !!! note
-	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md/#hotspot-settings).
+	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md#hotspot-settings).
 
 <figure markdown>
 ![WiFi network setup via Web Config](./img/ArcGIS/SparkFun RTK - ArcGIS WiFi Hotspot Web Config.png)
@@ -455,7 +455,7 @@ Adding WiFi network to settings
 QField connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running ArcGIS. Generally, this is an iPhone or iPad. In the above image, the device will attempt to connect to *iPhone* (a cell phone hotspot) when WiFi is needed.
 
 !!! note
-	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md/#hotspot-settings).
+	The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see [Hotspot Settings](gis_software_ios.md#hotspot-settings).
 
 <figure markdown>
 ![TCP Server Enabled on port 9000](./img/QField/SparkFun RTK QField - TCP Server.png)

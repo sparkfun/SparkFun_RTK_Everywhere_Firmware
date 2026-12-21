@@ -34,6 +34,8 @@ From this menu, a user can control the output of various NMEA, RTCM, and other m
 Because of the large number of configurations possible, we provide a few common settings:
 
 - Reset to Defaults
+- Reset to PPP Logging
+- Reset to High-rate PPP Logging
 
 RTCM can also be enabled in both Rover and Base modes.
 
@@ -44,6 +46,12 @@ This will turn off all messages and enable the following messages:
 - NMEA-GGA, NMEA-GSA, NMEA-GST, NMEA-GSV, NMEA-RMC
 
 These five NMEA sentences are commonly used with SW Maps for general surveying.
+
+## Reset to PPP Logging
+
+This enables the five default NMEA sentences plus the RTCM observation messages needed for [Post Processed Positioning](accuracy_verification.md), decimated to one set every 30 seconds. This is the setting to use for a multi-hour static log that will be sent to a processing service. The exact message set depends on the GNSS receiver and is listed in the menu option.
+
+**Reset to High-rate PPP Logging** enables the same messages at 1Hz instead of every 30 seconds. The log files are much larger, so this is meant for short sessions and for troubleshooting.
 
 ## Individual Messages
 
