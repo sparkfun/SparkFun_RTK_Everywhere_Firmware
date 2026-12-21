@@ -2,7 +2,7 @@
 
 This section show various options to create your own base station. This is ideal if your Rover will stay within ~20km (12 miles) of the base station.
 
-If setting up a local base setup is too inconvenient, consider using a paid service such as [PointPerfect Flex](using_pointperfect_flex.md)
+If setting up a local base setup is too inconvenient, consider using a paid service from one of the [Commercial Reference Networks](correction_sources.md#commercial-reference-networks).
 
 ## Temporary Bases
 

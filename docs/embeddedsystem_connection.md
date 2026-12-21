@@ -63,7 +63,7 @@ Connect the included [4-pin JST to breadboard cable](https://www.sparkfun.com/pr
 </figcaption>
 </figure>
 
-[Open a terminal](https://learn.sparkfun.com/tutorials/terminal-basics) at 115200bps and you should see NMEA sentences:
+[Open a terminal](https://learn.sparkfun.com/tutorials/terminal-basics) at the baud rate the DATA port is set to - 460800bps on the RTK Postcard and TX2, 230400bps on the other platforms - and you should see NMEA sentences. The rate is shown and can be changed in the [Ports Menu](menu_ports.md#data-port):
 
 <figure markdown>
 ![NMEA output from the RTK Surveyor](./img/Terminal/SparkFun_RTK_Surveyor_-_Data_Output.jpg)
@@ -107,7 +107,7 @@ On devices that support it, external screw terminals provide direct access to th
 </figcaption>
 </figure>
 
-- TX2 : u-blox ZED-F9P UART2 transmit: 3.3V OUTPUT
+- TX2 : u-blox ZED-F9P UART2 transmit: 3.3V OUTPUT (the terminal label, not the TX2 product)
 - RX2 : u-blox ZED-F9P UART2 receive: 3.3V INPUT
 
 Please see the [EVK Hookup Guide](https://docs.sparkfun.com/SparkFun_RTK_EVK/hardware_overview/#zed-f9p-secondary-uart-port) for more details.

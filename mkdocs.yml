@@ -388,10 +388,17 @@ extra_javascript:
 # Excludes README.md files from being built as webpages
 exclude_docs: |
   README.md
+  using_ntrip_on_phone.md
 
 # Pages that are built, but not in the navigation menu
 not_in_nav: |
   index.md
+  intro.md
+  readme.md
+  configure_with_wifi.md
+  permanent_base.md
+  menu_pointperfect.md
+  using_pointperfect_flex.md
 
 # Webpage navigation menu
 nav:
@@ -419,6 +426,7 @@ nav:
       - configure_with_settings_file.md
       - configure_with_ucenter.md
   - Configuration Menus:
+      - serial_menu_overview.md
       - menu_base.md
       - menu_corrections_priorities.md
       - menu_data_logging.md
@@ -427,7 +435,6 @@ nav:
       - menu_gnss.md
       - menu_messages.md
       - menu_ntp.md
-      - menu_pointperfect.md
       - menu_ports.md
       - menu_radios.md
       - menu_system.md
@@ -437,7 +444,13 @@ nav:
       - menu_wifi.md
       - Debug Menus:
         - menu_debug_hardware.md
+        - menu_debug_software.md
+        - menu_debug_network.md
+        - menu_debug_periodic_print.md
+        - menu_debug_rtk_operation.md
   - Hardware:
+      - firmware_update.md
+      - firmware_overview.md
       - Update EVK:
         - firmware_update_esp32.md
         - firmware_update_ublox.md
@@ -462,7 +475,6 @@ nav:
       - correction_sources.md
       - correction_transport.md
       - local_base.md
-      - using_pointperfect_flex.md
       - accuracy_verification.md
   - reference_documents.md
   - contribute.md

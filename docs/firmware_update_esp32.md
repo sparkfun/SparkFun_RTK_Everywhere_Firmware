@@ -35,9 +35,9 @@ RTK Express with firmware v3.0
 During power-on, on devices that have a display, the firmware version will be shown.
 
 <figure markdown>
-![Main Menu showing RTK Everywhere Firmware v1.0](./img/Terminal/SparkFun RTK Everywhere - Main Menu.png)
+![Main Menu showing RTK Everywhere Firmware v3.6](./img/Terminal/SparkFun RTK Everywhere - Main Menu.png)
 <figcaption markdown>
-Main Menu showing RTK Firmware v1.0
+Main Menu showing RTK Everywhere Firmware v3.6
 </figcaption>
 </figure>
 
@@ -54,11 +54,11 @@ The firmware is shown at the top of the WiFi config page.
 
 From time to time SparkFun will release new firmware for the RTK product line to add and improve functionality. For most users, firmware can be upgraded over WiFi using the OTA method.
 
-- [OTA Method](#updating-firmware-over-the-air): Connect over WiFi to SparkFun to download the latest firmware *over-the-air*. This can be done using the serial menu or while in WiFi AP Config Mode. Requires a local WiFi network.
+- [OTA Method](#updating-firmware-over-the-air): Connect over WiFi to SparkFun to download the latest firmware *over-the-air*. This can be done from the serial menu, from Web Config, or over the command line interface. Requires a local WiFi network with internet access.
+- [Local Update Method](configure_with_cli.md#local-firmware-update): A phone app serves the firmware files to the device over the device's own WiFi access point. No internet access is needed, and any version can be installed.
 - [GUI Method](#updating-firmware-using-the-uploader-gui): Use the [Windows, Linux, MacOS or Python GUI](https://github.com/sparkfun/SparkFun_RTK_Firmware_Uploader) and a USB cable. (The Python package has been tested on Raspberry Pi)
-- [SD Method](#updating-firmware-from-the-sd-card): Load the firmware on an SD card, then use a serial terminal with the *Firmware Upgrade* menu
-- [WiFi Method](#updating-firmware-from-wifi): Load the firmware over WiFi when the device is in WiFi AP Config Mode
-- [CLI Method](#updating-firmware-from-cli): Use the command line *batch_program.bat*
+- [SD Method](#updating-firmware-from-the-sd-card): Load the firmware on an SD card, then use a serial terminal with the *Firmware Update* menu
+- [CLI Method](#updating-firmware-from-cli): Use esptool over a USB cable
 
 The OTA method is generally recommended. For more information see [here](#updating-firmware-over-the-air).
 
@@ -90,15 +90,23 @@ Updating the firmware via Firmware serial menu
 </figcaption>
 </figure>
 
-Firmware can be updated in the System Configuration section of the WiFi Config page, or over the [Firmware menu](firmware_overview.md) of the serial interface. This makes checking and upgrading a unit very easy.
+Firmware can be updated from the **Firmware Update** section of the [Web Config](configure_with_browser.md) page, from the [Firmware Update menu](menu_firmware.md) of the serial interface, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). This makes checking and upgrading a unit very easy.
 
-Additionally, users may opt to check for Beta firmware. This is the latest firmware that may have new features and is meant for testing. Beta firmware is not recommended for units deployed into the field as it may not be stable.
+An over-the-air update is not limited to the ESP32. Every [subsystem](firmware_update.md#updating-over-wifi) the device can update over WiFi - the GNSS receiver, the LoRa radio and the tilt sensor, depending on the product - is updated in the same pass, with the ESP32 last. The device restarts when the update is complete, and the settings are kept.
+
+In Web Config, press **Check for Updates**. The page reports *Firmware is up to date* or *New update available!*, and lists the version of each subsystem. Pressing **Begin Update(s)** starts the update and shows a progress bar for each subsystem in turn.
+
+Additionally, users may opt to check for Beta firmware with the *Allow Beta Firmware* option. This is the latest firmware that may have new features and is meant for testing. Beta firmware is not recommended for units deployed into the field as it may not be stable. Changing the option discards the result of the previous check, so the next check runs again with the new choice. A unit running released firmware can move to a release candidate, and back again.
 
 Automatic release firmware update is supported over WiFi. Enabling this feature is done using the serial firmware menu. The polling period is specified in minutes and defaults to once a day. The automatic firmware update only checks for and installs the current SparkFun released firmware versions over top of any:
 
 - Older released versions (continual upgrade)
 - Beta firmware versions (newer or older, restore to released version)
 - Locally built versions (newer or older, restore to released version)
+
+An over-the-air update will not install firmware that is older than what the device is running. To move a device to an older version, use the [local firmware update](configure_with_cli.md#local-firmware-update) or one of the direct methods below.
+
+If the device cannot reach WiFi, the check reports *No internet*. If WiFi connects but the firmware server cannot be reached, it reports *No Server* (*Network or Server not available* in Web Config). *WiFi list is empty* means no WiFi network has been entered in the [WiFi menu](menu_wifi.md).
 
 ## Updating Firmware Using The Uploader GUI
 
@@ -180,37 +188,38 @@ Firmware update taking place
 
 Download the latest binary file located on the [releases page](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/releases) or from the [binaries repo](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries).
 
-The firmware upgrade menu will only display files that have the "RTK_Surveyor_Firmware*.bin" file name format so don't change the file names once loaded onto the SD card. Select the firmware you'd like to load and the system will proceed to load the new firmware, then reboot.
+The firmware update menu will only display files that have the `RTK_Everywhere_Firmware*.bin` file name format so don't change the file names once loaded onto the SD card. They are listed as numbered *Load SD file* options. Select the firmware you'd like to load and the system will proceed to load the new firmware, then reboot.
 
 !!! note
-	The firmware is called `RTK_Surveyor_Firmware_vXX.bin` even though there are various RTK products (Facet, Express, Surveyor, etc). We united the different platforms into one. The [RTK Firmware](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware) runs on all our RTK products.
+	The firmware is called `RTK_Everywhere_Firmware_vX_Y.bin` even though there are various RTK products (EVK, Facet mosaic, Postcard, Torch, TX2). We united the different platforms into one. The [RTK Everywhere Firmware](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware) runs on all of them.
+
+A file can be copied to the microSD card with a card reader, or over WiFi with the [File Manager](configure_with_browser.md#file-manager) in Web Config.
 
 ### Force Firmware Loading
 
-In the rare event that a unit is not staying on long enough for new firmware to be loaded into a COM port, the RTK Firmware (as of version 1.2) has an override function. If a file named *RTK_Surveyor_Firmware_Force.bin* is detected on the SD card at boot that file will be used to overwrite the current firmware, and then be deleted. This update path is generally not recommended. Use the [GUI](#updating-firmware-using-the-uploader-gui) or [WiFi OTA](#updating-firmware-from-wifi) methods as the first resort.
+In the rare event that a unit is not staying on long enough for new firmware to be loaded into a COM port, the firmware has an override function. If a file named `RTK_Everywhere_Firmware_Force.bin` is detected on the SD card at boot that file will be used to overwrite the current firmware, and then be deleted. This update path is generally not recommended. Use the [GUI](#updating-firmware-using-the-uploader-gui) or [OTA](#updating-firmware-over-the-air) methods as the first resort.
 
 ## Updating Firmware From WiFi
 
 <div class="grid cards fill" markdown>
 
-- EVK: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
+- Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
+- Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
+- Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
+- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
-<figure markdown>
-![Advanced system settings](./img/WiFi Config/SparkFun%20RTK%20System%20Config%20Upload%20BIN.png)
-<figcaption markdown>
-</figcaption>
-</figure>
-
 !!! note
-	Firmware versions 1.1 to 1.9 have an issue that severely limits firmware upload over WiFi and is not recommended; use the [GUI](#updating-firmware-using-the-uploader-gui) method instead. Firmware versions v1.10 and beyond support direct firmware updates via WiFi.
+	The *Upload BIN* button has been removed from Web Config. A binary file can no longer be sent to the device from the configuration page.
 
-Firmware may be uploaded to the unit by clicking on 'Upload BIN', selecting the binary such as 'RTK_Surveyor_Firmware_v3_x.bin' and pressing upload. The unit will automatically reset once the firmware upload is complete.
+To load a binary file onto a device, use one of these instead:
+
+- [Updating Firmware Over-The-Air](#updating-firmware-over-the-air), which downloads the firmware itself.
+- The [local firmware update](configure_with_cli.md#local-firmware-update), where a phone app serves the file to the device over the device's own access point. Any version can be installed, newer or older.
+- On devices with a microSD card, copy the file to the card - with a card reader, or over WiFi with the [File Manager](configure_with_browser.md#file-manager) - and load it from the [Firmware Update menu](menu_firmware.md). See [Updating Firmware From the SD Card](#updating-firmware-from-the-sd-card).
+- Over a USB cable with the [Uploader GUI](#updating-firmware-using-the-uploader-gui).
 
 ## Updating Firmware From CLI
 
@@ -224,7 +233,10 @@ Firmware may be uploaded to the unit by clicking on 'Upload BIN', selecting the 
 
 </div>
 
-The command-line interface is also available. You’ll need to download the [RTK Firmware Binaries](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries) repo. This repo contains the binaries but also various supporting tools including esptool.exe and the three binaries required along with the firmware (bootloader, partitions, and app0).
+The command-line interface is also available. The firmware images are in the `soc/esp32` folder of the [RTK Everywhere Firmware Binaries](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries) repo, named `RTK_Everywhere_Firmware_vX_Y.bin`.
+
+!!! note
+	The binaries repo no longer carries `esptool.exe`, `batch_program.bat`, or the three supporting images (bootloader, partitions and app0) that a full erase-and-program needs. The commands below write all four images and are kept for reference; the [Uploader GUI](#updating-firmware-using-the-uploader-gui) is the supported way to program a device over USB.
 
 ### Windows
 

@@ -113,6 +113,25 @@ Example NMEA output over USB
 </figcaption>
 </figure>
 
+## USB Serial Baud Rate
+
+<div class="grid cards fill" markdown>
+
+- EVK: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+
+</div>
+
+The USB serial port runs at **115200bps** by default. It can be set to **921600bps**, which is useful when GNSS data is output over USB at a high measurement rate, or when a large number of messages is enabled. Only these two rates are accepted; a second rate means a user who loses track of the setting has only one other rate to try.
+
+The rate is changed from this menu, or with `usbSerialBaud` over the [command line interface](configure_with_cli.md). It is not in Web Config. The new rate is saved and used as soon as the menu is left, so the terminal program has to be reopened at the new rate to see any further output.
+
+!!! note
+	The boot messages are always printed at 115200bps, whatever the setting. A device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
+
 ## Limit RADIO Port Output to RTCM
 
 Enabling this option will turn off all data output to the RADIO port except for the minimum RTCM messages necessary for RTK work. This is helpful in situations where a telemetry radio is used for connecting a Rover to a Base. Extra NMEA and binary data can tax a radio link and may cause the link to become intermittent or fail.
@@ -121,7 +140,7 @@ Enabling this option will turn off all data output to the RADIO port except for 
 
 Disable this feature to block corrections on the given port.
 
-If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, serial, etc) it can lead to unpredictable outcomes. To avoid this, RTK Everywhere firmware includes a sophisticated 'corrections controller' to give priority to the various sources, discarding any lower priority corrections sources that are detected. See the [Corrections Priority](menu_corrections_priorities.md) section for more information. Because the RTK Everywhere firmware cannot filter out corrections from a serial connection, this option allows a user to disable that correction source that may .
+If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, serial, etc) it can lead to unpredictable outcomes. To avoid this, RTK Everywhere firmware includes a sophisticated 'corrections controller' to give priority to the various sources, discarding any lower priority corrections sources that are detected. See the [Corrections Priority](menu_corrections_priorities.md) section for more information. Because the RTK Everywhere firmware cannot tell which device at the far end of a serial connection sent a given correction, this option lets a user turn off a correction source that would otherwise compete with the one they want.
 
 ## Mux Channel
 
