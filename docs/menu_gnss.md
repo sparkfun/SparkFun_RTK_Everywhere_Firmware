@@ -23,6 +23,16 @@ The SparkFun RTK product line is immensely configurable. The RTK device will, by
 
 The GNSS Configuration menu allows a user to change the report rate, dynamic model, and select which constellations should be used for fix calculations.
 
+Several of these settings are passed straight to the GNSS receiver, so the choices and the defaults differ between products:
+
+| Product | GNSS receiver |
+|---|---|
+| RTK EVK | u-blox ZED-F9P |
+| RTK Facet mosaic | Septentrio mosaic-X5 |
+| RTK Postcard | Quectel LG290P |
+| RTK Torch | Unicore UM980 |
+| TX2 | Quectel LG290P |
+
 <figure markdown>
 
 ![GNSS menu on an RTK Torch](<./img/Terminal/SparkFun RTK Everywhere - GNSS Receiver.png>)
@@ -45,6 +55,8 @@ The default rate depends on the GNSS receiver:
 | RTK Torch | UM980 | 2Hz, raised to 5Hz by tilt compensation |
 | TX2 | LG290P | 2Hz |
 
+The measurement rate is the number of position solutions the receiver produces each second, and every enabled message is sent at that rate. Raising it does not make a single position more accurate; it gives you more of them, and it increases the data sent over Bluetooth linearly. Above about 4Hz a Bluetooth link can become congested and logs can develop gaps, so raise the rate only if your application really consumes the extra fixes - machine guidance and tracking a moving vehicle, for example. For walking a pole between points, the default is plenty.
+
 !!! note
 	When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
 
@@ -55,15 +67,62 @@ The default rate depends on the GNSS receiver:
 
 ## Dynamic Model
 
-The Dynamic Model tells the receiver what sort of motion to expect. The models, and the default, come from the GNSS receiver, so they differ between products:
+The dynamic model tells the receiver how the antenna is expected to move: how fast, how quickly it speeds up or turns, and how much its height changes. The receiver uses this to decide how much to trust each new measurement against where it expects the antenna to be.
 
-| Receiver | Models | Default |
-|---|---|---|
-| ZED-F9P, ZED-X20P | Portable, Stationary, Pedestrian, Automotive, Sea, Airborne 1g, Airborne 2g, Airborne 4g, Wrist | Portable |
-| UM980 | Survey, UAV, Automotive | Survey |
-| LG290P | Normal, Dynamic, Mower, Agriculture | Normal |
+That trade-off is what you will notice in the field. A model built for slow movement smooths the position heavily: it sits very still while you stand on a point, but it lags behind and cuts corners when you move off quickly. A model built for fast movement follows quick changes closely, but lets more noise through, so a pole held still may wander a little. Picking the model that matches how the device actually moves gives the best of both.
 
-It is recommended to leave the model at its default. For more information, please see the list of [reference documents](reference_documents.md) for your platform.
+Most users should leave this at the default. The wrong model rarely stops the device working - it shows up as a position that feels sluggish, or as one that is noisier than it should be.
+
+!!! note
+	On the RTK Facet mosaic, entering **Base** mode sets the receiver to *Static* regardless of the model chosen here, because a base does not move. The chosen model is applied again when the device is reconfigured as a Rover.
+
+### RTK EVK (ZED-F9P)
+
+| Model | What it is for |
+|---|---|
+| **Portable (default)** | General purpose: handheld or pole surveying with moderate movement. The safe choice if none of the others clearly fits. |
+| Stationary | The antenna does not move, such as a fixed monitoring point. Smooths the hardest, so moving the device while this is set gives a position that drags behind. |
+| Pedestrian | Carried by a person walking. Assumes low speed and gentle changes of direction. |
+| Automotive | Cars and trucks. Assumes movement along a road, with limited vertical change. |
+| Sea | Boats and other vessels. Assumes near-constant altitude at sea level. |
+| Airborne 1g | Aircraft and drones making gentle maneuvers. Removes the altitude assumptions of the ground models. |
+| Airborne 2g | Aircraft and drones making moderate maneuvers. |
+| Airborne 4g | Aircraft and drones making aggressive maneuvers. Trusts new measurements most and filters least. |
+| Wrist | Worn on the wrist. Tuned for the short, irregular movements of an arm. |
+
+### RTK Facet mosaic (mosaic-X5)
+
+| Model | What it is for |
+|---|---|
+| Static | The antenna does not move, such as a tripod or a permanent mount. |
+| **Quasistatic (default)** | Slow, occasional movement, such as a survey pole carried between points. |
+| Pedestrian | Carried by a person walking. |
+| Automotive | Cars and trucks. |
+| Race Car | High speed with hard acceleration, braking and cornering. |
+| Heavy Machinery | Construction and farm equipment: slow, but with sudden starts, stops and vibration. |
+| UAV | Drones. |
+| Unlimited | No assumptions about movement. Use when the motion is unknown or mixes several of the above; expect a noisier position in exchange. |
+
+### RTK Postcard and TX2 (LG290P)
+
+| Model | What it is for |
+|---|---|
+| **Normal (default)** | General purpose: handheld or pole surveying, walking, and driving. |
+| Dynamic | Drones and other flying platforms. Allows large and rapid changes in height. |
+| Mower | Robotic lawn mowers: slow, repetitive movement in a small area. |
+| Agriculture | Tractors and farm machinery. |
+
+The LG290P needs firmware v2.01 or newer for the dynamic model to be settable. See [Updating LG290P Firmware](firmware_update_lg290p.md).
+
+### RTK Torch (UM980)
+
+| Model | What it is for |
+|---|---|
+| **Survey (default)** | Surveying: stationary or slow-moving, which is how a pole is used. Smooths heavily for a steady position on a point. |
+| UAV | Drones and other flying platforms, where altitude changes quickly. |
+| Automotive | Cars, trucks and machinery moving along the ground. |
+
+For more information, please see the list of [reference documents](reference_documents.md) for your platform.
 
 ## Min SV Elevation and C/N0
 
@@ -75,11 +134,11 @@ GNSS menu showing Minimum SV Elevation and C/N0
 </figcaption>
 </figure>
 
-A minimum elevation is set in degrees. If a satellite is detected that is below this elevation, it will be *excluded* from any GNSS position calculation.
+These two settings decide which satellites the receiver is allowed to use. Min SV Elevation removes satellites by **where they are in the sky**; Min C/N0 removes them by **how strong their signal is**.
 
-A minimum C/N0 (carrier-to-noise density) is set in dBHz. If a satellite is detected that is below this signal strength, it will be *excluded* from any GNSS position calculation. The setting accepts 0 to 60dBHz. The default comes from the GNSS receiver: **6dBHz** on the ZED-F9P and the mosaic-X5, and **10dBHz** on the UM980 and the LG290P.
+**Min SV Elevation** is set in degrees, accepts 0 to 90, and defaults to 10. Satellites low on the horizon are harder to use: their signals travel a longer path through the atmosphere, and they are more likely to bounce off the ground, buildings or vehicles before reaching the antenna (multipath). Raising the minimum tells the receiver to ignore them, which can make the position steadier and help an RTK fix hold near buildings or trees. The cost is fewer satellites, and set too high the receiver may not have enough to keep a fix, especially where part of the sky is already blocked. Lowering it adds satellites, which helps in wide-open places such as a field or open water. 10 degrees suits most uses; 15 is common in high-multipath areas.
 
-The minimum elevation accepts 0 to 90 degrees and defaults to 10.
+**Min C/N0** (carrier-to-noise density) is set in dBHz and accepts 0 to 60. The default comes from the GNSS receiver: **6dBHz** on the ZED-F9P and mosaic-X5, **10dBHz** on the UM980 and LG290P. A satellite in open sky is typically 35 to 50dBHz. Signals that pass through trees or reflect off nearby buildings arrive weaker and noisier. Raising the minimum makes the receiver ignore those weak signals, which carry more error and are often reflections, so the position can become steadier and an RTK fix can hold in difficult places. As with elevation, the cost is fewer satellites: set it too high under tree cover and the receiver may not have enough to keep a fix. Lowering it keeps a position available under heavy cover, at lower accuracy.
 
 ## Constellations Menu
 
@@ -91,7 +150,9 @@ Enable or disable the constellations used for fixes
 </figcaption>
 </figure>
 
-The GNSS receiver is capable of tracking multiple channels across several constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc). By default, all constellations are used. Some users may want to study, log, or monitor a subset. Disabling a constellation will cause the GNSS receiver to ignore those signals when calculating a location fix.
+The GNSS receiver is capable of tracking multiple channels across several constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc).
+
+All constellations are enabled by default, and most users should leave them that way. More satellites give the receiver more to choose from, which means a faster and steadier fix, especially where part of the sky is blocked. Turning one off never makes the receiver more accurate by itself; it only removes satellites, and you should expect a longer time to first fix and a less reliable RTK fix. The usual reasons to do it anyway are a project or contract that does not permit positions computed from a particular constellation, or testing how a receiver performs without one.
 
 Which constellations the menu offers depends on the GNSS receiver:
 
