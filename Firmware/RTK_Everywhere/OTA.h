@@ -121,6 +121,9 @@ typedef struct _OTA_TARGET
     bool _valid;            // Valid contents
     int _localVersion[5];   // Current firmware version
     int _remoteVersion[5];  // New firmware version
+    char * _failsafeUrl;    // Failsafe file installed before the firmware (mosaic-X5), nullptr if not listed
+    size_t _failsafeBytes;  // Failsafe file size
+    uint32_t _failsafeCrc;  // Failsafe file CRC
 } OTA_TARGET;
 OTA_TARGET otaTarget[OTA_SUBSYSTEM_MAX];
 

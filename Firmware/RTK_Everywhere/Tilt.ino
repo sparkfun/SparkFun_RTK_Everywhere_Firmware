@@ -2598,7 +2598,7 @@ bool im19FirmwareUpdate(const char * subsystem,
 
         // Display the firmware update being attempted
         displayFirmwareStartUpdate(subsystem);
-        otaPrintUpdateStart(subsystem, chip, target);
+        otaPrintUpdateStart(subsystem, chip, target, 0);
 
         // Initialize the UART communicating with the IM19
         im19InitUart();

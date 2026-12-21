@@ -4619,7 +4619,8 @@ bool x20pFirmwareUpdate(const char * subsystem,
                                  target,
                                  subsystemInfo,
                                  buffer,
-                                 packetBytes);
+                                 packetBytes,
+                                 0);
 }
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-

@@ -1029,6 +1029,9 @@ function parseIncoming(msg) {
         else if (id.includes("gettingNewFirmware")) {
             gettingNewFirmware(val);
         }
+        else if (id == "firmwareSecondsLeft") {
+            firmwareSecondsLeft = Number(val);
+        }
         else if (id.includes("espOtaFirmwareStatus")) {
             espOtaFirmwareStatus(val);
         }
@@ -3601,52 +3604,48 @@ function isFirmwareStatusError(statusText) {
     return lower.includes("failed") || lower.includes("not yet supported");
 }
 
-function espOtaFirmwareStatus(percentComplete) {
+// Seconds left in the current firmware update, sent before each percent, -1 when unknown
+var firmwareSecondsLeft = -1;
+
+// Match firmwareUpdateFormatTime() in the firmware
+function formatFirmwareTimeLeft(seconds) {
+    if (seconds < 60)
+        return "less than a minute";
+    const minutes = Math.floor((seconds + 30) / 60);
+    return "about " + minutes + " minute" + (minutes == 1 ? "" : "s");
+}
+
+// Show a percent with the time left, or a status/error string
+function otaFirmwareStatus(msgId, barId, percentComplete) {
     clearTimeout(getNewFirmwareTimeout);
 
     const percentNumber = Number(percentComplete);
     if (Number.isNaN(percentNumber))
-        showMsg('espUpdateFirmwareReadyMsg', percentComplete, isFirmwareStatusError(percentComplete));
+        showMsg(msgId, percentComplete, isFirmwareStatusError(percentComplete));
     else {
-        showMsg('espUpdateFirmwareReadyMsg', percentComplete + "% Complete");
-        ge("espUpdateFirmwareProgressBar").value = percentNumber;
+        var text = percentComplete + "% complete";
+        if ((firmwareSecondsLeft >= 0) && (percentNumber < 100))
+            text += ", " + formatFirmwareTimeLeft(firmwareSecondsLeft) + " left";
+        showMsg(msgId, text);
+        ge(barId).value = percentNumber;
     }
+    firmwareSecondsLeft = -1;
+}
+
+function espOtaFirmwareStatus(percentComplete) {
+    otaFirmwareStatus('espUpdateFirmwareReadyMsg', "espUpdateFirmwareProgressBar", percentComplete);
 }
 
 function gnssOtaFirmwareStatus(percentComplete) {
-    clearTimeout(getNewFirmwareTimeout);
-
-    const percentNumber = Number(percentComplete);
-    if (Number.isNaN(percentNumber))
-        showMsg('gnssFirmwareUpdateReadyMsg', percentComplete, isFirmwareStatusError(percentComplete));
-    else {
-        showMsg('gnssFirmwareUpdateReadyMsg', percentComplete + "% Complete");
-        ge("gnssFirmwareUpdateProgressBar").value = percentNumber;
-    }
+    otaFirmwareStatus('gnssFirmwareUpdateReadyMsg', "gnssFirmwareUpdateProgressBar", percentComplete);
 }
 
 function loraOtaFirmwareStatus(percentComplete) {
-    clearTimeout(getNewFirmwareTimeout);
-
-    const percentNumber = Number(percentComplete);
-    if (Number.isNaN(percentNumber))
-        showMsg('loraFirmwareUpdateReadyMsg', percentComplete, isFirmwareStatusError(percentComplete));
-    else {
-        showMsg('loraFirmwareUpdateReadyMsg', percentComplete + "% Complete");
-        ge("loraFirmwareUpdateProgressBar").value = percentNumber;
-    }
+    otaFirmwareStatus('loraFirmwareUpdateReadyMsg', "loraFirmwareUpdateProgressBar", percentComplete);
 }
 
 function imuOtaFirmwareStatus(percentComplete) {
-    clearTimeout(getNewFirmwareTimeout);
-
-    const percentNumber = Number(percentComplete);
-    if (Number.isNaN(percentNumber))
-        showMsg('imuFirmwareUpdateReadyMsg', percentComplete, isFirmwareStatusError(percentComplete));
-    else {
-        showMsg('imuFirmwareUpdateReadyMsg', percentComplete + "% Complete");
-        ge("imuFirmwareUpdateProgressBar").value = percentNumber;
-    }
+    otaFirmwareStatus('imuFirmwareUpdateReadyMsg', "imuFirmwareUpdateProgressBar", percentComplete);
 }
 
 function firmwareUpdateComplete() {

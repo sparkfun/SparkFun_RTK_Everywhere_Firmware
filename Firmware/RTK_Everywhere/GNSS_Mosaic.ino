@@ -4615,30 +4615,50 @@ bool mosaicOtaUpdate(const char *subsystem,
     if ((newVersion >= MOSAIC_FAILSAFE_NEEDED_FROM) &&
         ((versionsKnown == false) || mosaicVersionOlder(failsafe, mosaicFailsafeMinimum, 3)))
     {
-        // Build the failsafe URL: name.suf -> name-failsafe.suf
-        size_t urlLength = url ? strlen(url) : 0;
-        if ((urlLength < 4) || (strcmp(&url[urlLength - 4], ".suf") != 0))
+        // Use the failsafe line in the CSV file. Without one (local updates, older CSV files), use the
+        // firmware file name with "-failsafe" added: name.suf -> name-failsafe.suf
+        String failsafeUrl;
+        OTA_TARGET failsafeTarget = *target;
+        bool failsafeListed = (target->_failsafeUrl && target->_failsafeBytes);
+        if (failsafeListed)
         {
-            systemPrintf("ERROR: mosaic-X5 firmware URL does not end in .suf: %s\r\n", url ? url : "");
-            return false;
+            failsafeUrl = target->_failsafeUrl;
+            failsafeTarget._fileBytes = target->_failsafeBytes;
+            failsafeTarget._crc = target->_failsafeCrc;
         }
-        String failsafeUrl = String(url).substring(0, urlLength - 4) + "-failsafe.suf";
+        else
+        {
+            size_t urlLength = url ? strlen(url) : 0;
+            if ((urlLength < 4) || (strcmp(&url[urlLength - 4], ".suf") != 0))
+            {
+                systemPrintf("ERROR: mosaic-X5 firmware URL does not end in .suf: %s\r\n", url ? url : "");
+                return false;
+            }
+            failsafeUrl = String(url).substring(0, urlLength - 4) + "-failsafe.suf";
+        }
+        failsafeTarget._url = (char *)failsafeUrl.c_str();
 
         systemPrintf("mosaic-X5 %d.%d needs failsafe %d.%d.%d or newer, installing %s first\r\n",
                      target->_remoteVersion[0], target->_remoteVersion[1], mosaicFailsafeMinimum[0],
                      mosaicFailsafeMinimum[1], mosaicFailsafeMinimum[2], failsafeUrl.c_str());
 
-        // The CSV file lists only the firmware file: get the failsafe file size and CRC from the server
-        OTA_TARGET failsafeTarget = *target;
-        failsafeTarget._url = (char *)failsafeUrl.c_str();
-        if (otaComputeCrc(failsafeTarget._url, failsafeTarget._fileBytes, failsafeTarget._crc, buffer,
-                          packetBytes) == false)
+        // Without a CSV line, download the failsafe file once to get its size and CRC
+        if ((failsafeListed == false) &&
+            (otaComputeCrc(failsafeTarget._url, failsafeTarget._fileBytes, failsafeTarget._crc, buffer,
+                           packetBytes) == false))
         {
             systemPrintln("ERROR: mosaic-X5 failsafe file not available");
             return false;
         }
+
+        // The time left includes the pause and the firmware that follow the failsafe
+        uint32_t laterSeconds = firmwareUpdateEstimateSeconds(chip, target->_fileBytes);
+        if (laterSeconds != FIRMWARE_UPDATE_TIME_UNKNOWN)
+            laterSeconds += MOSAIC_RESTART_SETTLE_MSEC / 1000;
+        else
+            laterSeconds = 0;
         if (otaFirmwareUpdate(subsystem, chip, failsafeTarget._url, &failsafeTarget, subsystemInfo, buffer,
-                              packetBytes) == false)
+                              packetBytes, laterSeconds) == false)
             return false;
 
         if ((mosaicReadVersions(*serialPort, firmware, failsafe) == false) ||
@@ -4660,7 +4680,7 @@ bool mosaicOtaUpdate(const char *subsystem,
             systemPrintf("Waiting %d seconds for the mosaic-X5 to finish starting\r\n", MOSAIC_RESTART_SETTLE_MSEC / 1000);
             delay(MOSAIC_RESTART_SETTLE_MSEC);
         }
-        installed = otaFirmwareUpdate(subsystem, chip, url, target, subsystemInfo, buffer, packetBytes);
+        installed = otaFirmwareUpdate(subsystem, chip, url, target, subsystemInfo, buffer, packetBytes, 0);
     }
     if (installed == false)
         return false;

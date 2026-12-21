@@ -542,9 +542,9 @@ Sending `UPDATEAP` again returns the same SSID and password. Only one device (th
 Poll the status until it reports `AP_READY`, then join the network from the phone:
 
 	$SPGET,updateStatus*5C<CR><LF>
-	$SPGET,updateStatus,"AP_READY,,0,"*69<CR><LF>
+	$SPGET,updateStatus,"AP_READY,,0,,-1"*59<CR><LF>
 
-The status is `state,subsystem,percent,message`:
+The status is `state,subsystem,percent,message,seconds left`. While updating, **seconds left** estimates the time to finish the current subsystem; it is `-1` when unknown or not updating. It is an estimate: show it rounded, such as "about 4 minutes left".
 
 | State | Meaning |
 |-------|---------|
@@ -573,6 +573,7 @@ Serve each file over HTTP from the phone, then send one command per subsystem:
 * **subsystem** and **chip** must match `subsystemVersions`. A mismatched chip is refused, for example `$SPEXE,UPDATEFILE,ERROR,Device has LG290P*1A`.
 * **url** must be `http://` and use the phone's address on the device's access point.
 * **file bytes** and **CRC32** (the CRC-32 of the whole file, in decimal or `0x` hex) are checked during the download. Both are listed in the firmware manifest in the binaries repository.
+* **mosaic-X5 4.16 and later** need receiver failsafe 20.0.6 or newer. When the receiver has an older failsafe, the device first downloads the failsafe file from the same address with `-failsafe` added to the name (for `mosaic-X5-4.16.0.suf`, `mosaic-X5-4.16.0-failsafe.suf`), so serve both files. The failsafe adds about 4 minutes.
 
 Files stay queued until the update finishes or is canceled; sending a subsystem again replaces its file.
 
@@ -583,11 +584,11 @@ Files stay queued until the update finishes or is canceled; sending a subsystem 
 
 The phone must be connected to the access point. Keep polling `updateStatus`:
 
-	$SPGET,updateStatus,"UPDATING,GNSS,47,"*42<CR><LF>
+	$SPGET,updateStatus,"UPDATING,GNSS,47,,214"*59<CR><LF>
 
 The ESP32 is always programmed last. When every file succeeds, the status shows `COMPLETE` and the device reboots, which drops the Bluetooth connection. Reconnect and check `subsystemVersions`. If a file fails, the status shows `FAILED` with the subsystem:
 
-	$SPGET,updateStatus,"FAILED,GNSS,12,Update failed"*47<CR><LF>
+	$SPGET,updateStatus,"FAILED,GNSS,12,Update failed,-1"*77<CR><LF>
 
 ### Canceling
 
