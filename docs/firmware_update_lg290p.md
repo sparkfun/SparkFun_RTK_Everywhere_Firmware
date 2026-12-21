@@ -16,12 +16,11 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
 
-The LG290P is the GNSS receiver used on the RTK Postcard and TX2.
+The LG290P is the GNSS receiver used on the RTK Postcard.
 
 !!! tip "Update Over WiFi Instead"
 	The LG290P is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). No cable or extra software is needed. Use the steps below to install a specific version, or to recover a receiver whose firmware was left incomplete by a failed update.
@@ -33,7 +32,6 @@ The following describes how to update the firmware on the LG290P directly, using
 3. Open QGNSS and connect to your device by, selecting **LG290P(03)** from the drop-down menu for Model and selecting the COM port of the CH342 based on the device *(as listed below)*. Then, set the baud rate to **460800** and press 'OK'.
 
 	- Postcard: **Port B**
-	- TX2: **Port A**
 
 	<figure markdown>
 	![Select the COM port and baud rate](./img/QGNSS/SparkFun RTK Postcard - Port Settings.png)
@@ -74,7 +72,7 @@ The following describes how to update the firmware on the LG290P directly, using
 	</figure>
 
 	!!! tip
-		For the TX2, we recommend users relocate the **Firmware Update** window as close to the reboot button as possible. In our experience, the start button must be pressed immediately after pressing the reboot button; otherwise the process fails.
+		Relocate the **Firmware Update** window as close to the reboot button as possible. In our experience, the start button must be pressed immediately after pressing the reboot button; otherwise the process fails.
 
 7. Press the start arrow in the **Firmware Update** window immediately after clicking the reboot button.
 
