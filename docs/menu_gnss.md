@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -31,7 +30,6 @@ Several of these settings are passed straight to the GNSS receiver, so the choic
 | RTK Facet mosaic | Septentrio mosaic-X5 |
 | RTK Postcard | Quectel LG290P |
 | RTK Torch | Unicore UM980 |
-| TX2 | Quectel LG290P |
 
 <figure markdown>
 
@@ -53,7 +51,6 @@ The default rate depends on the GNSS receiver:
 | RTK Facet mosaic | mosaic-X5 | 4Hz |
 | RTK Postcard | LG290P | 2Hz |
 | RTK Torch | UM980 | 2Hz, raised to 5Hz by tilt compensation |
-| TX2 | LG290P | 2Hz |
 
 The measurement rate is the number of position solutions the receiver produces each second, and every enabled message is sent at that rate. Raising it does not make a single position more accurate; it gives you more of them, and it increases the data sent over Bluetooth linearly. Above about 4Hz a Bluetooth link can become congested and logs can develop gaps, so raise the rate only if your application really consumes the extra fixes - machine guidance and tracking a moving vehicle, for example. For walking a pole between points, the default is plenty.
 
@@ -103,7 +100,7 @@ Most users should leave this at the default. The wrong model rarely stops the de
 | UAV | Drones. |
 | Unlimited | No assumptions about movement. Use when the motion is unknown or mixes several of the above; expect a noisier position in exchange. |
 
-### RTK Postcard and TX2 (LG290P)
+### RTK Postcard (LG290P)
 
 | Model | What it is for |
 |---|---|
@@ -169,7 +166,7 @@ Constellations and signals the GNSS receiver does not support cannot be turned o
 
 ### PPP Settings
 
-On the RTK Postcard and the TX2, with LG290P firmware v2.01 or newer, the Constellations menu also carries the settings for the free [PPP correction services](correction_sources.md#galileo-has):
+On the RTK Postcard, with LG290P firmware v2.01 or newer, the Constellations menu also carries the settings for the free [PPP correction services](correction_sources.md#galileo-has):
 
 - **PPP Mode** - *HAS* (Galileo High Accuracy Service, the default), *B2B* (the BeiDou B2b service), *Auto* (the receiver chooses), or *Disabled*.
 - **PPP Datum** - The reference frame the PPP position is reported in: *WGS84* (the default), *PPP Original*, or *CGCS2000*.
@@ -218,7 +215,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
 - Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -238,7 +234,7 @@ On the RTK Facet mosaic, the mosaic-X5 supports multipath mitigation. However, t
 
 Some receivers have settings that no other receiver has. Where they exist, option **16) GNSS-Specific Configuration** opens a submenu for them.
 
-- **LG290P** (RTK Postcard, TX2) - *RTK Differential Age* (the oldest corrections, in seconds, the receiver will use), *RTK Differential Source Type* (Auto, Normal or Wide Lane) and *RTK Reliability Level* (Very relaxed to Very strict). The LG290P needs firmware newer than v1.05 for these; on older firmware the menu says so instead. See [Updating LG290P Firmware](firmware_update_lg290p.md).
+- **LG290P** (RTK Postcard) - *RTK Differential Age* (the oldest corrections, in seconds, the receiver will use), *RTK Differential Source Type* (Auto, Normal or Wide Lane) and *RTK Reliability Level* (Very relaxed to Very strict). The LG290P needs firmware newer than v1.05 for these; on older firmware the menu says so instead. See [Updating LG290P Firmware](firmware_update_lg290p.md).
 - **UM980** (RTK Torch) - *Subtract geoidal separation from Fixed Base LLH coords*. Turn this on when the altitude of a fixed base is entered as a height above mean sea level rather than above the ellipsoid.
 
 ## Geoid Separation

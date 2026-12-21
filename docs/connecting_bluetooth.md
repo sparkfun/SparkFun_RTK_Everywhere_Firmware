@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -35,7 +34,6 @@ The device broadcasts as **&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;**, for 
 | RTK Facet mosaic | `SparkPNT Facet X5-XXXX02` |
 | RTK Torch | `SparkPNT Torch-XXXX03` |
 | RTK Postcard | `SparkFun Postcard-XXXX05` |
-| TX2 | `SparkPNT TX2-XXXX07` |
 
 The name does not change with the operating mode. Older firmware included *Rover* or *Base* in the name, so screenshots in this manual may still show that form.
 

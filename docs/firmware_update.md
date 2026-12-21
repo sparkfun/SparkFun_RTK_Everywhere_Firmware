@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -39,7 +38,6 @@ These subsystems can be updated over WiFi:
 | RTK Facet mosaic | Yes | Yes (mosaic-X5) | - | - |
 | RTK Postcard | Yes | Yes (LG290P) | - | - |
 | RTK Torch | Yes | No (UM980, see [UM980](firmware_update_um980.md)) | Yes (STM32WL) | Yes (IM19) |
-| TX2 | Yes | Yes (LG290P) | - | - |
 
 An update over WiFi only installs firmware that is newer than what is on the device. To install an older version, use the direct methods below or the [local firmware update](configure_with_cli.md#local-firmware-update).
 
@@ -71,8 +69,3 @@ Each subsystem can also be programmed directly, over USB and with the vendor's t
 - [Updating ESP32 Firmware](./firmware_update_esp32.md)
 - [Updating UM980 Firmware](./firmware_update_um980.md)
 - [Updating STM32 Firmware](./firmware_update_stm32.md)
-
-### TX2
-
-- [Updating ESP32 Firmware](./firmware_update_esp32.md)
-- [Updating LG290P Firmware](./firmware_update_lg290p.md)

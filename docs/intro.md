@@ -25,8 +25,5 @@ Which device are you using?
 - [RTK Torch Quick Start](quickstart-torch.md)
 - [RTK Torch Hookup Guide](https://docs.sparkfun.com/SparkFun_RTK_Torch/)
 
-[![TX2](img/SparkPNT_TX2.png)](https://docs.sparkpnt.com/TX2/general/quickstart)
-
-- [TX2 Quickstart](https://docs.sparkpnt.com/TX2/general/quickstart)
-- [TX2 Product Manual](https://docs.sparkpnt.com/TX2/)
+Using a SparkPNT TX2? It has its own manual: [TX2 Quickstart](https://docs.sparkpnt.com/TX2/general/quickstart) and [TX2 Product Manual](https://docs.sparkpnt.com/TX2/).
 

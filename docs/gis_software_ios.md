@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -23,7 +22,7 @@ There are a variety of 3rd party apps available for GIS and surveying for [Andro
 
 ## ArcGIS Field Maps
 
-Currently, ArcGIS Field Maps only works with MFi certified SparkPNT devices. As of writing, the TX2 is MFi certified.
+Currently, ArcGIS Field Maps only works with MFi certified devices. None of the products in this manual are MFi certified. The SparkPNT TX2 is; see the [TX2 Product Manual](https://docs.sparkpnt.com/TX2/) if you need Field Maps.
 
 ArcGIS Field Maps does not have a built-in NTRIP Client so to get corrections into the SparkPNT device we will use SW Maps over BLE. Install [SW Maps](https://apps.apple.com/us/app/sw-maps/id6444248083) from the app store.
 
@@ -98,7 +97,7 @@ Above, select the SparkFun Electronics provider type.
 ![Entering antenna height](./img/FieldMaps/SparkFun RTK iOS Field Maps - Antenna Height.png)
 </figure>
 
-On this step, take your time entering the antenna height information. This value, in meters, is the combined value of the **pole length** that will be used (1.8m is common) plus the **antenna phase center** (APC) of the RTK device. Above, the SparkPNT TX2 is shown: 1.8m pole + 129mm APC = 1.929m. If your antenna height is entered incorrectly, the vertical component of your location recordings will be inaccurate. Click Done once complete.
+On this step, take your time entering the antenna height information. This value, in meters, is the combined value of the **pole length** that will be used (1.8m is common) plus the **antenna phase center** (APC) of the RTK device. Above, an RTK Torch is shown: 1.8m pole + 129mm APC = 1.929m. If your antenna height is entered incorrectly, the vertical component of your location recordings will be inaccurate. Click Done once complete.
 
 <figure markdown>
 ![Select SparkFun as the provider](./img/FieldMaps/SparkFun RTK iOS Field Maps - Select Provider.png)

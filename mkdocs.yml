@@ -394,6 +394,7 @@ exclude_docs: |
 not_in_nav: |
   index.md
   intro.md
+  quickstart-tx2.md
   readme.md
   configure_with_wifi.md
   permanent_base.md
@@ -408,7 +409,6 @@ nav:
     - quickstart-facet-mosaic.md
     - quickstart-postcard.md
     - quickstart-torch.md
-    - quickstart-tx2.md
   - connecting_bluetooth.md
   - GIS Software:
       - gis_software_android.md

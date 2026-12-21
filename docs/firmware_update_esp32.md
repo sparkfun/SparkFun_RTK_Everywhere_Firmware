@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
-- TX2: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
 
 </div>
 
@@ -72,7 +71,6 @@ Remember, all SparkFun RTK devices are open source hardware meaning you have tot
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -116,7 +114,6 @@ If the device cannot reach WiFi, the check reports *No internet*. If WiFi connec
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -173,7 +170,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
@@ -191,7 +187,7 @@ Download the latest binary file located on the [releases page](https://github.co
 The firmware update menu will only display files that have the `RTK_Everywhere_Firmware*.bin` file name format so don't change the file names once loaded onto the SD card. They are listed as numbered *Load SD file* options. Select the firmware you'd like to load and the system will proceed to load the new firmware, then reboot.
 
 !!! note
-	The firmware is called `RTK_Everywhere_Firmware_vX_Y.bin` even though there are various RTK products (EVK, Facet mosaic, Postcard, Torch, TX2). We united the different platforms into one. The [RTK Everywhere Firmware](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware) runs on all of them.
+	The firmware is called `RTK_Everywhere_Firmware_vX_Y.bin` even though there are various RTK products (EVK, Facet mosaic, Postcard, Torch). We united the different platforms into one. The [RTK Everywhere Firmware](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware) runs on all of them.
 
 A file can be copied to the microSD card with a card reader, or over WiFi with the [File Manager](configure_with_browser.md#file-manager) in Web Config.
 
@@ -207,7 +203,6 @@ In the rare event that a unit is not staying on long enough for new firmware to 
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
@@ -229,7 +224,6 @@ To load a binary file onto a device, use one of these instead:
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 

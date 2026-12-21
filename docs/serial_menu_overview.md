@@ -98,7 +98,7 @@ Enabling the NTRIP Server adds the settings of up to four casters, followed by
 
 ## Configure Ports
 
-On the RTK Torch and TX2:
+On the RTK Torch:
 
 `1) Output GNSS data to USB serial: Disabled`<br>
 `2) Set USB serial baud rate: 115200 bps`<br>
@@ -322,7 +322,7 @@ them.
 
 Option `13` depends on the GNSS receiver: `UM980 direct connect for firmware
 upgrade` on the RTK Torch, `LG290P reset for firmware update` on the RTK
-Postcard and TX2, and `GNSS direct connect for firmware update` elsewhere.
+Postcard, and `GNSS direct connect for firmware update` elsewhere.
 Options `17`, `26` and `27` are shown on devices with a LoRa radio, `28` on
 devices with a tilt sensor, and `29` on devices with a beeper.
 

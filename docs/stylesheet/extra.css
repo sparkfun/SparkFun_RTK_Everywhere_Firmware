@@ -613,3 +613,14 @@
 	  overflow: hidden;
 	} */
 }
+
+
+/* ================================================================================== */
+/* Tables                                                                             */
+/* ================================================================================== */
+
+/* Material renders tables at .64rem, noticeably smaller than the .8rem body text.
+   Match the body size so table content is as readable as the prose around it. */
+.md-typeset table:not([class]) {
+  font-size: .8rem;
+}
