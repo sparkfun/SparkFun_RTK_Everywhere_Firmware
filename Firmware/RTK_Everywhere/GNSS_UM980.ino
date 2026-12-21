@@ -2717,6 +2717,7 @@ void um980BeginFirmwareUpdate()
     systemPrintln("The upgrade takes around 6 minutes to complete");
     systemPrintf("Press the %s button to return to normal operation\r\n",
                  present.button_mode ? "mode" : "power");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
     systemFlush();
 
     // Make sure ESP-UART is connected to UM980
@@ -2749,6 +2750,7 @@ void um980BeginFirmwareUpdate()
         {
             byte incoming = Serial.read();
             serialGNSS->write(incoming);
+            directConnectCheckExit(incoming);
 
             // Detect bootload sequence
             if (inBootMode == false && incoming == 'T')

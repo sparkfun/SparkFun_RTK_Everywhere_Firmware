@@ -63,3 +63,5 @@ From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu
 - r - Reset the device.
 
 Options 17, 26 and 27 are shown on devices with a LoRa radio, 28 on devices with a tilt sensor, and 29 on devices with a beeper.
+
+Options 13, 17, 26, 27 and 28 put the device in a direct connect (passthrough) mode, which survives a power cycle. To leave it, press the power (or mode) button, or send `~RTKEXIT~` from a terminal connected to the USB console port at the baud rate the mode prints. Either way the device leaves the mode and restarts.

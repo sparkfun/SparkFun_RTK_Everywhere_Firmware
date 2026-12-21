@@ -3007,3 +3007,31 @@ void processRTCMMessage(SEMP_PARSE_STATE *parse, uint16_t type)
         newARPAvailable = true;
     }
 }
+
+//----------------------------------------
+// Check a byte received on the USB console during a direct connect (passthrough) mode. When the bytes
+// complete DIRECT_CONNECT_EXIT_SEQUENCE, end the mode the same way the button does: the direct connect
+// loop then removes its file and restarts the system. Returns true when the mode is ending.
+//----------------------------------------
+bool directConnectCheckExit(uint8_t data)
+{
+    static const char sequence[] = DIRECT_CONNECT_EXIT_SEQUENCE;
+    static uint8_t matched;
+
+    // The first character appears only at the start and the end of the sequence, so on a mismatch the
+    // match can only restart at that character
+    if (data == (uint8_t)sequence[matched])
+        matched++;
+    else
+        matched = (data == (uint8_t)sequence[0]) ? 1 : 0;
+
+    if (sequence[matched])
+        return false;
+    matched = 0;
+
+    systemPrintln();
+    systemPrintln("Exit sequence received. Exiting direct connection (passthrough) mode");
+    systemFlush(); // Complete prints
+    task.endDirectConnectMode = true;
+    return true;
+}

@@ -635,6 +635,7 @@ void loraBeginFirmwareUpdate()
     systemPrintln("Use 'STM32CubeProgrammer' to update the firmware:");
     systemPrintln("Baudrate: 57600bps. Parity: None. RTS/DTR: High");
     systemPrintln("Press the power button to return to normal operation");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
 
     systemFlush(); // Complete prints
 
@@ -675,7 +676,9 @@ void loraBeginFirmwareUpdate()
     {
         if (Serial.available()) // Note: use if, not while
         {
-            serialGNSS->write(Serial.read());
+            uint8_t data = Serial.read();
+            serialGNSS->write(data);
+            directConnectCheckExit(data);
         }
 
         if (serialGNSS->available()) // Note: use if, not while
@@ -1155,6 +1158,7 @@ void loraRxDirectConnect()
     systemPrintln("Entering LoRa RX direct connect for radio RX testing");
     // systemPrintf("Press the %s button or hit any key to return to normal operation\r\n",
     systemPrintf("Press the %s button to return to normal operation\r\n", present.button_mode ? "mode" : "power");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
     systemFlush();
 
     while (Serial.available())
@@ -1227,10 +1231,9 @@ void loraRxDirectConnectTorch()
         if (task.endDirectConnectMode)
             break; // Break on button push
 
-        // Uncomment the next two lines to allow a key press to end the direct connection
-        // But, be aware that closing Tera Term will then close the connection too
-        // if (Serial.available())
-        //    break;
+        // Only the exit sequence ends the direct connection, so closing the terminal does not
+        if (Serial.available() && directConnectCheckExit(Serial.read()))
+            break;
     }
 }
 
@@ -1286,10 +1289,9 @@ void loraRxDirectConnectFacetFP()
         if (task.endDirectConnectMode)
             break; // Break on button push
 
-        // Uncomment the next two lines to allow a key press to end the direct connection
-        // But, be aware that closing Tera Term will then close the connection too
-        // if (Serial.available())
-        //    break;
+        // Only the exit sequence ends the direct connection, so closing the terminal does not
+        if (Serial.available() && directConnectCheckExit(Serial.read()))
+            break;
     }
 }
 
@@ -1309,6 +1311,7 @@ void loraTxDirectConnect()
     systemPrintln("Entering dedicated LoRa TX mode for radio link testing");
     // systemPrintf("Press the %s button or hit any key to return to normal operation\r\n",
     systemPrintf("Press the %s button to return to normal operation\r\n", present.button_mode ? "mode" : "power");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
     systemFlush();
 
     while (Serial.available())
@@ -1398,10 +1401,9 @@ void loraTxDirectConnectTorch()
         if (task.endDirectConnectMode)
             break; // Break on button push
 
-        // Uncomment the next two lines to allow a key press to end the test
-        // But, be aware that closing Tera Term will end the test too
-        // if (Serial.available())
-        //    break;
+        // Only the exit sequence ends the test, so closing the terminal does not
+        if (Serial.available() && directConnectCheckExit(Serial.read()))
+            break;
     }
 }
 
@@ -1470,10 +1472,9 @@ void loraTxDirectConnectFacetFP()
         if (task.endDirectConnectMode)
             break; // Break on button push
 
-        // Uncomment the next two lines to allow a key press to end the test
-        // But, be aware that closing Tera Term will end the test too
-        // if (Serial.available())
-        //    break;
+        // Only the exit sequence ends the test, so closing the terminal does not
+        if (Serial.available() && directConnectCheckExit(Serial.read()))
+            break;
     }
 }
 
