@@ -11,6 +11,19 @@ volatile bool gpioChanged = false; // Set by gpioExpanderISR
 static uint32_t firmwareUpdateBytesToProcess;
 static uint32_t firmwareUpdateBytesProcessed;
 static uint8_t firmwareUpdateLastPercent;
+static uint32_t firmwareUpdateRateStartMsec;  // Time of the first progress report, zero before it
+static uint32_t firmwareUpdateRateStartBytes; // Bytes processed at the first progress report
+static uint32_t firmwareUpdateLaterSeconds;   // Expected time of the update steps after this file
+static uint32_t firmwareUpdateSecondsLeft = FIRMWARE_UPDATE_TIME_UNKNOWN;
+
+// Update rates measured on the bench over WiFi. Used for the starting estimate and until the
+// rate of this update is known.
+static const FIRMWARE_UPDATE_RATE firmwareUpdateRates[] = {
+    {"ESP32", 70000, 5},
+    {"Mosaic-X5", 95000, 25},
+};
+
+#define FIRMWARE_UPDATE_RATE_SETTLE_MSEC 10000 // Measure this long before trusting the rate of this update
 
 static uint32_t lastHeapReport;      // Report heap every 1s if option enabled
 
@@ -28,6 +41,114 @@ void firmwareUpdateProgressReset(size_t fileBytes)
     firmwareUpdateBytesToProcess = fileBytes;
     firmwareUpdateBytesProcessed = 0;
     firmwareUpdateLastPercent = 0;
+    firmwareUpdateRateStartMsec = 0;
+}
+
+//----------------------------------------
+// Expected time of the steps that follow the current file, such as the mosaic-X5 firmware after
+// its failsafe. Included in the time left. Set to zero when the current file is the last step.
+//----------------------------------------
+void firmwareUpdateSetLaterSeconds(uint32_t seconds)
+{
+    firmwareUpdateLaterSeconds = seconds;
+}
+
+//----------------------------------------
+// Bench rate entry for a chip, nullptr when there is none
+//----------------------------------------
+static const FIRMWARE_UPDATE_RATE *firmwareUpdateGetRate(const char *chip)
+{
+    if (chip)
+        for (int index = 0; index < (int)(sizeof(firmwareUpdateRates) / sizeof(firmwareUpdateRates[0])); index++)
+            if (strcmp(chip, firmwareUpdateRates[index].chip) == 0)
+                return &firmwareUpdateRates[index];
+    return nullptr;
+}
+
+//----------------------------------------
+// Expected seconds to update a chip with a file of this size, FIRMWARE_UPDATE_TIME_UNKNOWN when
+// there is no bench rate for the chip
+//----------------------------------------
+uint32_t firmwareUpdateEstimateSeconds(const char *chip, size_t fileBytes)
+{
+    const FIRMWARE_UPDATE_RATE *rate = firmwareUpdateGetRate(chip);
+    if (rate == nullptr)
+        return FIRMWARE_UPDATE_TIME_UNKNOWN;
+    return (fileBytes / rate->bytesPerSecond) + rate->finishSeconds;
+}
+
+//----------------------------------------
+// Latest estimate of the seconds left, FIRMWARE_UPDATE_TIME_UNKNOWN when unknown
+//----------------------------------------
+uint32_t firmwareUpdateGetSecondsLeft()
+{
+    return firmwareUpdateSecondsLeft;
+}
+
+//----------------------------------------
+// Set the seconds left before the first progress report, such as at the start of an update
+//----------------------------------------
+void firmwareUpdateSetSecondsLeft(uint32_t seconds)
+{
+    firmwareUpdateSecondsLeft = seconds;
+}
+
+//----------------------------------------
+// Format an estimate: "less than a minute", "about 1 minute", "about 9 minutes"
+//----------------------------------------
+void firmwareUpdateFormatTime(uint32_t seconds, char *buffer, size_t bufferBytes)
+{
+    uint32_t minutes = (seconds + 30) / 60;
+    if (seconds < 60)
+        snprintf(buffer, bufferBytes, "less than a minute");
+    else
+        snprintf(buffer, bufferBytes, "about %d minute%s", (int)minutes, (minutes == 1) ? "" : "s");
+}
+
+//----------------------------------------
+// Web Config status ID for a subsystem, nullptr if unknown
+//----------------------------------------
+const char *firmwareUpdateWebsocketId(const char *subsystem)
+{
+    if (strcmp(subsystem, "SOC") == 0)
+        return "espOtaFirmwareStatus";
+    if (strcmp(subsystem, "GNSS") == 0)
+        return "gnssOtaFirmwareStatus";
+    if (strcmp(subsystem, "LoRa") == 0)
+        return "loraOtaFirmwareStatus";
+    if (strcmp(subsystem, "IMU") == 0)
+        return "imuOtaFirmwareStatus";
+    return nullptr;
+}
+
+//----------------------------------------
+// Update the estimate of the seconds left in this subsystem's update
+//----------------------------------------
+static void firmwareUpdateComputeSecondsLeft(const char *chip)
+{
+    uint32_t bytesLeft = (firmwareUpdateBytesProcessed < firmwareUpdateBytesToProcess)
+                             ? firmwareUpdateBytesToProcess - firmwareUpdateBytesProcessed
+                             : 0;
+    uint32_t measuredMsec = millis() - firmwareUpdateRateStartMsec;
+    uint32_t measuredBytes = firmwareUpdateBytesProcessed - firmwareUpdateRateStartBytes;
+    const FIRMWARE_UPDATE_RATE *rate = firmwareUpdateGetRate(chip);
+    uint32_t seconds;
+
+    if ((measuredMsec >= FIRMWARE_UPDATE_RATE_SETTLE_MSEC) && measuredBytes)
+    {
+        // Rate of this update
+        seconds = (uint32_t)(((uint64_t)bytesLeft * measuredMsec) / measuredBytes / 1000);
+        if (rate)
+            seconds += rate->finishSeconds;
+    }
+    else if (rate)
+        seconds = firmwareUpdateEstimateSeconds(chip, bytesLeft);
+    else
+    {
+        firmwareUpdateSecondsLeft = FIRMWARE_UPDATE_TIME_UNKNOWN;
+        return;
+    }
+    firmwareUpdateSecondsLeft = seconds + firmwareUpdateLaterSeconds;
 }
 
 //----------------------------------------
@@ -55,6 +176,15 @@ void firmwareUpdateProgressCallback(const char * subsystem,
 
     firmwareUpdateBytesProcessed += bytesProcessed;
 
+    // Measure the rate from the first report, the time before it is spent connecting
+    if (firmwareUpdateRateStartMsec == 0)
+    {
+        firmwareUpdateRateStartMsec = millis();
+        if (firmwareUpdateRateStartMsec == 0)
+            firmwareUpdateRateStartMsec = 1;
+        firmwareUpdateRateStartBytes = firmwareUpdateBytesProcessed;
+    }
+
     uint32_t progressPercent = 0;
     if (firmwareUpdateBytesToProcess > 0)
         progressPercent = (firmwareUpdateBytesProcessed * 100UL) / firmwareUpdateBytesToProcess;
@@ -69,6 +199,7 @@ void firmwareUpdateProgressCallback(const char * subsystem,
         return;
 
     firmwareUpdateLastPercent = progressPercent;
+    firmwareUpdateComputeSecondsLeft(chip);
 
     // Report progress to $SPGET,updateStatus (OTA_Local.ino)
     otaLocalProgress(progressPercent);
@@ -80,7 +211,14 @@ void firmwareUpdateProgressCallback(const char * subsystem,
 
     systemPrint("] ");
     systemPrint(progressPercent);
-    systemPrintln("%");
+    systemPrint("%");
+    if ((firmwareUpdateSecondsLeft != FIRMWARE_UPDATE_TIME_UNKNOWN) && (progressPercent < 100))
+    {
+        char timeLeft[32];
+        firmwareUpdateFormatTime(firmwareUpdateSecondsLeft, timeLeft, sizeof(timeLeft));
+        systemPrintf(", %s left", timeLeft);
+    }
+    systemPrintln();
 
     // Update the display
     displayFirmwareUpdateProgress(subsystem, progressPercent);
@@ -88,21 +226,16 @@ void firmwareUpdateProgressCallback(const char * subsystem,
     // Report progress to the Web Config socket
     if (apConfigFirmwareUpdateInProcess == true)
     {
-        char myProgress[50];
-
-        if (strcmp(subsystem, "SOC") == 0)
-            snprintf(myProgress, sizeof(myProgress), "espOtaFirmwareStatus,%d,", progressPercent);
-        else if (strcmp(subsystem, "GNSS") == 0)
-            snprintf(myProgress, sizeof(myProgress), "gnssOtaFirmwareStatus,%d,", progressPercent);
-        else if (strcmp(subsystem, "LoRa") == 0)
-            snprintf(myProgress, sizeof(myProgress), "loraOtaFirmwareStatus,%d,", progressPercent);
-        else if (strcmp(subsystem, "IMU") == 0)
-            snprintf(myProgress, sizeof(myProgress), "imuOtaFirmwareStatus,%d,", progressPercent);
-        else
-            myProgress[0] = 0;
-
-        if (myProgress[0])
+        const char *statusId = firmwareUpdateWebsocketId(subsystem);
+        if (statusId)
+        {
+            // Seconds left (-1 when unknown) before the percent so the page shows both together
+            char myProgress[80];
+            snprintf(myProgress, sizeof(myProgress), "firmwareSecondsLeft,%d,%s,%d,",
+                     (firmwareUpdateSecondsLeft == FIRMWARE_UPDATE_TIME_UNKNOWN) ? -1 : (int)firmwareUpdateSecondsLeft,
+                     statusId, progressPercent);
             webServerSendString(myProgress);
+        }
     }
 }
 

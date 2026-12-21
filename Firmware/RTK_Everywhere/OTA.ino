@@ -74,6 +74,25 @@ static uint8_t otaState;
 static OTA_SUBSYSTEM_MASK otaUpdatesFound;
 
 //----------------------------------------
+// Release the URLs of a target
+//----------------------------------------
+void otaFreeTargetUrls(OTA_TARGET * target)
+{
+    if (target->_url)
+    {
+        rtkFree(target->_url, "Target URL");
+        target->_url = nullptr;
+    }
+    if (target->_failsafeUrl)
+    {
+        rtkFree(target->_failsafeUrl, "Failsafe URL");
+        target->_failsafeUrl = nullptr;
+    }
+    target->_failsafeBytes = 0;
+    target->_failsafeCrc = 0;
+}
+
+//----------------------------------------
 // Cleanup after running the updates
 //----------------------------------------
 void otaCleanup(bool keepTargets)
@@ -90,16 +109,14 @@ void otaCleanup(bool keepTargets)
             target = &otaTarget[subsysstemIndex];
             target->_requestType = OTA_REQUEST_PRODUCT_RELEASE;
             target->_valid = false;
-            if (target->_url)
-            {
-                rtkFree(target->_url, "Target URL");
-                target->_url = nullptr;
-            }
+            otaFreeTargetUrls(target);
         }
 
         // Restore the developer selections saved in NVM
         otaRequestTypesLoad();
     }
+
+    firmwareUpdateSetLaterSeconds(0);
 
     // Release the firmware buffer
     if (otaFirmwareBuffer)
@@ -211,15 +228,39 @@ void otaFormatVersion(const int * version,
 //----------------------------------------
 void otaPrintUpdateStart(const char * subsystem,
                          const char * chip,
-                         const OTA_TARGET * target)
+                         const OTA_TARGET * target,
+                         uint32_t laterSeconds)
 {
     char localVersion[32];
     char remoteVersion[32];
 
     otaFormatVersion(target->_localVersion, localVersion, sizeof(localVersion));
     otaFormatVersion(target->_remoteVersion, remoteVersion, sizeof(remoteVersion));
-    systemPrintf("%s (%s) updating from %s to %s\r\n",
+    systemPrintf("%s (%s) updating from %s to %s",
                  subsystem, chip, localVersion, remoteVersion);
+    firmwareUpdateSetLaterSeconds(laterSeconds);
+
+    // Estimate the time of this file plus any steps that follow it
+    uint32_t seconds = firmwareUpdateEstimateSeconds(chip, target->_fileBytes);
+    if (seconds != FIRMWARE_UPDATE_TIME_UNKNOWN)
+        seconds += laterSeconds;
+    firmwareUpdateSetSecondsLeft(seconds);
+    if (seconds != FIRMWARE_UPDATE_TIME_UNKNOWN)
+    {
+        char timeText[32];
+        char message[64];
+        firmwareUpdateFormatTime(seconds, timeText, sizeof(timeText));
+        systemPrintf(", expected to take %s", timeText);
+
+        // Web Config shows the estimate until the first progress report
+        const char * statusId = firmwareUpdateWebsocketId(subsystem);
+        if (statusId)
+        {
+            snprintf(message, sizeof(message), "Updating, expected to take %s", timeText);
+            firmwareUpdateStatusWebsocket(statusId, message);
+        }
+    }
+    systemPrintln();
 }
 
 //----------------------------------------
@@ -284,11 +325,7 @@ void otaForgetUpdatesFound()
     {
         OTA_TARGET *target = &otaTarget[index];
         target->_valid = false;
-        if (target->_url)
-        {
-            rtkFree(target->_url, "Target URL");
-            target->_url = nullptr;
-        }
+        otaFreeTargetUrls(target);
     }
     if (settings.debugFirmwareUpdate)
         systemPrintln("Release candidate choice changed: the next update checks for firmware again");
@@ -584,7 +621,8 @@ bool otaFirmwareUpdate(const char * subsystem,
                        const OTA_TARGET * target,
                        const OTA_SUBSYSTEM_INFO * subsystemInfo,
                        uint8_t * buffer,
-                       size_t packetBytes)
+                       size_t packetBytes,
+                       uint32_t laterSeconds)
 {
     size_t fileBytes;
     HTTPClient https;
@@ -606,7 +644,7 @@ bool otaFirmwareUpdate(const char * subsystem,
         }
 
         // Display the firmware update being attempted
-        otaPrintUpdateStart(subsystem, chip, target);
+        otaPrintUpdateStart(subsystem, chip, target, laterSeconds);
         displayFirmwareStartUpdate(subsystem);
 
         // Connect to the web server and get the file size and stream
@@ -819,12 +857,8 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
         subsystem = otaSubsystem[subsystemIndex];
         skipUpdate = false;
 
-        // Discard the URL from any previous check
-        if (target->_url)
-        {
-            rtkFree(target->_url, "Target URL");
-            target->_url = nullptr;
-        }
+        // Discard the URLs from any previous check
+        otaFreeTargetUrls(target);
 
         // Set the default version number (0.0.0.0)
         memset(target->_localVersion, 0, sizeof(target->_localVersion));
@@ -884,7 +918,8 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
             for (lineIndex = 1; lineIndex < lineCount; lineIndex++)
             {
                 subsystem = csvGetField(fileData, fieldCount, buffer, "subsystem");
-                if (strcmp(subsystem, productSubsystem) == 0)
+                if ((strcmp(subsystem, productSubsystem) == 0)
+                    && (strcmp(csvGetField(fileData, fieldCount, buffer, "chip"), chip) == 0))
                 {
                     // Get the values from the CSV file
                     major = csvGetNumber(fileData, fieldCount, buffer, "version_major");
@@ -906,6 +941,7 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
                                                                      "file_name"));
                         target->_fileBytes = csvGetNumber(fileData, fieldCount, buffer, "file_bytes");
                         target->_crc = csvGetNumber(fileData, fieldCount, buffer, "file_crc32");
+                        otaGetFailsafe(target, subsystemInfo, fileData, fileBytes, fieldCount, lineCount);
 
                         // Save the new firmware version
                         target->_remoteVersion[0] = major;
@@ -939,7 +975,8 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
         {
             model = csvGetField(fileData, fieldCount, buffer, "model");
             subsystem = csvGetField(fileData, fieldCount, buffer, "subsystem");
-            if (strcmp(subsystem, productSubsystem) == 0)
+            if ((strcmp(subsystem, productSubsystem) == 0)
+                && (strcmp(csvGetField(fileData, fieldCount, buffer, "chip"), chip) == 0))
             {
                 // Release candidates are not allowed for forced updates or newer versions
                 releaseCandidate = csvGetNumber(fileData, fieldCount, buffer, "release_candidate");
@@ -1023,6 +1060,7 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
                 target->_fileBytes = csvGetNumber(fileData, fieldCount, buffer, "file_bytes");
                 target->_crc = csvGetNumber(fileData, fieldCount, buffer, "file_crc32");
                 updatesFound |= otaGetSubsystemMaskFromSubsystem(subsystemInfo->_subsystem);
+                otaGetFailsafe(target, subsystemInfo, fileData, fileBytes, fieldCount, lineCount);
             }
 
             // Save the new firmware version
@@ -1102,21 +1140,70 @@ void otaGetUrl(OTA_TARGET * target,
                const OTA_SUBSYSTEM_INFO * subsystemInfo,
                const char * fileName)
 {
-    char * buffer;
-    const char * cert;
-    const char * url;
-    String urlString;
-
     // Free any previous URL value
     if (target->_url)
     {
         rtkFree(target->_url, "Target URL");
         target->_url = nullptr;
     }
+    target->_url = otaBuildUrl(subsystemInfo, fileName, "Target URL");
+}
+
+//----------------------------------------
+// Get the failsafe file listed for this chip ("<chip>-Failsafe" in the chip field). The firmware
+// update installs it first when the receiver needs it, and the size and CRC from the CSV file
+// save downloading the file once to compute them. Older firmware skips these lines because it
+// does not support the chip name.
+//----------------------------------------
+void otaGetFailsafe(OTA_TARGET * target,
+                    const OTA_SUBSYSTEM_INFO * subsystemInfo,
+                    const char * fileData,
+                    size_t fileBytes,
+                    int fieldCount,
+                    int lineCount)
+{
+    char failsafeChip[32];
+    const char * buffer;
+    const char * bufferEnd;
+
+    snprintf(failsafeChip, sizeof(failsafeChip), "%s-Failsafe", otaChipName[subsystemInfo->_chip]);
+
+    // Skip over the CSV file header line
+    buffer = fileData;
+    bufferEnd = &buffer[fileBytes];
+    buffer = csvNextLine(buffer, bufferEnd, fieldCount);
+    for (int lineIndex = 1; lineIndex < lineCount; lineIndex++)
+    {
+        if ((strcmp(csvGetField(fileData, fieldCount, buffer, "subsystem"),
+                    otaSubsystem[subsystemInfo->_subsystem]) == 0)
+            && (strcmp(csvGetField(fileData, fieldCount, buffer, "chip"), failsafeChip) == 0))
+        {
+            if (target->_failsafeUrl)
+                rtkFree(target->_failsafeUrl, "Failsafe URL");
+            target->_failsafeUrl = otaBuildUrl(subsystemInfo,
+                                               csvGetField(fileData, fieldCount, buffer, "file_name"),
+                                               "Failsafe URL");
+            target->_failsafeBytes = csvGetNumber(fileData, fieldCount, buffer, "file_bytes");
+            target->_failsafeCrc = csvGetNumber(fileData, fieldCount, buffer, "file_crc32");
+            return;
+        }
+        buffer = csvNextLine(buffer, bufferEnd, fieldCount);
+    }
+}
+
+//----------------------------------------
+// Build the URL for a file name or URL in the CSV file. Returns an allocated string or nullptr.
+//----------------------------------------
+char * otaBuildUrl(const OTA_SUBSYSTEM_INFO * subsystemInfo,
+                   const char * fileName,
+                   const char * allocationName)
+{
+    char * buffer;
+    String urlString;
 
     // Handle CSV file without file_name field
     if (fileName == nullptr)
-        return;
+        return nullptr;
 
     // Determine the new value
     if ((strncmp("http:", fileName, 5) == 0) || (strncmp("https:", fileName, 6) == 0))
@@ -1138,16 +1225,16 @@ void otaGetUrl(OTA_TARGET * target,
     }
 
     // Allocate a buffer for the URL
-    buffer = (char *)rtkMalloc(urlString.length() + 1, "Target URL");
+    buffer = (char *)rtkMalloc(urlString.length() + 1, allocationName);
     if (buffer == nullptr)
     {
         systemPrintf("Failed to allocate URL buffer for %s\r\n", otaSubsystem[subsystemInfo->_subsystem]);
-        return;
+        return nullptr;
     }
 
     // Save the URL value
     strcpy(buffer, urlString.c_str());
-    target->_url = buffer;
+    return buffer;
 }
 
 //----------------------------------------
@@ -1173,6 +1260,26 @@ bool otaIsChipSupported(const char * subsystem, const char * chip)
         }
     }
     return false;
+}
+
+//----------------------------------------
+// Determine if this product supports the chip of a failsafe line: "<chip>-Failsafe"
+//----------------------------------------
+bool otaIsFailsafeChipSupported(const char * subsystem, const char * chip)
+{
+    const char * suffix = "-Failsafe";
+    char baseChip[32];
+    size_t length;
+
+    if ((subsystem == nullptr) || (chip == nullptr))
+        return false;
+    length = strlen(chip);
+    if ((length <= strlen(suffix)) || (length >= sizeof(baseChip))
+        || (strcmp(&chip[length - strlen(suffix)], suffix) != 0))
+        return false;
+    memcpy(baseChip, chip, length - strlen(suffix));
+    baseChip[length - strlen(suffix)] = 0;
+    return otaIsChipSupported(subsystem, baseChip);
 }
 
 //----------------------------------------
@@ -1605,7 +1712,8 @@ void otaStateFirmwareUpdate()
                                                      target,
                                                      subsystemInfo,
                                                      otaFirmwareBuffer,
-                                                     subsystemInfo->_packetBytes);
+                                                     subsystemInfo->_packetBytes,
+                                                     0);
             }
             else
             {

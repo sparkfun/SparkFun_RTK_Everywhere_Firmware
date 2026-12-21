@@ -2830,6 +2830,16 @@ HardwareSerial *uart2Serial; // Shared serial port between LoRa and Tilt
 #define MILLISECONDS_IN_A_DAY (HOURS_IN_A_DAY * MILLISECONDS_IN_AN_HOUR)
 
 #define SECONDS_IN_AN_HOUR (MINUTES_IN_AN_HOUR * SECONDS_IN_A_MINUTE)
+
+#define FIRMWARE_UPDATE_TIME_UNKNOWN 0xffffffffUL // Seconds left in a firmware update are not known
+
+// Firmware update rate of a chip, used to estimate the time of an update
+typedef struct
+{
+    const char *chip;
+    uint32_t bytesPerSecond;
+    uint16_t finishSeconds; // Work before and after the transfer (upgrade request, verification, restart)
+} FIRMWARE_UPDATE_RATE;
 #define SECONDS_IN_A_DAY (HOURS_IN_A_DAY * SECONDS_IN_AN_HOUR)
 
 //----------------------------------------

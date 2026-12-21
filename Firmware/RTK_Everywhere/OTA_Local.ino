@@ -18,7 +18,7 @@ OTA_Local.ino
     5. $SPEXE,UPDATESTART
            Download and program the queued files (ESP32 last), then reboot
     6. $SPGET,updateStatus
-           Poll for progress: "<state>,<subsystem>,<percent>,<message>"
+           Poll for progress: "<state>,<subsystem>,<percent>,<message>,<secondsLeft>"
 
     $SPEXE,UPDATECANCEL stops the soft AP and forgets the queued files (not while updating).
 
@@ -495,8 +495,13 @@ bool otaLocalGet(const char *command, const char *field)
     {
         if (otaLocalState != OTA_LOCAL_IDLE)
             otaLocalActivityMsec = millis(); // The app is still there
-        snprintf(value, sizeof(value), "%s,%s,%d,%s", otaLocalStateNames[otaLocalState], otaLocalSubsystem,
-                 otaLocalPercent, otaLocalMessage);
+        // Seconds left in the update of this subsystem, -1 when unknown or not updating
+        uint32_t secondsLeft = firmwareUpdateGetSecondsLeft();
+        int seconds = ((otaLocalState == OTA_LOCAL_UPDATING) && (secondsLeft != FIRMWARE_UPDATE_TIME_UNKNOWN))
+                          ? (int)secondsLeft
+                          : -1;
+        snprintf(value, sizeof(value), "%s,%s,%d,%s,%d", otaLocalStateNames[otaLocalState], otaLocalSubsystem,
+                 otaLocalPercent, otaLocalMessage, seconds);
     }
     else if (strcmp(field, "subsystemVersions") == 0)
         otaLocalGetVersions(value, sizeof(value));
