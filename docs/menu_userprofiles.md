@@ -50,7 +50,9 @@ Multiple Profiles on Menu
 </figcaption>
 </figure>
 
-On devices that have a display, if more than one profile is defined, the profiles will be displayed and selectable by using the **Power/Setup** button. Only the first 7 characters of a profile's name will be shown on the menu. Once a profile has been selected, the device will reboot using that profile.
+On devices that have a display, if more than one profile is defined, the profiles will be displayed and selectable by using the **Power/Setup** button. A profile's name is cut to fit the display: the first 16 characters on the 1.3-inch display of the RTK EVK and RTK Postcard, and the first 8 on the 0.96-inch display of the RTK Facet mosaic. Once a profile has been selected, the device will reboot using that profile.
+
+The active profile can also be read over the [command line interface](configure_with_cli.md#status-values) with `$SPGET,profileNumber`.
 
 ## Print Profile
 

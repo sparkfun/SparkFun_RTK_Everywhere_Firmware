@@ -19,11 +19,11 @@ Compatibility Icons
 
 </div>
 
-An Ethernet-equipped RTK device sends and receives NTRIP correction data via Ethernet. It can also send NMEA and RTCM navigation messages to an external TCP Server via Ethernet. It also has a dedicated Configure-Via-Ethernet (*Cfg Eth*) mode which is accessed via the MODE button and OLED display.
+An Ethernet-equipped RTK device sends and receives NTRIP correction data via Ethernet. It can also send NMEA and RTCM navigation messages to an external TCP Server via Ethernet, and serve its [configuration page](configure_with_browser.md) over Ethernet when **Config** is selected from the MODE button and OLED display.
 
-By default, the RTK device will use DHCP to request an IP Address from the network Gateway. But you can optionally configure it with a fixed IP Address.
+By default, the RTK device will use DHCP to request an IP Address from the network Gateway. But you can optionally configure it with a fixed IP Address. Selecting *Fixed IP* adds the fixed IP address, DNS, gateway and subnet mask to the menu.
 
-When enabled, the "Ethernet / WiFi Failover" option allows the firmware to automatically switch from Ethernet to WiFi should Ethernet become unavailable. Should WiFi become unavailable, the firmware will reconnect to Ethernet if it is now available.
+Ethernet and WiFi can both be configured. The firmware prefers Ethernet and falls back to WiFi on its own if Ethernet becomes unavailable, and returns to Ethernet once it is back. No setting is needed for this.
 
 <figure markdown>
 ![RTK EVK in DHCP mode](./img/Terminal/Ethernet_DHCP.png)
