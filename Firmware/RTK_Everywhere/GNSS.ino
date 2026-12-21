@@ -723,10 +723,17 @@ bool gnssConfigureComplete()
 // not changed, only the rate sent to the receiver.
 uint8_t gnssLimitGsvRate(uint8_t rate, uint32_t msBetweenSolutions)
 {
+    return (gnssLimitMessageRate(rate, msBetweenSolutions, 1000));
+}
+
+// Limit a message rate so the message is output no more often than every minimumMs. rate is the number of
+// solutions between outputs, 0 is off. A slower rate set by the user is kept.
+uint8_t gnssLimitMessageRate(uint8_t rate, uint32_t msBetweenSolutions, uint32_t minimumMs)
+{
     if ((rate == 0) || (msBetweenSolutions == 0))
         return (rate);
 
-    uint32_t minimumRate = (1000 + msBetweenSolutions - 1) / msBetweenSolutions; // Solutions per second, rounded up
+    uint32_t minimumRate = (minimumMs + msBetweenSolutions - 1) / msBetweenSolutions; // Rounded up
     if (minimumRate > 255)
         minimumRate = 255;
     if (rate < minimumRate)
@@ -1009,6 +1016,15 @@ void gnssBaseTypeChanged()
 bool gnssCmdUpdateBaseType(const char *settingName, void *settingData, int settingType)
 {
     gnssBaseTypeChanged();
+    return (true);
+}
+
+//----------------------------------------
+// Resend the NMEA message rates following a set command that changes them (ie, $SPSET,enableTiltCompensation,0)
+//----------------------------------------
+bool gnssCmdUpdateNmeaRates(const char *settingName, void *settingData, int settingType)
+{
+    gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA);
     return (true);
 }
 

@@ -1735,6 +1735,7 @@ void menuInstrument()
         else if (incoming == 4 && present.imu_im19)
         {
             settings.enableTiltCompensation ^= 1;
+            gnssConfigure(GNSS_CONFIG_MESSAGE_RATE_NMEA); // GSV and GSA are limited while tilt is on
         }
         else if (incoming == 5 && present.imu_im19)
         {
