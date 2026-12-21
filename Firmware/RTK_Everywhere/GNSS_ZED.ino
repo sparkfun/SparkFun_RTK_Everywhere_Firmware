@@ -2238,6 +2238,14 @@ bool GNSS_ZED::setMessagesNMEA()
     const uint32_t msBetweenSolutions =
         (gnssInBaseSurveyInMode() || gnssInBaseFixedMode() || inNtpMode()) ? 1000 : settings.measurementRateMs;
 
+    // On the Facet FP tilt module, UART1 also feeds the IM19 at 115200bps. When GSV and GSA go out in the same
+    // solution, the next solution's GGA reaches the IM19 late and its tilt-compensated position jumps for one
+    // solution. While tilt compensation is on, send GSA at most once per second and GSV at most every 2.4 seconds,
+    // so they rarely share a solution.
+    const int gsaRecordNumber = getMessageNumberByName("NMEA_GSA");
+    const bool tiltSharesUart1 = (variantHousingProperties->tiltPossible == true) && (present.imu_im19 == true) &&
+                                 (settings.enableTiltCompensation == true);
+
     while (messageNumber < MAX_UBX_MSG)
     {
         response &= _zed->newCfgValset(VAL_LAYER_ALL);
@@ -2261,6 +2269,14 @@ bool GNSS_ZED::setMessagesNMEA()
 
                 if (messageNumber == gsvRecordNumber)
                     rate = gnssLimitGsvRate(rate, msBetweenSolutions);
+
+                if (tiltSharesUart1)
+                {
+                    if (messageNumber == gsvRecordNumber)
+                        rate = gnssLimitMessageRate(rate, msBetweenSolutions, 2400);
+                    else if (messageNumber == gsaRecordNumber)
+                        rate = gnssLimitMessageRate(rate, msBetweenSolutions, 1000);
+                }
 
                 // Set NMEA messages to user's settings on UART1 interface
                 response &= _zed->addCfgValset(ubxMessages[messageNumber].msgConfigKey,

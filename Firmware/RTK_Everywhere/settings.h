@@ -1942,7 +1942,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.baseMotionThreshold, "baseMotionThreshold", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltBridgeSeconds, "tiltBridgeSeconds", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableHeadingOutput, "enableHeadingOutput", nullptr, },
-    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", gnssCmdUpdateNmeaRates, },
 
     // UM980 GNSS Receiver
 #ifdef  COMPILE_UM980
