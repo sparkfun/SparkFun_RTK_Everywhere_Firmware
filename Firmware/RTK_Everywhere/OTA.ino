@@ -1729,6 +1729,15 @@ void otaStateFirmwareUpdate()
                                                                   subsystemInfo->_packetBytes);
             }
 
+            // A GNSS firmware update, even a partial one, can leave the receiver with its factory
+            // configuration. The receiver settings were sent before the update, so request a full
+            // reconfiguration and save the request before the reboot.
+            if (strcmp(subsystem, "GNSS") == 0)
+            {
+                gnssConfigureDefaults();
+                recordSystemSettings();
+            }
+
             // Display the performance
             if (subsystemSuccess)
                 otaDisplayPerformance(subsystem,
