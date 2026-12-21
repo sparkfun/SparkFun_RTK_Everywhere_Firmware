@@ -63,4 +63,3 @@ From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu
 - r - Reset the device.
 
 Options 17, 26 and 27 are shown on devices with a LoRa radio, 28 on devices with a tilt sensor, and 29 on devices with a beeper.
-- r - Restart the device.
