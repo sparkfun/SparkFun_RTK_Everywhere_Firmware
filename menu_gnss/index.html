@@ -1472,6 +1472,64 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dynamic Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtk-evk-zed-f9p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-facet-mosaic-mosaic-x5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Facet mosaic (mosaic-X5)<a class="headerlink" href="#rtk-facet-mosaic-mosaic-x5" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-postcard-and-tx2-lg290p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Postcard and TX2 (LG290P)<a class="headerlink" href="#rtk-postcard-and-tx2-lg290p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-torch-um980" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3228,6 +3286,64 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dynamic Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtk-evk-zed-f9p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-facet-mosaic-mosaic-x5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Facet mosaic (mosaic-X5)<a class="headerlink" href="#rtk-facet-mosaic-mosaic-x5" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-postcard-and-tx2-lg290p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Postcard and TX2 (LG290P)<a class="headerlink" href="#rtk-postcard-and-tx2-lg290p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-torch-um980" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3442,14 +3558,83 @@ Compatibility Icons
 </div>
 <p>The SparkFun RTK product line is immensely configurable. The RTK device will, by default, put the GNSS receiver into the most common configuration for rover/base RTK for use with most GIS applications.</p>
 <p>The GNSS Configuration menu allows a user to change the report rate, dynamic model, and select which constellations should be used for fix calculations.</p>
+<p>Several of these settings are passed straight to the GNSS receiver, so the choices and the defaults differ between products:</p>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>GNSS receiver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTK EVK</td>
+<td>u-blox ZED-F9P</td>
+</tr>
+<tr>
+<td>RTK Facet mosaic</td>
+<td>Septentrio mosaic-X5</td>
+</tr>
+<tr>
+<td>RTK Postcard</td>
+<td>Quectel LG290P</td>
+</tr>
+<tr>
+<td>RTK Torch</td>
+<td>Unicore UM980</td>
+</tr>
+<tr>
+<td>TX2</td>
+<td>Quectel LG290P</td>
+</tr>
+</tbody>
+</table>
 <figure>
-<p><img alt="GNSS menu showing measurement rates and dynamic model" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20GNSS%20Receiver.png" /></p>
+<p><img alt="GNSS menu on an RTK Torch" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20GNSS%20Receiver.png" /></p>
 <figcaption>
-<p>GNSS menu showing measurement rates and dynamic model</p>
+<p>The GNSS menu on an RTK Torch. The entries differ by GNSS receiver.</p>
 </figcaption>
 </figure>
 <h2 id="measurement-frequency">Measurement Frequency<a class="headerlink" href="#measurement-frequency" title="Permanent link"></a></h2>
 <p>Measurement Frequency can be set by either Hz or by seconds between measurements. Some users need many measurements per second; RTK devices support up to 20Hz with RTK enabled. Some users are doing very long static surveys that require many seconds between measurements; the GNSS receiver supports up to 65 seconds between readings.</p>
+<p>The default rate depends on the GNSS receiver:</p>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Receiver</th>
+<th>Default rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTK EVK</td>
+<td>ZED-F9P</td>
+<td>4Hz</td>
+</tr>
+<tr>
+<td>RTK Facet mosaic</td>
+<td>mosaic-X5</td>
+<td>4Hz</td>
+</tr>
+<tr>
+<td>RTK Postcard</td>
+<td>LG290P</td>
+<td>2Hz</td>
+</tr>
+<tr>
+<td>RTK Torch</td>
+<td>UM980</td>
+<td>2Hz, raised to 5Hz by tilt compensation</td>
+</tr>
+<tr>
+<td>TX2</td>
+<td>LG290P</td>
+<td>2Hz</td>
+</tr>
+</tbody>
+</table>
+<p>The measurement rate is the number of position solutions the receiver produces each second, and every enabled message is sent at that rate. Raising it does not make a single position more accurate; it gives you more of them, and it increases the data sent over Bluetooth linearly. Above about 4Hz a Bluetooth link can become congested and logs can develop gaps, so raise the rate only if your application really consumes the extra fixes - machine guidance and tracking a moving vehicle, for example. For walking a pole between points, the default is plenty.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>When in <strong>Base</strong> mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.</p>
@@ -3457,9 +3642,158 @@ Compatibility Icons
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>While <a href="../menu_tilt/">tilt compensation</a> is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the <a href="../configure_with_cli/">command line interface</a>, with the message <em>Tilt compensation needs a GNSS measurement rate of 5Hz or faster</em>. Turn tilt compensation off to use a slower rate.</p>
+<p>On a device that has a tilt sensor, this also raises the rate at power on: an RTK Torch with tilt compensation enabled runs at 5Hz rather than the UM980's 2Hz default.</p>
 </div>
 <h2 id="dynamic-model">Dynamic Model<a class="headerlink" href="#dynamic-model" title="Permanent link"></a></h2>
-<p>The Dynamic Model can be changed but it is recommended to leave it as <em>Portable</em>. For more information, please see the list of <a href="../reference_documents/">reference documents</a> for your platform.</p>
+<p>The dynamic model tells the receiver how the antenna is expected to move: how fast, how quickly it speeds up or turns, and how much its height changes. The receiver uses this to decide how much to trust each new measurement against where it expects the antenna to be.</p>
+<p>That trade-off is what you will notice in the field. A model built for slow movement smooths the position heavily: it sits very still while you stand on a point, but it lags behind and cuts corners when you move off quickly. A model built for fast movement follows quick changes closely, but lets more noise through, so a pole held still may wander a little. Picking the model that matches how the device actually moves gives the best of both.</p>
+<p>Most users should leave this at the default. The wrong model rarely stops the device working - it shows up as a position that feels sluggish, or as one that is noisier than it should be.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On the RTK Facet mosaic, entering <strong>Base</strong> mode sets the receiver to <em>Static</em> regardless of the model chosen here, because a base does not move. The chosen model is applied again when the device is reconfigured as a Rover.</p>
+</div>
+<h3 id="rtk-evk-zed-f9p">RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Portable (default)</strong></td>
+<td>General purpose: handheld or pole surveying with moderate movement. The safe choice if none of the others clearly fits.</td>
+</tr>
+<tr>
+<td>Stationary</td>
+<td>The antenna does not move, such as a fixed monitoring point. Smooths the hardest, so moving the device while this is set gives a position that drags behind.</td>
+</tr>
+<tr>
+<td>Pedestrian</td>
+<td>Carried by a person walking. Assumes low speed and gentle changes of direction.</td>
+</tr>
+<tr>
+<td>Automotive</td>
+<td>Cars and trucks. Assumes movement along a road, with limited vertical change.</td>
+</tr>
+<tr>
+<td>Sea</td>
+<td>Boats and other vessels. Assumes near-constant altitude at sea level.</td>
+</tr>
+<tr>
+<td>Airborne 1g</td>
+<td>Aircraft and drones making gentle maneuvers. Removes the altitude assumptions of the ground models.</td>
+</tr>
+<tr>
+<td>Airborne 2g</td>
+<td>Aircraft and drones making moderate maneuvers.</td>
+</tr>
+<tr>
+<td>Airborne 4g</td>
+<td>Aircraft and drones making aggressive maneuvers. Trusts new measurements most and filters least.</td>
+</tr>
+<tr>
+<td>Wrist</td>
+<td>Worn on the wrist. Tuned for the short, irregular movements of an arm.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rtk-facet-mosaic-mosaic-x5">RTK Facet mosaic (mosaic-X5)<a class="headerlink" href="#rtk-facet-mosaic-mosaic-x5" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Static</td>
+<td>The antenna does not move, such as a tripod or a permanent mount.</td>
+</tr>
+<tr>
+<td><strong>Quasistatic (default)</strong></td>
+<td>Slow, occasional movement, such as a survey pole carried between points.</td>
+</tr>
+<tr>
+<td>Pedestrian</td>
+<td>Carried by a person walking.</td>
+</tr>
+<tr>
+<td>Automotive</td>
+<td>Cars and trucks.</td>
+</tr>
+<tr>
+<td>Race Car</td>
+<td>High speed with hard acceleration, braking and cornering.</td>
+</tr>
+<tr>
+<td>Heavy Machinery</td>
+<td>Construction and farm equipment: slow, but with sudden starts, stops and vibration.</td>
+</tr>
+<tr>
+<td>UAV</td>
+<td>Drones.</td>
+</tr>
+<tr>
+<td>Unlimited</td>
+<td>No assumptions about movement. Use when the motion is unknown or mixes several of the above; expect a noisier position in exchange.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rtk-postcard-and-tx2-lg290p">RTK Postcard and TX2 (LG290P)<a class="headerlink" href="#rtk-postcard-and-tx2-lg290p" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Normal (default)</strong></td>
+<td>General purpose: handheld or pole surveying, walking, and driving.</td>
+</tr>
+<tr>
+<td>Dynamic</td>
+<td>Drones and other flying platforms. Allows large and rapid changes in height.</td>
+</tr>
+<tr>
+<td>Mower</td>
+<td>Robotic lawn mowers: slow, repetitive movement in a small area.</td>
+</tr>
+<tr>
+<td>Agriculture</td>
+<td>Tractors and farm machinery.</td>
+</tr>
+</tbody>
+</table>
+<p>The LG290P needs firmware v2.01 or newer for the dynamic model to be settable. See <a href="../firmware_update_lg290p/">Updating LG290P Firmware</a>.</p>
+<h3 id="rtk-torch-um980">RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Survey (default)</strong></td>
+<td>Surveying: stationary or slow-moving, which is how a pole is used. Smooths heavily for a steady position on a point.</td>
+</tr>
+<tr>
+<td>UAV</td>
+<td>Drones and other flying platforms, where altitude changes quickly.</td>
+</tr>
+<tr>
+<td>Automotive</td>
+<td>Cars, trucks and machinery moving along the ground.</td>
+</tr>
+</tbody>
+</table>
+<p>For more information, please see the list of <a href="../reference_documents/">reference documents</a> for your platform.</p>
 <h2 id="min-sv-elevation-and-cn0">Min SV Elevation and C/N0<a class="headerlink" href="#min-sv-elevation-and-cn0" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Elevation and C/N0" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20GNSS%20Receiver.png" /></p>
@@ -3467,9 +3801,9 @@ Compatibility Icons
 <p>GNSS menu showing Minimum SV Elevation and C/N0</p>
 </figcaption>
 </figure>
-<p>A minimum elevation is set in degrees. If a satellite is detected that is below this elevation, it will be <em>excluded</em> from any GNSS position calculation.</p>
-<p>A minimum C/N0 (carrier-to-noise density) is set in dBHz. If a satellite is detected that is below this signal strength, it will be <em>excluded</em> from any GNSS position calculation. The default is 6dBHz, and the setting accepts 0 to 60dBHz.</p>
-<p>The minimum elevation accepts 0 to 90 degrees and defaults to 10.</p>
+<p>These two settings decide which satellites the receiver is allowed to use. Min SV Elevation removes satellites by <strong>where they are in the sky</strong>; Min C/N0 removes them by <strong>how strong their signal is</strong>.</p>
+<p><strong>Min SV Elevation</strong> is set in degrees, accepts 0 to 90, and defaults to 10. Satellites low on the horizon are harder to use: their signals travel a longer path through the atmosphere, and they are more likely to bounce off the ground, buildings or vehicles before reaching the antenna (multipath). Raising the minimum tells the receiver to ignore them, which can make the position steadier and help an RTK fix hold near buildings or trees. The cost is fewer satellites, and set too high the receiver may not have enough to keep a fix, especially where part of the sky is already blocked. Lowering it adds satellites, which helps in wide-open places such as a field or open water. 10 degrees suits most uses; 15 is common in high-multipath areas.</p>
+<p><strong>Min C/N0</strong> (carrier-to-noise density) is set in dBHz and accepts 0 to 60. The default comes from the GNSS receiver: <strong>6dBHz</strong> on the ZED-F9P and mosaic-X5, <strong>10dBHz</strong> on the UM980 and LG290P. A satellite in open sky is typically 35 to 50dBHz. Signals that pass through trees or reflect off nearby buildings arrive weaker and noisier. Raising the minimum makes the receiver ignore those weak signals, which carry more error and are often reflections, so the position can become steadier and an RTK fix can hold in difficult places. As with elevation, the cost is fewer satellites: set it too high under tree cover and the receiver may not have enough to keep a fix. Lowering it keeps a position available under heavy cover, at lower accuracy.</p>
 <h2 id="constellations-menu">Constellations Menu<a class="headerlink" href="#constellations-menu" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Enable or disable the constellations used for fixes" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20GNSS%20Menu%20Constellations.png" /></p>
@@ -3477,7 +3811,36 @@ Compatibility Icons
 <p>Enable or disable the constellations used for fixes</p>
 </figcaption>
 </figure>
-<p>The GNSS receiver is capable of tracking multiple channels across four constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc). The supported constellations include GPS (USA), Galileo (EU), BeiDou (China), and GLONASS (Russia). SBAS (satellite-based augmentation system) is also supported. By default, all constellations are used. Some users may want to study, log, or monitor a subset. Disabling a constellation will cause the GNSS receiver to ignore those signals when calculating a location fix.</p>
+<p>The GNSS receiver is capable of tracking multiple channels across several constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc).</p>
+<p>All constellations are enabled by default, and most users should leave them that way. More satellites give the receiver more to choose from, which means a faster and steadier fix, especially where part of the sky is blocked. Turning one off never makes the receiver more accurate by itself; it only removes satellites, and you should expect a longer time to first fix and a less reliable RTK fix. The usual reasons to do it anyway are a project or contract that does not permit positions computed from a particular constellation, or testing how a receiver performs without one.</p>
+<p>Which constellations the menu offers depends on the GNSS receiver:</p>
+<table>
+<thead>
+<tr>
+<th>Receiver</th>
+<th>Constellations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZED-F9P, ZED-X20P</td>
+<td>GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS</td>
+</tr>
+<tr>
+<td>mosaic-X5</td>
+<td>GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC, SBAS</td>
+</tr>
+<tr>
+<td>UM980</td>
+<td>GPS, GLONASS, Galileo, BeiDou, QZSS, and <a href="#galileo-e6-corrections">Galileo E6 Corrections</a></td>
+</tr>
+<tr>
+<td>LG290P</td>
+<td>GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC, and the <a href="#ppp-settings">PPP settings</a></td>
+</tr>
+</tbody>
+</table>
+<p>SBAS (satellite-based augmentation system) is offered on the ZED and mosaic-X5 receivers only.</p>
 <p>Constellations and signals the GNSS receiver does not support cannot be turned on; they are shown but selecting them has no effect. A factory reset enables every constellation the receiver supports.</p>
 <h3 id="ppp-settings">PPP Settings<a class="headerlink" href="#ppp-settings" title="Permanent link"></a></h3>
 <p>On the RTK Postcard and the TX2, with LG290P firmware v2.01 or newer, the Constellations menu also carries the settings for the free <a href="../correction_sources/#galileo-has">PPP correction services</a>:</p>
@@ -3491,12 +3854,6 @@ Compatibility Icons
 <h3 id="galileo-e6-corrections">Galileo E6 Corrections<a class="headerlink" href="#galileo-e6-corrections" title="Permanent link"></a></h3>
 <p>If supported by hardware, Galileo E6 corrections are enabled by default to support High Accuracy Service. They can be disabled if desired. For detailed information see <a href="../correction_sources/#galileo-has">High Accuracy Service corrections</a>.</p>
 <h2 id="ntrip-client">NTRIP Client<a class="headerlink" href="#ntrip-client" title="Permanent link"></a></h2>
-<figure>
-<p><img alt="NTRIP Client enabled showing settings" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20GNSS%20Receiver.png" /></p>
-<figcaption>
-<p>NTRIP Client enabled showing settings</p>
-</figcaption>
-</figure>
 <p>The SparkFun RTK Everywhere devices can obtain their correction data over a few different methods.</p>
 <ul>
 <li>Bluetooth - This is the most common. An app running on a tablet or phone has an NTRIP client built into it. Once the phone is connected over Bluetooth SPP, the RTCM is pushed from the phone to the RTK device. No NTRIP Client needs to be setup on the RTK device.</li>
@@ -3629,7 +3986,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 04:03:14 UTC"><span class="timeago" datetime="2026-12-21T04:03:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 04:03:14 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 14:59:22 UTC"><span class="timeago" datetime="2026-12-21T14:59:22+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 14:59:22 UTC">2026-12-21</span>
   </span>
 
     
@@ -3644,6 +4001,50 @@ Compatibility Icons
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/doug-foster" class="md-author" title="@doug-foster" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/8713605?v=4&amp;size=72" alt="doug-foster">
+        </a>
+      
+        <a href="https://github.com/web-flow" class="md-author" title="@web-flow" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/19864447?v=4&amp;size=72" alt="web-flow">
+        </a>
+      
+      
+      
+        
+          <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/docs/menu_gnss.md" class="md-author md-author--more" target="_blank" rel="noopener">
+            +1
+          </a>
+        
+      
+    </nav>
+  </span>
+
     
   </aside>
 
