@@ -126,7 +126,7 @@ The Main Menu
 Pressing any button will display the Main menu. The Main menu will display the current firmware version and the Bluetooth broadcast name.
 
 !!! note
-	 When powered on, the RTK device will broadcast itself as either *[Platform] Rover-XXXX* or *[Platform] Base-XXXX* depending on which state it is in. The Platform is 'Torch', 'EVK', etc.
+	 When powered on, the RTK device broadcasts as *&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;*, for example *SparkFun EVK-3AF100*. See [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
 
 Pressing '1' or 's' for example, will open those submenus.
 

@@ -36,7 +36,7 @@ Are you using [Android](#android) or [iOS](#ios)?
 		</figcaption>
 		</figure>
 
-4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘Postcard Rover-A4D2’. The 'A4D2' is the last four digits of the device's MAC address and will vary depending on the device (Figure 3).
+4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkFun Postcard-A4D205’. The 'A4D205' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 3).
 
 	<figure markdown>
 	![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Postcard - Available Devices.png)
@@ -47,7 +47,7 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 5. Once paired, open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-6. Press the SW Maps icon in the top left corner of the home screen and select **Bluetooth GNSS**. You should see the ‘Postcard Rover-A4D2’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
+6. Press the SW Maps icon in the top left corner of the home screen and select **Bluetooth GNSS**. You should see the ‘SparkFun Postcard-A4D205’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
 
 	<figure markdown>
 	![SW Map list of Bluetooth devices](./img/QuickStart/SparkFun Torch - SW Maps Postcard Bluetooth.png)

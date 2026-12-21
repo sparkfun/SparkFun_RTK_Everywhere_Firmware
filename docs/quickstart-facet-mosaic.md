@@ -34,7 +34,7 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 3. Turn on the RTK Facet mosaic device by pressing the Power button for 3 to 4 seconds until the OLED display illuminates.
 
-4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘Facet mosaicX5 Rover-3AF1’. The '3AF1' is the last four digits of the device's MAC address and will vary depending on the device (Figure 3).
+4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkPNT Facet X5-3AF102’. The '3AF102' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 3).
 
 	<figure markdown>
 	![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Torch - Available Devices.png)
@@ -45,7 +45,7 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 5. Once paired, open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-6. Press the SW Maps icon in the top left corner of the home screen and select **External GNSS Connection**. You should see the ‘Facet mosaicX5 Rover-3AF1’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
+6. Press the SW Maps icon in the top left corner of the home screen and select **External GNSS Connection**. You should see the ‘SparkPNT Facet X5-3AF102’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
 
 	<figure markdown>
 	![SW Map list of Bluetooth devices](./img/QuickStart/SparkFun Torch - SW Maps Bluetooth Small.png)
