@@ -265,7 +265,7 @@ python main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhe
 9. Once compiled, upload to the device using the following two commands. Replace `COM4` with the COM port on which the RTK device is located.
 
 ```
-		esptool.exe --chip esp32 --port \\.\COM4 --baud 460800 --before default_reset --after no_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x1000 RTK_Surveyor.ino.bootloader.bin 0x8000 RTK_Surveyor_Partitions_16MB.bin 0xe000 boot_app0.bin 0x10000 RTK_Surveyor.ino.bin
+		esptool.exe --chip esp32 --port \\.\COM4 --baud 460800 --before default_reset --after no_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x1000 RTK_Everywhere.ino.bootloader.bin 0x8000 RTK_Everywhere.ino.partitions.bin 0xe000 boot_app0.bin 0x10000 RTK_Everywhere.ino.bin
 
         esptool.exe --chip esp32 --port \\.\COM4 --before default_reset run
 

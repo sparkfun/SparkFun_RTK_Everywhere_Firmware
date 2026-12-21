@@ -52,7 +52,7 @@ The top of the menu shows the current ESP32 firmware version, and after a check,
 - **P) Update to latest product specific firmware** - Installs the current released firmware for every subsystem, without checking first. If everything is already up to date, the process exits.
 - **q) Cancel check and update requests** - Clears any pending check or update.
 - **u) Run system update** - Installs the firmware found by the last check. Once a check has found new firmware, this option reports how many subsystems will be updated, for example `u) Run 2 system updates`.
-- **n) Load SD file** - Any `RTK_Everywhere_Firmware_vX.Y.bin` files found on the microSD card are listed as numbered options. Selecting one loads it onto the ESP32. See [Updating Firmware From the SD Card](firmware_update_esp32.md#updating-firmware-from-the-sd-card).
+- **Load SD file** - Any `RTK_Everywhere_Firmware_vX_Y.bin` files found on the microSD card are listed as numbered options (`1`, `2`, and so on). Selecting one loads it onto the ESP32. See [Updating Firmware From the SD Card](firmware_update_esp32.md#updating-firmware-from-the-sd-card).
 
 The device restarts when an update is complete. Settings are kept.
 
