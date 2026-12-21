@@ -177,6 +177,36 @@ Additionally, clicking on the top checkbox will select all files for easy remova
 
 On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. File transfer through the RTK Everywhere Firmware is not currenty supported.
 
+## Firmware Update
+
+<figure markdown>
+![RTK EVK Web Config - Firmware Update](./img/WiFi Config/SparkFun RTK Web Config - Firmware Update.png)
+<figcaption markdown>
+The firmware update section of the Web Config page
+</figcaption>
+</figure>
+
+The **Firmware Update** section of the System Configuration tab shows the firmware version of each part of the device - System (the ESP32), GNSS, and where present IMU and LoRa - and updates them over WiFi.
+
+1. Enter a WiFi network with internet access in the **WiFi** section and press *Save Configuration*.
+1. Press **Check for Updates**. The page reports *Firmware is up to date* or *New update available!*.
+1. Press **Begin Update(s)**. A progress bar is shown for each part being updated, in turn: IMU, LoRa, GNSS, and System last. The device restarts when the update is complete.
+
+Other options in this section:
+
+- **Allow Beta Firmware** - Offers release candidate firmware, which contains the newest features but may not be stable. Not recommended for field work. Changing this discards the result of the previous check, so press *Check for Updates* again.
+- **Enable Automatic Firmware Updates** and **Minutes between checks** - The device checks on its own and installs new released firmware. The default interval is 1440 minutes (one day).
+
+If the check cannot be made, the page reports *No internet* (the device could not join WiFi), *Network or Server not available* (WiFi joined but the firmware server could not be reached), or *WiFi list is empty* (no WiFi network has been entered).
+
+For the other update methods, including updating a device with no internet access, see [Updating RTK Device Firmware](firmware_update.md).
+
+## Pair Radios
+
+The **Radios** section has a **Pair Radios** button that starts [ESP-NOW pairing](menu_radios.md#pairing). The page waits 30 seconds for another unit that is also in pairing mode, then reports *Paired!* or *No radio found within 30 seconds. Put the other unit into pairing mode too, then try again.* A maximum of 5 radios can be paired.
+
+**Forget All Radios** erases every stored radio. The button stays disabled until the *Enable Forget All Radios* checkbox is checked.
+
 ## Saving and Exit
 
 <figure markdown>
