@@ -123,6 +123,8 @@ Continue with [Connecting to WiFi network](#connecting-to-wifi-network).
 
 ## Connecting to WiFi Network
 
+The network name ends with the device's Bluetooth ID (for example, **RTK Config 1A2B05**), so you can tell units apart. Only one phone or laptop can join the **RTK Config** network at a time. If a second device can't connect, disconnect the first one.
+
 <figure markdown>
 ![Discovered WiFi networks](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg)
 <figcaption markdown>
@@ -175,6 +177,36 @@ Additionally, clicking on the top checkbox will select all files for easy remova
 
 On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. File transfer through the RTK Everywhere Firmware is not currenty supported.
 
+## Firmware Update
+
+<figure markdown>
+![RTK EVK Web Config - Firmware Update](./img/WiFi Config/SparkFun RTK Web Config - Firmware Update.png)
+<figcaption markdown>
+The firmware update section of the Web Config page
+</figcaption>
+</figure>
+
+The **Firmware Update** section of the System Configuration tab shows the firmware version of each part of the device - System (the ESP32), GNSS, and where present IMU and LoRa - and updates them over WiFi.
+
+1. Enter a WiFi network with internet access in the **WiFi** section and press *Save Configuration*.
+1. Press **Check for Updates**. The page reports *Firmware is up to date* or *New update available!*.
+1. Press **Begin Update(s)**. A progress bar is shown for each part being updated, in turn: IMU, LoRa, GNSS, and System last. The device restarts when the update is complete.
+
+Other options in this section:
+
+- **Allow Beta Firmware** - Offers release candidate firmware, which contains the newest features but may not be stable. Not recommended for field work. Changing this discards the result of the previous check, so press *Check for Updates* again.
+- **Enable Automatic Firmware Updates** and **Minutes between checks** - The device checks on its own and installs new released firmware. The default interval is 1440 minutes (one day).
+
+If the check cannot be made, the page reports *No internet* (the device could not join WiFi), *Network or Server not available* (WiFi joined but the firmware server could not be reached), or *WiFi list is empty* (no WiFi network has been entered).
+
+For the other update methods, including updating a device with no internet access, see [Updating RTK Device Firmware](firmware_update.md).
+
+## Pair Radios
+
+The **Radios** section has a **Pair Radios** button that starts [ESP-NOW pairing](menu_radios.md#pairing). The page waits 30 seconds for another unit that is also in pairing mode, then reports *Paired!* or *No radio found within 30 seconds. Put the other unit into pairing mode too, then try again.* A maximum of 5 radios can be paired.
+
+**Forget All Radios** erases every stored radio. The button stays disabled until the *Enable Forget All Radios* checkbox is checked.
+
 ## Saving and Exit
 
 <figure markdown>
@@ -184,3 +216,17 @@ On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS
 </figure>
 
 Once settings are input, please press ‘Save Configuration’. This will validate any settings, show any errors that need adjustment, and send the settings to the unit. The page will remain active until the user presses ‘Exit and Reset’ at which point the unit will exit WiFi configuration and return to whichever mode was selected in the **System Configuration** tab **System Initial State** drop-down (Base, Rover or NTP).
+
+### Time Limits
+
+To keep the configuration network from being left open, WiFi configuration ends on its own, as if ‘Exit and Reset’ had been pressed:
+
+- **2 minutes** after WiFi configuration starts if no browser connects. A phone or computer joining the configuration network restarts the 2 minutes, to allow time to open the page.
+- **60 seconds** after the browser disconnects, for example when the page is closed or the phone leaves the network.
+- **60 minutes** after WiFi configuration starts, even if a browser is still connected.
+
+Settings that were saved with ‘Save Configuration’ are kept. Changes that were not saved are lost, so save often during a long session. A firmware update that is in progress is allowed to finish first. To continue configuring, start WiFi configuration again.
+
+### Passwords
+
+Passwords that are already stored (WiFi, NTRIP Client, and NTRIP Server) are shown as `********`. Leave the field as is to keep the stored password, type a new one to change it, or clear the field to remove it.

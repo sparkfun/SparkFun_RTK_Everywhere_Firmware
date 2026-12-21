@@ -206,14 +206,12 @@ docker container rm rtk_everywhere
 
 #### Changing the build properties
 
-**Changing the build properties:** if you want to change the build properties and (e.g.) include your own PointPerfect token, paste the following into a .bat file or shell script:
+**Changing the build properties:** if you want to change the build properties and (e.g.) set your own firmware version number, paste the following into a .bat file or shell script:
 
 ```
 docker build -t rtk_everywhere_firmware --no-cache-filter deployment^
  --build-arg FIRMWARE_VERSION_MAJOR=99^
  --build-arg FIRMWARE_VERSION_MINOR=99^
- --build-arg POINTPERFECT_IP_TOKEN="0xAA,0xBB,<<=YOUR TOKEN IN C HEX FORMAT=>>,0x02,0x03"^
- --build-arg POINTPERFECT_RTCM_TOKEN="0xAA,0xBB,<<=YOUR TOKEN IN C HEX FORMAT=>>,0x02,0x03"^
  --build-arg ENABLE_DEVELOPER=false^
  --build-arg DEBUG_LEVEL=none^
  .
@@ -267,7 +265,7 @@ python main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhe
 9. Once compiled, upload to the device using the following two commands. Replace `COM4` with the COM port on which the RTK device is located.
 
 ```
-		esptool.exe --chip esp32 --port \\.\COM4 --baud 460800 --before default_reset --after no_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x1000 RTK_Surveyor.ino.bootloader.bin 0x8000 RTK_Surveyor_Partitions_16MB.bin 0xe000 boot_app0.bin 0x10000 RTK_Surveyor.ino.bin
+		esptool.exe --chip esp32 --port \\.\COM4 --baud 460800 --before default_reset --after no_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x1000 RTK_Everywhere.ino.bootloader.bin 0x8000 RTK_Everywhere.ino.partitions.bin 0xe000 boot_app0.bin 0x10000 RTK_Everywhere.ino.bin
 
         esptool.exe --chip esp32 --port \\.\COM4 --before default_reset run
 

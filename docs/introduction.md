@@ -111,9 +111,11 @@ Depending on the hardware platform different features may or may not be supporte
 There are multiple ways to configure an RTK product:
 
 - [Bluetooth](configure_with_bluetooth.md) - Good for in-field changes
-- [WiFi](configure_with_wifi.md) - Good for in-field changes
+- [Browser](configure_with_browser.md) - A configuration web page served over WiFi. Good for in-field changes
 - [Serial Terminal](configure_with_serial.md) - Requires a computer but allows for all configuration settings
+- [Command Line Interface](configure_with_cli.md) - `$SP` commands for apps and scripts, over USB or Bluetooth
 - [Settings File](configure_with_settings_file.md) - Used for configuring multiple RTK devices identically
+- [Display](configure_from_display.md) - Switch modes from the device's own buttons
 - [Ethernet](configure_with_ethernet.md) - RTK EVK only
 
 The [Bluetooth or Serial Terminal](serial_menu_overview.md) methods are recommended for most advanced configurations. Most, but not all settings are also available over WiFi but can be tricky to input via mobile phone.

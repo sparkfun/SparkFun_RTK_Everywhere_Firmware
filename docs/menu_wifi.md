@@ -28,7 +28,7 @@ WiFi Menu containing one network
 
 The WiFi menu allows a user to input credentials of up to four WiFi networks. WiFi is used for a variety of features on the RTK device. When WiFi is needed, the RTK device will attempt to connect to any network on the list of WiFi networks. For example, if you enter your home WiFi, work WiFi, and the WiFi for a mobile hotspot, the RTK device will automatically detect and connect to the network with the strongest signal.
 
-Additionally, the device will continue to try to connect to WiFi if a connection is not made. The connection timeout starts at 15 seconds and increases by 15 seconds with each failed attempt. For example, 15, 30, 45, etc seconds are delayed between each new WiFi connection attempt. Once a successful connection is made, the timeout is reset.
+Additionally, the device will continue to try to connect to WiFi if a connection is not made. The delay between attempts starts at 15 seconds and grows with each failed attempt, up to 15 minutes. Once a successful connection is made, the delay is reset.
 
 WiFi is used for the following features:
 
@@ -36,7 +36,10 @@ WiFi is used for the following features:
 - TCP Client or Server
 - Firmware Updates
 - Device Configuration (WiFi mode only)
-- PointPerfect (Access keys and IP-based corrections)
+
+## Passwords
+
+Stored WiFi passwords are shown as `********`. To see them, select **p) Show passwords**. The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies `Passwords can only be shown over the USB serial port`. A password can be changed over any connection.
 
 ## Configure device via WiFi Access Point of connect to WiFi
 
@@ -57,6 +60,12 @@ Configuring over WiFi allows the device to be configured from any desktop comput
 </figure>
 
 On devices that have a display, when the device enters WiFi config mode it will display the WiFi network it is connected to as well as its assigned IP address.
+
+## WiFi Channel and Timeout
+
+**d) Set default WiFi channel** is the channel the device uses when it creates its own access point, and the channel [ESP-NOW](menu_radios.md#setting-the-wifi-channel) uses. All units in an ESP-NOW network must be on the same channel. This is the same setting as option `20` of the [Radios menu](menu_radios.md).
+
+**t) Set WiFi timeout** is how long, in milliseconds, the device waits for a WiFi network to connect before giving up and trying the next one. The default is 30000 (30 seconds). Raise it on a slow network; a firmware check can report *No internet* when a network takes longer than this to join.
 
 ## Captive Portal
 

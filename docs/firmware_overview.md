@@ -96,7 +96,7 @@ Chip field values:
 * `ZED-F9P`
 * `ZED-X20P`
 
-The File_CRC32 program in the Firmware/Tools subdirectory of the [source repository](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/Firmware/Tools) and displays the file size and CRC for the specified file.  These are the last two values on each of the lines in the .CSV file.
+The File_CRC32 program in the Firmware/Tools subdirectory of the [source repository](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/tree/main/Firmware/Tools) displays the file size and CRC for the specified file.  These are the last two values on each of the lines in the .CSV file.
 
 ## Firmware Update Menu
 
@@ -132,7 +132,7 @@ Use the last (non-RC) entry found for the specified product, subsystem and chip
 
 Customers may have the need to use specific firmware versions for an entire project to ensure that consistent results across all project devices.  Example: Project ABC utilizes some FPL-T and FPX-T products but the firmware needs to be frozen for the length of the project to ensure consistent results.
 
-To support this, customers may make a copy of the [configuration file](https://raw.githubusercontent.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries/main/RTK-Everywhere-Variants.csv) and place it on their own web server renaming it as needed.  The 'S' command under the firmwware development options specifies the link to this file. Note that http or https may be used with the CSV path specified with the 'S' command or with the file name path specified in the CVS file.
+To support this, customers may make a copy of the [configuration file](https://raw.githubusercontent.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries/main/RTK-Everywhere-Variants.csv) and place it on their own web server renaming it as needed.  The 'S' command under the firmware developer options specifies the link to this file. Note that http or https may be used with the CSV path specified with the 'S' command or with the file name path specified in the CVS file.
 
 Customers should replace the original contents of the configuration file with just the lines that they need to support their devices.  For the example above, each of the devices should be configured with the 'S' command to point to
 

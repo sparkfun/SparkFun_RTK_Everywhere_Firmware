@@ -34,10 +34,10 @@ To achieve an RTK Fix, SparkFun RTK products must be provided with a correction 
 - Bluetooth (10+km OSR/SSR Baseline) - A Rover obtaining corrections over Bluetooth to a phone/tablet that has an NTRIP Client
 - USB (10+km OSR/SSR Baseline) - A Rover obtaining corrections over USB to a phone/tablet that has an NTRIP Client
 - TCP (NTRIP) (10+km OSR/SSR Baseline) - A Rover obtaining corrections over WiFi to a NTRIP Caster
+- PPP HAS/B2b - A Rover obtaining Precise Point Positioning corrections directly from the Galileo HAS or BeiDou B2b signals (supported platforms only)
 - L-Band (100km SSR Baseline) - A Rover obtaining corrections from a geosynchronous satellite
-- IP (PointPerfect/MQTT) (100+km SSR Baseline) - A Rover obtaining corrections from an SSR type correction service over WiFi or cellular
 
-The *Corrections Priorities* menu allows a user to specify which correction source should be given priority. For example, if corrections are provided through ESP-NOW and IP PointPerfect simultaneously, the corrections from IP PointPerfect will be discarded because the ESP-NOW source has a higher priority. This prevents the RTK engine from receiving potentially mixed correction signals.
+The *Corrections Priorities* menu allows a user to specify which correction source should be given priority. For example, if corrections are provided through ESP-NOW and TCP (NTRIP) simultaneously, the corrections from TCP (NTRIP) will be discarded because the ESP-NOW source has a higher priority. This prevents the RTK engine from receiving potentially mixed correction signals.
 
 <figure markdown>
 ![RTK Corrections Priorities Menu](./img/Terminal/SparkFun RTK Everywhere - Corrections Priorities Menu.png)
@@ -45,11 +45,13 @@ The *Corrections Priorities* menu allows a user to specify which correction sour
 </figcaption>
 </figure>
 
-In the serial terminal menu, pressing a letter will increase or decrease the position of a priority. For example, in the image above, pressing **G** will raise the `L-Band` priority above `TCP (NTRIP)`.
+In the serial terminal menu, pressing the uppercase letter next to a source raises it one place, and the lowercase letter lowers it one place.
 
 Additionally, this menu gives visibility into which corrections are currently being received and utilized (marked with the *) by the RTK engine.
 
-The *Correction source lifetime in seconds* setting dictates how many seconds an active source must be silent before it is marked as inactive.
+The *Correction source lifetime in seconds* setting dictates how many seconds an active source must be silent before it is marked as inactive. The default is 30 seconds, and 5 to 120 seconds is accepted.
+
+The same information can be read by an app over the [command line interface](configure_with_cli.md#getting-correction-source-status), and reported periodically in the GNSS data stream as a [`$PSPNCOR` system message](menu_messages.md#system-messages).
 
 In the web config page:
 

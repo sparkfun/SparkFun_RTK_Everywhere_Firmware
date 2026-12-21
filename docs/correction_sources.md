@@ -25,13 +25,11 @@ To get millimeter accuracy we need to provide the RTK unit with correction value
 
 These companies set up a large number of reference stations that cover entire regions and countries, but charge a monthly fee. They are often easy to use but can be expensive.
 
-- [PointPerfect](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/quickstart-torch/#pointperfect-corrections) ($20/month) - US, EU, as well as parts of Australia, Brazil, and South Korea. Note: This is an [SSR service](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/correction_sources/#osr-vs-ssr).
 - [Onocoy](https://console.onocoy.com/explorer) ($25/month) - US, EU, Australia, and many other partial areas
-- [PointOneNav](https://app.pointonenav.com/trial?src=sparkfun) (\$40-\$85/month, \$350-\$750/year, 14-day free trial) - US, UK, EU, KOR, AUS, NZ, and JP
-- [RTKsub](https://rtksub.com/pricing/) (\$40/month, \$408/year, free trial) - GEODNET network, 22,000+ base stations in 170+ countries (see [coverage map](https://rtksub.com/coverage/))
+- [PointOneNav](https://app.pointonenav.com/trial?src=sparkfun) ($40-$85/month, $350-$750/year) - US, UK, EU, KOR, AUS, NZ, and JP
 - [Skylark](https://www.swiftnav.com/skylark) ($29 to $69/month) - US, EU, Japan, Australia
 - [SensorCloud RTK](https://rtk.sensorcloud.com/pricing/) ($100/month) partial US, EU
-- [Premium Positioning](https://www.premium-positioning.com) (\$70-\$180/month, \$350-\$900/year, 14-day free trial) - EU, UK, US, 35+ countries (see [coverage map](https://www.premium-positioning.com/coverage))
+- [Premium Positioning](https://www.premium-positioning.com) (~$315/month) partial EU
 - [KeyNetGPS](https://www.keypre.com/KeynetGPS) ($375/month) North Eastern US
 - [Hexagon/Leica](https://hxgnsmartnet.com/en-US) ($500/month) - partial US, EU
 
@@ -81,7 +79,7 @@ PointPerfect Coverage map
 
 **State Space Representation** (SSR) covers huge areas, sometimes entire continents. SSR combines the readings from a handful of base stations and creates a model for the region. This model extrapolates the needed corrections for a given area. These corrections are 'good enough' for many applications. Because SSR requires far fewer base stations, they are often a much lower-cost service. The RTK Fix accuracy is lower (20mm is possible but 30-60mm is common), and the convergence time increases considerably. Convergence time for an SSR can be 180 seconds or more.
 
-The [PointPerfect](https://www.u-blox.com/en/pointperfect-service-coverage) and [Skylark Cx](https://www.swiftnav.com/products/skylark) are examples of an SSR.
+The u-blox [PointPerfect](https://www.u-blox.com/en/pointperfect-service-coverage) service and [Skylark Cx](https://www.swiftnav.com/products/skylark) are examples of an SSR. PointPerfect corrections are not currently offered through the RTK Everywhere Firmware.
 
 ## Galileo HAS
 
@@ -98,7 +96,7 @@ Compatibility Icons
 
 - EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
-- Postcard: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
+- Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
@@ -110,14 +108,14 @@ Various SparkFun RTK products support this new GNSS band (E6):
 
 * The RTK EVK does not support E6 reception.
 * The RTK Facet mosaic's mosaic-X5 supports E6 reception. However, at the time of writing, the X5 firmware does not yet support the HAS service. Septentrio are planning to support it in a future firmware release.
-* The RTK Postcard's LG290P GNSS receiver has the ability to receive the E6 signals but as of writing, HAS is not yet implemented in the GNSS location engine.
+* The RTK Postcard and the TX2 support HAS/E6 with LG290P firmware v2.01 or newer. See how to [Update the LG290P Firmware](./firmware_update_lg290p.md) for instructions. The LG290P can also use the BeiDou B2b PPP service, and the PPP settings are in the Constellations submenu of the [GNSS Menu](menu_gnss.md#constellations-menu).
 * The RTK Torch fully supports HAS/E6. The UM980 firmware needs to be 11833 or newer. See how to [Update the UM980 Firmware](./firmware_update_um980.md) for instructions. HAS/E6 is enabled by default and can be disabled in the [GNSS Menu](menu_gnss.md#galileo-e6-corrections) if desired.
 
 ## L-Band Service
 
 Some companies broadcast an extra signal over geosynchronous satellites in something called the 'L-Band' which is really just a catch-all name for any broadcast between 1GHz and 2GHz. Because GNSS satellites broadcast their signal at ~1.57GHz (L1) and ~1.23GHz (L2), it is beneficial to broadcast an extra signal near these frequencies because the GNSS receiver hardware can be adapted to pick up this extra signal. Depending on the company, this signal adds additional correction data that can allow a GNSS receiver to obtain much higher accuracy than L1/L2/L5 positioning alone. But because broadcasting on satellites is exorbitantly expensive, the signal is often encrypted to force users to pay a subscription fee. The benefit of L-Band corrections is that they can cover an entire country or continent with corrections, without the need for internet connectivity, allowing for remote location to be surveyed, or scientific research conducted.
 
-For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically [RTK Facet mosaic L-Band](https://www.sparkfun.com/sparkpnt-rtk-facet-mosaic-l-band.html), and [RTK Facet L-Band](https://www.sparkfun.com/sparkfun-rtk-facet-l-band.html)). Unfortunately, in July of 2025 u-blox announced the L-Band service to North America would be discontinued on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction services to obtain an RTK Fix. See [Using PointPerfect Flex](using_pointperfect_flex.md) for more information.
+For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically [RTK Facet mosaic L-Band](https://www.sparkfun.com/sparkpnt-rtk-facet-mosaic-l-band.html), and [RTK Facet L-Band](https://www.sparkfun.com/sparkfun-rtk-facet-l-band.html)). Unfortunately, in July of 2025 u-blox announced the L-Band service to North America would be discontinued on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction service, such as an NTRIP Caster from one of the [Commercial Reference Networks](#commercial-reference-networks) or a [local base](local_base.md), to obtain an RTK Fix.
 
 ## Remote Corrections
 

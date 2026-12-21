@@ -139,6 +139,24 @@ Once WiFi connects the device will attempt to connect to the NTRIP mount point. 
 !!! note
 	During NTRIP transmission WiFi is turned on and Bluetooth is turned off. You should not need to know the location information of the base so Bluetooth should not be needed. If necessary, USB can be connected to the USB port to view detailed location and ZED-F9P configuration information.
 
+## Firmware Update
+
+<figure markdown>
+![Firmware update menu](./img/Terminal/SparkFun_RTK_Firmware_Update-ProgressBar.jpg)
+<figcaption markdown>
+A firmware update in progress
+</figcaption>
+</figure>
+
+While the firmware is being updated, the display shows which subsystem is being programmed - *Updating / System / Firmware*, *Updating / GNSS / Firmware*, and so on - followed by a progress screen reading *System FW %* with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See [Updating RTK Device Firmware](firmware_update.md).
+
+## Halt
+
+If the firmware detects a condition it cannot safely continue from, the display shows **Halt**.
+
+- **Heap corruption** - The device prints `HALTED:` and the reason over serial, then restarts after 5 seconds. Pressing any key over the serial connection pauses the countdown; pressing `f` then performs a [factory reset](menu_system.md), and any other key restarts the device immediately. If the device halts this way three times in a row without a successful boot in between, it factory resets itself: the cause is usually corrupt settings, and a reset clears them.
+- **Other fatal errors** - The device prints `HALTED:` and the reason over serial every 15 seconds and waits. Sending a carriage return restarts it. These conditions should never happen on a production device; if one does, please [report it](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues) with the serial output.
+
 ## Antenna Detection
 
 <!--
@@ -184,19 +202,10 @@ The RTK Everywhere Firmware will display an additional icon to show which correc
 
 The corrections source icon will appear on the bottom row of the OLED display, just left of the logging icon.
 
-In the 1.3" screenshot below, RTK corrections are being delivered by PointPerfect over IP / MQTT:
-
-<figure markdown>
-![RTK Everywhere corrections source icon](./img/Corrections/SparkFun%20RTK%20Corrections%20Source%20Icon.png)
-<figcaption markdown>
-PointPerfect (IP / MQTT) corrections
-</figcaption>
-</figure>
-
 In the 1.3" screenshot below, PPP services are enabled, and the PPP signal is detected over HAS E6:
 
 <figure markdown>
-![RTK Postcard receiving PPP signal](<>./img/Displays/SparkFun RTK Postcard PPP Enabled Icon.png>)
+![RTK Postcard receiving PPP signal](<./img/Displays/SparkFun RTK Postcard PPP Enabled Icon.png>)
 <figcaption markdown>
 PPP Corrections
 </figcaption>
@@ -223,7 +232,7 @@ From left to right: External Radio; ESP-NOW; LoRa Radio; Bluetooth; PPP
 <figure markdown>
 ![RTK Everywhere corrections source icons](./img/Corrections/SparkFun%20RTK%20Corrections%20Source%20Icons%202.png)
 <figcaption markdown>
-From left to right: USB Serial; TCP (NTRIP); L-Band; IP (PointPerfect/MQTT)
+From left to right: USB Serial; TCP (NTRIP); L-Band
 </figcaption>
 </figure>
 

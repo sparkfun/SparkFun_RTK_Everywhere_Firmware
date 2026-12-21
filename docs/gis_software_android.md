@@ -23,9 +23,9 @@ While we recommend [SW Maps for Android](#sw-maps), there are a variety of 3rd p
 
 ## ArcGIS Field Maps
 
-[ArcGIS Field Maps](https://play.google.com/store/apps/details?id=com.esri.fieldmaps&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not have a built in NTRIP Client to allow high precision corrections down to the RTK device. To enable high-precision, a [mock location](connecting_bluetooth.md/#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
+[ArcGIS Field Maps](https://play.google.com/store/apps/details?id=com.esri.fieldmaps&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not have a built in NTRIP Client to allow high precision corrections down to the RTK device. To enable high-precision, a [mock location](connecting_bluetooth.md#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
 
-Once a [mock location](connecting_bluetooth.md/#enable-mock-location) provider is setup, open Field Maps.
+Once a [mock location](connecting_bluetooth.md#enable-mock-location) provider is setup, open Field Maps.
 
 <figure markdown>
 ![Field Maps main menu](./img/FieldMaps/SparkFun RTK Field Maps - Main.png)
@@ -46,9 +46,9 @@ Field Maps will use the device's internal location as its default location provi
 
 ## ArcGIS QuickCapture
 
-[ArcGIS QuickCapture](https://play.google.com/store/apps/details?id=com.esri.arcgisquickcapture&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a [mock location](connecting_bluetooth.md/#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
+[ArcGIS QuickCapture](https://play.google.com/store/apps/details?id=com.esri.arcgisquickcapture&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a [mock location](connecting_bluetooth.md#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
 
-Once a [mock location](connecting_bluetooth.md/#enable-mock-location) provider is setup, open QuickCapture.
+Once a [mock location](connecting_bluetooth.md#enable-mock-location) provider is setup, open QuickCapture.
 
 <figure markdown>
 ![QuickCapture Main Window](./img/QuickCapture/SparkFun RTK QuickCapture - Main Window.png)
@@ -94,9 +94,9 @@ The location of the receiver is shown on a map. With [GNSS Master](#gnss-master)
 
 ## ArcGIS Survey123
 
-[ArcGIS Survey123](https://play.google.com/store/apps/details?id=com.esri.survey123&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a [mock location](connecting_bluetooth.md/#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
+[ArcGIS Survey123](https://play.google.com/store/apps/details?id=com.esri.survey123&hl=en_US) by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a [mock location](connecting_bluetooth.md#enable-mock-location) and an intermediary app such as [GNSS Master](#gnss-master) or [Lefebure](#lefebure) is needed.
 
-Once a [mock location](connecting_bluetooth.md/#enable-mock-location) provider is setup, open Survey123.
+Once a [mock location](connecting_bluetooth.md#enable-mock-location) provider is setup, open Survey123.
 
 <figure markdown>
 ![Survey123 Splash](./img/Survey123/SparkFun RTK Survey123 - Splash.png)
@@ -313,12 +313,12 @@ Now you can begin using the SparkFun RTK device with Field Genius.
 
 ## GNSS Master
 
-[GNSS Master](https://play.google.com/store/apps/details?id=com.gnssmaster&hl=en_US) is a great utility when a given GIS app does not have an NTRIP Client or a way to connect over Bluetooth. GNSS Master connects to a RTK device over Bluetooth (or Bluetooth BLE) as well as any correction source (NTRIP, PointPerfect, even USB Serial), and then acts as the phone's location using [Mock Location](connecting_bluetooth.md/#enable-mock-location).
+[GNSS Master](https://play.google.com/store/apps/details?id=com.gnssmaster&hl=en_US) is a great utility when a given GIS app does not have an NTRIP Client or a way to connect over Bluetooth. GNSS Master connects to a RTK device over Bluetooth (or Bluetooth BLE) as well as any correction source (NTRIP, PointPerfect, even USB Serial), and then acts as the phone's location using [Mock Location](connecting_bluetooth.md#enable-mock-location).
 
 !!! note
 	Most GIS apps will not need GNSS Master or Mock Location enabled and this section can be skipped.
 
-Read how to [Enable Mock Location](connecting_bluetooth.md/#enable-mock-location).
+Read how to [Enable Mock Location](connecting_bluetooth.md#enable-mock-location).
 
 <figure markdown>
 ![GNSS Master main menu](./img/GNSSMaster/SparkFun RTK GNSS Master - Main.png)
@@ -374,7 +374,7 @@ Once connected the *Data Rate* should increase above 0 bytes per second. Return 
 </figcaption>
 </figure>
 
-Enable mock location. If GNSS Master throws an error, re-enable GNSS Master as your [Mock Location provider](connecting_bluetooth.md/#enable-mock-location) in Developer Options.
+Enable mock location. If GNSS Master throws an error, re-enable GNSS Master as your [Mock Location provider](connecting_bluetooth.md#enable-mock-location) in Developer Options.
 
 Once enabled, any GIS app that selects 'Internal' or 'Phone Location' as its source will instead be fed the high precision NMEA being generated by the RTK device connected over Bluetooth.
 
@@ -387,7 +387,7 @@ Once enabled, any GIS app that selects 'Internal' or 'Phone Location' as its sou
 
 The problem is that if Lefebure is connected to the RTK device providing RTCM corrections over Bluetooth, then other GIS applications cannot use the same Bluetooth connection at the same time. That's where mock locations save the day. Lefebure can be setup to take over or 'mock' the GPS location being reported by the phone. Nearly all GIS apps can use the phone's GPS location. So if the phone's location is magically super precise, then Lefebure can be the NTRIP Client and data provide, and your GIS app is none the wiser, and uses the phone's location.
 
-Read how to [Enable Mock Location](connecting_bluetooth.md/#enable-mock-location).
+Read how to [Enable Mock Location](connecting_bluetooth.md#enable-mock-location).
 
 <figure markdown>
 ![LEfebure settings](./img/Lefebure/SparkFun RTK Lefebure - Main.png)
@@ -555,7 +555,7 @@ If you are just getting started, use one of the default antenna types. If you ar
 </figcaption>
 </figure>
 
-Click the 'Target Device' option to get a list of available Bluetooth devices. Make sure your RTK product is on and you should see the device. In this example 'Express Rover-B022' was chosen.
+Click the 'Target Device' option to get a list of available Bluetooth devices. Make sure your RTK product is on and you should see the device. See [Bluetooth Name](connecting_bluetooth.md#bluetooth-name) for the name to look for.
 
 To finish, click 'Connect'. You should see the Bluetooth MAC address on your RTK product change to the Bluetooth icon indicating a connection is established.
 
@@ -851,4 +851,4 @@ You can use a 2nd RTK product operating in Base mode to provide the correction d
 
 If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out [How to Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station).
 
-There are services available as well. See [Using PointPerfect Flex](using_pointperfect_flex.md) for a $20/month option. [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) also offers RTK NTRIP service with a free 14 day trial and easy to use front end.
+There are services available as well. See [Correction Sources](correction_sources.md#commercial-reference-networks) for a list of providers. [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) also offers RTK NTRIP service with a free 14 day trial and easy to use front end.
