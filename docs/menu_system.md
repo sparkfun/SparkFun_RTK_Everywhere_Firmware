@@ -77,7 +77,7 @@ System Menu Options serial menu
 
 The current mode is shown at the top of the menu. The selected mode will be entered once the user exits the menu system. Only the modes the device supports are shown.
 
-- Base <b><u>A</u></b>ssist - The device will start a fixed base at the position it is reporting now, without a survey-in. The position is only as good as the current fix, so this is meant for a rover that needs to hand corrections to another unit rather than for survey-grade work.
+- Base <b><u>A</u></b>ssist - The device will start a fixed base at the position it is reporting now, without a survey-in. It waits for a fix first, then copies that position into the fixed base coordinates. The position is only as good as that fix, so this is meant for a rover that needs to hand corrections to another unit rather than for survey-grade work. Switching from Rover with an RTK Fix, or from a temporary base after its survey-in, gives the best result.
 - <b><u>B</u></b>ase - The device will reconfigure for base mode. It will begin transmitting corrections over Bluetooth, WiFi (NTRIP Server, TCP, etc), or other (ESP-NOW, external radio if compatible, etc).
 - Base<b><u>C</u></b>aster - The device will reconfigure for base caster mode. It will broadcast a WiFi access point, allow incoming NTRIP Client connections on port 2101. See [BaseCast Mode](menu_base.md#base-cast).
 - <b><u>N</u></b>TP Server - On devices with Ethernet, the device will serve network time. See [NTP](menu_ntp.md).
