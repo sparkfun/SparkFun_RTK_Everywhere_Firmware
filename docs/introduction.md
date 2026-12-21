@@ -96,12 +96,12 @@ The line of RTK Everywhere products offered by SparkFun all run identical firmwa
 
 	<center>
 
-	[Quickstart Guide](quickstart-tx2.md){ .md-button .md-button--primary }
+	[Quickstart Guide](https://docs.sparkpnt.com/TX2/general/quickstart){ .md-button .md-button--primary }
 	</center>
 
 	<center>
 
-	[Hookup Guide](https://docs.sparkpnt.com/TX2/){ .md-button .md-button--primary }
+	[Product Manual](https://docs.sparkpnt.com/TX2/){ .md-button .md-button--primary }
 	</center>
 
 </div>

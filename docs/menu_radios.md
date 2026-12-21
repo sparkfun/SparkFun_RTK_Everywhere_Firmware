@@ -107,6 +107,9 @@ Radio menu showing channel 11
 All devices must be on the same WiFi channel to communicate over ESP-NOW. Option **20) Set default WiFi channel** shows the current channel and allows a user to select a new one. Allowable channel numbers are 1 to 14. By default, devices will communicate on Channel 1. A user may select any channel they prefer. The same setting is shown as `d) Set default WiFi channel` in the [WiFi menu](menu_wifi.md).
 
 !!! note
+	The menu shows the channel the radio is **using**, not the stored setting, so it reads `0` while both WiFi and ESP-NOW are off. Turn on ESP-NOW or connect to WiFi and it shows the channel in use.
+
+!!! note
 	ESP-NOW can operate at the same time as WiFi but the user should be aware of the channel numbers of the devices. When a device connects to a WiFi network, the ESP-NOW channel number may be altered by the WiFi radio so that the RTK device can communicate with the WiFi Access Point.
 
 Using a single device to communicate corrections to multiple devices (no WiFi involved) is the most common use case for ESP-NOW.

@@ -5,8 +5,10 @@ each system so not all menus are found on all systems.  The menus will
 expand as items are enabled.  As an example enabling NTRIP from the
 'Configure GNSS Receiver' menu adds NTRIP specific entries to that menu.
 
-The values shown below are the factory defaults of an RTK Torch. Your device
-will show its own values.
+The values shown below were read from an RTK Torch at its factory settings.
+Your device will show its own values, and several defaults come from the GNSS
+receiver rather than the firmware, so they differ between products. Where that
+matters it is called out on the page for that menu.
 
 # Main Menu
 
@@ -33,13 +35,15 @@ or a TCP connection.
 
 ## Configure GNSS Receiver Menu
 
-`1) Set measurement rate in Hz: 4.00000`<br>
-`2) Set measurement rate in seconds between measurements: 0.25000`<br>
-`Note: The measurement rate is overridden to 1Hz when in Base mode.`<br>
-`3) Set dynamic model: Portable`<br>
+`GNSS Version: UM980 firmware: 17548`<br>
+`Module ID: ff3be0960b90197e`<br>
+`1) Set measurement rate in Hz: 5.00000`<br>
+`2) Set measurement rate in seconds between measurements: 0.20000`<br>
+`       Note: The measurement rate is overridden to 1Hz when in Base mode.`<br>
+`3) Set dynamic model: Survey`<br>
 `4) Set Constellations`<br>
 `5) Minimum elevation for a GNSS satellite to be used in fix (degrees): 10`<br>
-`6) Minimum satellite signal level for navigation (dBHz): 6`<br>
+`6) Minimum satellite signal level for navigation (dBHz): 10`<br>
 `7) Toggle NTRIP Client: Disabled`<br>
 `15) Multipath Mitigation: Enabled`<br>
 `16) GNSS-Specific Configuration`<br>
@@ -71,14 +75,14 @@ PUBX) in place of the base RTCM group.
 `1) Toggle Base Mode: Use Survey-In`<br>
 `2) Set minimum observation time: 60 seconds`<br>
 `3) Set required Mean 3D Standard Deviation: 5.00 meters`<br>
-`4) Set required initial positional accuracy before Survey-In: 1.00 meters`<br>
+`4) Set required initial positional accuracy before Survey-In: 2.00 meters`<br>
 `7) Commonly Used Base Coordinates`<br>
 `8) Set RTCM Message Rates for Base Mode`<br>
 `9) Set RTCM 1033 Antenna Description`<br>
 `10) Toggle NTRIP Server: Disabled`<br>
 `x) Exit`<br>
 
-Selecting *Use Fixed Base* replaces options `2` to `4` with the coordinate
+Selecting *Fixed/Static Position* replaces options `2` to `4` with the coordinate
 entry:
 
 `2) Toggle Coordinate System: ECEF`<br>
@@ -100,10 +104,20 @@ On the RTK Torch and TX2:
 `2) Set USB serial baud rate: 115200 bps`<br>
 `x) Exit`<br>
 
-Devices with external RADIO and DATA connectors show the baud rate of each
-port, whether GNSS data is output on it, whether incoming corrections are
-accepted, and whether the output is limited to RTCM. See the
-[Ports Menu](menu_ports.md).
+On the RTK Postcard:
+
+`1) Set serial baud rate for RADIO port: 57600 bps`<br>
+`2) Set serial baud rate for DATA port (GNSS USB serial): 460800 bps`<br>
+`3) Output GNSS data to USB serial: Disabled`<br>
+`4) Allow incoming corrections on RADIO port: Enabled`<br>
+`5) Limit RADIO port output to RTCM: Disabled`<br>
+`6) Set USB serial baud rate: 115200 bps`<br>
+`x) Exit`<br>
+
+The other devices with external RADIO and DATA connectors show the same kind of
+entries: the baud rate of each port, whether GNSS data is output on it, whether
+incoming corrections are accepted, and whether the output is limited to RTCM.
+See the [Ports Menu](menu_ports.md).
 
 ## Configure Logging
 
@@ -197,9 +211,10 @@ numbered `Load SD file` entries. See the
 
 ## Configure Radios
 
+`LoRa firmware: 3.0.1`<br>
 `1) ESP-NOW Radio: Disabled`<br>
 `10) LoRa Radio: Disabled`<br>
-`20) Set default WiFi channel: 1`<br>
+`20) Set default WiFi channel: 0`<br>
 `b) Set Bluetooth Mode: Dual`<br>
 `a) Accessory time offset: -1.000s`<br>
 `c) Clear BT pairings: No`<br>
@@ -298,6 +313,7 @@ them.
 `27) STM32 dedicated LoRa TX testing`<br>
 `28) IM19 direct connect for firmware upgrade`<br>
 `29) Play beeper sounds`<br>
+`30) Tilt geometry calibration`<br>
 `c) Display configuration`<br>
 `e) Erase LittleFS`<br>
 `p) Display product resistor table`<br>

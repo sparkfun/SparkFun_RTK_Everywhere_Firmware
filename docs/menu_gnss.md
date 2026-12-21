@@ -25,9 +25,9 @@ The GNSS Configuration menu allows a user to change the report rate, dynamic mod
 
 <figure markdown>
 
-![GNSS menu showing measurement rates and dynamic model](<./img/Terminal/SparkFun RTK Everywhere - GNSS Receiver.png>)
+![GNSS menu on an RTK Torch](<./img/Terminal/SparkFun RTK Everywhere - GNSS Receiver.png>)
 <figcaption markdown>
-GNSS menu showing measurement rates and dynamic model
+The GNSS menu on an RTK Torch. The entries differ by GNSS receiver.
 </figcaption>
 </figure>
 
@@ -35,15 +35,35 @@ GNSS menu showing measurement rates and dynamic model
 
 Measurement Frequency can be set by either Hz or by seconds between measurements. Some users need many measurements per second; RTK devices support up to 20Hz with RTK enabled. Some users are doing very long static surveys that require many seconds between measurements; the GNSS receiver supports up to 65 seconds between readings.
 
+The default rate depends on the GNSS receiver:
+
+| Product | Receiver | Default rate |
+|---|---|---|
+| RTK EVK | ZED-F9P | 4Hz |
+| RTK Facet mosaic | mosaic-X5 | 4Hz |
+| RTK Postcard | LG290P | 2Hz |
+| RTK Torch | UM980 | 2Hz, raised to 5Hz by tilt compensation |
+| TX2 | LG290P | 2Hz |
+
 !!! note
 	When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
 
 !!! note
 	While [tilt compensation](menu_tilt.md) is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the [command line interface](configure_with_cli.md), with the message *Tilt compensation needs a GNSS measurement rate of 5Hz or faster*. Turn tilt compensation off to use a slower rate.
 
+	On a device that has a tilt sensor, this also raises the rate at power on: an RTK Torch with tilt compensation enabled runs at 5Hz rather than the UM980's 2Hz default.
+
 ## Dynamic Model
 
-The Dynamic Model can be changed but it is recommended to leave it as *Portable*. For more information, please see the list of [reference documents](reference_documents.md) for your platform.
+The Dynamic Model tells the receiver what sort of motion to expect. The models, and the default, come from the GNSS receiver, so they differ between products:
+
+| Receiver | Models | Default |
+|---|---|---|
+| ZED-F9P, ZED-X20P | Portable, Stationary, Pedestrian, Automotive, Sea, Airborne 1g, Airborne 2g, Airborne 4g, Wrist | Portable |
+| UM980 | Survey, UAV, Automotive | Survey |
+| LG290P | Normal, Dynamic, Mower, Agriculture | Normal |
+
+It is recommended to leave the model at its default. For more information, please see the list of [reference documents](reference_documents.md) for your platform.
 
 ## Min SV Elevation and C/N0
 
@@ -57,7 +77,7 @@ GNSS menu showing Minimum SV Elevation and C/N0
 
 A minimum elevation is set in degrees. If a satellite is detected that is below this elevation, it will be *excluded* from any GNSS position calculation.
 
-A minimum C/N0 (carrier-to-noise density) is set in dBHz. If a satellite is detected that is below this signal strength, it will be *excluded* from any GNSS position calculation. The default is 6dBHz, and the setting accepts 0 to 60dBHz.
+A minimum C/N0 (carrier-to-noise density) is set in dBHz. If a satellite is detected that is below this signal strength, it will be *excluded* from any GNSS position calculation. The setting accepts 0 to 60dBHz. The default comes from the GNSS receiver: **6dBHz** on the ZED-F9P and the mosaic-X5, and **10dBHz** on the UM980 and the LG290P.
 
 The minimum elevation accepts 0 to 90 degrees and defaults to 10.
 
@@ -71,7 +91,18 @@ Enable or disable the constellations used for fixes
 </figcaption>
 </figure>
 
-The GNSS receiver is capable of tracking multiple channels across four constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc). The supported constellations include GPS (USA), Galileo (EU), BeiDou (China), and GLONASS (Russia). SBAS (satellite-based augmentation system) is also supported. By default, all constellations are used. Some users may want to study, log, or monitor a subset. Disabling a constellation will cause the GNSS receiver to ignore those signals when calculating a location fix.
+The GNSS receiver is capable of tracking multiple channels across several constellations, each producing their own GNSS signals (ie, L1C/A, L1C, L2P, L2C, L5, E1, E5a, E5b, E6, B1I, B2I, B3I, B1C, B2a, B2b, etc). By default, all constellations are used. Some users may want to study, log, or monitor a subset. Disabling a constellation will cause the GNSS receiver to ignore those signals when calculating a location fix.
+
+Which constellations the menu offers depends on the GNSS receiver:
+
+| Receiver | Constellations |
+|---|---|
+| ZED-F9P, ZED-X20P | GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS |
+| mosaic-X5 | GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC, SBAS |
+| UM980 | GPS, GLONASS, Galileo, BeiDou, QZSS, and [Galileo E6 Corrections](#galileo-e6-corrections) |
+| LG290P | GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC, and the [PPP settings](#ppp-settings) |
+
+SBAS (satellite-based augmentation system) is offered on the ZED and mosaic-X5 receivers only.
 
 Constellations and signals the GNSS receiver does not support cannot be turned on; they are shown but selecting them has no effect. A factory reset enables every constellation the receiver supports.
 
@@ -91,14 +122,6 @@ The remaining options appear only once PPP Mode is set to something other than D
 If supported by hardware, Galileo E6 corrections are enabled by default to support High Accuracy Service. They can be disabled if desired. For detailed information see [High Accuracy Service corrections](correction_sources.md#galileo-has).
 
 ## NTRIP Client
-
-<figure markdown>
-
-![NTRIP Client enabled showing settings](<./img/Terminal/SparkFun RTK Everywhere - GNSS Receiver.png>)
-<figcaption markdown>
-NTRIP Client enabled showing settings
-</figcaption>
-</figure>
 
 The SparkFun RTK Everywhere devices can obtain their correction data over a few different methods.
 

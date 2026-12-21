@@ -41,6 +41,8 @@ The menu updates every [subsystem](firmware_update.md#updating-over-wifi) the de
 
 The top of the menu shows the current ESP32 firmware version, and after a check, the subsystems that have new firmware.
 
+A released version is shown with a `v`, for example `v3.6`. A release candidate or a locally built version is shown with a `d` and the build date, for example `d3.6-Dec 20 2026`.
+
 - **a) Automatic firmware updates** - When enabled, the device checks for new firmware on its own and installs it. This is helpful for remote stations that cannot have manual intervention. Enabling it adds **i) Automatic firmware check minutes**, the number of minutes between checks (default 1440, once a day). Automatic updates only install the current SparkFun released firmware, over the top of any:
 
 	- Older released version (continual upgrade)
