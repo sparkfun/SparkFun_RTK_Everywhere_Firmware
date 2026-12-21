@@ -134,6 +134,12 @@ static uint8_t webServerState;
 static uint32_t webServerStartRetryTimer;
 static const uint32_t webServerStartRetryMsec = 1000; // Backoff between httpd_start() attempts
 
+// Web Config over the WiFi station: when no network connects within this time, also start the soft AP so
+// the device can't be locked out of Web Config. The station keeps looking for its network.
+static const uint32_t webServerApFallbackMsec = 20 * 1000;
+static uint32_t webServerWaitStartMsec;
+static bool webServerApFallback;
+
 //----------------------------------------
 // Forward routines
 //----------------------------------------
@@ -2523,6 +2529,8 @@ void webServerStart()
             if (settings.wifiConfigOverAP)
                 networkSoftApConsumerAdd(NETCONSUMER_WEB_CONFIG, __FILE__, __LINE__);
         } while (0);
+        webServerWaitStartMsec = millis();
+        webServerApFallback = false;
         webServerSetState(WEBSERVER_STATE_WAIT_FOR_NETWORK);
     }
 }
@@ -2589,6 +2597,16 @@ void webServerUpdate()
             // Allow the first attempt to start immediately
             webServerStartRetryTimer = millis() - webServerStartRetryMsec;
             webServerSetState(WEBSERVER_STATE_NETWORK_CONNECTED);
+        }
+
+        // No network: fall back to the soft AP when there is no WiFi network to look for, or none was
+        // found in time
+        else if ((webServerApFallback == false) && (settings.wifiConfigOverAP == false) &&
+                 ((wifiNetworkCount() == 0) || ((millis() - webServerWaitStartMsec) >= webServerApFallbackMsec)))
+        {
+            webServerApFallback = true;
+            systemPrintln("Web Config: no network connected, starting the WiFi access point");
+            networkSoftApConsumerAdd(NETCONSUMER_WEB_CONFIG, __FILE__, __LINE__);
         }
         break;
 
