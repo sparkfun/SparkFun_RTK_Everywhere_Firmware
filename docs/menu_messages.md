@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -29,29 +28,80 @@ The messages configuration menu
 </figcaption>
 </figure>
 
-From this menu, a user can control the output of various NMEA, RTCM, and other messages. Any enabled message will be broadcast over Bluetooth *and* recorded to SD (if available).
+From this menu you choose which messages the GNSS receiver puts out. Every enabled message is sent over Bluetooth and the other data connections, and recorded to microSD when logging is on. More messages mean more data to carry and bigger log files, so turn on what your software uses and leave the rest off. Most GIS and survey apps need only the five default NMEA sentences.
 
-Because of the large number of configurations possible, we provide a few common settings:
+The menu depends on the GNSS receiver in your device:
 
-- Reset to Defaults
-- Reset to PPP Logging
-- Reset to High-rate PPP Logging
+| Product | GNSS receiver | Message groups | Presets |
+| :--- | :--- | :--- | :--- |
+| RTK EVK | ZED-F9P | NMEA, RTCM (Rover), RXM, NAV, NAV2, NMEA NAV2, MON, TIM, PUBX | Surveying Defaults, PPP Logging, all off, all on |
+| RTK Facet mosaic | mosaic-X5 | NMEA, Rover RTCM, Base RTCM | Defaults, PPP Logging, High-rate PPP Logging |
+| RTK Postcard | LG290P | NMEA, Rover RTCM, Base RTCM, PQTM | Defaults, PPP Logging, High-rate PPP Logging |
+| RTK Torch | UM980 | NMEA, Rover RTCM, Base RTCM | Defaults, PPP Logging, High-rate PPP Logging |
 
-RTCM can also be enabled in both Rover and Base modes.
+On the RTK Torch the menu looks like this:
+
+```
+Menu: GNSS Messages
+Active messages: 5
+1) Set NMEA Messages
+2) Set Rover RTCM Messages
+3) Set Base RTCM Messages
+10) Reset to Defaults
+11) Reset to PPP Logging (NMEAx5 / RTCMx4 - 30 second decimation)
+12) Reset to High-rate PPP Logging (NMEAx5 / RTCMx4 - 1Hz)
+20) Set System Messages
+x) Exit
+```
+
+*Active messages* is the number of messages currently turned on. The RTK Postcard adds `4) Set PQTM Messages` for Quectel's proprietary sentences, plus `13) MSM Selection` (MSM4 or MSM7) and `14) Minimum Elevation for RTCM`. `20) Set System Messages` opens the device's own [System Messages](#system-messages).
+
+RTCM can be enabled in both Rover and Base modes. Rover RTCM is off by default: turn it on only when your software, or a post-processing service, needs the raw observations. The RTCM a base sends to its rovers is set separately; see [Base RTCM Messages](#base-rtcm-messages).
 
 ## Reset to Defaults
 
-This will turn off all messages and enable the following messages:
+This puts the messages back to the device's defaults. Use it to undo a preset or a set of individual changes. What it turns on depends on the receiver:
 
-- NMEA-GGA, NMEA-GSA, NMEA-GST, NMEA-GSV, NMEA-RMC
+| Product | Messages turned on | Also reset |
+| :--- | :--- | :--- |
+| RTK EVK | GGA, GSA, GST, GSV, RMC, on every fix. GSV is limited to 1Hz | Everything else off, including Rover RTCM and UBX. Base RTCM is not changed |
+| RTK Facet mosaic | GGA, GSA, GST, RMC on Stream1 (every 500ms), GSV on Stream2 (every second) | Stream intervals, Rover RTCM off, Base RTCM to its defaults |
+| RTK Postcard | RMC, GGA, GSV, GSA, VTG, GLL, GST, on every fix | Rover RTCM off, Base RTCM to its defaults, PQTM off |
+| RTK Torch | GGA, GSA, GST, RMC every 0.5 seconds, GSV every second | Rover RTCM off, Base RTCM to its defaults |
 
-These five NMEA sentences are commonly used with SW Maps for general surveying.
+These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called `10) Reset to Surveying Defaults (NMEAx5)`. The EVK also has `12) Turn off all messages`, and `13) Turn on all messages`, which turns every message on at every fix. That produces a very large amount of data and is meant for testing.
 
 ## Reset to PPP Logging
 
-This enables the five default NMEA sentences plus the RTCM observation messages needed for [Post Processed Positioning](accuracy_verification.md), decimated to one set every 30 seconds. This is the setting to use for a multi-hour static log that will be sent to a processing service. The exact message set depends on the GNSS receiver and is listed in the menu option.
+This turns on the raw observations needed for [Post Processed Positioning](accuracy_verification.md), along with the default NMEA sentences. It is the setting for a multi-hour static log that will be sent to a processing service. Log to microSD, or capture the data with your own software, then upload the file to the service.
 
-**Reset to High-rate PPP Logging** enables the same messages at 1Hz instead of every 30 seconds. The log files are much larger, so this is meant for short sessions and for troubleshooting.
+**Reset to High-rate PPP Logging** turns on the same messages more often. The files are much larger, so it is meant for short sessions and for troubleshooting.
+
+| Product | Observations | PPP Logging | High-rate PPP Logging |
+| :--- | :--- | :--- | :--- |
+| RTK EVK | UBX RXM-RAWX and RXM-SFRBX | Every fix | Not available |
+| RTK Facet mosaic | RTCM 1019, 1020, 1042, 1046 and MSM4 | All every 30 seconds | MSM4 every second, the others every 5 seconds |
+| RTK Postcard | RTCM 1019 and MSM 107X, 108X, 109X (GPS, GLONASS, Galileo) | Every 30 fixes | Every fix |
+| RTK Torch | RTCM 1019, 1077, 1087, 1097 | Every 30 seconds | Every second |
+
+What else changes:
+
+- **RTK Postcard:** the preset also sets the [measurement rate](menu_gnss.md#measurement-frequency) to 1Hz, the [minimum elevation](menu_gnss.md#min-sv-elevation-and-cn0) to 15°, the minimum C/N0 to 30dBHz, and the minimum elevation for RTCM to 15°, so low and weak satellites are left out of the log. At 1Hz, *every 30 fixes* is every 30 seconds. These settings stay after the log is done: **Reset to Defaults** does not put them back, so set them again in the [GNSS menu](menu_gnss.md) before returning to RTK work. The MSM type follows `13) MSM Selection` (MSM4 by default).
+- **RTK Torch:** GSV is slowed to once every 5 seconds.
+- **RTK Facet mosaic:** RTCM is not written to the microSD card on this product. For a post-processing log, turn on RINEX logging in the [Data Logging menu](menu_data_logging.md#rtk-facet-mosaic) instead.
+
+## Base RTCM Messages
+
+These are the RTCM messages the device sends to its rovers while it is in Base mode, over NTRIP, radio, or a serial connection. Open them with `3) Set Base RTCM Messages`, or with `8) Set RTCM Message Rates for Base Mode` in the [Base menu](menu_base.md). The Base menu also has two presets:
+
+| Product | Reset to Defaults | Reset to Low Bandwidth Link |
+| :--- | :--- | :--- |
+| RTK EVK | 1005/1074/1084/1094/1124 1Hz & 1230 0.1Hz | 1074/1084/1094/1124 0.5Hz & 1005/1230 0.1Hz |
+| RTK Facet mosaic | 1005/MSM4 1Hz & 1033 0.1Hz | MSM4 0.5Hz & 1005/1033 0.1Hz |
+| RTK Postcard | 1005/107X/108X/109X/111X/112X/113X 1Hz | 107X/108X/109X/111X/112X/113X 0.5Hz & 1005 0.1Hz |
+| RTK Torch | 1005/1074/1084/1094/1124 1Hz & 1033 0.1Hz | 1074/1084/1094/1124 0.5Hz & 1005/1033 0.1Hz |
+
+The defaults are what most NTRIP casters and rovers expect. **Low Bandwidth Link** halves the observation rate and sends the base position (1005) every 10 seconds, for long-range radios that can't carry the full stream. The rover then receives a new set of corrections every two seconds instead of every second. On the RTK EVK, Base RTCM is set only from the Base menu.
 
 ## Individual Messages
 
@@ -62,14 +112,51 @@ Configuring the NMEA messages
 </figcaption>
 </figure>
 
-There are a large number of messages supported (listed below). Each message sub-menu will present the user with the ability to set the message report rate.
+Each message group opens a submenu that lists its messages and their current rates. Enter a message's number, then its new rate.
 
-Each message rate input controls which messages are disabled (0) and how often the message is reported (1 = one message reported per 1 fix, 5 = one report every 5 fixes). The message rate range is 0 to 20.
+A rate of 0 disables the message. What a non-zero rate means depends on the GNSS receiver, because each receiver counts differently:
+
+| Receiver | Rate is | Range | Prompt |
+|---|---|---|---|
+| ZED-F9P, ZED-X20P | The number of fixes between reports | 0 to 250 | *Enter [message] message rate* |
+| LG290P | The number of fixes between reports | 0 to 255 for NMEA and PQTM, 0 to 1200 for RTCM, 0 to 7200 for the ephemeris messages (1019, 1020, 1041, 1042, 1044, 1046) | *Enter number of fixes required before [message] is reported* |
+| UM980 | The number of **seconds** between reports | 0 to 65 | *Enter number of seconds between [message] messages* |
 
 !!! note
-	The message report rate is the *number of fixes* between message reports. In the image above, with GSV set to 4, the NMEA GSV message will be produced once every 4 fixes. Because the device defaults to a 4Hz fix rate, the GSV message will appear once per second.
+	Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the [measurement rate](menu_gnss.md#measurement-frequency). On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.
 
-The following messages are supported for Bluetooth output and logging (if available):
+	On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example `3) Message GPGGA: 0.5`.
+
+The messages each receiver offers:
+
+### RTK EVK (ZED-F9P)
+
+| Group | Messages |
+| :--- | :--- |
+| NMEA | DTM, GBS, GGA, GLL, GNS, GRS, GSA, GST, GSV, RLM, RMC, VLW, VTG, ZDA |
+| RTCM (Rover) | 1005, 1074, 1077, 1084, 1087, 1094, 1097, 1124, 1127, 1230, 4072.0, 4072.1 |
+| RXM | COR, MEASX, RAWX, RLM, RTCM, SFRBX |
+| NAV | CLOCK, COV, DOP, EOE, GEOFENCE, HPPOSECEF, HPPOSLLH, ODO, ORB, POSECEF, POSLLH, PVT, RELPOSNED, SAT, SBAS, SIG, SLAS, STATUS, SVIN, TIMEBDS, TIMEGAL, TIMEGLO, TIMEGPS, TIMELS, TIMEUTC, VELECEF, VELNED |
+| NAV2 | The NAV2 versions of the NAV messages |
+| NMEA NAV2 | GGA, GLL, GNS, GSA, RMC, VTG, ZDA from the secondary navigation engine |
+| MON | COMMS, HW, HW2, HW3, IO, MSGPP, RF, RXBUF, RXR, SPAN, SYS, TXBUF |
+| TIM | TM2, TP, VRFY |
+| PUBX | POLYP, POLYS, POLYT |
+
+The submenu shows only the messages the receiver's firmware supports.
+
+### RTK Postcard (LG290P)
+
+| Group | Messages |
+| :--- | :--- |
+| NMEA | RMC, GGA, GSV, GSA, VTG, GLL, GBS, GNS, GST, ZDA, HDT, THS |
+| RTCM | 1005, 1006, 1033, MSM 107X, 108X, 109X, 111X, 112X, 113X, 1019, 1020, 1041, 1042, 1044, 1046, 1230 |
+| PQTM | EPE, VEL, GEOFENCESTATUS, TXT, PVT, DOP, PL, ODO, NAV, EOE, ENV, RTCMIS, PPPNAV, JAMMINGSTATUS |
+
+Messages that need newer LG290P firmware are hidden on older versions.
+
+### RTK Torch (UM980)
+
 
 <div class="grid" style="grid-template-columns: repeat(auto-fit,minmax(8rem,1fr));" markdown>
 
