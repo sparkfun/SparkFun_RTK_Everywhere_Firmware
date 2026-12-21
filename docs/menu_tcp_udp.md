@@ -192,6 +192,8 @@ NMEA messages can also be broadcast via UDP rather than TCP. If enabled, the UDP
 
 If enabled, incoming TCP connections will be answered as if the device is an NTRIP Caster and return a mount table with only one mount point. In this mode NTRIP Clients can connect directly to the RTK device without the need for a 3rd party NTRIP Caster such as RTK2Go or Emlid. This is most often used when a base RTK device is in AP or WiFi Station mode, and a rover is connected to a cell phone that is on the same WiFi network. A GIS app can then use its built in NTRIP Client to connect to the base's NTRIP Caster.
 
+**Enable base Caster override** is the setting [Base Cast mode](menu_base.md#base-cast) turns on. While it is set, the device runs as a base with the NTRIP Caster and the access point enabled, whatever the other TCP settings say. Switching to Rover, or to Base without the caster, clears it.
+
 ## MDNS
 
 Multicast DNS allows other devices on the same network to discover this device using 'rtk.local' as its address. When MDNS is enabled, and the RTK device is acting in WiFi AP mode for configuration, typing 'rtk.local' into a browser will connect that browser to the RTK device without having to know or type in the full IP address.

@@ -96,7 +96,7 @@ Compatibility Icons
 
 - EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
-- Postcard: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
+- Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
@@ -108,7 +108,7 @@ Various SparkFun RTK products support this new GNSS band (E6):
 
 * The RTK EVK does not support E6 reception.
 * The RTK Facet mosaic's mosaic-X5 supports E6 reception. However, at the time of writing, the X5 firmware does not yet support the HAS service. Septentrio are planning to support it in a future firmware release.
-* The RTK Postcard's LG290P GNSS receiver has the ability to receive the E6 signals but as of writing, HAS is not yet implemented in the GNSS location engine.
+* The RTK Postcard and the TX2 support HAS/E6 with LG290P firmware v2.01 or newer. See how to [Update the LG290P Firmware](./firmware_update_lg290p.md) for instructions. The LG290P can also use the BeiDou B2b PPP service, and the PPP settings are in the Constellations submenu of the [GNSS Menu](menu_gnss.md#constellations-menu).
 * The RTK Torch fully supports HAS/E6. The UM980 firmware needs to be 11833 or newer. See how to [Update the UM980 Firmware](./firmware_update_um980.md) for instructions. HAS/E6 is enabled by default and can be disabled in the [GNSS Menu](menu_gnss.md#galileo-e6-corrections) if desired.
 
 ## L-Band Service

@@ -75,6 +75,17 @@ The GNSS receiver is capable of tracking multiple channels across four constella
 
 Constellations and signals the GNSS receiver does not support cannot be turned on; they are shown but selecting them has no effect. A factory reset enables every constellation the receiver supports.
 
+### PPP Settings
+
+On the RTK Postcard and the TX2, with LG290P firmware v2.01 or newer, the Constellations menu also carries the settings for the free [PPP correction services](correction_sources.md#galileo-has):
+
+- **PPP Mode** - *HAS* (Galileo High Accuracy Service, the default), *B2B* (the BeiDou B2b service), *Auto* (the receiver chooses), or *Disabled*.
+- **PPP Datum** - The reference frame the PPP position is reported in: *WGS84* (the default), *PPP Original*, or *CGCS2000*.
+- **PPP Timeout** - Seconds without PPP corrections before the receiver falls back to a standalone position. The default is 120.
+- **PPP Horizontal Convergence Accuracy** and **PPP Vertical Convergence Accuracy** - The accuracy, in meters, the solution must reach before the receiver reports a PPP fix. The defaults are 0.10m and 0.15m.
+
+The remaining options appear only once PPP Mode is set to something other than Disabled.
+
 ### Galileo E6 Corrections
 
 If supported by hardware, Galileo E6 corrections are enabled by default to support High Accuracy Service. They can be disabled if desired. For detailed information see [High Accuracy Service corrections](correction_sources.md#galileo-has).
