@@ -64,10 +64,18 @@ Configuring the NMEA messages
 
 There are a large number of messages supported (listed below). Each message sub-menu will present the user with the ability to set the message report rate.
 
-Each message rate input controls which messages are disabled (0) and how often the message is reported (1 = one message reported per 1 fix, 5 = one report every 5 fixes). The message rate range is 0 to 20.
+A rate of 0 disables the message. What a non-zero rate means depends on the GNSS receiver, because each receiver counts differently:
+
+| Receiver | Rate is | Range | Prompt |
+|---|---|---|---|
+| ZED-F9P, ZED-X20P | The number of fixes between reports | 0 to 250 | *Enter [message] message rate* |
+| LG290P | The number of fixes between reports | 0 to 250 | *Enter number of fixes required before [message] is reported* |
+| UM980 | The number of **seconds** between reports | 0 to 65 | *Enter number of seconds between [message] messages* |
 
 !!! note
-	The message report rate is the *number of fixes* between message reports. In the image above, with GSV set to 4, the NMEA GSV message will be produced once every 4 fixes. Because the device defaults to a 4Hz fix rate, the GSV message will appear once per second.
+	Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the [measurement rate](menu_gnss.md#measurement-frequency). On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.
+
+	On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example `3) Message GPGGA: 0.5`.
 
 The following messages are supported for Bluetooth output and logging (if available):
 

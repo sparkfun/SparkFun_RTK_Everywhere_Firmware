@@ -57,9 +57,10 @@ From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu
 - 27 - Put the LoRa radio into a dedicated transmit test.
 - 28 - Connect directly to the tilt sensor so it can be programmed.
 - 29 - Play the beeper sounds the device uses, on devices with a beeper.
+- 30 - Walk through the tilt sensor's geometry calibration, on devices with a tilt sensor.
 - c - Print the hardware the firmware detected on this device.
 - e - Format the littleFS file system.
 - p - Print the product identification resistor values.
 - r - Reset the device.
 
-Options 17, 26 and 27 are shown on devices with a LoRa radio, 28 on devices with a tilt sensor, and 29 on devices with a beeper.
+Options 4 and 5 are shown on devices with a microSD card. Options 17, 26 and 27 are shown on devices with a LoRa radio, 11, 12, 28 and 30 on devices with a tilt sensor, and 29 on devices with a beeper.

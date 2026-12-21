@@ -76,7 +76,7 @@ Base Menu showing Survey-In Mode
 </figcaption>
 </figure>
 
-In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed *and* the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (1.00m by default, 0.1 to 10.0m accepted). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
+In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed *and* the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (0.1 to 10.0m accepted; the default comes from the GNSS receiver, **1.00m** on the ZED-F9P and mosaic-X5 and **2.00m** on the UM980 and LG290P). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
 
 <figure markdown>
 ![Fixed Base Coordinate input](./img/Terminal/SparkFun RTK Everywhere - Base Menu Fixed ECEF.png)
