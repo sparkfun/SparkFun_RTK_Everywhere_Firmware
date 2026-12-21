@@ -21,11 +21,16 @@ Compatibility Icons
 </div>
 
 
-The LG290P is the GNSS receiver used on the RTK Postcard and TX2. The following describes how to update the firmware on the LG290P.
+The LG290P is the GNSS receiver used on the RTK Postcard and TX2.
+
+!!! tip "Update Over WiFi Instead"
+	The LG290P is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). No cable or extra software is needed. Use the steps below to install a specific version, or to recover a receiver whose firmware was left incomplete by a failed update.
+
+The following describes how to update the firmware on the LG290P directly, using Quectel's QGNSS software.
 
 1. Download the latest LG290P firmware. As of writing, the LG290P firmware is [v2.01](https://github.com/sparkfun/SparkFun_RTK_Postcard/raw/refs/heads/main/Firmware/LG290P03AANR02A01S.zip). See the [RTK Postcard repo](https://github.com/sparkfun/SparkFun_RTK_Postcard/tree/main/Firmware) for the latest firmware.
 2. Download and install [QGNSS](https://www.quectel.com/download/qgnss_v2-0_en/). QGNSS is the software created by Quectel to configure and view output from Quectel GNSS modules.
-3. Open QGNSS and connect to your device by, selecting **LG290P(03)** from the drop-down menu for Model and selecting the COM port of the CH342 based on the device *(as listed below)*. Then, set the baud rate to **230400** and press 'OK'.
+3. Open QGNSS and connect to your device by, selecting **LG290P(03)** from the drop-down menu for Model and selecting the COM port of the CH342 based on the device *(as listed below)*. Then, set the baud rate to **460800** and press 'OK'.
 
 	- Postcard: **Port B**
 	- TX2: **Port A**
@@ -38,7 +43,7 @@ The LG290P is the GNSS receiver used on the RTK Postcard and TX2. The following 
 	</figure>
 
 	!!! tip
-		If the baud rate doesn't work, users may need to factory reset the RTK everywhere firmware to reconfigure the baud rate of the LG290P to the default settings.
+		460800bps is the default rate of the LG290P DATA port. If it doesn't work, try the rate shown for the DATA port in the [Ports menu](menu_ports.md), or factory reset the RTK Everywhere firmware to put the LG290P back to its default settings.
 
 4. To upload firmware to the LG290P, navigate from the Tools drop-down menu and select the Firmware Update option *(**Tools** > **Firmware Update**)*.
 

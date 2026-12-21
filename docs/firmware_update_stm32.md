@@ -35,7 +35,10 @@ RTK Torch LoRa radio firmware version 2.0.2
 
 The firmware version number is displayed in the radio menu. If the device does not show this menu option the [ESP32 firmware](firmware_update_esp32.md) will need to be updated first.
 
-Firmware updates to the STM32WLE can only be done over the serial interface. Follow these steps to update the LoRa radio firmware on the RTK Torch.
+!!! tip "Update Over WiFi Instead"
+	The LoRa radio is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). No cable or extra software is needed. If an update over WiFi fails partway, simply run it again. Use the steps below to install a specific version, or to recover a radio that no longer reports a version.
+
+Follow these steps to update the LoRa radio firmware on the RTK Torch directly, with STM32CubeProgrammer.
 
 <figure markdown>
 ![UI of STM32CubeProgrammer](./img/Firmware/SparkFun RTK Everywhere - STM32CubeProgrammer.png)

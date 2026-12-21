@@ -19,7 +19,12 @@ Compatibility Icons
 
 </div>
 
-The Septentrio mosaic-X5 is the GNSS receiver inside the RTK Facet mosaic. The following describes how to update the firmware on the mosaic-X5.
+The Septentrio mosaic-X5 is the GNSS receiver inside the RTK Facet mosaic.
+
+!!! tip "Update Over WiFi Instead"
+	The mosaic-X5 is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). The RTK Everywhere firmware streams the firmware file straight into the receiver, so no cable or extra software is needed. Use the steps below to install a specific version, or to recover a receiver whose firmware was left incomplete by a failed update.
+
+The following describes how to update the firmware on the mosaic-X5 directly, through its own web page.
 
 1. As of the time of writing, we recommend using mosaic-X5 firmware [v4.14.10.1](https://www.septentrio.com/resources/mosaic-X5/mosaic-X5_fwp_4.14.10.1.zip) on all SparkFun / SparkPNT products running RTK Everywhere Firmware. Septentrio released v4.15.1 of the mosaic-X5 firmware in October 2025, but it includes a mandatory username and password for IP-based interfaces (webUI, Ethernet-over-USB, TCP, etc.) and requires changes to daily workflow. More details can be found [below](#mosaic-x5-firmware-4151).
 
