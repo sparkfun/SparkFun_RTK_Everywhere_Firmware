@@ -1475,6 +1475,19 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#base-rtcm-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Base RTCM Messages<a class="headerlink" href="#base-rtcm-messages" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#individual-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1484,6 +1497,51 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Individual Messages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtk-evk-zed-f9p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-postcard-lg290p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Postcard (LG290P)<a class="headerlink" href="#rtk-postcard-lg290p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-torch-um980" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3015,6 +3073,19 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#base-rtcm-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Base RTCM Messages<a class="headerlink" href="#base-rtcm-messages" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#individual-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3024,6 +3095,51 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Individual Messages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtk-evk-zed-f9p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-postcard-lg290p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Postcard (LG290P)<a class="headerlink" href="#rtk-postcard-lg290p" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtk-torch-um980" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3162,23 +3278,171 @@ Compatibility Icons
 <p>The messages configuration menu</p>
 </figcaption>
 </figure>
-<p>From this menu, a user can control the output of various NMEA, RTCM, and other messages. Any enabled message will be broadcast over Bluetooth <em>and</em> recorded to SD (if available).</p>
-<p>Because of the large number of configurations possible, we provide a few common settings:</p>
-<ul>
-<li>Reset to Defaults</li>
-<li>Reset to PPP Logging</li>
-<li>Reset to High-rate PPP Logging</li>
-</ul>
-<p>RTCM can also be enabled in both Rover and Base modes.</p>
+<p>From this menu you choose which messages the GNSS receiver puts out. Every enabled message is sent over Bluetooth and the other data connections, and recorded to microSD when logging is on. More messages mean more data to carry and bigger log files, so turn on what your software uses and leave the rest off. Most GIS and survey apps need only the five default NMEA sentences.</p>
+<p>The menu depends on the GNSS receiver in your device:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">GNSS receiver</th>
+<th style="text-align: left;">Message groups</th>
+<th style="text-align: left;">Presets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RTK EVK</td>
+<td style="text-align: left;">ZED-F9P</td>
+<td style="text-align: left;">NMEA, RTCM (Rover), RXM, NAV, NAV2, NMEA NAV2, MON, TIM, PUBX</td>
+<td style="text-align: left;">Surveying Defaults, PPP Logging, all off, all on</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Facet mosaic</td>
+<td style="text-align: left;">mosaic-X5</td>
+<td style="text-align: left;">NMEA, Rover RTCM, Base RTCM</td>
+<td style="text-align: left;">Defaults, PPP Logging, High-rate PPP Logging</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Postcard</td>
+<td style="text-align: left;">LG290P</td>
+<td style="text-align: left;">NMEA, Rover RTCM, Base RTCM, PQTM</td>
+<td style="text-align: left;">Defaults, PPP Logging, High-rate PPP Logging</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Torch</td>
+<td style="text-align: left;">UM980</td>
+<td style="text-align: left;">NMEA, Rover RTCM, Base RTCM</td>
+<td style="text-align: left;">Defaults, PPP Logging, High-rate PPP Logging</td>
+</tr>
+</tbody>
+</table>
+<p>On the RTK Torch the menu looks like this:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Menu: GNSS Messages
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Active messages: 5
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>1) Set NMEA Messages
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>2) Set Rover RTCM Messages
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>3) Set Base RTCM Messages
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>10) Reset to Defaults
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>11) Reset to PPP Logging (NMEAx5 / RTCMx4 - 30 second decimation)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>12) Reset to High-rate PPP Logging (NMEAx5 / RTCMx4 - 1Hz)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>20) Set System Messages
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>x) Exit
+</code></pre></div>
+<p><em>Active messages</em> is the number of messages currently turned on. The RTK Postcard adds <code>4) Set PQTM Messages</code> for Quectel's proprietary sentences, plus <code>13) MSM Selection</code> (MSM4 or MSM7) and <code>14) Minimum Elevation for RTCM</code>. <code>20) Set System Messages</code> opens the device's own <a href="#system-messages">System Messages</a>.</p>
+<p>RTCM can be enabled in both Rover and Base modes. Rover RTCM is off by default: turn it on only when your software, or a post-processing service, needs the raw observations. The RTCM a base sends to its rovers is set separately; see <a href="#base-rtcm-messages">Base RTCM Messages</a>.</p>
 <h2 id="reset-to-defaults">Reset to Defaults<a class="headerlink" href="#reset-to-defaults" title="Permanent link"></a></h2>
-<p>This will turn off all messages and enable the following messages:</p>
-<ul>
-<li>NMEA-GGA, NMEA-GSA, NMEA-GST, NMEA-GSV, NMEA-RMC</li>
-</ul>
-<p>These five NMEA sentences are commonly used with SW Maps for general surveying.</p>
+<p>This puts the messages back to the device's defaults. Use it to undo a preset or a set of individual changes. What it turns on depends on the receiver:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">Messages turned on</th>
+<th style="text-align: left;">Also reset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RTK EVK</td>
+<td style="text-align: left;">GGA, GSA, GST, GSV, RMC, on every fix. GSV is limited to 1Hz</td>
+<td style="text-align: left;">Everything else off, including Rover RTCM and UBX. Base RTCM is not changed</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Facet mosaic</td>
+<td style="text-align: left;">GGA, GSA, GST, RMC on Stream1 (every 500ms), GSV on Stream2 (every second)</td>
+<td style="text-align: left;">Stream intervals, Rover RTCM off, Base RTCM to its defaults</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Postcard</td>
+<td style="text-align: left;">RMC, GGA, GSV, GSA, VTG, GLL, GST, on every fix</td>
+<td style="text-align: left;">Rover RTCM off, Base RTCM to its defaults, PQTM off</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Torch</td>
+<td style="text-align: left;">GGA, GSA, GST, RMC every 0.5 seconds, GSV every second</td>
+<td style="text-align: left;">Rover RTCM off, Base RTCM to its defaults</td>
+</tr>
+</tbody>
+</table>
+<p>These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called <code>10) Reset to Surveying Defaults (NMEAx5)</code>. The EVK also has <code>12) Turn off all messages</code>, and <code>13) Turn on all messages</code>, which turns every message on at every fix. That produces a very large amount of data and is meant for testing.</p>
 <h2 id="reset-to-ppp-logging">Reset to PPP Logging<a class="headerlink" href="#reset-to-ppp-logging" title="Permanent link"></a></h2>
-<p>This enables the five default NMEA sentences plus the RTCM observation messages needed for <a href="../accuracy_verification/">Post Processed Positioning</a>, decimated to one set every 30 seconds. This is the setting to use for a multi-hour static log that will be sent to a processing service. The exact message set depends on the GNSS receiver and is listed in the menu option.</p>
-<p><strong>Reset to High-rate PPP Logging</strong> enables the same messages at 1Hz instead of every 30 seconds. The log files are much larger, so this is meant for short sessions and for troubleshooting.</p>
+<p>This turns on the raw observations needed for <a href="../accuracy_verification/">Post Processed Positioning</a>, along with the default NMEA sentences. It is the setting for a multi-hour static log that will be sent to a processing service. Log to microSD, or capture the data with your own software, then upload the file to the service.</p>
+<p><strong>Reset to High-rate PPP Logging</strong> turns on the same messages more often. The files are much larger, so it is meant for short sessions and for troubleshooting.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">Observations</th>
+<th style="text-align: left;">PPP Logging</th>
+<th style="text-align: left;">High-rate PPP Logging</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RTK EVK</td>
+<td style="text-align: left;">UBX RXM-RAWX and RXM-SFRBX</td>
+<td style="text-align: left;">Every fix</td>
+<td style="text-align: left;">Not available</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Facet mosaic</td>
+<td style="text-align: left;">RTCM 1019, 1020, 1042, 1046 and MSM4</td>
+<td style="text-align: left;">All every 30 seconds</td>
+<td style="text-align: left;">MSM4 every second, the others every 5 seconds</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Postcard</td>
+<td style="text-align: left;">RTCM 1019 and MSM 107X, 108X, 109X (GPS, GLONASS, Galileo)</td>
+<td style="text-align: left;">Every 30 fixes</td>
+<td style="text-align: left;">Every fix</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Torch</td>
+<td style="text-align: left;">RTCM 1019, 1077, 1087, 1097</td>
+<td style="text-align: left;">Every 30 seconds</td>
+<td style="text-align: left;">Every second</td>
+</tr>
+</tbody>
+</table>
+<p>What else changes:</p>
+<ul>
+<li><strong>RTK Postcard:</strong> the preset also sets the <a href="../menu_gnss/#measurement-frequency">measurement rate</a> to 1Hz, the <a href="../menu_gnss/#min-sv-elevation-and-cn0">minimum elevation</a> to 15°, the minimum C/N0 to 30dBHz, and the minimum elevation for RTCM to 15°, so low and weak satellites are left out of the log. At 1Hz, <em>every 30 fixes</em> is every 30 seconds. These settings stay after the log is done: <strong>Reset to Defaults</strong> does not put them back, so set them again in the <a href="../menu_gnss/">GNSS menu</a> before returning to RTK work. The MSM type follows <code>13) MSM Selection</code> (MSM4 by default).</li>
+<li><strong>RTK Torch:</strong> GSV is slowed to once every 5 seconds.</li>
+<li><strong>RTK Facet mosaic:</strong> RTCM is not written to the microSD card on this product. For a post-processing log, turn on RINEX logging in the <a href="../menu_data_logging/#rtk-facet-mosaic">Data Logging menu</a> instead.</li>
+</ul>
+<h2 id="base-rtcm-messages">Base RTCM Messages<a class="headerlink" href="#base-rtcm-messages" title="Permanent link"></a></h2>
+<p>These are the RTCM messages the device sends to its rovers while it is in Base mode, over NTRIP, radio, or a serial connection. Open them with <code>3) Set Base RTCM Messages</code>, or with <code>8) Set RTCM Message Rates for Base Mode</code> in the <a href="../menu_base/">Base menu</a>. The Base menu also has two presets:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">Reset to Defaults</th>
+<th style="text-align: left;">Reset to Low Bandwidth Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RTK EVK</td>
+<td style="text-align: left;">1005/1074/1084/1094/1124 1Hz &amp; 1230 0.1Hz</td>
+<td style="text-align: left;">1074/1084/1094/1124 0.5Hz &amp; 1005/1230 0.1Hz</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Facet mosaic</td>
+<td style="text-align: left;">1005/MSM4 1Hz &amp; 1033 0.1Hz</td>
+<td style="text-align: left;">MSM4 0.5Hz &amp; 1005/1033 0.1Hz</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Postcard</td>
+<td style="text-align: left;">1005/107X/108X/109X/111X/112X/113X 1Hz</td>
+<td style="text-align: left;">107X/108X/109X/111X/112X/113X 0.5Hz &amp; 1005 0.1Hz</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Torch</td>
+<td style="text-align: left;">1005/1074/1084/1094/1124 1Hz &amp; 1033 0.1Hz</td>
+<td style="text-align: left;">1074/1084/1094/1124 0.5Hz &amp; 1005/1033 0.1Hz</td>
+</tr>
+</tbody>
+</table>
+<p>The defaults are what most NTRIP casters and rovers expect. <strong>Low Bandwidth Link</strong> halves the observation rate and sends the base position (1005) every 10 seconds, for long-range radios that can't carry the full stream. The rover then receives a new set of corrections every two seconds instead of every second. On the RTK EVK, Base RTCM is set only from the Base menu.</p>
 <h2 id="individual-messages">Individual Messages<a class="headerlink" href="#individual-messages" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Configuring the NMEA messages" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Messages%20Menu%20NMEA.png" /></p>
@@ -3186,7 +3450,7 @@ Compatibility Icons
 <p>Configuring the NMEA messages</p>
 </figcaption>
 </figure>
-<p>There are a large number of messages supported (listed below). Each message sub-menu will present the user with the ability to set the message report rate.</p>
+<p>Each message group opens a submenu that lists its messages and their current rates. Enter a message's number, then its new rate.</p>
 <p>A rate of 0 disables the message. What a non-zero rate means depends on the GNSS receiver, because each receiver counts differently:</p>
 <table>
 <thead>
@@ -3207,7 +3471,7 @@ Compatibility Icons
 <tr>
 <td>LG290P</td>
 <td>The number of fixes between reports</td>
-<td>0 to 250</td>
+<td>0 to 255 for NMEA and PQTM, 0 to 1200 for RTCM, 0 to 7200 for the ephemeris messages (1019, 1020, 1041, 1042, 1044, 1046)</td>
 <td><em>Enter number of fixes required before [message] is reported</em></td>
 </tr>
 <tr>
@@ -3223,7 +3487,80 @@ Compatibility Icons
 <p>Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the <a href="../menu_gnss/#measurement-frequency">measurement rate</a>. On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.</p>
 <p>On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example <code>3) Message GPGGA: 0.5</code>.</p>
 </div>
-<p>The following messages are supported for Bluetooth output and logging (if available):</p>
+<p>The messages each receiver offers:</p>
+<h3 id="rtk-evk-zed-f9p">RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Group</th>
+<th style="text-align: left;">Messages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">NMEA</td>
+<td style="text-align: left;">DTM, GBS, GGA, GLL, GNS, GRS, GSA, GST, GSV, RLM, RMC, VLW, VTG, ZDA</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTCM (Rover)</td>
+<td style="text-align: left;">1005, 1074, 1077, 1084, 1087, 1094, 1097, 1124, 1127, 1230, 4072.0, 4072.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">RXM</td>
+<td style="text-align: left;">COR, MEASX, RAWX, RLM, RTCM, SFRBX</td>
+</tr>
+<tr>
+<td style="text-align: left;">NAV</td>
+<td style="text-align: left;">CLOCK, COV, DOP, EOE, GEOFENCE, HPPOSECEF, HPPOSLLH, ODO, ORB, POSECEF, POSLLH, PVT, RELPOSNED, SAT, SBAS, SIG, SLAS, STATUS, SVIN, TIMEBDS, TIMEGAL, TIMEGLO, TIMEGPS, TIMELS, TIMEUTC, VELECEF, VELNED</td>
+</tr>
+<tr>
+<td style="text-align: left;">NAV2</td>
+<td style="text-align: left;">The NAV2 versions of the NAV messages</td>
+</tr>
+<tr>
+<td style="text-align: left;">NMEA NAV2</td>
+<td style="text-align: left;">GGA, GLL, GNS, GSA, RMC, VTG, ZDA from the secondary navigation engine</td>
+</tr>
+<tr>
+<td style="text-align: left;">MON</td>
+<td style="text-align: left;">COMMS, HW, HW2, HW3, IO, MSGPP, RF, RXBUF, RXR, SPAN, SYS, TXBUF</td>
+</tr>
+<tr>
+<td style="text-align: left;">TIM</td>
+<td style="text-align: left;">TM2, TP, VRFY</td>
+</tr>
+<tr>
+<td style="text-align: left;">PUBX</td>
+<td style="text-align: left;">POLYP, POLYS, POLYT</td>
+</tr>
+</tbody>
+</table>
+<p>The submenu shows only the messages the receiver's firmware supports.</p>
+<h3 id="rtk-postcard-lg290p">RTK Postcard (LG290P)<a class="headerlink" href="#rtk-postcard-lg290p" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Group</th>
+<th style="text-align: left;">Messages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">NMEA</td>
+<td style="text-align: left;">RMC, GGA, GSV, GSA, VTG, GLL, GBS, GNS, GST, ZDA, HDT, THS</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTCM</td>
+<td style="text-align: left;">1005, 1006, 1033, MSM 107X, 108X, 109X, 111X, 112X, 113X, 1019, 1020, 1041, 1042, 1044, 1046, 1230</td>
+</tr>
+<tr>
+<td style="text-align: left;">PQTM</td>
+<td style="text-align: left;">EPE, VEL, GEOFENCESTATUS, TXT, PVT, DOP, PL, ODO, NAV, EOE, ENV, RTCMIS, PPPNAV, JAMMINGSTATUS</td>
+</tr>
+</tbody>
+</table>
+<p>Messages that need newer LG290P firmware are hidden on older versions.</p>
+<h3 id="rtk-torch-um980">RTK Torch (UM980)<a class="headerlink" href="#rtk-torch-um980" title="Permanent link"></a></h3>
 <div class="grid" style="grid-template-columns: repeat(auto-fit,minmax(8rem,1fr));">
 <div>
 <ul>
@@ -3426,13 +3763,13 @@ Compatibility Icons
 </tbody>
 </table>
 <p>Examples:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$PSPNDEV,E465B81A2B3C03,Torch,v3.6*02
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>$PSPNBAT,99,8.24,0.0*58
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>$PSPNTLT,5,1.800*43
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>$PSPNANT,213441.00,4005.41769994,N,10507.40740734,W,4,32,0.50,1602.348*5A
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>$PSPNATT,1.52,-0.87,247.31*49
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>$PSPNCOR,Bluetooth,0.959,1*23
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>$PSPNSYS,0,2,0*5A
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$PSPNDEV,E465B81A2B3C03,Torch,v3.6*02
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>$PSPNBAT,99,8.24,0.0*58
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>$PSPNTLT,5,1.800*43
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>$PSPNANT,213441.00,4005.41769994,N,10507.40740734,W,4,32,0.50,1602.348*5A
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>$PSPNATT,1.52,-0.87,247.31*49
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>$PSPNCOR,Bluetooth,0.959,1*23
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>$PSPNSYS,0,2,0*5A
 </code></pre></div>
 <ul>
 <li><code>$PSPNDEV</code> lets an app identify the device it is connected to. Turn it off with the last option of the System Messages menu (<code>systemMessageDeviceOnConnect</code>).</li>
@@ -3466,7 +3803,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 21:50:25 UTC"><span class="timeago" datetime="2026-12-21T21:50:25+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 21:50:25 UTC">2026-12-21</span>
   </span>
 
     
