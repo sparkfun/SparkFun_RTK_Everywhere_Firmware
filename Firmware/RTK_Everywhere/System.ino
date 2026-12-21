@@ -19,8 +19,12 @@ static uint32_t firmwareUpdateSecondsLeft = FIRMWARE_UPDATE_TIME_UNKNOWN;
 // Update rates measured on the bench over WiFi. Used for the starting estimate and until the
 // rate of this update is known.
 static const FIRMWARE_UPDATE_RATE firmwareUpdateRates[] = {
-    {"ESP32", 70000, 5},
-    {"Mosaic-X5", 95000, 25},
+    {"ESP32", 70000, 5},     // 3.7 MB in 53 s
+    {"IM19", 2000, 20},      // 260 KB in 2:30
+    {"LG290P", 33000, 5},    // 2.7 MB in 1:27
+    {"Mosaic-X5", 95000, 25}, // 25 MB in 5:00, failsafe 11 MB in 2:30
+    {"STM32WL", 6400, 2},    // 92 KB in 16 s
+    {"ZED-X20P", 18000, 6},  // 1.2 MB in 1:09
 };
 
 #define FIRMWARE_UPDATE_RATE_SETTLE_MSEC 10000 // Measure this long before trusting the rate of this update
