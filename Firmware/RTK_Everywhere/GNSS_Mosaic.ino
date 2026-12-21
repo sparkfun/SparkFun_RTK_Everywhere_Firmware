@@ -4500,6 +4500,186 @@ bool mosaicFirmwareUpdate(const char * subsystem,
     https.end();
     return success;
 }
+//----------------------------------------
+// mosaic-X5 4.16 and later refuse to install over a failsafe older than 20.0.6, and once 4.16 is
+// installed the receiver blocks any downgrade. Field units on 4.14.x carry an older failsafe, so
+// the failsafe .suf from the same release (same folder, "-failsafe" added to the file name) is
+// installed first.
+//----------------------------------------
+#define MOSAIC_FAILSAFE_NEEDED_FROM 416 // Firmware version (major * 100 + minor) that needs the newer failsafe
+static const int mosaicFailsafeMinimum[3] = {20, 0, 6};
+#define MOSAIC_IDENTIFICATION_BYTES 4096
+#define MOSAIC_RESTART_SETTLE_MSEC 30000 // Wait after a failsafe update before the firmware upgrade request
+#define MOSAIC_TIMEOUT_IDENTIFICATION 60000UL // Allows for the receiver to finish booting after an upgrade
+
+// Returns true when version a is older than version b
+static bool mosaicVersionOlder(const int *a, const int *b, int fields)
+{
+    for (int index = 0; index < fields; index++)
+    {
+        if (a[index] != b[index])
+            return a[index] < b[index];
+    }
+    return false;
+}
+
+// Read the firmware and failsafe versions with "lif, Identification"
+// Outputs:
+//   firmware: major, minor, patch, revision (missing fields are zero)
+//   failsafe: major, minor, patch
+//   Returns true when both versions were read
+static bool mosaicReadVersions(HardwareSerial &serialPort, int firmware[4], int failsafe[3])
+{
+    char *reply = (char *)rtkMalloc(MOSAIC_IDENTIFICATION_BYTES, "mosaic-X5 identification");
+    if (reply == nullptr)
+        return false;
+
+    bool found = false;
+    uint32_t startMsec = millis();
+    while ((!found) && ((millis() - startMsec) < MOSAIC_TIMEOUT_IDENTIFICATION))
+    {
+        if (mosaicFindCommandPrompt(serialPort) == false)
+            continue;
+
+        while (serialPort.available())
+            serialPort.read();
+        serialPort.print("lif, Identification\n\r");
+
+        // Collect the reply until the end of the XML or a timeout
+        size_t length = 0;
+        uint32_t readMsec = millis();
+        while (((millis() - readMsec) < 5000) && (length < (MOSAIC_IDENTIFICATION_BYTES - 1)))
+        {
+            if (!serialPort.available())
+            {
+                yield();
+                continue;
+            }
+            reply[length++] = (char)serialPort.read();
+            reply[length] = 0;
+            if ((reply[length - 1] == '>') && strstr(reply, "</rxproduct>"))
+                break;
+        }
+
+        const char *firmwareText = strstr(reply, "<firmware version=\"");
+        const char *failsafeText = strstr(reply, "<failsafe version=\"");
+        if (firmwareText && failsafeText)
+        {
+            memset(firmware, 0, 4 * sizeof(int));
+            memset(failsafe, 0, 3 * sizeof(int));
+            found = (sscanf(firmwareText + strlen("<firmware version=\""), "%d.%d.%d.%d", &firmware[0],
+                            &firmware[1], &firmware[2], &firmware[3]) >= 2) &&
+                    (sscanf(failsafeText + strlen("<failsafe version=\""), "%d.%d.%d", &failsafe[0], &failsafe[1],
+                            &failsafe[2]) == 3);
+        }
+    }
+    rtkFree(reply, "mosaic-X5 identification");
+
+    if (found)
+        systemPrintf("mosaic-X5 firmware %d.%d.%d.%d, failsafe %d.%d.%d\r\n", firmware[0], firmware[1], firmware[2],
+                     firmware[3], failsafe[0], failsafe[1], failsafe[2]);
+    else
+        systemPrintln("mosaic-X5 firmware and failsafe versions not read");
+    return found;
+}
+
+//----------------------------------------
+// OTA update of the mosaic-X5: install the newer failsafe first when the new firmware needs it, stream
+// the firmware, then confirm the receiver runs the new version. The receiver checks the .suf after it
+// is streamed and keeps its current firmware when it refuses the file, so a completed stream alone does
+// not mean the update was installed.
+//----------------------------------------
+bool mosaicOtaUpdate(const char *subsystem,
+                     const char *chip,
+                     const char *url,
+                     const OTA_TARGET *target,
+                     const OTA_SUBSYSTEM_INFO *subsystemInfo,
+                     uint8_t *buffer,
+                     size_t packetBytes)
+{
+    int failsafe[3];
+    int firmware[4];
+
+    HardwareSerial *serialPort = mosaicFirmwareUpdatePort();
+    if (serialPort == nullptr)
+    {
+        firmwareUpdateStatusWebsocket("gnssOtaFirmwareStatus", "Not currently available");
+        return false;
+    }
+
+    bool failsafeUpdated = false;
+
+    // Determine if the failsafe must be updated first
+    bool versionsKnown = mosaicReadVersions(*serialPort, firmware, failsafe);
+    int newVersion = (target->_remoteVersion[0] * 100) + target->_remoteVersion[1];
+    if ((newVersion >= MOSAIC_FAILSAFE_NEEDED_FROM) &&
+        ((versionsKnown == false) || mosaicVersionOlder(failsafe, mosaicFailsafeMinimum, 3)))
+    {
+        // Build the failsafe URL: name.suf -> name-failsafe.suf
+        size_t urlLength = url ? strlen(url) : 0;
+        if ((urlLength < 4) || (strcmp(&url[urlLength - 4], ".suf") != 0))
+        {
+            systemPrintf("ERROR: mosaic-X5 firmware URL does not end in .suf: %s\r\n", url ? url : "");
+            return false;
+        }
+        String failsafeUrl = String(url).substring(0, urlLength - 4) + "-failsafe.suf";
+
+        systemPrintf("mosaic-X5 %d.%d needs failsafe %d.%d.%d or newer, installing %s first\r\n",
+                     target->_remoteVersion[0], target->_remoteVersion[1], mosaicFailsafeMinimum[0],
+                     mosaicFailsafeMinimum[1], mosaicFailsafeMinimum[2], failsafeUrl.c_str());
+
+        // The CSV file lists only the firmware file: get the failsafe file size and CRC from the server
+        OTA_TARGET failsafeTarget = *target;
+        failsafeTarget._url = (char *)failsafeUrl.c_str();
+        if (otaComputeCrc(failsafeTarget._url, failsafeTarget._fileBytes, failsafeTarget._crc, buffer,
+                          packetBytes) == false)
+        {
+            systemPrintln("ERROR: mosaic-X5 failsafe file not available");
+            return false;
+        }
+        if (otaFirmwareUpdate(subsystem, chip, failsafeTarget._url, &failsafeTarget, subsystemInfo, buffer,
+                              packetBytes) == false)
+            return false;
+
+        if ((mosaicReadVersions(*serialPort, firmware, failsafe) == false) ||
+            mosaicVersionOlder(failsafe, mosaicFailsafeMinimum, 3))
+        {
+            systemPrintln("ERROR: mosaic-X5 failsafe was not updated");
+            return false;
+        }
+        failsafeUpdated = true;
+    }
+
+    // Install the firmware. After a failsafe update the receiver answers commands before it accepts the
+    // upgrade request, so pause first and try a second time after another pause.
+    bool installed = false;
+    for (int attempt = 1; (attempt <= 2) && (installed == false); attempt++)
+    {
+        if (failsafeUpdated || (attempt > 1))
+        {
+            systemPrintf("Waiting %d seconds for the mosaic-X5 to finish starting\r\n", MOSAIC_RESTART_SETTLE_MSEC / 1000);
+            delay(MOSAIC_RESTART_SETTLE_MSEC);
+        }
+        installed = otaFirmwareUpdate(subsystem, chip, url, target, subsystemInfo, buffer, packetBytes);
+    }
+    if (installed == false)
+        return false;
+
+    // Confirm the receiver accepted the firmware
+    if (mosaicReadVersions(*serialPort, firmware, failsafe) == false)
+    {
+        systemPrintln("ERROR: mosaic-X5 version not read after the update");
+        return false;
+    }
+    if (mosaicVersionOlder(firmware, target->_remoteVersion, 4) || mosaicVersionOlder(target->_remoteVersion, firmware, 4))
+    {
+        systemPrintf("ERROR: mosaic-X5 refused the update, still running %d.%d.%d.%d\r\n", firmware[0], firmware[1],
+                     firmware[2], firmware[3]);
+        return false;
+    }
+    return true;
+}
+
 #endif // COMPILE_FIRMWARE_UPDATE
 
 //----------------------------------------
