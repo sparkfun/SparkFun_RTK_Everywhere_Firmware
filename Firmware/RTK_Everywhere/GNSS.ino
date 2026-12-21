@@ -1225,6 +1225,7 @@ void gnssFirmwareDirectConnectSoftware()
     systemPrintln("Use the GNSS manufacturer software to update the firmware");
     systemPrintf("Baudrate: %dbps\r\n", serialBaud);
     systemPrintf("Press the %s button to return to normal operation\r\n", present.button_mode ? "mode" : "power");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
     systemFlush();
 
     Serial.end(); // We must end before we begin otherwise the UART settings are corrupted
@@ -1244,7 +1245,9 @@ void gnssFirmwareDirectConnectSoftware()
     {
         if (Serial.available()) // Note: use if, not while
         {
-            serialGNSS->write(Serial.read());
+            uint8_t data = Serial.read();
+            serialGNSS->write(data);
+            directConnectCheckExit(data);
         }
 
         if (serialGNSS->available()) // Note: use if, not while

@@ -2831,6 +2831,10 @@ HardwareSerial *uart2Serial; // Shared serial port between LoRa and Tilt
 
 #define SECONDS_IN_AN_HOUR (MINUTES_IN_AN_HOUR * SECONDS_IN_A_MINUTE)
 
+// Sent over the USB console, ends any direct connect (passthrough) mode and restarts the system, the same as
+// pressing the button. Long and unusual enough not to appear in firmware images or receiver traffic.
+#define DIRECT_CONNECT_EXIT_SEQUENCE "~RTKEXIT~"
+
 #define FIRMWARE_UPDATE_TIME_UNKNOWN 0xffffffffUL // Seconds left in a firmware update are not known
 
 // Firmware update rate of a chip, used to estimate the time of an update

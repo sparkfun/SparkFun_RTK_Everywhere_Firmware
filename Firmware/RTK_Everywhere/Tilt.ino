@@ -1706,6 +1706,7 @@ void imuBeginFirmwareUpdate()
     systemPrintln("Use the python tool to update the firmware:");
     systemPrintln("Baudrate: 115200bps. Parity: None.");
     systemPrintln("Press the power button to return to normal operation");
+    systemPrintf("Or send %s to return to normal operation without a button\r\n", DIRECT_CONNECT_EXIT_SEQUENCE);
 
     systemFlush(); // Complete prints
 
@@ -1731,7 +1732,11 @@ void imuBeginFirmwareUpdate()
     while (task.endDirectConnectMode == false)
     {
         if (Serial.available()) // Note: use if, not while
-            SerialForTilt->write(Serial.read());
+        {
+            uint8_t data = Serial.read();
+            SerialForTilt->write(data);
+            directConnectCheckExit(data);
+        }
 
         if (SerialForTilt->available()) // Note: use if, not while
             Serial.write(SerialForTilt->read());
