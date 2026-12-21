@@ -15,13 +15,17 @@
         <link rel="canonical" href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/serial_menu_overview/">
       
       
+        <link rel="prev" href="../configure_with_ucenter/">
+      
+      
+        <link rel="next" href="../menu_base/">
       
       
         
       
       
       <link rel="icon" href="../img/Icons/sfe_logo_sq.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -167,7 +171,7 @@
     
       <link rel="stylesheet" href="https://unpkg.com/katex@0/dist/katex.min.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -176,7 +180,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-7Y7EYCZVC1"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-7Y7EYCZVC1",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-7Y7EYCZVC1",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-7Y7EYCZVC1"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-7Y7EYCZVC1",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-7Y7EYCZVC1",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
   
@@ -1149,18 +1153,20 @@
       
   
   
+    
   
   
+  
     
     
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
           <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
@@ -1181,7 +1187,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
@@ -1191,6 +1197,46 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Serial Menu Overview<a class="headerlink" href="#serial-menu-overview" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
             
               
                 
@@ -1418,36 +1464,6 @@
   
     <span class="md-typeset">
       Network Time Protocol Menu<a class="headerlink" href="#network-time-protocol-menu" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../menu_pointperfect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      PointPerfect Menu<a class="headerlink" href="#pointperfect-menu" title="Permanent link"></a>
     </span>
   
 
@@ -1749,6 +1765,126 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_software/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Debug Software Menu<a class="headerlink" href="#debug-software-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Debug Network Menu<a class="headerlink" href="#debug-network-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_periodic_print/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Configure Periodic Print Menu<a class="headerlink" href="#configure-periodic-print-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_rtk_operation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Configure RTK Operation Menu<a class="headerlink" href="#configure-rtk-operation-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1817,6 +1953,66 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../firmware_update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Updating RTK Device Firmware<a class="headerlink" href="#updating-rtk-device-firmware" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firmware_overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Firmware Overview<a class="headerlink" href="#firmware-overview" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -1826,10 +2022,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
         
           
-          <label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
             
   
   
@@ -1847,8 +2043,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1941,10 +2137,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
         
           
-          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
             
   
   
@@ -1962,8 +2158,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2056,10 +2252,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
         
           
-          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
             
   
   
@@ -2077,8 +2273,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_3">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2171,10 +2367,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2192,8 +2388,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_4">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2316,10 +2512,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
             
   
   
@@ -2337,8 +2533,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2687,36 +2883,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../using_pointperfect_flex/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Using PointPerfect Flex<a class="headerlink" href="#using-pointperfect-flex" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../accuracy_verification/" class="md-nav__link">
         
   
@@ -2877,34 +3043,44 @@
 each system so not all menus are found on all systems.  The menus will
 expand as items are enabled.  As an example enabling NTRIP from the
 'Configure GNSS Receiver' menu adds NTRIP specific entries to that menu.</p>
+<p>The values shown below are the factory defaults of an RTK Torch. Your device
+will show its own values.</p>
 <h1 id="main-menu">Main Menu<a class="headerlink" href="#main-menu" title="Permanent link"></a></h1>
 <p><a href="../menu_gnss/"><code>1) Configure GNSS Receiver</code></a><br>
 <a href="../menu_messages/"><code>2) Configure GNSS Messages</code></a><br>
 <a href="../menu_base/"><code>3) Configure Base</code></a><br>
 <a href="../menu_ports/"><code>4) Configure Ports</code></a><br>
+<a href="../menu_data_logging/"><code>5) Configure Logging</code></a> (devices with a microSD card)<br>
 <a href="../menu_wifi/"><code>6) Configure WiFi</code></a><br>
 <a href="../menu_tcp_udp/"><code>7) Configure TCP/UDP</code></a><br>
+<a href="../menu_ethernet/"><code>e) Configure Ethernet</code></a> (RTK EVK)<br>
 <a href="../menu_firmware/"><code>f) Firmware Update</code></a><br>
 <a href="../menu_corrections_priorities/"><code>i) Configure Corrections Priorities</code></a><br>
-<a href="../menu_pointperfect/"><code>p) Configure PointPerfect</code></a><br>
+<a href="../menu_ntp/"><code>n) Configure NTP</code></a> (RTK EVK)<br>
 <a href="../menu_radios/"><code>r) Configure Radios</code></a><br>
 <a href="../menu_system/"><code>s) Configure System</code></a><br>
 <code>t) Configure Instrument Setup</code><br>
 <a href="../menu_userprofiles/"><code>u) Configure User Profiles</code></a><br>
-<code>+) Enter Command Line Mode</code><br>
+<a href="../configure_with_cli/"><code>+) Enter Command Line Mode</code></a><br>
 <code>x) Exit</code><br></p>
+<p><code>b) Exit Remote Echo mode</code> is also shown when the menu is open over Bluetooth
+or a TCP connection.</p>
 <h2 id="configure-gnss-receiver-menu">Configure GNSS Receiver Menu<a class="headerlink" href="#configure-gnss-receiver-menu" title="Permanent link"></a></h2>
-<p><code>1) Set measurement rate in Hz: 2.00000</code><br>
-<code>2) Set measurement rate in seconds between measurements: 0.50000</code><br>
+<p><code>1) Set measurement rate in Hz: 4.00000</code><br>
+<code>2) Set measurement rate in seconds between measurements: 0.25000</code><br>
 <code>Note: The measurement rate is overridden to 1Hz when in Base mode.</code><br>
-<code>3) Set dynamic model: Survey</code><br>
+<code>3) Set dynamic model: Portable</code><br>
 <code>4) Set Constellations</code><br>
 <code>5) Minimum elevation for a GNSS satellite to be used in fix (degrees): 10</code><br>
-<code>6) Minimum satellite signal level for navigation (dBHz): 10</code><br>
+<code>6) Minimum satellite signal level for navigation (dBHz): 6</code><br>
 <code>7) Toggle NTRIP Client: Disabled</code><br>
 <code>15) Multipath Mitigation: Enabled</code><br>
 <code>16) GNSS-Specific Configuration</code><br>
+<code>17) Geoid separation: Disabled</code><br>
 <code>x) Exit</code><br></p>
+<p>Enabling the NTRIP Client adds options <code>8</code> to <code>14</code> (caster address, port, user
+name, password, mountpoint, mountpoint password, and sending GGA to the
+caster) and <code>18) Show NTRIP Client passwords</code>.</p>
 <h2 id="configure-gnss-messages">Configure GNSS Messages<a class="headerlink" href="#configure-gnss-messages" title="Permanent link"></a></h2>
 <p><code>1) Set NMEA Messages</code><br>
 <code>2) Set Rover RTCM Messages</code><br>
@@ -2912,20 +3088,52 @@ expand as items are enabled.  As an example enabling NTRIP from the
 <code>10) Reset to Defaults</code><br>
 <code>11) Reset to PPP Logging (NMEAx5 / RTCMx4 - 30 second decimation)</code><br>
 <code>12) Reset to High-rate PPP Logging (NMEAx5 / RTCMx4 - 1Hz)</code><br>
+<a href="../menu_messages/#system-messages"><code>20) Set System Messages</code></a><br>
 <code>x) Exit</code><br></p>
+<p>The message groups vary by GNSS receiver. The LG290P adds <code>4) Set PQTM
+Messages</code>, <code>13) MSM Selection</code> and <code>14) Minimum Elevation for RTCM</code>. The
+ZED-F9P offers the u-blox message groups (RXM, NAV, NAV2, NMEA NAV2, MON, TIM,
+PUBX) in place of the base RTCM group.</p>
 <h2 id="configure-base">Configure Base<a class="headerlink" href="#configure-base" title="Permanent link"></a></h2>
 <p><code>1) Toggle Base Mode: Use Survey-In</code><br>
 <code>2) Set minimum observation time: 60 seconds</code><br>
-<code>4) Set required initial positional accuracy before Survey-In: 2.00 meters</code><br>
+<code>3) Set required Mean 3D Standard Deviation: 5.00 meters</code><br>
+<code>4) Set required initial positional accuracy before Survey-In: 1.00 meters</code><br>
 <code>7) Commonly Used Base Coordinates</code><br>
 <code>8) Set RTCM Message Rates for Base Mode</code><br>
 <code>9) Set RTCM 1033 Antenna Description</code><br>
 <code>10) Toggle NTRIP Server: Disabled</code><br>
 <code>x) Exit</code><br></p>
+<p>Selecting <em>Use Fixed Base</em> replaces options <code>2</code> to <code>4</code> with the coordinate
+entry:</p>
+<p><code>2) Toggle Coordinate System: ECEF</code><br>
+<code>3) Set ECEF X/Y/Z coordinates</code><br>
+<code>5) Set Antenna Height: 1800mm</code><br>
+<code>6) Set Antenna Phase Center: 129.0mm</code><br></p>
+<p>In geodetic mode, option <code>3</code> sets the latitude, longitude and altitude, and
+<code>4) Set coordinate display format</code> selects how they are shown.</p>
+<p>Enabling the NTRIP Server adds the settings of up to four casters, followed by
+<code>Show NTRIP Server passwords</code>.</p>
 <h2 id="configure-ports">Configure Ports<a class="headerlink" href="#configure-ports" title="Permanent link"></a></h2>
+<p>On the RTK Torch and TX2:</p>
 <p><code>1) Output GNSS data to USB serial: Disabled</code><br>
 <code>2) Set USB serial baud rate: 115200 bps</code><br>
 <code>x) Exit</code><br></p>
+<p>Devices with external RADIO and DATA connectors show the baud rate of each
+port, whether GNSS data is output on it, whether incoming corrections are
+accepted, and whether the output is limited to RTCM. See the
+<a href="../menu_ports/">Ports Menu</a>.</p>
+<h2 id="configure-logging">Configure Logging<a class="headerlink" href="#configure-logging" title="Permanent link"></a></h2>
+<p><code>1) Log to microSD: Enabled</code><br>
+<code>2) Set max logging time: 1440 minutes</code><br>
+<code>3) Set max log length: 1440 minutes</code><br>
+<code>4) Start new log</code><br>
+<code>5) Log Antenna Reference Position from RTCM 1005/1006: Disabled</code><br>
+<code>7) Reset system if the SD card is detected but fails to initialize: Disabled</code><br>
+<code>9) Log file length alignment: Disabled</code><br>
+<code>x) Exit</code><br></p>
+<p>Option <code>6) Set ARP logging interval</code> appears when ARP logging is enabled, and
+<code>8) Write NTP requests to microSD</code> on devices with Ethernet.</p>
 <h2 id="configure-wifi">Configure WiFi<a class="headerlink" href="#configure-wifi" title="Permanent link"></a></h2>
 <p><code>1) SSID 1:</code><br>
 <code>2) Password 1:</code><br>
@@ -2935,6 +3143,7 @@ expand as items are enabled.  As an example enabling NTRIP from the
 <code>6) Password 3:</code><br>
 <code>7) SSID 4:</code><br>
 <code>8) Password 4:</code><br>
+<code>p) Show passwords</code><br>
 <code>a) Configure device via WiFi Access Point or connect to WiFi: AP</code><br>
 <code>c) Captive Portal: Enabled</code><br>
 <code>d) Set default WiFi channel: 0</code><br>
@@ -2949,14 +3158,29 @@ expand as items are enabled.  As an example enabling NTRIP from the
 <code>t) Broadcast TCP/UDP Server packets over local WiFi or act as Access Point: WiFi</code><br>
 <code>u) Broadcast UDP Server packets over local WiFi or act as Access Point: WiFi</code><br>
 <code>x) Exit</code><br></p>
+<p>Enabling the TCP Client adds <code>2) Host for TCP Client</code> and <code>3) TCP Client
+Port</code>. Enabling the TCP Server adds <code>5) TCP Server Port</code>, <code>8) Enable NTRIP
+Caster</code>, <code>9) Enable base Caster override</code>, and the
+<a href="../menu_tcp_udp/#tcp-server-tls-encrypted-connections">TLS options</a>
+<code>s) TCP Server TLS</code>, <code>c) Show the TCP Server TLS certificate</code>, <code>r) Create a new
+TCP Server TLS certificate</code>, <code>p) Pair: create a new TCP Server client token and
+turn on TLS</code>, and <code>d) Delete the TCP Server client token</code>. Enabling the UDP
+Server adds <code>7) UDP Server Port</code>.</p>
 <h2 id="firmware-update">Firmware Update<a class="headerlink" href="#firmware-update" title="Permanent link"></a></h2>
-<p><code>a) Automatic firmware updates: Disabled</code><br>
+<p><code>Current firmware: v3.6</code><br>
+<code>a) Automatic firmware updates: Disabled</code><br>
 <code>c) Check for product firmware updates: Not requested</code><br>
 <code>d) Enable developer options</code><br>
 <code>P) Update to latest product specific firmware</code><br>
 <code>q) Cancel check and update requests</code><br>
 <code>u) Run system update: Not Requested</code><br>
 <code>x) Exit</code><br></p>
+<p>Once a check has found new firmware, option <code>u</code> reports how many subsystems
+will be updated, for example <code>u) Run 2 system updates: Not Requested</code>. Turning
+on automatic updates adds <code>i) Automatic firmware check minutes</code>. Any
+<code>RTK_Everywhere_Firmware_vX.Y.bin</code> files found on the microSD card are listed as
+numbered <code>Load SD file</code> entries. See the
+<a href="../menu_firmware/">Firmware Update Menu</a> for the developer options.</p>
 <h2 id="configure-corrections-priorities">Configure Corrections Priorities<a class="headerlink" href="#configure-corrections-priorities" title="Permanent link"></a></h2>
 <p><code>1) Correction source lifetime in seconds: 30</code><br>
 <br>
@@ -2974,35 +3198,38 @@ expand as items are enabled.  As an example enabling NTRIP from the
 <code>F / f)     5     inactive                  TCP (NTRIP)</code><br>
 <code>G / g)     6     inactive                  PPP HAS/B2b</code><br>
 <code>H / h)     7     inactive                  L-Band</code><br>
-<code>I / i)     8     inactive                  IP (PointPerfect/MQTT)</code><br>
 <br>
-<code>x) Exit</code><br></p>
-<h2 id="configure-pointperfect">Configure PointPerfect<a class="headerlink" href="#configure-pointperfect" title="Permanent link"></a></h2>
-<p><code>1) Select PointPerfect Service: Disabled</code><br>
-<code>i) Show device ID</code><br>
 <code>x) Exit</code><br></p>
 <h2 id="configure-radios">Configure Radios<a class="headerlink" href="#configure-radios" title="Permanent link"></a></h2>
 <p><code>1) ESP-NOW Radio: Disabled</code><br>
 <code>10) LoRa Radio: Disabled</code><br>
-<code>20) Set default WiFi channel: 0</code><br>
+<code>20) Set default WiFi channel: 1</code><br>
 <code>b) Set Bluetooth Mode: Dual</code><br>
 <code>a) Accessory time offset: -1.000s</code><br>
 <code>c) Clear BT pairings: No</code><br>
 <code>x) Exit</code><br></p>
+<p>Enabling the ESP-NOW radio shows the device's own MAC address and the MAC
+addresses of the paired radios, and adds <code>2) Pairing</code> and, once a radio is
+paired, <code>3) Forget all paired radios</code>. Enabling the LoRa radio adds
+<code>11) LoRa Coordination Frequency</code>, <code>12) LoRa Transmit Gain</code>, <code>13) LoRa Save
+Settings to Flash</code> and, where the radio shares the USB serial port,
+<code>14) Seconds without user serial that must elapse before LoRa radio goes into
+dedicated listening mode</code>.</p>
 <h2 id="configure-system">Configure System<a class="headerlink" href="#configure-system" title="Permanent link"></a></h2>
-<p>-----  Mode Switch  -----<code>&lt;br&gt;
-Mode: Rover</code><br>
+<p><code>-----  Mode Switch  -----</code><br>
+<code>Mode: Rover</code><br>
 <code>A) Switch to Base mode using Base Assist</code><br>
 <code>B) Switch to Base mode</code><br>
 <code>C) Switch to Base Caster mode</code><br>
 <code>R) Switch to Rover mode</code><br>
 <code>W) Switch to Web Config mode</code><br>
+<code>S) Shut down</code><br>
 <code>-----  Settings  -----</code><br>
 <code>a) Automatic device reboot in minutes: Disabled</code><br>
-<code>b) Set Bluetooth Mode: Dual</code><br>
 <code>c) Shutdown if not charging: Disabled</code><br>
 <a href="../menu_debug_software/"><code>d) Debug software</code></a><br>
 <code>e) Echo User Input: On</code><br>
+<code>f) Display microSD Files</code><br>
 <code>g) Enable Beeper: Enabled</code><br>
 <a href="../menu_debug_hardware/"><code>h) Debug hardware</code></a><br>
 <code>l) Debug LFS and SD card files</code><br>
@@ -3014,6 +3241,9 @@ Mode: Rover</code><br>
 <code>z) Set time zone offset: 00:00:00</code><br>
 <code>~) Setup button: Enabled</code><br>
 <code>x) Exit</code><br></p>
+<p><code>N) Switch to NTP Server mode</code> is shown on devices with Ethernet. <code>S) Shut
+down</code> and <code>f) Display microSD Files</code> are shown on the devices that support
+them.</p>
 <h3 id="debug-software">Debug Software<a class="headerlink" href="#debug-software" title="Permanent link"></a></h3>
 <p><code>1) Heap Reporting: Disabled</code><br>
 <code>2) Set level to use PSRAM (bytes): 40</code><br>
@@ -3063,16 +3293,23 @@ Mode: Rover</code><br>
 <code>26) STM32 direct connect for LoRa RX testing</code><br>
 <code>27) STM32 dedicated LoRa TX testing</code><br>
 <code>28) IM19 direct connect for firmware upgrade</code><br>
+<code>29) Play beeper sounds</code><br>
 <code>c) Display configuration</code><br>
 <code>e) Erase LittleFS</code><br>
 <code>p) Display product resistor table</code><br>
 <code>r) Force system reset</code><br>
 <code>x) Exit</code><br></p>
+<p>Option <code>13</code> depends on the GNSS receiver: <code>UM980 direct connect for firmware
+upgrade</code> on the RTK Torch, <code>LG290P reset for firmware update</code> on the RTK
+Postcard and TX2, and <code>GNSS direct connect for firmware update</code> elsewhere.
+Options <code>17</code>, <code>26</code> and <code>27</code> are shown on devices with a LoRa radio, <code>28</code> on
+devices with a tilt sensor, and <code>29</code> on devices with a beeper.</p>
 <h3 id="debug-lfs-and-sd-card-files">Debug LFS and SD card files<a class="headerlink" href="#debug-lfs-and-sd-card-files" title="Permanent link"></a></h3>
 <p><code>0) Select NVM/SFE_Torch_Settings_0.txt &lt;- Current</code><br>
 <code>8) Dump NVM/profileNumber.txt</code><br>
 <code>d) Dump file: NVM:/SFE_Torch_Settings_0.txt</code><br>
 <code>l) List NVM files</code><br>
+<code>t) Toggle between NVM and SD</code><br>
 <code>v) Verify NVM:/SFE_Torch_Settings_0.txt CRC</code><br>
 <code>x) Exit</code><br></p>
 <h3 id="debug-network">Debug network<a class="headerlink" href="#debug-network" title="Permanent link"></a></h3>
@@ -3091,8 +3328,6 @@ Mode: Rover</code><br>
 <code>25) Debug TCP client: Disabled</code><br>
 <code>26) Debug TCP server: Disabled</code><br>
 <code>27) Debug UDP server: Disabled</code><br>
-<code>28) Debug MQTT client data: Disabled</code><br>
-<code>29) Debug MQTT client state: Disabled</code><br>
 <code>30) Debug HTTP client data: Disabled</code><br>
 <code>31) Debug HTTP client state: Disabled</code><br>
 <code>r) Force system reset</code><br>
@@ -3107,7 +3342,6 @@ Mode: Rover</code><br>
 <code>8) SPP TX Buffer Size: 32</code><br>
 <code>9) UART Receive Buffer Size: 2048</code><br>
 <code>10) Force Tilt detect</code><br>
-<code>11) Set PPL RTK Fix Timeout (seconds): 180</code><br>
 <code>----  Interrupts  ----</code><br>
 <code>30) Bluetooth Interrupts Core: 1</code><br>
 <code>31) GNSS UART Interrupts Core: 1</code><br>
@@ -3154,8 +3388,6 @@ Mode: Rover</code><br>
 <code>49) TCP server client data: Disabled</code><br>
 <code>50) TCP server data: Disabled</code><br>
 <code>51) TCP server state: Disabled</code><br>
-<code>52) MQTT client data: Disabled</code><br>
-<code>53) MQTT client state: Disabled</code><br>
 <code>54) HTTP client state: Disabled</code><br>
 <code>55) Provisioning state: Disabled</code><br>
 <code>56) UDP server state: Disabled</code><br>
@@ -3172,11 +3404,18 @@ Mode: Rover</code><br>
 <code>75) WebServerTask state: Disabled</code><br>
 <code>x) Exit</code><br></p>
 <h2 id="configure-instrument-setup">Configure Instrument Setup<a class="headerlink" href="#configure-instrument-setup" title="Permanent link"></a></h2>
-<p><code>1) Set Antenna Height (a.k.a. Pole Length): 1.800m</code><br>
+<p><code>Combined Height of Instrument: 1.929m</code><br>
+<code>1) Set Antenna Height (a.k.a. Pole Length): 1.800m</code><br>
 <code>2) Set Antenna Phase Center: 129.0mm</code><br>
 <code>3) Report Tip Altitude: Disabled</code><br>
 <a href="../menu_tilt/"><code>4) Tilt Compensation: Enabled</code></a><br>
+<a href="../menu_tilt/"><code>5) Tilt Compensation Minimum Fix: RTK Float or PPP</code></a><br>
+<a href="../menu_tilt/"><code>6) Base Motion Guard: Disabled</code></a><br>
+<a href="../menu_tilt/"><code>8) Tilt Outage Bridging: 5 seconds</code></a><br>
+<a href="../menu_tilt/"><code>9) Heading Output (HDT): Disabled</code></a><br>
 <code>x) Exit</code><br></p>
+<p>Options <code>4</code> and up are shown only on devices with a tilt sensor. Enabling the
+Base Motion Guard adds <code>7) Base Motion Threshold</code>.</p>
 <h2 id="configure-user-profiles">Configure User Profiles<a class="headerlink" href="#configure-user-profiles" title="Permanent link"></a></h2>
 <p><code>1) Select Profile1 &lt;- Current</code><br>
 <code>2) Select (Empty)</code><br>
@@ -3188,7 +3427,10 @@ Mode: Rover</code><br>
 <code>8) Select (Empty)</code><br>
 <code>c) Copy current profile to next empty slot</code><br>
 <code>d) Delete profile 'Profile1'</code><br>
-<code>n) Edit profile name: Profile1v</code>p) Print profile<code>&lt;br&gt;</code>r) Set profile 'Profile1' to factory defaults<code>&lt;br&gt;</code>x) Exit`<br></p>
+<code>n) Edit profile name: Profile1</code><br>
+<code>p) Print profile</code><br>
+<code>r) Set profile 'Profile1' to factory defaults</code><br>
+<code>x) Exit</code><br></p>
 
 
 
@@ -3211,7 +3453,7 @@ Mode: Rover</code><br>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="October 7, 2026 17:25:25 UTC"><span class="timeago" datetime="2026-10-07T17:25:25+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="October 7, 2026 17:25:25 UTC">2026-10-07</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 04:03:14 UTC"><span class="timeago" datetime="2026-12-21T04:03:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 04:03:14 UTC">2026-12-21</span>
   </span>
 
     
@@ -3238,6 +3480,11 @@ Mode: Rover</code><br>
 
     
     <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
       
         <a href="https://github.com/LeeLeahy2" class="md-author" title="@LeeLeahy2" target="_blank" rel="noopener">
           
@@ -3461,7 +3708,7 @@ Mode: Rover</code><br>
           </form>
         </aside>
       </div>
-      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout(function(){document.querySelector("[data-md-component=consent]").hidden=!1},250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map(function(e){return[e,!0]}))),location.hash="",location.reload()})</script>
     
     
       

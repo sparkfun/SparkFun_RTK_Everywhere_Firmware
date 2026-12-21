@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_base/">
       
       
-        <link rel="prev" href="../configure_with_ucenter/">
+        <link rel="prev" href="../serial_menu_overview/">
       
       
         <link rel="next" href="../menu_corrections_priorities/">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/Icons/sfe_logo_sq.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -171,7 +171,7 @@
     
       <link rel="stylesheet" href="https://unpkg.com/katex@0/dist/katex.min.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -180,7 +180,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-7Y7EYCZVC1"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-7Y7EYCZVC1",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-7Y7EYCZVC1",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-7Y7EYCZVC1"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-7Y7EYCZVC1",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-7Y7EYCZVC1",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
   
@@ -1202,6 +1202,36 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../serial_menu_overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Serial Menu Overview<a class="headerlink" href="#serial-menu-overview" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1295,11 +1325,11 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#commonly-use-coordinates" class="md-nav__link">
+  <a href="#commonly-used-coordinates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Commonly Use Coordinates<a class="headerlink" href="#commonly-use-coordinates" title="Permanent link"></a>
+          Commonly Used Coordinates<a class="headerlink" href="#commonly-used-coordinates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -1564,36 +1594,6 @@
   
     <span class="md-typeset">
       Network Time Protocol Menu<a class="headerlink" href="#network-time-protocol-menu" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../menu_pointperfect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      PointPerfect Menu<a class="headerlink" href="#pointperfect-menu" title="Permanent link"></a>
     </span>
   
 
@@ -1895,6 +1895,126 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_software/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Debug Software Menu<a class="headerlink" href="#debug-software-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Debug Network Menu<a class="headerlink" href="#debug-network-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_periodic_print/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Configure Periodic Print Menu<a class="headerlink" href="#configure-periodic-print-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menu_debug_rtk_operation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Configure RTK Operation Menu<a class="headerlink" href="#configure-rtk-operation-menu" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1963,6 +2083,66 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../firmware_update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Updating RTK Device Firmware<a class="headerlink" href="#updating-rtk-device-firmware" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firmware_overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <span class="md-typeset">
+      Firmware Overview<a class="headerlink" href="#firmware-overview" title="Permanent link"></a>
+    </span>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -1972,10 +2152,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
         
           
-          <label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
             
   
   
@@ -1993,8 +2173,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2087,10 +2267,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
         
           
-          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
             
   
   
@@ -2108,8 +2288,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2202,10 +2382,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
         
           
-          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
             
   
   
@@ -2223,8 +2403,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_3">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2317,10 +2497,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2338,8 +2518,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_4">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2462,10 +2642,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
             
   
   
@@ -2483,8 +2663,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2833,36 +3013,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../using_pointperfect_flex/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Using PointPerfect Flex<a class="headerlink" href="#using-pointperfect-flex" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../accuracy_verification/" class="md-nav__link">
         
   
@@ -3004,11 +3154,11 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#commonly-use-coordinates" class="md-nav__link">
+  <a href="#commonly-used-coordinates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Commonly Use Coordinates<a class="headerlink" href="#commonly-use-coordinates" title="Permanent link"></a>
+          Commonly Used Coordinates<a class="headerlink" href="#commonly-used-coordinates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3183,18 +3333,24 @@ Compatibility Icons
 <p>Base Menu showing Survey-In Mode</p>
 </figcaption>
 </figure>
-<p>In <strong>Survey-In</strong> mode, the minimum observation time can be set. The default is 60 seconds. The device will wait for the position accuracy to be better than 1 meter before a Survey-In is started. Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data" target="_blank" rel="noopener">PPP</a> instead.</p>
+<p>In <strong>Survey-In</strong> mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed <em>and</em> the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (1.00m by default, 0.1 to 10.0m accepted). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data" target="_blank" rel="noopener">PPP</a> instead.</p>
 <figure>
 <p><img alt="Fixed Base Coordinate input" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Base%20Menu%20Fixed%20ECEF.png" /></p>
 <figcaption>
 <p>Base Menu showing Fixed Base Mode with ECEF Coordinates</p>
 </figcaption>
 </figure>
-<p>In <strong>Fixed</strong> mode, the coordinates of the antenna need to be set. These can be entered in ECEF or Geographic coordinates.</p>
+<p>In <strong>Fixed</strong> mode, the coordinates of the antenna need to be set. These can be entered in ECEF or Geographic coordinates. The antenna height (the pole length) and the antenna phase center are set in this menu as well, and are added to the entered altitude to give the position of the antenna.</p>
+<p>Coordinates are checked as they are entered. A latitude outside -90 to 90, a longitude outside -180 to 180, minutes or seconds outside their range, an antenna height outside -15000 to 15000mm, or an antenna phase center outside -200 to 200mm is refused and nothing is changed.</p>
+<p>Coordinates, the antenna height and the antenna phase center can be changed while the device is already operating as a fixed base. The change is applied right away: the base restarts with the new position without a reboot.</p>
 <p>Once the device has been configured, a user enters Base mode by changing the mode in the <a href="../menu_system/">System Menu</a>.</p>
 <p>If the device is configured for <em>Survey-In</em> base mode, the survey will begin. The mean standard deviation will be printed as well as the time elapsed. For most Survey-In setups, the survey will complete in around 60 seconds.</p>
 <p>In <em>Fixed Base</em> mode the GNSS receiver will go into Base mode with the defined coordinates and immediately begin outputting RTCM correction data.</p>
-<p>On RTK Facet mosaic, the minimum observation time and required initial positional accuracy do not apply. The mosaic-X5 continually refines its base position.</p>
+<p>On RTK Facet mosaic, the Survey-In starts as soon as Base mode is entered: the required initial positional accuracy does not apply. The minimum observation time and the required mean 3D standard deviation do apply, and the mean of the positions observed over that time becomes the base position.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If the GNSS receiver cannot be put into fixed base mode within <strong>5 minutes</strong>, the device prints <em>Failed to start fixed base within 300 seconds. Returning to Rover mode</em>, shows a failure on the display, and returns to Rover mode rather than retrying forever. The most common cause is a receiver that is waiting for a fix before it will accept geodetic coordinates, so check the antenna's view of the sky.</p>
+</div>
 <h2 id="ntrip-server">NTRIP Server<a class="headerlink" href="#ntrip-server" title="Permanent link"></a></h2>
 <p><strong>NTRIP</strong> is where the real fun begins. The Base needs a method for getting the correction data to the Rover. This can be done using radios but that's limited to a few kilometers at best. If you've got WiFi reception, use the internet!</p>
 <p>Enabling NTRIP will present a handful of new options seen below:</p>
@@ -3208,12 +3364,14 @@ Compatibility Icons
 <p>Once the NTRIP server is enabled you will need a handful of credentials:</p>
 <ul>
 <li>Local WiFi SSID and password</li>
-<li>A casting service such as <a href="http://www.rtk2go.com" target="_blank" rel="noopener">RTK2Go</a>, <a href="http://caster.emlid.com" target="_blank" rel="noopener">Emlid</a> or <a href="https://robognss.com" target="_blank" rel="noopener">RoboGNSS</a> (the port is almost always 2101)</li>
+<li>A casting service such as <a href="http://www.rtk2go.com" target="_blank" rel="noopener">RTK2Go</a> or <a href="http://caster.emlid.com" target="_blank" rel="noopener">Emlid</a> (the port is almost always 2101)</li>
 <li>A mount point (required) and password (required)</li>
 </ul>
 <p>If the NTRIP server is enabled the device will first attempt to connect to WiFi. Once WiFi connects the device will attempt to connect to the NTRIP mount point. Once connected, every second a few hundred bytes, up to ~2k, will be transmitted to your mount point.</p>
 <p>The RTK device will monitor each NTRIP Server connection and automatically attempt to restart it if WiFi or if the Caster is disconnected.</p>
-<h2 id="commonly-use-coordinates">Commonly Use Coordinates<a class="headerlink" href="#commonly-use-coordinates" title="Permanent link"></a></h2>
+<p>The Caster User PW and Mountpoint PW of each server are shown as <code>********</code>. To see them, select <strong>39) Show NTRIP Server passwords</strong> (shown when the NTRIP Server is enabled). The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies <code>Passwords can only be shown over the USB serial port</code>.</p>
+<p><a id="commonly-use-coordinates"></a></p>
+<h2 id="commonly-used-coordinates">Commonly Used Coordinates<a class="headerlink" href="#commonly-used-coordinates" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="List of common coordinates" src="../img/WiFi%20Config/SparkFun%20RTK%20Base%20Configure%20-%20Commonly%20Used%20Points%20Menu.png" /></p>
 <figcaption>
@@ -3301,7 +3459,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 15, 2026 20:26:31 UTC"><span class="timeago" datetime="2026-12-15T20:26:31+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 15, 2026 20:26:31 UTC">2026-12-15</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 04:03:14 UTC"><span class="timeago" datetime="2026-12-21T04:03:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 04:03:14 UTC">2026-12-21</span>
   </span>
 
     
@@ -3329,14 +3487,14 @@ Compatibility Icons
     
     <nav>
       
-        <a href="https://github.com/rbtnav" class="md-author" title="@rbtnav" target="_blank" rel="noopener">
-          
-          <img src="https://avatars.githubusercontent.com/u/101307418?v=4&amp;size=72" alt="rbtnav">
-        </a>
-      
         <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
           
           <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/rbtnav" class="md-author" title="@rbtnav" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/101307418?v=4&amp;size=72" alt="rbtnav">
         </a>
       
         <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
@@ -3566,7 +3724,7 @@ Compatibility Icons
           </form>
         </aside>
       </div>
-      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout(function(){document.querySelector("[data-md-component=consent]").hidden=!1},250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map(function(e){return[e,!0]}))),location.hash="",location.reload()})</script>
     
     
       
