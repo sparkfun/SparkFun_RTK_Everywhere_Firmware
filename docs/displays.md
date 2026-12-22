@@ -21,7 +21,7 @@ Compatibility Icons
 A variety of RTK devices utilize a 0.96" or 1.3" high-contrast OLED display. See [Configure From Display](configure_from_display.md) for information about how the navigation works on each model. While small, the display packs various situational data that can be helpful in the field. This section describes each possible display state.
 
 <figure markdown>
-![RTK EVK - 1.3" OLED](./img/Displays/SparkFun_RTK_EVK_LBand_Indicator.png)
+![RTK EVK - 1.3" OLED](<./img/Displays/SparkFun RTK Display - RTK Fix Ethernet 128x64.png>)
 <figcaption markdown>
 Rover mode on the RTK EVK's 1.3" OLED display
 </figcaption>
@@ -55,14 +55,14 @@ If the power state of a device is not known (for example, because a display may 
 ## Rover Fix
 
 <figure markdown>
-![Rover with location fix](./img/Displays/SparkFun_RTK_Facet_-_Main_Display_Icons.jpg)
+![Rover with location fix](<./img/Displays/SparkFun RTK Display - Rover Fix 64x48.png>)
 <figcaption markdown>
 Rover with location fix
 </figcaption>
 </figure>
 
 <figure markdown>
-![RTK EVK with location fix and Ethernet connected](./img/Displays/SparkFun_RTK_EVK_-_Main_Display_Icons.jpg)
+![RTK EVK with location fix and Ethernet connected](<./img/Displays/SparkFun RTK Display - Rover Fix 128x64.png>)
 <figcaption markdown>
 RTK EVK with location fix and Ethernet connected
 </figcaption>
@@ -70,7 +70,7 @@ RTK EVK with location fix and Ethernet connected
 
 Upon power up the device will enter either Rover mode or Base mode. Above, the Rover mode is displayed.
 
-- **MAC:** The MAC address of the internal Bluetooth module. This is helpful knowledge when attempting to connect to the device from your phone. This will change to a Bluetooth symbol once connected.
+- **MAC:** The MAC address of the internal Bluetooth module. This is helpful knowledge when attempting to connect to the device from your phone. This will change to a Bluetooth symbol once connected. On the 0.96" display, when WiFi or ESP-NOW is also on, the MAC is shortened to its last two characters to make room for the WiFi or ESP-NOW icon.
 - **HPA:** Horizontal positional accuracy is an estimate of how accurate the current positional readings are. This number will decrease rapidly after the first power-up and settle around 0.3m depending on your antenna and view of the sky. When RTK fix is achieved this icon will change to a double circle and the HPA number will decrease even further to as low as 0.014m.
 - **SIV:** Satellites in view is the number of satellites used for the fix calculation. This symbol will blink before a location fix is generated and become solid when the device has a good location fix. SIV is a good indicator of how good of a view the antenna has. This number will vary but anything above 10 is adequate. We've seen as high as 31.
 - **Model:** This icon will change depending on the selected dynamic model: Portable (default) Pedestrian, Sea, Bike, Stationary, etc.
@@ -83,14 +83,14 @@ Upon power up the device will enter either Rover mode or Base mode. Above, the R
 ## Rover RTK Fix
 
 <figure markdown>
-![Rover with RTK Fix and Bluetooth connected](./img/Displays/SparkFun_RTK_Express_-_Display_-_Rover_RTK_Fixed.jpg)
+![Rover with RTK Fix and Bluetooth connected](<./img/Displays/SparkFun RTK Display - RTK Fix Bluetooth 64x48.png>)
 <figcaption markdown>
 Rover with RTK Fix and Bluetooth connected
 </figcaption>
 </figure>
 
 <figure markdown>
-![RTK EVK with RTK Fix and Ethernet connected](./img/Displays/SparkFun_RTK_EVK_LBand_Indicator.png)
+![RTK EVK with RTK Fix and Ethernet connected](<./img/Displays/SparkFun RTK Display - RTK Fix Ethernet 128x64.png>)
 <figcaption markdown>
 RTK EVK with RTK Fix and Ethernet connected
 </figcaption>
@@ -101,7 +101,7 @@ Once NTRIP is enabled on your phone or RTCM data is being streamed into the **Ra
 ## Base Survey-In
 
 <figure markdown>
-![RTK device in Survey-In Mode](./img/Displays/SparkFun_RTK_Express_-_Display_-_Survey-In.jpg)
+![RTK device in Survey-In Mode](<./img/Displays/SparkFun RTK Display - Survey-In 64x48.png>)
 <figcaption markdown>
 RTK device in Survey-In Mode
 </figcaption>
@@ -112,7 +112,7 @@ Pressing the Setup button will change the device to Base mode. If the device is 
 ## Base Transmitting
 
 <figure markdown>
-![RTK device in Fixed Transmit Mode](./img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Xmitting.jpg)
+![RTK device in Fixed Transmit Mode](<./img/Displays/SparkFun RTK Display - Fixed Base Xmitting 64x48.png>)
 <figcaption markdown>
 RTK device in Fixed Transmit Mode
 </figcaption>
@@ -127,13 +127,15 @@ The *Fixed Base* mode is similar but uses a structure icon (shown above) to indi
 If the NTRIP server is enabled the device will first attempt to connect over WiFi. The WiFi icon will blink until a WiFi connection is obtained. If the WiFi icon continually blinks be sure to check your SSID and PW for the local WiFi.
 
 <figure markdown>
-![RTK device in Transmit Mode with NTRIP](./img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Casting.jpg)
+![RTK device in Transmit Mode with NTRIP](<./img/Displays/SparkFun RTK Display - Fixed Base Casting 64x48.png>)
 <figcaption markdown>
 RTK device in Transmit Mode with NTRIP
 </figcaption>
 </figure>
 
 Once WiFi connects the device will attempt to connect to the NTRIP mount point. Once successful the display will show 'Casting' along with a solid WiFi icon. The number of successful RTCM transmissions will increase every second.
+
+In Base mode, an icon for each active way of sending corrections (ESP-NOW, LoRa, NTRIP Server, NTRIP Caster) is shown next to the logging icon. Above, the NTRIP Server icon is shown.
 
 During NTRIP transmission, WiFi is turned on and Bluetooth is turned off. You should not need the location information of the base, so Bluetooth should not be needed. If necessary, connect to the USB port to view detailed location and GNSS receiver configuration information.
 
@@ -171,14 +173,14 @@ Compatibility Icons
 On devices that support it, open circuit and short circuit detection is available on the GNSS antenna connection.
 
 <figure markdown>
-![RTK EVK indicating antenna open circuit](./img/Displays/SparkFun-RTK-EVK-OLED_Antenna_Open_Highlighted.jpg)
+![RTK EVK indicating antenna open circuit](<./img/Displays/SparkFun RTK Display - Antenna Open 128x64.png>)
 <figcaption markdown>
 RTK EVK with the GNSS antenna disconnected (open circuit)
 </figcaption>
 </figure>
 
 <figure markdown>
-![RTK EVK indicating antenna short circuit](./img/Displays/SparkFun-RTK-EVK-OLED_Antenna_Short_Highlighted.jpg)
+![RTK EVK indicating antenna short circuit](<./img/Displays/SparkFun RTK Display - Antenna Short 128x64.png>)
 <figcaption markdown>
 RTK EVK with a GNSS antenna cable fault (short circuit)
 </figcaption>
