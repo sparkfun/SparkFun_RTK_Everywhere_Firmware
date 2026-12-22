@@ -731,7 +731,10 @@ bool tcpServerStart()
     tcpServer->begin();
     online.tcpServer = true;
 
-    localIp = networkGetIpAddress();
+    if (tcpServerWiFiSoftAp)
+        localIp = wifiSoftApGetIpAddress();
+    else
+        localIp = networkGetIpAddress();
     systemPrintf("%s online, IP address %s:%d%s\r\n", tcpServerName, localIp.toString().c_str(), tcpServerPort,
                  tcpServerTls ? " (TLS)" : "");
     return true;

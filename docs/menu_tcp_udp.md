@@ -197,9 +197,15 @@ If enabled, incoming TCP connections will be answered as if the device is an NTR
 
 Multicast DNS allows other devices on the same network to discover this device by name. The host name is set with **n** and defaults to `rtk`, so the device is found at `rtk.local`. When MDNS is enabled, typing `rtk.local` into a browser connects it to the RTK device without having to know or type in the full IP address. When several RTK devices are on the same network, give each a different host name.
 
-## Broadcast TCP/UDP over WiFi or AP
+## TCP and UDP Server Network
 
 The TCP Server and UDP Server can each run over a local WiFi network, or on an Access Point the device hosts (its own WiFi network) that client devices connect to.
 
-- **t** selects WiFi or Access Point for the TCP Server. In Web Config this is **TCP Server Connection**.
-- **u** selects WiFi or Access Point for the UDP Server. In Web Config this is **UDP Server Connection**.
+- **t) TCP Server network** selects WiFi or Access Point for the TCP Server and the NTRIP Caster. In Web Config this is **TCP Server Connection**.
+- **u) UDP Server network** selects WiFi or Access Point for the UDP Server. In Web Config this is **UDP Server Connection**.
+
+The two can differ. For example, a phone can join the device's Access Point for the TCP Server while the UDP Server broadcasts on the office WiFi. The device then runs its Access Point and its WiFi connection at the same time. Changes take effect right away: the server restarts on the new network, and clients have to reconnect.
+
+- On the Access Point, the device's address is 192.168.4.1.
+- A TCP Server set to Access Point also accepts connections over WiFi while the device is connected to a WiFi network for another reason (for example, the UDP Server set to WiFi).
+- While the device searches for or reconnects to its WiFi network, the Access Point follows the WiFi radio's channel, so devices connected to the Access Point may drop briefly.
