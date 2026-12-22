@@ -2200,6 +2200,18 @@ void tickerBatteryLedUpdate()
     }
 }
 
+// How long the power button must be held to shut the device down
+uint16_t buttonShutdownPressMs()
+{
+    // Torch X2 shuts down when powerButtonPressedFor reaches ~1500, the Torch at ~2400. Start shutting down
+    // earlier to allow time for the beep.
+    if (productVariant == RTK_TORCH_X2)
+        return (1200);
+    if (productVariant == RTK_TORCH)
+        return (2100);
+    return (shutDownButtonTime);
+}
+
 // Monitor momentary buttons
 void buttonCheckTask(void *e)
 {
@@ -2344,8 +2356,10 @@ void buttonCheckTask(void *e)
             }
         }
 
-        // If we are in tilt mode, buttons do only one thing: exit on button press
-        else if (tiltIsCorrecting() == true)
+        // If we are in tilt mode, a button press exits tilt. Holding the power button long enough to shut down
+        // skips this, so the shutdown below still happens.
+        else if ((tiltIsCorrecting() == true) && (systemState != STATE_SHUTDOWN) &&
+                 (powerButtonPressedFor(buttonShutdownPressMs()) == false))
         {
             if (singleTap || doubleTap)
             {
@@ -2380,11 +2394,7 @@ void buttonCheckTask(void *e)
                 //     }
                 // }
 
-                // Torch X2 shuts down when powerButtonPressedFor reaches ~1500
-                // To allow time for the beep, we need to start shutting down at ~1200
-                uint16_t powerButtonPressLimit = 1200;
-                if (productVariant == RTK_TORCH)
-                    powerButtonPressLimit = 2100; // For Torch, it is closer to ~2400
+                uint16_t powerButtonPressLimit = buttonShutdownPressMs();
 
                 if (doubleTap)
                 {
@@ -2460,7 +2470,7 @@ void buttonCheckTask(void *e)
                 singleTap = false;
             }
             // Has the button been held long enough for shutdown?
-            else if (powerButtonPressedFor(shutDownButtonTime))
+            else if (powerButtonPressedFor(buttonShutdownPressMs()))
             {
                 forceSystemStateUpdate = true;
                 requestChangeState(STATE_SHUTDOWN);
