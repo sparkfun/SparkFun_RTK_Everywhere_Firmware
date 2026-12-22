@@ -82,8 +82,19 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add ./Firmware/RTK_Everywhere/form.h
+          if git diff --cached --quiet; then
+            echo "form.h is unchanged"
+            exit 0
+          fi
           git commit -m "Update form.h via Python"
-          git push origin ${{ env.BRANCH }}
+          # The branch may have moved during the build (another PR merged): rebase onto it before pushing
+          for attempt in 1 2 3; do
+            git pull --rebase origin ${{ env.BRANCH }} && git push origin ${{ env.BRANCH }} && exit 0
+            echo "Push attempt $attempt failed, retrying"
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          exit 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
