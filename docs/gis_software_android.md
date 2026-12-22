@@ -19,7 +19,7 @@ Compatibility Icons
 
 </div>
 
-While we recommend [SW Maps for Android](#sw-maps), there are a variety of 3rd party apps available for GIS and surveying for [Android](gis_software_android.md), [iOS](gis_software_ios.md), and [Windows](gis_software_windows.md). We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice. The screenshots were taken with several RTK products, so the device names in them vary; your device appears under the name described in [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
+While we recommend [SW Maps for Android](#sw-maps), there are a variety of 3rd party apps available for GIS and surveying for [Android](gis_software_android.md), [iOS](gis_software_ios.md), and [Windows](gis_software_windows.md). We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice. The screenshots show several RTK products; your device appears under the name described in [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
 
 ## ArcGIS Field Maps
 
