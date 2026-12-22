@@ -3401,7 +3401,7 @@ Compatibility Icons
 <h2 id="data-port">Data Port<a class="headerlink" href="#data-port" title="Permanent link"></a></h2>
 <p>The DATA port carries everything the GNSS receiver sends: NMEA, RTCM and binary messages. Most users get their position data over Bluetooth and never use it; it is useful for sending position data to a microcontroller, a single-board computer or a PC over a cable. What the port is depends on the product. The RTK Torch has no DATA port; use <a href="#output-gnss-data-over-usb">Output GNSS Data over USB</a> instead.</p>
 <h3 id="rtk-facet-mosaic">RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a></h3>
-<p>The DATA connector is a 4-pin JST connector carrying 3.3V-level serial: 3.3V / TX / RX / GND. Connect it to a 3.3V serial device or a USB-to-serial adapter. It defaults to 230400bps and accepts the same rates as the RADIO port; set it with <code>3) Set Data port serial baud rate</code>. The connector goes through a multiplexer, so it can also be used for the pulse-per-second output and event input; see <a href="#mux-channel">Mux Channel</a>.</p>
+<p>The DATA connector is a 4-pin locking JST connector (use the <a href="https://www.sparkfun.com/breadboard-to-jst-ghr-04v-cable-4-pin-x-1-25mm-pitch.html" target="_blank" rel="noopener">4-pin JST to breadboard cable</a>) carrying 3.3V-level serial: 3.3V / TX / RX / GND. Connect it to a 3.3V serial device or a USB-to-serial adapter. It defaults to 230400bps and accepts the same rates as the RADIO port; set it with <code>3) Set Data port serial baud rate</code>. The connector goes through a multiplexer, so it can also be used for the pulse-per-second output and event input; see <a href="#mux-channel">Mux Channel</a>.</p>
 <p><strong>3.3V</strong> is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.</p>
 <h3 id="rtk-postcard">RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a></h3>
 <figure>
@@ -3517,7 +3517,7 @@ Compatibility Icons
 <li><strong>Pulse polarity</strong> sets whether the pulse goes high (Rising) or low (Falling) for its length.</li>
 </ul>
 <p>The DATA port RX pin is routed to the mosaic-X5's EVENTA pin, so external events and triggers can be captured precisely. With <strong>Log External Events</strong> enabled, the ExtEvent and ExtEventPVTCartesian SBF messages record the time and position of each event in the microSD log, and <code>6) External Event Polarity</code> selects whether an event is a low-to-high or high-to-low edge.</p>
-<p>For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.</p>
+<p>These wire colors are those of the <a href="https://www.sparkfun.com/breadboard-to-jst-ghr-04v-cable-4-pin-x-1-25mm-pitch.html" target="_blank" rel="noopener">4-pin locking JST to breadboard cable</a> that plugs into the DATA port. For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.</p>
 <p>If you need to provide 3.3V to your system, the red wire can supply up to 600mA but we do not recommend sourcing more than 300mA.</p>
 <ul>
 <li><strong>Red</strong> - 3.3V</li>
@@ -3547,7 +3547,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:59:22 UTC"><span class="timeago" datetime="2026-12-22T15:59:22+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:59:22 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:04:32 UTC"><span class="timeago" datetime="2026-12-22T16:04:32+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:04:32 UTC">2026-12-22</span>
   </span>
 
     
