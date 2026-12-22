@@ -18,36 +18,84 @@ Compatibility Icons
 
 </div>
 
-<figure markdown>
+The Ports menu sets the serial connections between the GNSS receiver and the outside world: the RADIO and DATA connectors, the receiver's USB serial port, and the USB serial port used for the menus. Open it with `4) Configure Ports` from the main menu. The same settings are in the **Ports Configuration** section of [Web Config](configure_with_browser.md).
 
-![Setting the baud rate of the ports](<./img/WiFi Config/SparkFun RTK Ports Config.png>)
+The ports vary between RTK devices:
+
+| Product | RADIO | DATA | GNSS data over USB |
+| :--- | :--- | :--- | :--- |
+| RTK EVK | GNSS UART2, on the TX2 / RX2 screw terminals (RTCM only) | None. GNSS UART1 is the internal link to the ESP32 | Yes, on the USB serial port |
+| RTK Facet mosaic | RADIO connector | DATA connector, with a [multiplexer](#mux-channel) | Yes, on the mosaic-X5's own USB serial port (USB1) |
+| RTK Postcard | RADIO connector | The USB C connector, second serial channel | Yes, on the USB serial port |
+| RTK Torch | None | None | Yes, on the USB serial port |
+
+<figure markdown>
+![Ports Configuration in Web Config](<./img/WiFi Config/SparkFun RTK Ports Config.png>)
 <figcaption markdown>
-Setting the baud rates of the two available external ports
+Ports Configuration in Web Config on an RTK Postcard
 </figcaption>
 </figure>
 
-<figure markdown>
+## Menus by Product
 
-![Baud rate configuration of Radio and Data ports](<./img/Terminal/SparkFun_RTK_Express_-_Ports_Menu.jpg>)
+On an RTK Postcard the menu looks like this:
+
+<figure markdown>
+![Ports menu on an RTK Postcard](<./img/Terminal/SparkFun RTK Everywhere - Ports Menu Postcard.png>)
 <figcaption markdown>
-Baud rate configuration of the RADIO and DATA ports
+Ports menu on an RTK Postcard
 </figcaption>
 </figure>
 
-The RADIO and DATA ports vary between RTK devices: 
+The RTK Torch has only USB:
 
-* The RTK Facet mosaic has both RADIO and DATA ports.
-* The RTK Torch does not have a RADIO or DATA port, but can output NMEA over USB.
-* The RTK Postcard has both RADIO and DATA ports.
-* The RTK EVK has only a RADIO port.
+```
+Menu: Ports
+1) Output GNSS data to USB serial: Disabled
+2) Set USB serial baud rate: 115200 bps
+x) Exit
+```
+
+The RTK EVK names the ZED-F9P's UARTs:
+
+```
+Menu: Ports
+1) Set serial baud rate for GNSS UART2: 57600 bps
+2) Set serial baud rate for GNSS UART1: 230400 bps
+3) Output GNSS data to USB serial: Disabled
+4) Allow incoming corrections on GNSS UART2: Enabled
+6) Set USB serial baud rate: 115200 bps
+x) Exit
+```
+
+The RTK Facet mosaic adds the DATA port multiplexer:
+
+```
+Menu: Ports
+1) Set Radio port serial baud rate: 57600 bps
+2) Set Data port connections: GNSS TX Out/RX In
+3) Set Data port serial baud rate: 230400 bps
+4) Allow Incoming Corrections on COM2: Enabled
+5) Output GNSS data to USB1 serial: Disabled
+6) Limit RADIO port output to RTCM: Disabled
+7) Set USB serial baud rate: 115200 bps
+x) Exit
+```
 
 ## Radio Port
 
-Available on devices that have an external **RADIO** port. 
+The **RADIO** port is connected directly to a UART on the GNSS receiver. It is meant for a telemetry radio: a Base sends its RTCM out of the port, and a Rover receives RTCM corrections on it. The default rate is 57600bps, to match the [Serial Telemetry Radios](https://www.sparkfun.com/products/19032), which makes them plug-and-play.
 
-The **RADIO** port is connected directly to a UART on the GNSS receiver allowing output of NMEA or RTCM, and receiving RTCM corrections. Depending on the platform, the port is set to 57600bps to match the [Serial Telemetry Radios](https://www.sparkfun.com/products/19032) that are recommended to be used with the RTK Facet (it is a plug-and-play solution). This can be set from 4800bps to 921600bps.
+The rates the port accepts depend on the GNSS receiver:
 
-The default RADIO baud rate for the RTK Postcard is 115200bps. 
+| GNSS receiver | Accepted rates (bps) |
+| :--- | :--- |
+| ZED-F9P (RTK EVK), mosaic-X5 (RTK Facet mosaic) | 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600 |
+| LG290P (RTK Postcard) | 9600, 57600, 115200, 230400, 460800, 921600 |
+
+Set the radio to the same rate. Any other rate is refused with *Error: Baud rate out of range*.
+
+On the RTK EVK this port is GNSS UART2, on the TX2 and RX2 screw terminals. The ZED-F9P's UART2 carries RTCM only, so it can't output NMEA.
 
 ## Data Port
 
@@ -59,19 +107,19 @@ DATA port connected to a SparkFun USB C to Serial adapter
 </figcaption>
 </figure>
 
-The **DATA** port can be configured from 4800bps to 921600bps. The default depends on the GNSS model: e.g. 460800bps on LG290P,  230400bps on other models. The default rate was chosen to support applications where a large number of messages are enabled and a large amount of data is sent. If you need to decrease the baud rate to 115200bps or other on the ZED-F9P, be sure to monitor the MON-COMM message within u-center for buffer overruns. A baud rate of 115200bps and the NMEA+RXM default configuration at 4Hz *will* cause buffer overruns.
+The **DATA** port outputs everything the receiver sends: NMEA, RTCM and binary messages. Most users get their position data over Bluetooth and never plug anything in here; the port is useful for sending position data to a microcontroller or single-board computer.
+
+On the RTK Facet mosaic the DATA connector defaults to 230400bps, and accepts the same rates as the RADIO port. The pinout is 3.3V / TX / RX / GND. **3.3V** is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.
+
+On the RTK EVK, option 2 sets GNSS UART1, the internal link between the ZED-F9P and the ESP32. It carries all the messages that go to Bluetooth and the microSD card, so leave it at 230400bps. At lower rates, a large number of messages or a high measurement rate will overrun the port: if you lower it, check in u-center that UART1 usage in the MON-COMM message stays below 90%. A rate of 115200bps with the NMEA+RXM messages at 4Hz *will* cause buffer overruns.
 
 <figure markdown>
 
 ![Monitoring the COM ports on the ZED-F9P](<./img/SparkFun_RTK_Express_-_Ports_Menu_MON-COMM_Overrun.jpg>)
 <figcaption markdown>
-Monitoring the COM ports on the ZED-F9P
+UART1 overrun shown in u-center's MON-COMM view
 </figcaption>
 </figure>
-
-If you must run the data port at lower speeds, and you need to enable a large number of messages and/or increase the fix frequency beyond 4Hz, be sure to verify that UART1 usage stays below 90%. The image above shows the UART1 becoming overwhelmed because the ZED cannot transmit at 115200bps fast enough.
-
-Most applications do not need to plug anything into the **DATA** port. Most users will get their NMEA position data over Bluetooth. However, this port can be useful for sending position data to an embedded microcontroller or single-board computer. The pinout is 3.3V / TX / RX / GND. **3.3V** is provided by this connector to power a remote device if needed. While the port is capable of sourcing up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.
 
 ### Postcard USB Ports
 
@@ -91,18 +139,17 @@ Dual serial ports show in Device Manager
 </figcaption>
 </figure>
 
-The DATA port on the RTK Postcard is the USB C connector. This connection creates two serial ports. **SERIAL-A** is used for [Serial Configuration](configure_with_serial.md). **SERIAL-B** is connected to the DATA port of the LG290P to receive NMEA and other data directly. The DATA port is also used for [updating the firmware](firmware_update_lg290p.md) on the LG290P.
+The DATA port on the RTK Postcard is the USB C connector. This connection creates two serial ports. **SERIAL-A** is used for [Serial Configuration](configure_with_serial.md). **SERIAL-B** is connected to a UART on the LG290P to receive NMEA and other data directly; its rate is option 2, `DATA port (GNSS USB serial)`, 460800bps on our units. The DATA port is also used for [updating the firmware](firmware_update_lg290p.md) on the LG290P.
 
 ## Output GNSS Data over USB
 
-Enabling **Output GNSS data to USB serial** will pipe all GNSS output (generally NMEA but also RTCM) to the USB serial connection. This permits a wired connection to be made on devices, such as the RTK Torch, that have only one external port (USB).
+Enabling **Output GNSS data to USB serial** sends all GNSS output (generally NMEA, but also RTCM) to the USB serial connection. This gives a wired connection on devices, such as the RTK Torch, that have only one external port (USB).
 
-!!! note
-	To exit this mode, press **+++** to open the configuration menu.
+While this is on, the menus and status messages share the port with the GNSS data. To get back to the menus, type **+++** to open the configuration menu, then turn the option off.
 
-On RTK Facet mosaic, data can be output on the _USB1_ USB COM port.
+On the RTK Facet mosaic the data goes to the mosaic-X5's own USB serial port (*USB1*), and the status messages stay on the main USB serial port.
 
-Additionally, corrections may be *sent* to the device over USB. RTCM corrections received over USB will follow the [Corrections Priority table](menu_corrections_priorities.md).
+Corrections may also be *sent* to the device over USB. RTCM corrections received over USB follow the [Corrections Priority table](menu_corrections_priorities.md).
 
 <figure markdown>
 
@@ -127,61 +174,58 @@ The USB serial port runs at **115200bps** by default. It can be set to **921600b
 
 The rate is changed from this menu, or with `usbSerialBaud` over the [command line interface](configure_with_cli.md). It is not in Web Config. The new rate is saved and used as soon as the menu is left, so the terminal program has to be reopened at the new rate to see any further output.
 
-!!! note
-	The boot messages are always printed at 115200bps, whatever the setting. A device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
+The boot messages are always printed at 115200bps, whatever the setting. A device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
 
 ## Limit RADIO Port Output to RTCM
 
-Enabling this option will turn off all data output to the RADIO port except for the minimum RTCM messages necessary for RTK work. This is helpful in situations where a telemetry radio is used for connecting a Rover to a Base. Extra NMEA and binary data can tax a radio link and may cause the link to become intermittent or fail.
+Available on the RTK Facet mosaic and RTK Postcard. Enabling this option will turn off all data output to the RADIO port except for the RTCM messages needed for RTK work. This is helpful in situations where a telemetry radio is used for connecting a Rover to a Base. Extra NMEA and binary data can tax a radio link and may cause the link to become intermittent or fail.
 
 ## Allow Incoming Corrections on COM/UART
 
-Disable this feature to block corrections on the given port.
+Disable this option to ignore RTCM corrections arriving on the RADIO port (GNSS UART2 on the RTK EVK, COM2 on the RTK Facet mosaic). It is on by default.
 
 If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, serial, etc) it can lead to unpredictable outcomes. To avoid this, RTK Everywhere firmware includes a sophisticated 'corrections controller' to give priority to the various sources, discarding any lower priority corrections sources that are detected. See the [Corrections Priority](menu_corrections_priorities.md) section for more information. Because the RTK Everywhere firmware cannot tell which device at the far end of a serial connection sent a given correction, this option lets a user turn off a correction source that would otherwise compete with the one they want.
 
 ## Mux Channel
 
-Available on devices that have a built-in multiplexer on the **DATA** port.
+Available on the RTK Facet mosaic.
 
-The **DATA** port on the RTK Facet is very flexible. Internally the **DATA** connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port will be connected to the GNSS UART and output any messages via serial.
+Internally the **DATA** connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port is connected to the GNSS UART and outputs any messages via serial. Select the setup with `2) Set Data port connections`:
 
-- **GNSS TX Out/RX In** - The TX pin outputs any enabled messages (NMEA, RTCM and binary). If supported, the RX pin can receive RTCM for RTK and can also receive configuration commands.
-- **PPS OUT/Event Trigger In** - The TX pin outputs the pulse-per-second signal that is accurate to typically 30ns RMS. The RX pin is connected to the EXTINT pin on the ZED-F9P or EVENTA on the mosaic-X5, allowing events to be measured with incredibly accurate nano-second resolution. See the [Pulse Per Second and External Trigger](#pulse-per-second-and-external-trigger) section below for more information.
-- **I2C SDA/SCL** - The TX pin operates as SCL, RX pin as SDA on the I2C bus. This allows additional sensors to be connected to the I2C bus, typically sharing it with the GNSS and OLED. This is useful for custom applications where you are using your own firmware.
+- **GNSS TX Out/RX In** - The TX pin outputs any enabled messages (NMEA, RTCM and binary). The RX pin can receive RTCM for RTK and can also receive configuration commands.
+- **PPS OUT/Event Trigger In** - The TX pin outputs the pulse-per-second signal. The RX pin is connected to the EVENTA pin on the mosaic-X5, allowing events to be timed with nanosecond resolution. See [Pulse Per Second and External Trigger](#pulse-per-second-and-external-trigger) below.
+- **I2C SDA/SCL** - The TX pin operates as SCL, RX pin as SDA on the I2C bus. This allows additional sensors to be connected to the I2C bus. This is useful for custom applications where you are using your own firmware.
 - **ESP32 DAC Out/ADC In** - The TX pin operates as a DAC-capable GPIO on the ESP32. The RX pin operates as an ADC-capable input on the ESP32. This is useful for custom applications where you are using your own firmware. These pins have no function with the standard RTK Everywhere firmware.
 
 ### Pulse Per Second and External Trigger
 
 <figure markdown>
 
-![Configuring the External Pulse and External Events](<./img/WiFi Config/SparkFun%20RTK%20Ports%20PPS%20Config.png>)
+![Configuring the External Pulse and External Events](<./img/WiFi Config/SparkFun RTK Ports PPS Config.png>)
 <figcaption markdown>
-Configuring the External Pulse and External Events over WiFi
+Configuring the External Pulse and External Events in Web Config on an RTK Facet mosaic
 </figcaption>
 </figure>
 
-<figure markdown>
+When **PPS OUT/Event Trigger In** is selected, option 3 of the Ports menu becomes `3) Configure External Triggers`:
 
-![RTK Mux Menu](<./img/Terminal/SparkFun_RTK_Express_-_Ports_Menu_Mux.jpg>)
-<figcaption markdown>
-Port menu showing mux data port connections
-</figcaption>
-</figure>
+```
+Menu: Port Hardware Trigger
+1) Enable External Pulse: Enabled
+2) Set time between pulses: 1000ms
+3) Set pulse length: 200ms
+4) Set pulse polarity: Rising
+5) Log External Events: Disabled
+x) Exit
+```
 
-<figure markdown>
+The Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA port. Once the device has GNSS reception, this can be used as a *very* accurate time base. By default it is a 200ms pulse, rising, once a second.
 
-![RTK Facet mosaic External Triggers](<./img/Terminal/SparkFun_RTK_Facet_mosaic_External_Trigger.png>)
-<figcaption markdown>
-Configuring the External Pulse and External Events on RTK Facet mosaic
-</figcaption>
-</figure>
+- **Time between pulses** is one of the mosaic-X5's fixed intervals: 10ms, 20ms, 50ms, 100ms, 200ms, 250ms, 500ms, 1s, 2s, 4s, 5s, 10s, 30s or 60s. Choose it from the list the menu shows.
+- **Pulse length** is in milliseconds and must be shorter than the time between pulses.
+- **Pulse polarity** sets whether the pulse goes high (Rising) or low (Falling) for its length.
 
-When **PPS OUT/Event Trigger In** is selected, the Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA port. Once the RTK device has GNSS reception, this can be used as a *very* accurate time base.
-
-The pulse width, frequency and polarity are configurable. The absolute timing accuracy depends on the GNSS.
-
-The DATA port RX pin is routed to the GNSS EXTINT / EVENTA pin, allowing external events and triggers to be captured precisely. The absolute timing accuracy depends on the GNSS. For products using the u-blox ZED-F9P GNSS, the event timing is recorded in the UBX-TIM-TM2 binary message. On the mosaic-X5, the ExtEvent and ExtEventPVTCartesian SBF binary messages capture the timing and position of events.
+The DATA port RX pin is routed to the mosaic-X5's EVENTA pin, so external events and triggers can be captured precisely. With **Log External Events** enabled, the ExtEvent and ExtEventPVTCartesian SBF messages record the time and position of each event in the microSD log, and `6) External Event Polarity` selects whether an event is a low-to-high or high-to-low edge.
 
 For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.
 
@@ -191,5 +235,3 @@ If you need to provide 3.3V to your system, the red wire can supply up to 600mA 
 - **Green** - TX (3.3V PPS output from the RTK device)
 - **Orange** - RX (3.3V external trigger input into the RTK device)
 - **Black** - GND
-
-For products using the u-blox ZED-F9P GNSS, see the Timemark section of the [ZED-F9P Integration Manual](https://cdn.sparkfun.com/assets/learn_tutorials/1/8/5/7/ZED-F9P_IntegrationManual__UBX-18010802_.pdf) 
