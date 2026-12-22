@@ -182,7 +182,7 @@ Example NMEA output over USB
 | RTK Postcard | 115200 or 921600bps |
 | RTK Torch | 115200bps only |
 
-On the RTK Torch the hardware path from the ESP32 to the USB-to-serial chip is not reliable at 921600bps, so the Torch stays at 115200bps. Older firmware shows the option on the Torch, but 921600bps should not be used there.
+On the RTK Torch the hardware path from the ESP32 to the USB-to-serial chip is not reliable at 921600bps, so the Torch stays at 115200bps.
 
 The USB serial port runs at **115200bps** by default. On the other products it can be set to **921600bps**, which is useful when GNSS data is output over USB at a high measurement rate, or when a large number of messages is enabled. Only these two rates are accepted; a second rate means a user who loses track of the setting has only one other rate to try.
 
