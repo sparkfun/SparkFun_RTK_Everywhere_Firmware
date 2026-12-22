@@ -128,6 +128,50 @@ void otaCleanup(bool keepTargets)
 }
 
 //----------------------------------------
+// Determine if the running ESP32 firmware is the same image as a CSV entry.
+// Release candidate and locally built firmware all report the same version
+// number, so compare the image itself: the first fileBytes of the running
+// app partition hold the image file that was installed.
+// Inputs:
+//   fileBytes: Size of the image file from the CSV file
+//   crc: CRC-32 of the image file from the CSV file
+// Outputs:
+//   Returns true when the running firmware is this image
+//----------------------------------------
+bool otaEsp32RunningImageMatches(uint32_t fileBytes, uint32_t crc)
+{
+    const esp_partition_t *partition = esp_ota_get_running_partition();
+    if ((partition == nullptr) || (fileBytes == 0) || (fileBytes > partition->size))
+        return false;
+
+    // Flash reads go to internal RAM: the cache is off during the read, so they
+    // can't land in PSRAM
+    const size_t chunkBytes = 4096;
+    uint8_t *chunk = (uint8_t *)heap_caps_malloc(chunkBytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (chunk == nullptr)
+        return false;
+
+    uint32_t imageCrc = 0;
+    bool readOk = true;
+    for (uint32_t offset = 0; offset < fileBytes; offset += chunkBytes)
+    {
+        size_t length = ((fileBytes - offset) < chunkBytes) ? (fileBytes - offset) : chunkBytes;
+        if (esp_partition_read(partition, offset, chunk, length) != ESP_OK)
+        {
+            readOk = false;
+            break;
+        }
+        imageCrc = crc32Compute(imageCrc, chunk, length);
+    }
+    heap_caps_free(chunk);
+
+    if (settings.debugFirmwareUpdate)
+        systemPrintf("Running ESP32 image (%s at 0x%06x) CRC: 0x%08x, server image CRC: 0x%08x\r\n",
+                     partition->label, partition->address, imageCrc, crc);
+    return readOk && (imageCrc == crc);
+}
+
+//----------------------------------------
 // Compare local and remote version components; returns -1, 0, or 1.
 // -1 if update is available, 0 if up to date, 1 if local version is newer than remote.
 //----------------------------------------
@@ -949,7 +993,16 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
                         target->_remoteVersion[2] = patch;
                         target->_remoteVersion[3] = revision;
                         target->_remoteVersion[4] = releaseCandidate;
-                        updatesFound |= otaGetSubsystemMaskFromSubsystem(subsystemInfo->_subsystem);
+
+                        // Skip the release candidate that is already running
+                        if ((subsystemInfo->_subsystem == OTA_SUBSYSTEM_ESP32)
+                            && otaEsp32RunningImageMatches(target->_fileBytes, target->_crc))
+                        {
+                            if (debug)
+                                systemPrintf("%s release candidate is already installed\r\n", productSubsystem);
+                        }
+                        else
+                            updatesFound |= otaGetSubsystemMaskFromSubsystem(subsystemInfo->_subsystem);
                         break;
                     }
                     if (debug && verbose)
@@ -1050,6 +1103,16 @@ OTA_SUBSYSTEM_MASK otaGetRequiredUpdates(const char * fileData,
         // Save the firmware update URL if found
         if (lineIndex < lineCount)
         {
+            // Release candidate or local firmware is always replaced, unless it is
+            // already this image
+            if ((skipUpdate == false)
+                && (requestType != OTA_REQUEST_ALWAYS_UPDATE)
+                && (subsystemInfo->_subsystem == OTA_SUBSYSTEM_ESP32)
+                && target->_localVersion[4]
+                && otaEsp32RunningImageMatches(csvGetNumber(fileData, fieldCount, buffer, "file_bytes"),
+                                               csvGetNumber(fileData, fieldCount, buffer, "file_crc32")))
+                skipUpdate = true;
+
             if (skipUpdate == false)
             {
                 // Save the URL for the update
