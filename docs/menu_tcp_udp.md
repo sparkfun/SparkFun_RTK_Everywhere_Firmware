@@ -29,7 +29,7 @@ TCP/UDP Menu with the TCP Client, TCP Server and UDP Server enabled
 </figcaption>
 </figure>
 
-Open it with `6) Configure TCP/UDP` from the main menu. The menu only shows the options for the clients and servers that are enabled: for example, the TCP Server port, TLS and NTRIP Caster options appear once the TCP Server is enabled.
+Open it with `7) Configure TCP/UDP` from the main menu. The menu only shows the options for the clients and servers that are enabled: for example, the TCP Server port, TLS and NTRIP Caster options appear once the TCP Server is enabled.
 
 <figure markdown>
 

@@ -177,7 +177,7 @@ The firmware for the RTK device and the firmware for the GNSS receiver is shown 
 
 Instead of creating the **RTK Config** network, the device can join a WiFi network you already use. A computer on that network can then open the configuration page without leaving its own network, which is handy at a desk with a full-size keyboard and screen.
 
-To use it, enter at least one WiFi network in the **WiFi** section, set **Configure Mode** to **WiFi**, and press *Save Configuration*. Over the serial menu this is option **a)** of the [WiFi menu](menu_wifi.md#configure-device-via-wifi-access-point-of-connect-to-wifi). The next time Web Config starts, the device joins one of its WiFi networks instead of creating **RTK Config**. Open a browser on a computer on the same network and go to the device's IP address:
+To use it, enter at least one WiFi network in the **WiFi** section, set **Configure Mode** to **WiFi**, and press *Save Configuration*. Over the serial menu this is option **a)** of the [WiFi menu](menu_wifi.md#configure-device-via-wifi-access-point-or-connect-to-wifi). The next time Web Config starts, the device joins one of its WiFi networks instead of creating **RTK Config**. Open a browser on a computer on the same network and go to the device's IP address:
 
 - On a device with a display, the network name and IP address are shown on the display.
 - On any device, the address is printed on the USB serial console when it joins, for example `WiFi: Station online (MyNetwork: 192.168.1.110)`. Your router's list of connected devices shows it as well.
