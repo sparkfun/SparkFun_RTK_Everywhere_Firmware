@@ -38,16 +38,20 @@ Ports Configuration in Web Config on an RTK Postcard
 
 ## Menus by Product
 
-On an RTK Postcard the menu looks like this:
+The RTK Postcard:
 
-<figure markdown>
-![Ports menu on an RTK Postcard](<./img/Terminal/SparkFun RTK Everywhere - Ports Menu Postcard.png>)
-<figcaption markdown>
-Ports menu on an RTK Postcard
-</figcaption>
-</figure>
+```
+Menu: Ports
+1) Set serial baud rate for RADIO port: 57600 bps
+2) Set serial baud rate for DATA port (GNSS USB serial): 460800 bps
+3) Output GNSS data to USB serial: Disabled
+4) Allow incoming corrections on RADIO port: Enabled
+5) Limit RADIO port output to RTCM: Disabled
+6) Set USB serial baud rate: 115200 bps
+x) Exit
+```
 
-The RTK Torch has only USB:
+The RTK Torch, which has only USB:
 
 ```
 Menu: Ports
@@ -56,7 +60,7 @@ Menu: Ports
 x) Exit
 ```
 
-The RTK EVK names the ZED-F9P's UARTs:
+The RTK EVK, which names the ZED-F9P's UARTs:
 
 ```
 Menu: Ports
@@ -68,7 +72,7 @@ Menu: Ports
 x) Exit
 ```
 
-The RTK Facet mosaic adds the DATA port multiplexer:
+The RTK Facet mosaic, which adds the DATA port multiplexer:
 
 ```
 Menu: Ports
