@@ -2967,7 +2967,7 @@ Figure 3
 <li>
 <p>Press the SW Maps icon in the top left corner of the home screen and select <strong>Bluetooth GNSS</strong>. You should see the ‘SparkFun EVK-3AF100’ in the list. Select it. Confirm that the <em>Instrument Model</em> is <strong>SparkFun RTK</strong>, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.</p>
 <p><figure markdown>
-<img alt="SW Map list of Bluetooth devices" src="../img/QuickStart/SparkFun%20EVK%20-%20SW%20Maps%20Bluetooth%20Small.png" />
+<img alt="SW Map list of Bluetooth devices" src="../img/QuickStart/SparkFun%20EVK%20-%20SW%20Maps%20Bluetooth%20Small.png" width="230" />
 <figcaption markdown>
 Figure 4
 </figcaption>
@@ -2976,7 +2976,7 @@ Figure 4
 <li>
 <p>Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select <strong>GNSS Status</strong>. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 5). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.</p>
 <p><figure markdown>
-<img alt="RTK GNSS Status Window" src="../img/QuickStart/SparkFun%20Torch%20-%20SW%20Maps%20GNSS%20Status%20SIV%20Small.png" />
+<img alt="RTK GNSS Status Window" src="../img/QuickStart/SparkFun%20Torch%20-%20SW%20Maps%20GNSS%20Status%20SIV%20Small.png" width="234" />
 <figcaption markdown>
 Figure 5
 </figcaption>
@@ -3035,7 +3035,7 @@ Figure 2
 <li>
 <p>Press the SW Maps icon in the top left corner of the home screen and select <em>Bluetooth GNSS</em>. You will need to agree to allow a Bluetooth connection. Set the <em>Instrument Model</em> to <strong>Generic NMEA (Bluetooth LE)</strong>. Press 'Scan' and your RTK device should appear.</p>
 <p><figure markdown>
-<img alt="RTK EVK SW Maps (iOS)" src="../img/SparkFun_EVK_SWMaps_iOS_1.png" />
+<img alt="RTK EVK SW Maps (iOS)" src="../img/SparkFun_EVK_SWMaps_iOS_1.png" width="265" />
 <figcaption markdown>
 Figure 3
 </figcaption>
@@ -3044,7 +3044,7 @@ Figure 3
 <li>
 <p>Select it then press the ‘Connect’ button in the bottom right corner.</p>
 <p><figure markdown>
-<img alt="RTK EVK SW Maps (iOS)" src="../img/SparkFun_EVK_SWMaps_iOS_2.png" />
+<img alt="RTK EVK SW Maps (iOS)" src="../img/SparkFun_EVK_SWMaps_iOS_2.png" width="265" />
 <figcaption markdown>
 Figure 4
 </figcaption>
@@ -3053,7 +3053,7 @@ Figure 4
 <li>
 <p>Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select <strong>GNSS Status</strong>. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 5). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.</p>
 <p><figure markdown>
-<img alt="RTK GNSS Status Window" src="../img/QuickStart/SparkFun%20Torch%20-%20SW%20Maps%20GNSS%20Status%20SIV%20Small.png" />
+<img alt="RTK GNSS Status Window" src="../img/QuickStart/SparkFun%20Torch%20-%20SW%20Maps%20GNSS%20Status%20SIV%20Small.png" width="234" />
 <figcaption markdown>
 Figure 5
 </figcaption>
@@ -3068,11 +3068,17 @@ Figure 5
 <p>An <em>NTRIP Client</em> is a small app that connects to the corrections server to get the corrections. Most GIS apps have an NTRIP Client built in.</p>
 <h3 id="using-ntrip-on-a-phone">Using NTRIP on a Phone<a class="headerlink" href="#using-ntrip-on-a-phone" title="Permanent link"></a></h3>
 <p>The easiest way to use a correction service is with a cell phone. For this example, we'll use an Android phone with SW Maps but any GIS app with a built-in NTRIP Client (most do) can be used.</p>
+<figure>
 <p><img alt="Corrections flowing over Bluetooth" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20Correction%20Data%20Flow%20NTRIP.png" /></p>
+</figure>
 <p>In the above image, the phone is running the NTRIP Client and the corrections are downloaded from the internet using the phone's cellular connection. Those corrections are sent over Bluetooth to the RTK device. The RTK device gets a high-precision solution and transmits the GPS location back to the phone over Bluetooth. The phone displays the location in an app allowing work to be done.</p>
+<figure>
 <p><img alt="NTRIP Client button in SW Maps" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client.png" /></p>
+</figure>
 <p>Above, in SW Maps select the NTRIP Client. This is the small cloud icon.</p>
-<p><img alt="Entering details into NTRIP Client" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Details%20Entered.png" /></p>
+<figure>
+<p><img alt="Entering details into NTRIP Client" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Details%20Entered.png" width="228" /></p>
+</figure>
 <p>In the NTRIP Client detail window, enter the following information:</p>
 <div class="highlight"><pre><span></span><code>NTRIP Version: (provided by your correction service, usually V1)
 NTRIP Server: (provided by your correction service)
@@ -3083,18 +3089,30 @@ Password: (provided by your correction service)
 Send NMEA GGA to Base Station: Check this option if your correction service requires it (most do)
 </code></pre></div>
 <p>The information can be copy/pasted from email or manually entered. Be careful to enter the data correctly. Once the credentials are entered, click Save and then Exit the NTRIP Client details window.</p>
+<figure>
 <p><img alt="Receiver connect button" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Connect%20Receiver.png" /></p>
+</figure>
 <p>Next, turn on the RTK device and connect to it over Bluetooth by clicking on the receiver button (shown above).</p>
-<p><img alt="List of NTRIP Clients" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Connect%20Button.png" /></p>
+<figure>
+<p><img alt="List of NTRIP Clients" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Connect%20Button.png" width="230" /></p>
+</figure>
 <p>Once connected, tap the NTRIP Client (cloud) icon again to open the menu. A list of clients will be shown, select the one you just entered and click 'Connect'.</p>
-<p><img alt="NTRIP Client showing data rate more than zero" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Data%20Rate.png" /></p>
+<figure>
+<p><img alt="NTRIP Client showing data rate more than zero" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Data%20Rate.png" width="230" /></p>
+</figure>
 <p>Confirm that the Data Rate section shows more than 0 bytes per second over a few seconds. The number will bounce around, but every second a few hundred bytes of correction data should be downloaded and sent to the RTK device over Bluetooth. This indicates the NTRIP connection was successful.</p>
+<figure>
 <p><img alt="NTRIP Client with an RTK Fix" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20RTK%20Fix.png" /></p>
+</figure>
 <p>Close the NTRIP Client window returning to the main app screen and proceed outdoors and get a clear view of the sky. Above we see a successful high-precision RTK Fix with 16mm horizontal accuracy. Now you can proceed with GIS work.</p>
-<p><img alt="NTRIP with connection failed" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Connection%20Failed.png" /></p>
+<figure>
+<p><img alt="NTRIP with connection failed" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Connection%20Failed.png" width="230" /></p>
+</figure>
 <p>Above, if you get a 'Connection Failed' error it is likely that username or password was incorrect. Double check your credentials and try again.</p>
 <h3 id="no-cellular-coverage">No Cellular Coverage?<a class="headerlink" href="#no-cellular-coverage" title="Permanent link"></a></h3>
+<figure>
 <p><img alt="A device getting corrections over WiFi" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20Correction%20Data%20Flow%20NTRIP%20over%20Starlink.png" /></p>
+</figure>
 <p>What if you don't have cellular connectivity? Corrections can be obtained over any internet connection. <a href="https://www.starlink.com/us/roam" target="_blank" rel="noopener">Starlink Roam</a> or <a href="https://europe.konnect.com/en-DE" target="_blank" rel="noopener">Eutelsat KONNECT</a> can provide internet over satellite. Once WiFi is available at the job site the RTK device can be configured to connect to WiFi and get the corrections over its built-in NTRIP Client. See the <a href="../menu_gnss/#ntrip-client">NTRIP Client docs</a> for more information.</p>
 <h2 id="common-gotchas">Common Gotchas<a class="headerlink" href="#common-gotchas" title="Permanent link"></a></h2>
 <ul>
@@ -3128,7 +3146,7 @@ Send NMEA GGA to Base Station: Check this option if your correction service requ
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:22:56 UTC"><span class="timeago" datetime="2026-12-22T21:22:56+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:22:56 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:49:43 UTC"><span class="timeago" datetime="2026-12-22T21:49:43+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:49:43 UTC">2026-12-22</span>
   </span>
 
     
