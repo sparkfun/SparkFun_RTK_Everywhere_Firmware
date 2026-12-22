@@ -19,23 +19,22 @@ Compatibility Icons
 
 </div>
 
-!!! note
-	The debug menus are meant for debugging and development, and not for regular configuration. The unit will not be damaged if these settings are modified, but support is limited. 
+The debug menus are meant for debugging and development, and not for regular configuration. The unit will not be damaged if these settings are modified, but support is limited. Most options turn on extra messages printed to the serial console.
 
 <figure markdown>
 ![Hardware Debug Menu](./img/Terminal/SparkFun RTK Everywhere - System Menu Hardware Debug.png)
 <figcaption markdown>
-Hardware Debug Menu
+Hardware Debug Menu on an RTK Torch
 </figcaption>
 </figure>
 
 From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu controls various advanced settings, mostly used to enable the printing of verbose debugging messages.
 
 - 1 - Turn on/off the regular battery status message over serial config.
-- 3 - Turn on/off the display of TP time sync information.
+- 3 - Turn on/off messages each time the real-time clock is resynchronized to GNSS time.
 - 4 - Turn on/off the debug messages associated with log files, including the parsing results of NMEA and other messages.
 - 5 - Turn on/off the regular logging size status message over serial config.
-- 7 - Display the movement of bytes through the GNSS circular buffer to consumers including the SD logging buffer.
+- 7 - Print the SD and UART buffer sizes, and the movement of bytes through the GNSS circular buffer to its consumers, including the SD logging buffer.
 - 9 - Turn on/off verbose GNSS library messages.
 - 10 - Turn on/off debug messages associated with the incoming correction sources.
 - 11 - Turn on/off debug messages associated with the set up of the Tilt/IMU sensor.
