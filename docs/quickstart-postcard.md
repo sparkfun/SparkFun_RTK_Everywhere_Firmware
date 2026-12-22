@@ -1,7 +1,7 @@
 # Quick Start - RTK Postcard
 
 <figure markdown>
-![RTK EVK](./img/SparkFun_RTK_Postcard_Full_Stack.png)
+![RTK Postcard](./img/SparkFun_RTK_Postcard_Full_Stack.png)
 <figcaption markdown>
 </figcaption>
 </figure>
@@ -23,45 +23,45 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 2. Connect the antenna.
 
-	- The RTK Postcard has its own [hookup guide](http://docs.sparkfun.com/SparkFun_RTK_Postcard/). At a minimum you will need to attach a L1/L2/L5 GNSS antenna. The screw on [helical](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-helical-antenna-sma.html) antenna works very well or [UFO](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-surveying-antenna-tnc-spk6618h.html) with a TNC cable for greater reception but with greater weight will work. Then head outside with a clear view of the sky.
+	- The RTK Postcard has its own [hookup guide](https://docs.sparkfun.com/SparkFun_RTK_Postcard/). At a minimum you will need to attach a L1/L2/L5 GNSS antenna. The screw on [helical](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-helical-antenna-sma.html) antenna works very well or [UFO](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-surveying-antenna-tnc-spk6618h.html) with a TNC cable for greater reception but with greater weight will work. Then head outside with a clear view of the sky.
 
 3. Provide power.
 
 	- Power the Postcard with USB or (optionally) the [Portability Shield](https://www.sparkfun.com/sparkfun-portability-shield.html) with an attached battery.
 
 		<figure markdown>
-		![RTK EVK assembled](./img/SparkFun_RTK_Postcard_Full_Stack.png)
+		![RTK Postcard with Portability Shield](./img/SparkFun_RTK_Postcard_Full_Stack.png)
 		<figcaption markdown>
-		Figure 2
+		Figure 1
 		</figcaption>
 		</figure>
 
-4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkFun Postcard-A4D205’. The 'A4D205' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 3).
+4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkFun Postcard-A4D205’. The 'A4D205' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 2).
 
 	<figure markdown>
 	![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Postcard - Available Devices.png)
 	<figcaption markdown>
-	Figure 3
+	Figure 2
 	</figcaption>
 	</figure>
 
 5. Once paired, open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-6. Press the SW Maps icon in the top left corner of the home screen and select **Bluetooth GNSS**. You should see the ‘SparkFun Postcard-A4D205’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
+6. Press the SW Maps icon in the top left corner of the home screen and select **Bluetooth GNSS**. You should see the ‘SparkFun Postcard-A4D205’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 3). SW Maps will show a warning that the instrument height is 0m. That’s ok.
 
 	<figure markdown>
 	![SW Map list of Bluetooth devices](./img/QuickStart/SparkFun Torch - SW Maps Postcard Bluetooth.png)
 	<figcaption markdown>
-	Figure 4
+	Figure 3
 	</figcaption>
 	</figure>
 
-7. Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 5). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.
+7. Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 4). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.
 
 	<figure markdown>
 	![RTK GNSS Status Window](./img/QuickStart/SparkFun Torch - SW Maps GNSS Status SIV Small.png)
 	<figcaption markdown>
-	Figure 5
+	Figure 4
 	</figcaption>
 	</figure>
 
@@ -82,16 +82,16 @@ The software options for Apple iOS are much more limited because Apple products 
 
 2. Connect the antenna.
 
-	- The RTK Postcard has its own [hookup guide](http://docs.sparkfun.com/SparkFun_RTK_Postcard/). At a minimum you will need to attach a L1/L2/L5 GNSS antenna. The screw on [helical](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-helical-antenna-sma.html) antenna works very well or [UFO](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-surveying-antenna-tnc-spk6618h.html) with a TNC cable for greater reception but with greater weight will work. Then head outside with a clear view of the sky.
+	- The RTK Postcard has its own [hookup guide](https://docs.sparkfun.com/SparkFun_RTK_Postcard/). At a minimum you will need to attach a L1/L2/L5 GNSS antenna. The screw on [helical](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-helical-antenna-sma.html) antenna works very well or [UFO](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-surveying-antenna-tnc-spk6618h.html) with a TNC cable for greater reception but with greater weight will work. Then head outside with a clear view of the sky.
 
 3. Provide power.
 
 	- Power the Postcard with USB or (optionally) the Portability Shield with an attached battery.
 
 		<figure markdown>
-		![RTK EVK assembled](./img/SparkFun_RTK_Postcard_Full_Stack.png)
+		![RTK Postcard with Portability Shield](./img/SparkFun_RTK_Postcard_Full_Stack.png)
 		<figcaption markdown>
-		Figure 2
+		Figure 1
 		</figcaption>
 		</figure>
 
@@ -100,27 +100,27 @@ The software options for Apple iOS are much more limited because Apple products 
 5. Press the SW Maps icon in the top left corner of the home screen and select *Bluetooth GNSS*. You will need to agree to allow a Bluetooth connection. Set the *Instrument Model* to **Generic NMEA (Bluetooth LE)**. Press 'Scan' and your RTK device should appear.
 
 	<figure markdown>
-	![RTK Postcard SW Maps (iOS)](./img/SparkFun_EVK_SWMaps_iOS_1.png)
+	![RTK Postcard SW Maps (iOS)](./img/SparkFun_Postcard_SWMaps_iOS_1.png)
 	<figcaption markdown>
-	Figure 3
+	Figure 2
 	</figcaption>
 	</figure>
 
 6. Select it then press the ‘Connect’ button in the bottom right corner.
 
 	<figure markdown>
-	![RTK EVK SW Maps (iOS)](./img/SparkFun_EVK_SWMaps_iOS_2.png)
+	![RTK Postcard SW Maps (iOS)](./img/SparkFun_Postcard_SWMaps_iOS_2.png)
 	<figcaption markdown>
-	Figure 4
+	Figure 3
 	</figcaption>
 	</figure>
 
-7. Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 5). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.
+7. Make sure the GNSS antenna is outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 4). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will decrease as more satellites are acquired. The lower the HPA the more accurate your position.
 
 	<figure markdown>
 	![RTK GNSS Status Window](./img/QuickStart/SparkFun Torch - SW Maps GNSS Status SIV Small.png)
 	<figcaption markdown>
-	Figure 5
+	Figure 4
 	</figcaption>
 	</figure>
 
@@ -128,18 +128,13 @@ To improve the accuracy (down to 10mm), you now need to provide the device with 
 
 ## RTK Crash Course
 
-To get millimeter accuracy we need to provide the RTK unit with correction values. Corrections, often called RTCM, help the RTK unit refine its position calculations. RTCM (Radio Technical Commission for Maritime Services) can be obtained from a variety of sources. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing you how to enable corrections using a monthly service called PointOneNav.
-
-To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
+To get centimeter-level accuracy, the RTK device needs correction data. Corrections, often called RTCM (Radio Technical Commission for Maritime Services), help the RTK device refine its position calculations. They can be obtained from a variety of sources, which fall into three buckets: Commercial, Public, and Civilian Reference Stations. See [Correction Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
 
 {% include "using_ntrip_on_phone.md" %}
 
 ## Common Gotchas
 
 - High-precision GNSS works best with a clear view of the sky; it does not work indoors or near a window. GNSS performance is generally *not* affected by clouds or storms. Trees and buildings *can* degrade performance but usually only in very thick canopies or very near tall building walls. GNSS reception is very possible in dense urban centers with skyscrapers but high-precision RTK may be impossible.
-- The location reported by the RTK device is the location of the antenna element; it's *not* the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The Torch ARP is [here](https://docs.sparkfun.com/SparkFun_RTK_Torch/hardware_overview/#antenna-reference-point).
-
-	!!! note
-		This rule does not apply when tilt compensation is activated. See the [Tilt Compensation Menu](menu_tilt.md) for more information.
+- The location reported by the RTK device is the location of the antenna element; it's *not* the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The ARP of an external antenna is given in its datasheet; the [SPK6618H](https://www.sparkfun.com/gnss-multi-band-l1-l2-l5-surveying-antenna-tnc-spk6618h.html) surveying antenna, for example, is NGS calibrated.
 
 - An internet connection is required for most types of RTK. RTCM corrections can be transmitted over other types of connections (such as serial telemetry radios). See [Correction Transport](correction_transport.md) for more details.

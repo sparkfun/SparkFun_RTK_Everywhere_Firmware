@@ -87,8 +87,7 @@ The line of RTK Everywhere products offered by SparkFun all run identical firmwa
 
 </div>
 
-!!! note
-	Other SparkPNT products run this same firmware but are documented separately, including the [SparkPNT TX2](https://docs.sparkpnt.com/TX2/) and the Facet FP family. See [docs.sparkpnt.com](https://docs.sparkpnt.com/) for their manuals.
+Other SparkPNT products run this same firmware but are documented separately, including the [SparkPNT TX2](https://docs.sparkpnt.com/TX2/) and the Facet FP family. See [docs.sparkpnt.com](https://docs.sparkpnt.com/) for their manuals.
 
 Depending on the hardware platform different features may or may not be supported. We will denote each product in each section so that you know what is supported.
 
@@ -102,8 +101,10 @@ There are multiple ways to configure an RTK product:
 - [Display](configure_from_display.md) - Switch modes from the device's own buttons
 - [Ethernet](configure_with_ethernet.md) - RTK EVK only
 
+The GNSS receiver inside some products can also be configured directly with the manufacturer's tools: [RxTools](configure_with_rxtools.md) or [Ethernet over USB](configure_with_ethernet_over_usb.md) on the RTK Facet mosaic, and [u-center](configure_with_ucenter.md) on the RTK EVK. The firmware configures the receiver at power on, so changes made this way can be overwritten.
+
 The [Bluetooth or Serial Terminal](serial_menu_overview.md) methods are recommended for most advanced configurations. Most, but not all settings are also available over WiFi but can be tricky to input via mobile phone.
 
-If you have an issue, feature request, bug report, or a general question about the RTK firmware specifically we encourage you to post your comments on the [firmware's repository](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues). If you feel like bragging or showing off what you did with your RTK product, we'd be thrilled to hear about it on the issues list as well!
+If you have a question about using your RTK product, post it on the [SparkFun Community forum](https://community.sparkfun.com/c/global-positioning-system-gps/enclosed-products/118). For a bug report or feature request about the RTK firmware specifically, open an issue on the [firmware's repository](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues). If you feel like bragging or showing off what you did with your RTK product, we'd be thrilled to hear about it on the forum as well!
 
 Topics like how to attach an antenna or other hardware-specific topics are best read on the Hookup Guides for the individual products.
