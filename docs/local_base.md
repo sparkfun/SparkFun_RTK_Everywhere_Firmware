@@ -1,6 +1,6 @@
 # Creating a Local Base
 
-This section show various options to create your own base station. This is ideal if your Rover will stay within ~20km (12 miles) of the base station.
+This section shows various options to create your own base station. This is ideal if your Rover will stay within ~20km (12 miles) of the base station.
 
 If setting up a local base setup is too inconvenient, consider using a paid service from one of the [Commercial Reference Networks](correction_sources.md#commercial-reference-networks).
 
@@ -10,7 +10,7 @@ Temporary Bases are generally setup for a short amount of time (a day or less) a
 
 ### Survey-In Base
 
-A Survey-In Base is the default mode for a device when it enters Base mode. The GNSS receiver will monitor its location for approximately 60 seconds. After 60 seconds, generally speaking, the readings are averaged together and that location result is used as the 'fixed' location. All rovers receiving the corrections from this base will be relatively very accurate, but the absolutely accuracy will be low. Said differently, if the Survey-In result is incorrectly 0.7 meters to the west, all rover locations will be 0.7m +/-10mm to the west.
+A Survey-In Base is the default mode for a device when it enters Base mode. The GNSS receiver will monitor its location for approximately 60 seconds. After 60 seconds, generally speaking, the readings are averaged together and that location result is used as the 'fixed' location. All rovers receiving the corrections from this base will be relatively very accurate, but the absolute accuracy will be low. Said differently, if the Survey-In result is incorrectly 0.7 meters to the west, all rover locations will be 0.7m +/-10mm to the west.
 
 ### Augmented Survey-In Base
 
@@ -18,23 +18,23 @@ An Augmented Survey-In Base is where a temporary base is set up to Survey-In its
 
 To set up an augmented base the RTK device should be located in a good reception area and provided with RTCM corrections. Let it obtain RTK Fix from a fixed position (on a tripod, for example) in Rover mode. Once an RTK fix is achieved, change the device to temporary Base mode (also called Survey-In). The device will take 60 seconds of positional readings, at which point the fixed position of the base will be set using RTK augmented coordinates. At this point, corrections provided to the base can be discontinued. The Base will begin outputting very accurate RTCM corrections that can be relayed to a rover that is in a less optimal reception setting.
 
-Similarly, a PPP service such as Galileo HAS or BeiDou B2b can be used to increase the accuracy during the Survey-In. The RTK device should be located in a good reception area and allowed to reach PPP convergence (10+ minutes). Once converge, change the device to temporary Base mode (also called Survey-In). The device will take 60 seconds of positional readings, at which point the fixed position of the base will be set using PPP augmented coordinates. The Base will begin outputting very accurate RTCM corrections that can be relayed to a rover that is in a less optimal reception setting.
+Similarly, a PPP service such as Galileo HAS or BeiDou B2b can be used to increase the accuracy during the Survey-In. The RTK device should be located in a good reception area and allowed to reach PPP convergence (10+ minutes). Once converged, change the device to temporary Base mode (also called Survey-In). The device will take 60 seconds of positional readings, at which point the fixed position of the base will be set using PPP augmented coordinates. The Base will begin outputting very accurate RTCM corrections that can be relayed to a rover that is in a less optimal reception setting.
 
 ### Site Located Base
 
 A site located temporary base is when a RTK device is deployed over a position, commonly a stake in the ground, each day that work needs to get done, then the equipment is removed to prevent theft or abuse. A site located base has nearly the accuracy of a permanent base, but requires a one-time investment of a few hours of work to configure.
 
-The first step is to log raw GNSS data for a few hours, then submit it to a processing service to remove as many ambiguities and increase the location accuracy as much possible. With a few hours of logging, location accuracies can be better than 10mm. Once the staked location is known, a base can be quickly redeployed over that known spot during future site visits. The benefit of this longer, logged site survey over a 'Survey-In' style base is the increase in absolute accuracy.
+The first step is to log raw GNSS data for a few hours, then submit it to a processing service to remove as many ambiguities as possible and increase the location accuracy. With a few hours of logging, location accuracies can be better than 10mm. Once the staked location is known, a base can be quickly redeployed over that known spot during future site visits. The benefit of this longer, logged site survey over a 'Survey-In' style base is the increase in absolute accuracy.
 
-Each day that work needs to be done, the RTK device should be carefully located over the stake or monument with the known coordinates. The RTK device is configured to operate in 'Fixed Base' mode with the coordinates reported by the PPP service, and the base will immediately begin transmitting corrections over whatever transport methods are enable: for example, NTRIP Server, ESP-NOW, LoRa, WiFi AP, etc. Any rover receiving corrections from this type of base will be both relatively and absolutely accurate with the accuracy reported in PPP service report.
+Each day that work needs to be done, the RTK device should be carefully located over the stake or monument with the known coordinates. The RTK device is configured to operate in 'Fixed Base' mode with the coordinates reported by the PPP service, and the base will immediately begin transmitting corrections over whatever transport methods are enabled: for example, NTRIP Server, ESP-NOW, LoRa, WiFi AP, etc. Any rover receiving corrections from this type of base will be both relatively and absolutely accurate with the accuracy reported in PPP service report.
 
 #### How to Complete a Site Located Temporary Base
 
-Any of the SparkPNT products can be used to do a site located base. For products that have a microSD interface, the raw satellite data is recorded to the log file. For products that don't have a microSD interface, the device must be connected over USB to an external device capable of logging - this is most often a laptop or tablet.
+Any RTK Everywhere device can be used to do a site located base. For products that have a microSD interface, the raw satellite data is recorded to the log file. For products that don't have a microSD interface, the device must be connected over USB to an external device capable of logging - this is most often a laptop or tablet.
 
 ![Enabling raw logging](<img/Base/SparkFun RTK Base Raw Signal Logging on Postcard.png>)
 
-Above, the Messages Menu, shown on the RTK Postcard, allow PPP logging to be enabled.
+Above, the Messages Menu, shown on the RTK Postcard, allows PPP logging to be enabled.
 
 ![Logging icon shown](<img/Base/SparkFun RTK Base Logging Icon.png>)
 
@@ -84,7 +84,7 @@ Above, we see the location as well as the accuracy estimate of 4mm, 3mm, and 14m
 
 ## Permanent Bases
 
-Permanent Bases are the gold-standard for accuracy. They require extra work to set up, but can used for years with proper maintenance. 
+Permanent Bases are the gold-standard for accuracy. They require extra work to set up, but can be used for years with proper maintenance. 
 
 ### RTK mosaic
 
@@ -104,12 +104,12 @@ Magnetic antenna mount
 </figcaption>
 </figure>
 
-If you've got a metal roof or parapet, the [magentic mount](https://www.sparkfun.com/products/21257) makes installation even easier.
+If you've got a metal roof or parapet, the [magnetic mount](https://www.sparkfun.com/products/21257) makes installation even easier.
 
 ### RTK Reference Station
 
 [<figure markdown>
-![SparkFun RTK mosaic base station kit](https://cdn.sparkfun.com/assets/parts/2/2/5/2/3/SparkFun_GNSS_RTK_Reference_Station_-_12.jpg)](https://www.sparkfun.com/products/22429)
+![SparkFun RTK Reference Station kit](https://cdn.sparkfun.com/assets/parts/2/2/5/2/3/SparkFun_GNSS_RTK_Reference_Station_-_12.jpg)](https://www.sparkfun.com/products/22429)
 <figcaption markdown>
 SparkFun RTK Reference Station kit
 </figcaption>
