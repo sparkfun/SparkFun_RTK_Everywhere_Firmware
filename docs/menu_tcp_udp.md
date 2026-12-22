@@ -60,8 +60,6 @@ The above animation was generated using [TCP_Server.py](https://github.com/spark
 
 By default, the TCP Server sends data unencrypted, and any device on the network can connect to it. When TLS is enabled, the TCP Server encrypts every connection and accepts only clients that know the device's **client token**. TLS applies to the TCP Server only: the TCP Client, the UDP Server and the NTRIP Caster are unchanged.
 
-TLS needs a device with PSRAM. On devices without PSRAM, the TLS options are not shown.
-
 Security works in two directions:
 
 * **The client checks the device.** The device has its own self-signed certificate, created the first time TLS is used. The client checks the certificate's SHA-256 fingerprint, so it knows it is talking to this device and not an impostor.
