@@ -19,7 +19,7 @@ Compatibility Icons
 
 </div>
 
-The RTK product line is fully open-source hardware. This allows users to view schematics, code, and repair manuals. This section documents how to safely disassemble the RTK Facet and Torch.
+The RTK product line is fully open-source hardware. This allows users to view schematics, code, and repair manuals. This section documents how to safely disassemble the RTK Facet mosaic and Torch.
 
 Repair Parts:
 
@@ -104,7 +104,11 @@ Tools Needed:
 - [U.FL Puller](https://www.sparkfun.com/products/20687) - *Recommended*
 - [Wire Cutters](https://www.sparkfun.com/products/10447) - *Recommended*
 
-## Facet
+<a id="facet"></a>
+
+## Facet mosaic
+
+The photos in this section show an RTK Facet with a red housing. The RTK Facet mosaic, with its orange housing, is identical inside and comes apart the same way.
 
 ### Opening Enclosure
 
@@ -328,7 +332,7 @@ Reconnect the display board to the main board. Be sure to close the arm on the m
 </figcaption>
 </figure>
 
-The RTK Facet has two power buttons: the external button on the overlay and an internal button on the back of the display board (shown above). Pressing and holding the internal button will verify the connection between the display board and the main board.
+The RTK Facet mosaic has two power buttons: the external button on the overlay and an internal button on the back of the display board (shown above). Pressing and holding the internal button will verify the connection between the display board and the main board.
 
 If the internal button is not working, remove and reinsert the FPC connecting the display board to the main board.
 
@@ -396,7 +400,7 @@ Secure the dome in place using four *small* screws.
 
 Replace the silicone boot around the device.
 
-Power on the RTK Facet and take outside to confirm SIV reaches above ~20 satellites and HPA is below ~1.0m.
+Power on the RTK Facet mosaic and take it outside to confirm SIV reaches above ~20 satellites and HPA is below ~1.0m.
 
 ## Torch and TX2
 
