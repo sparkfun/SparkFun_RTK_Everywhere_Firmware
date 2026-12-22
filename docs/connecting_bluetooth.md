@@ -20,10 +20,9 @@ Compatibility Icons
 </div>
 
 
-SparkFun RTK devices transmit full NMEA sentences over Bluetooth serial port profile (SPP) at 4Hz by default. This means that nearly any GIS application that can receive NMEA data over a serial port (almost all do) can be used with SparkFun RTK devices. As long as your end system can open a serial port over Bluetooth (also known as SPP) your system can retrieve industry-standard NMEA positional data. The following steps show how to connect an external tablet, or cell phone to the RTK device so that any serial port-based GIS application can be used.
+SparkFun RTK devices transmit full NMEA sentences over Bluetooth serial port profile (SPP) at 4Hz by default. This means that nearly any GIS application that can receive NMEA data over a serial port (almost all do) can be used with SparkFun RTK devices. As long as your end system can open a serial port over Bluetooth (also known as SPP) your system can retrieve industry-standard NMEA positional data. The following steps show how to connect an external tablet or cell phone to the RTK device so that any serial port-based GIS application can be used.
 
-!!! note
-	BLE is also supported and can be used in place of Bluetooth SPP. See [Bluetooth Mode](menu_radios.md#bluetooth-mode) for more information.
+Bluetooth Low Energy (BLE) is also supported and can be used in place of Bluetooth SPP. See [Bluetooth Mode](menu_radios.md#bluetooth-mode) for more information.
 
 ## Bluetooth Name
 
@@ -37,7 +36,7 @@ The device broadcasts as **&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;**, for 
 | RTK Postcard | `SparkFun Postcard-XXXX05` |
 | TX2 | `SparkPNT TX2-XXXX07` |
 
-The name does not change with the operating mode. Older firmware included *Rover* or *Base* in the name, so screenshots in this manual may still show that form.
+The name does not change with the operating mode.
 
 ## Android
 
@@ -48,19 +47,16 @@ Pairing with the 'SparkPNT Torch-3AF103' over Bluetooth
 </figcaption>
 </figure>
 
-Open Android's system settings and find the 'Bluetooth' or 'Connected devices' options. Scan for devices and pair with the device in the list that matches the Bluetooth MAC address on your RTK device.
-
-Discover and pair with the device from your phone or tablet. See [Bluetooth Name](#bluetooth-name) for the name to look for. Once paired, open SW Maps.
+Open Android's system settings and find the 'Bluetooth' or 'Connected devices' options. Scan for devices and pair with your RTK device. See [Bluetooth Name](#bluetooth-name) for the name to look for. Once paired, open your GIS app, such as SW Maps.
 
 <figure markdown>
-![Bluetooth MAC address B022 is shown in the upper left corner](./img/Displays/SparkFun%20RTK%20Rover%20Display.png)
+![The last four digits of the Bluetooth MAC address, 3AF1, in the upper left corner of the display](<./img/Displays/SparkFun RTK Display - Bluetooth MAC 64x48.png>)
 <figcaption markdown>
-Bluetooth MAC address B022 is shown in the upper left corner
+The Bluetooth MAC address digits in the upper left corner of the display
 </figcaption>
 </figure>
 
-!!! note
-	For devices with a built-in display, *B022* is the last four digits of your unit's MAC address and will be unique to the device in front of you. This is helpful in case there are multiple RTK devices within Bluetooth range.
+On devices with a display, the upper left corner shows the last four digits of the Bluetooth MAC address (*3AF1* above). They match the first four characters of the device ID in the Bluetooth name, which is helpful when several RTK devices are within Bluetooth range.
 
 ### Enable Mock Location
 
@@ -73,17 +69,13 @@ To enable **Mock Locations**, *Developer Mode* in Android must be enabled. It is
 1. Open Android settings
 
 	<figure markdown>
-	![alt text](./img/MockLocation/SparkFun RTK Mock Location - Settings.png)
-	<figcaption markdown>
-	</figcaption>
+	![Android Settings app icon](./img/MockLocation/SparkFun RTK Mock Location - Settings.png)
 	</figure>
 
 2. Open *About phone*
 
 	<figure markdown>
-	![Build Number box](./img/MockLocation/SparkFun RTK Mock Location - Build Number.png)
-	<figcaption markdown>
-	</figcaption>
+	![Build Number box](./img/MockLocation/SparkFun RTK Mock Location - Build Number.png){ width="231" }
 	</figure>
 
 3. Scroll to the bottom and click on *Build number* five or more times. The device will prompt as more taps are required.
@@ -93,28 +85,22 @@ Once Developer Mode is enabled:
 1. Open Android settings
 
 	<figure markdown>
-	![alt text](./img/MockLocation/SparkFun RTK Mock Location - Settings.png)
-	<figcaption markdown>
-	</figcaption>
+	![Android Settings app icon](./img/MockLocation/SparkFun RTK Mock Location - Settings.png)
 	</figure>
 
 2. Open *System*
 
 	<figure markdown>
-	![Develop options menu](./img/MockLocation/SparkFun RTK Mock Location - Developer Options.png)
-	<figcaption markdown>
-	</figcaption>
+	![Developer options in the System menu](./img/MockLocation/SparkFun RTK Mock Location - Developer Options.png){ width="247" }
 	</figure>
 
 3. Open *Developer options*
 
 	<figure markdown>
-	![Mock Location button](./img/MockLocation/SparkFun RTK Mock Location - Select Mock Location App.png)
-	<figcaption markdown>
-	</figcaption>
+	![Mock Location button](./img/MockLocation/SparkFun RTK Mock Location - Select Mock Location App.png){ width="229" }
 	</figure>
 
-4. Scroll all the way to the bottom of a very long list of developer options.
+4. Scroll down the long list of developer options to *Select mock location app*.
 
 5. Select the app to use for Mock Location. This is usually [Lefebure](gis_software_android.md#lefebure) or [GNSS Master](gis_software_android.md#gnss-master) but can be tailored as needed.
 
@@ -122,7 +108,7 @@ Once Developer Mode is enabled:
 
 Please see [iOS GIS Software](gis_software_ios.md) for information about how to connect to individual GIS apps. Some require a BLE connection and some require a WiFi hotspot connection.
 
-More information is available on the [System Menu](menu_system.md) for switching between Bluetooth SPP and BLE.
+See [Bluetooth Mode](menu_radios.md#bluetooth-mode) for switching between Bluetooth SPP and BLE.
 
 ## Windows
 
@@ -135,7 +121,7 @@ Adding Bluetooth Device
 </figcaption>
 </figure>
 
-Click Bluetooth 'Mice, Keyboards, ...'
+Click **Bluetooth** (Mice, keyboards, pens, audio and other kinds of Bluetooth devices).
 
 <figure markdown>
 ![Viewing available Bluetooth Devices](./img/Bluetooth/SparkFun%20RTK%20Software%20-%20Add%20Bluetooth%20Device%202.jpg)
@@ -147,14 +133,13 @@ Viewing available Bluetooth Devices
 Click on the RTK device. See [Bluetooth Name](#bluetooth-name) for the name to look for.
 
 <figure markdown>
-![Bluetooth MAC address B022 is shown in the upper left corner](./img/Displays/SparkFun%20RTK%20Rover%20Display.png)
+![The last four digits of the Bluetooth MAC address, 3AF1, in the upper left corner of the display](<./img/Displays/SparkFun RTK Display - Bluetooth MAC 64x48.png>)
 <figcaption markdown>
-Bluetooth MAC address B022 is shown in the upper left corner
+The Bluetooth MAC address digits in the upper left corner of the display
 </figcaption>
 </figure>
 
-!!! note
-	For devices with a built-in display, *B022* is the last four digits of your unit's MAC address and will be unique to the device in front of you. This is helpful in case there are multiple RTK devices within Bluetooth range.
+On devices with a display, the upper left corner shows the last four digits of the Bluetooth MAC address (*3AF1* above). They match the first four characters of the device ID in the Bluetooth name, which is helpful when several RTK devices are within Bluetooth range.
 
 <figure markdown>
 ![Bluetooth Connection Success](./img/Bluetooth/SparkFun%20RTK%20Software%20-%20Add%20Bluetooth%20Device%203.jpg)
@@ -181,4 +166,4 @@ NMEA received over the Bluetooth COM port
 </figcaption>
 </figure>
 
-If necessary, you can open a terminal connection to one of the COM ports. Because the Bluetooth driver creates multiple COM ports, it's impossible to tell which is the serial stream so it's easiest to just try each port until you see a stream of NMEA sentences (shown above). You're all set! Be sure to close out the terminal window so that other software can use that COM port.
+If necessary, you can open a terminal connection to one of the COM ports. Because the Bluetooth driver creates multiple COM ports, you can't tell which one carries the data, so it's easiest to just try each port until you see a stream of NMEA sentences (shown above). You're all set! Be sure to close out the terminal window so that other software can use that COM port.
