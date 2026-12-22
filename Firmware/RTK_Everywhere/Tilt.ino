@@ -97,6 +97,27 @@ static void tiltPositionUpdate(bool bridging)
     portEXIT_CRITICAL(&tiltPositionLock);
 }
 
+// On the Facet FP the IM19's forward axis (set by INSTALL_ANGLE) points out the back of the unit. Heading,
+// roll and pitch are reported for the display side instead: the heading turns 180 degrees and roll and pitch
+// change sign.
+static bool tiltForwardIsReversed()
+{
+    return (variantHousingProperties->housing == RTK_HOUSING_FP);
+}
+
+// Convert an IM19 heading (radians) to degrees, 0 to 360, for the device's forward side
+static float tiltHeadingToDevice(double headingRadians)
+{
+    float heading = headingRadians * 180.0 / PI;
+    if (tiltForwardIsReversed())
+        heading += 180.0;
+    while (heading < 0)
+        heading += 360.0;
+    while (heading >= 360.0)
+        heading -= 360.0;
+    return (heading);
+}
+
 // Copy the IM19 heading for the GNSS read task (HDT output). Call only from the task that owns tiltSensor.
 static void tiltHeadingUpdate()
 {
@@ -105,11 +126,7 @@ static void tiltHeadingUpdate()
     if ((online.imu_im19 == true) && (tiltSensor != nullptr) && (tiltSensor->getNaviAge() < 1000) &&
         tiltSensor->isHeadingValid())
     {
-        heading = tiltSensor->getNaviHeading() * 180.0 / PI;
-        while (heading < 0)
-            heading += 360.0;
-        while (heading >= 360.0)
-            heading -= 360.0;
+        heading = tiltHeadingToDevice(tiltSensor->getNaviHeading());
         headingValid = true;
     }
 
@@ -185,18 +202,18 @@ static void tiltAttitudeUpdate()
     {
         attitude.roll = tiltSensor->getNaviRollAngle() * RAD_TO_DEG;
         attitude.pitch = tiltSensor->getNaviPitchAngle() * RAD_TO_DEG;
+        if (tiltForwardIsReversed())
+        {
+            attitude.roll = -attitude.roll;
+            attitude.pitch = -attitude.pitch;
+        }
         attitude.valid = true;
 
         // Roll and pitch are output from power on. The heading is estimated only once the filter is initialized,
         // which needs RTK Fix.
         if (tiltSensor->isHeadingValid())
         {
-            float heading = tiltSensor->getNaviHeading() * RAD_TO_DEG;
-            while (heading < 0)
-                heading += 360.0;
-            while (heading >= 360.0)
-                heading -= 360.0;
-            attitude.heading = heading;
+            attitude.heading = tiltHeadingToDevice(tiltSensor->getNaviHeading());
             attitude.headingValid = true;
         }
 
@@ -242,7 +259,8 @@ bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingVal
 // been calibrated; the device's own magnetic field makes an uncalibrated heading less accurate.
 //
 // The IM19 axes are forward, right, down and its accelerometer reports specific force: level and still it reads
-// 0, 0, -1g. The Facet FP mounts the IM19 upside down (INSTALL_ANGLE=0,180,0), which reverses forward and down.
+// 0, 0, -1g. The device frame is forward (the display side on the Facet FP), right, down. The Facet FP mounts the
+// IM19 upside down, so its right and down axes are reversed.
 // The hard iron offsets and axis scales come from tiltMagCalibrate() and are applied in the sensor frame.
 static float tiltMagBody[3];  // Smoothed, calibrated magnetic field, device frame, uT
 static float tiltAccBody[3];  // Smoothed specific force, device frame, g
@@ -261,7 +279,7 @@ static void tiltSensorToDevice(float *vector)
 {
     if (variantHousingProperties->housing == RTK_HOUSING_FP)
     {
-        vector[0] = -vector[0];
+        vector[1] = -vector[1];
         vector[2] = -vector[2];
     }
 }
