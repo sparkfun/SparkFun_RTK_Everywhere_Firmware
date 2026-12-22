@@ -147,7 +147,7 @@ A firmware update in progress
 </figcaption>
 </figure>
 
-While the firmware is being updated, the display shows which subsystem is being programmed - *Updating / System / Firmware*, *Updating / GNSS / Firmware*, and so on - followed by a progress screen reading *System FW %* with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See [Updating RTK Device Firmware](firmware_update.md).
+While the firmware is being updated, the display shows which subsystem is being programmed - *Updating / System / Firmware*, *Updating / GNSS / Firmware*, and so on - followed by a progress screen reading *System FW %* with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See [Updating Firmware](firmware_update.md).
 
 ## Halt
 

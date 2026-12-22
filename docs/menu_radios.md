@@ -166,7 +166,7 @@ Enable the LoRa radio with `10) LoRa Radio` in the Radios menu, or the **LoRa** 
 
 If you don't see the LoRa options, upgrade the [ESP32 firmware](firmware_update_esp32.md) on your device. The radio's own firmware version is shown at the top of the Radios menu; if it reads *LoRa firmware: Unknown*, update the [LoRa radio firmware](firmware_update_stm32.md).
 
-The LoRa radio firmware is updated over WiFi along with the ESP32 firmware. See [Updating RTK Device Firmware](firmware_update.md#updating-over-wifi). If an update over WiFi stops partway, run it again.
+The LoRa radio firmware is updated over WiFi along with the ESP32 firmware. See [Updating Firmware](firmware_update.md#updating-over-wifi). If an update over WiFi stops partway, run it again.
 
 The *LoRa Coordination Frequency* must be the same between all Base and Rovers. It accepts 903 to 927MHz. The default is usually sufficient but if other RTK Torches are operating LoRa radios in the area, switching frequencies will allow multiple networks to operate simultaneously.
 

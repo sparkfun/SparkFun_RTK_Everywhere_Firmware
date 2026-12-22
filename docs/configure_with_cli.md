@@ -487,7 +487,7 @@ If the lookup cannot start, the device responds with an error instead of `OK`:
 
 ## Firmware Updates Over the Internet
 
-A WiFi network must be configured (for example with `$SPSET,wifiNetwork_0SSID` and `$SPSET,wifiNetwork_0Password`) before the firmware can be checked or updated. See [Updating RTK Device Firmware](firmware_update.md) for the other update methods.
+A WiFi network must be configured (for example with `$SPSET,wifiNetwork_0SSID` and `$SPSET,wifiNetwork_0Password`) before the firmware can be checked or updated. See [Updating Firmware](firmware_update.md) for the other update methods.
 
 ### Check for New Firmware
 
