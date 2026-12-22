@@ -141,11 +141,34 @@ During NTRIP transmission, WiFi is turned on and Bluetooth is turned off. You sh
 
 ## Firmware Update
 
-While the firmware is being updated, the display shows which subsystem is being programmed - *Updating / System / Firmware*, *Updating / GNSS / Firmware*, and so on - followed by a progress screen reading *System FW %* with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See [Updating Firmware](firmware_update.md).
+While the firmware is being updated, the display shows which subsystem is being programmed - *Updating / System / Firmware*, *Updating / GNSS / Firmware*, and so on - followed by a progress screen with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See [Updating Firmware](firmware_update.md).
+
+<figure markdown>
+![Updating the GNSS firmware on a 64x48 display](<./img/Displays/SparkFun RTK Display - Firmware Update Start 64x48.png>)
+![Firmware update progress on a 64x48 display](<./img/Displays/SparkFun RTK Display - Firmware Update Progress 64x48.png>)
+<figcaption markdown>
+The start of an update and its progress on the RTK Facet mosaic
+</figcaption>
+</figure>
+
+<figure markdown>
+![Firmware update progress on a 128x64 display](<./img/Displays/SparkFun RTK Display - Firmware Update Progress 128x64.png>)
+<figcaption markdown>
+Update progress on the RTK EVK and RTK Postcard
+</figcaption>
+</figure>
 
 ## Halt
 
 If the firmware detects a condition it cannot safely continue from, the display shows **Halt**.
+
+<figure markdown>
+![Halt on a 64x48 display](<./img/Displays/SparkFun RTK Display - Halt 64x48.png>)
+![Halt on a 128x64 display](<./img/Displays/SparkFun RTK Display - Halt 128x64.png>)
+<figcaption markdown>
+Halt on the RTK Facet mosaic (left) and the RTK EVK and RTK Postcard (right)
+</figcaption>
+</figure>
 
 - **Heap corruption** - The device prints `HALTED:` and the reason over serial, then restarts after 5 seconds. Pressing any key over the serial connection pauses the countdown; pressing `f` then performs a [factory reset](menu_system.md), and any other key restarts the device immediately. If the device halts this way three times in a row without a successful boot in between, it factory resets itself: the cause is usually corrupt settings, and a reset clears them.
 - **Other fatal errors** - The device prints `HALTED:` and the reason over serial every 15 seconds and waits. Sending a carriage return restarts it. These conditions should never happen on a production device; if one does, please [report it](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues) with the serial output.

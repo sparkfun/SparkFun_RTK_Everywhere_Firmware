@@ -26,7 +26,7 @@ These companies set up a large number of reference stations that cover entire re
 
 - [PointPerfect Flex](https://www.sparkpnt.com/products/pointperfect) ($20/month) - see the [coverage map](https://www.u-blox.com/en/pointperfect-service-coverage) and [Using PointPerfect Flex](using_pointperfect_flex.md)
 - [Onocoy](https://console.onocoy.com/explorer) ($25/month) - US, EU, Australia, and many other partial areas
-- [PointOneNav](https://app.pointonenav.com/trial?src=sparkfun) ($40-$85/month, $350-$750/year) - US, UK, EU, KOR, AUS, NZ, and JP
+- [PointOneNav](https://app.pointonenav.com/trial?src=sparkfun) ($40 to $85/month, $350 to $750/year) - US, UK, EU, KOR, AUS, NZ, and JP
 - [Skylark](https://www.swiftnav.com/skylark) ($29 to $69/month) - US, EU, Japan, Australia
 - [SensorCloud RTK](https://rtk.sensorcloud.com/pricing/) ($100/month) partial US, EU
 - [Premium Positioning](https://www.premium-positioning.com) (~$315/month) partial EU
@@ -53,7 +53,9 @@ The base station at SparkFun
 </figcaption>
 </figure>
 
-You can set up your own correction source. This is done with a 2nd GNSS receiver that is stationary, often called a Base Station. There is just the one-time upfront cost of the Base Station hardware. See the [Creating a Permanent Base](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/permanent_base/) document for more information.
+You can set up your own correction source. This is done with a 2nd GNSS receiver that is stationary, often called a Base Station. There is just the one-time upfront cost of the Base Station hardware. See the [Creating a Permanent Base](permanent_base.md) document for more information.
+
+To build a base that runs unattended at a remote site and serves corrections to anyone you choose, see the tutorial [How to Build a Remote GNSS CORS](https://learn.sparkfun.com/tutorials/how-to-build-a-remote-gnss-cors/all). It covers the housing, power, and the cellular data link that gets the corrections onto the internet.
 
 ## OSR vs SSR
 
