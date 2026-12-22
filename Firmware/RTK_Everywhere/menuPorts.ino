@@ -37,7 +37,10 @@ void menuPortsUsb()
         systemPrintf("1) Output GNSS data to USB serial: %s\r\n",
                      settings.enableGnssToUsbSerial ? "Enabled" : "Disabled");
 
-        systemPrintf("2) Set USB serial baud rate: %d bps\r\n", settings.usbSerialBaud);
+        // Torch: 921600 is not allowed, so there is no other rate to choose
+        bool baudSelectable = usbSerialBaudIsAllowed(921600);
+        if (baudSelectable)
+            systemPrintf("2) Set USB serial baud rate: %d bps\r\n", settings.usbSerialBaud);
 
         systemPrintln("x) Exit");
 
@@ -45,7 +48,7 @@ void menuPortsUsb()
 
         if (incoming == 1)
             settings.enableGnssToUsbSerial ^= 1;
-        else if (incoming == 2)
+        else if ((incoming == 2) && baudSelectable)
             menuPortsToggleUsbSerialBaud();
 
         else if (incoming == 'x')
