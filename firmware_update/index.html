@@ -18,7 +18,7 @@
         <link rel="prev" href="../menu_debug_rtk_operation/">
       
       
-        <link rel="next" href="../firmware_overview/">
+        <link rel="next" href="../firmware_update_esp32/">
       
       
         
@@ -29,7 +29,7 @@
     
     
       
-        <title>Updating RTK Device Firmware - SparkFun RTK Everywhere Product Manual</title>
+        <title>Updating Firmware - SparkFun RTK Everywhere Product Manual</title>
       
     
     
@@ -206,7 +206,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#updating-rtk-device-firmware" class="md-skip">
+        <a href="#updating-firmware" class="md-skip">
           Skip to content
         </a>
       
@@ -242,7 +242,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Updating RTK Device Firmware
+              Updating Firmware
             
           </span>
         </div>
@@ -1885,7 +1885,7 @@
   <span class="md-ellipsis">
     
   
-    Hardware
+    Updating Firmware
   
 
     
@@ -1901,7 +1901,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Hardware
+    Updating Firmware
   
 
           </label>
@@ -1931,7 +1931,7 @@
     
   
     <span class="md-typeset">
-      Updating RTK Device Firmware<a class="headerlink" href="#updating-rtk-device-firmware" title="Permanent link"></a>
+      Updating Firmware<a class="headerlink" href="#updating-firmware" title="Permanent link"></a>
     </span>
   
 
@@ -1951,7 +1951,7 @@
     
   
     <span class="md-typeset">
-      Updating RTK Device Firmware<a class="headerlink" href="#updating-rtk-device-firmware" title="Permanent link"></a>
+      Updating Firmware<a class="headerlink" href="#updating-firmware" title="Permanent link"></a>
     </span>
   
 
@@ -2004,25 +2004,25 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#updating-directly" class="md-nav__link">
+  <a href="#wired-update" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Updating Directly<a class="headerlink" href="#updating-directly" title="Permanent link"></a>
+          Wired Update<a class="headerlink" href="#wired-update" title="Permanent link"></a>
         </span>
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Updating Directly">
+    <nav class="md-nav" aria-label="Wired Update">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#rtk-evk" class="md-nav__link">
+  <a href="#main-system-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK EVK<a class="headerlink" href="#rtk-evk" title="Permanent link"></a>
+          Main System Firmware Updates<a class="headerlink" href="#main-system-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2031,11 +2031,11 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-facet-mosaic" class="md-nav__link">
+  <a href="#gnss-receiver-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a>
+          GNSS Receiver Firmware Updates<a class="headerlink" href="#gnss-receiver-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2044,11 +2044,11 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-postcard" class="md-nav__link">
+  <a href="#imu-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a>
+          IMU Firmware Updates<a class="headerlink" href="#imu-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2057,11 +2057,24 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-torch" class="md-nav__link">
+  <a href="#lora-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Torch<a class="headerlink" href="#rtk-torch" title="Permanent link"></a>
+          LoRa Firmware Updates<a class="headerlink" href="#lora-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#updates-by-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Updates by Product<a class="headerlink" href="#updates-by-product" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2074,40 +2087,126 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-the-air-ota-firmware-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Over-The-Air (OTA) Firmware Updates<a class="headerlink" href="#over-the-air-ota-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Over-The-Air (OTA) Firmware Updates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configuration-file-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Configuration File Fields<a class="headerlink" href="#configuration-file-fields" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#firmware-update-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Firmware Update Menu<a class="headerlink" href="#firmware-update-menu" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Firmware Update Menu">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Requests<a class="headerlink" href="#requests" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#firmware-menu-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Firmware Menu Shortcuts<a class="headerlink" href="#firmware-menu-shortcuts" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#developer-specific-option-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Developer Specific Option Shortcuts<a class="headerlink" href="#developer-specific-option-shortcuts" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#customer-configuration-restricting-ota-firmware-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Customer Configuration - Restricting OTA Firmware Updates<a class="headerlink" href="#customer-configuration-restricting-ota-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-the-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Building the Firmware<a class="headerlink" href="#building-the-firmware" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../firmware_overview/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Firmware Overview<a class="headerlink" href="#firmware-overview" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -2128,17 +2227,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
         
           
-          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Update EVK
+    Wired Update
   
 
     
@@ -2149,12 +2248,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_3">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Update EVK
+    Wired Update
   
 
           </label>
@@ -2220,91 +2319,6 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Update Facet mosaic
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Update Facet mosaic
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../firmware_update_esp32/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Updating ESP32 Firmware<a class="headerlink" href="#updating-esp32-firmware" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
               
                 
   
@@ -2335,91 +2349,6 @@
 
               
             
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Update Postcard
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Update Postcard
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../firmware_update_esp32/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Updating ESP32 Firmware<a class="headerlink" href="#updating-esp32-firmware" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
               
                 
   
@@ -2436,91 +2365,6 @@
   
     <span class="md-typeset">
       Updating LG290P Firmware<a class="headerlink" href="#updating-lg290p-firmware" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
-        
-          
-          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Update Torch
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_6">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Update Torch
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../firmware_update_esp32/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Updating ESP32 Firmware<a class="headerlink" href="#updating-esp32-firmware" title="Permanent link"></a>
     </span>
   
 
@@ -2602,6 +2446,60 @@
   
 
               
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Hardware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -2745,10 +2643,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -2766,8 +2664,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3015,25 +2913,25 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#updating-directly" class="md-nav__link">
+  <a href="#wired-update" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Updating Directly<a class="headerlink" href="#updating-directly" title="Permanent link"></a>
+          Wired Update<a class="headerlink" href="#wired-update" title="Permanent link"></a>
         </span>
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Updating Directly">
+    <nav class="md-nav" aria-label="Wired Update">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#rtk-evk" class="md-nav__link">
+  <a href="#main-system-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK EVK<a class="headerlink" href="#rtk-evk" title="Permanent link"></a>
+          Main System Firmware Updates<a class="headerlink" href="#main-system-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3042,11 +2940,11 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-facet-mosaic" class="md-nav__link">
+  <a href="#gnss-receiver-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a>
+          GNSS Receiver Firmware Updates<a class="headerlink" href="#gnss-receiver-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3055,11 +2953,11 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-postcard" class="md-nav__link">
+  <a href="#imu-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a>
+          IMU Firmware Updates<a class="headerlink" href="#imu-firmware-updates" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3068,11 +2966,24 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rtk-torch" class="md-nav__link">
+  <a href="#lora-firmware-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          RTK Torch<a class="headerlink" href="#rtk-torch" title="Permanent link"></a>
+          LoRa Firmware Updates<a class="headerlink" href="#lora-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#updates-by-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Updates by Product<a class="headerlink" href="#updates-by-product" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3082,6 +2993,122 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-the-air-ota-firmware-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Over-The-Air (OTA) Firmware Updates<a class="headerlink" href="#over-the-air-ota-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Over-The-Air (OTA) Firmware Updates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configuration-file-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Configuration File Fields<a class="headerlink" href="#configuration-file-fields" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#firmware-update-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Firmware Update Menu<a class="headerlink" href="#firmware-update-menu" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Firmware Update Menu">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Requests<a class="headerlink" href="#requests" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#firmware-menu-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Firmware Menu Shortcuts<a class="headerlink" href="#firmware-menu-shortcuts" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#developer-specific-option-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Developer Specific Option Shortcuts<a class="headerlink" href="#developer-specific-option-shortcuts" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#customer-configuration-restricting-ota-firmware-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Customer Configuration - Restricting OTA Firmware Updates<a class="headerlink" href="#customer-configuration-restricting-ota-firmware-updates" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-the-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Building the Firmware<a class="headerlink" href="#building-the-firmware" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3134,7 +3161,7 @@
   
 
 
-<h1 id="updating-rtk-device-firmware">Updating RTK Device Firmware<a class="headerlink" href="#updating-rtk-device-firmware" title="Permanent link"></a></h1>
+<h1 id="updating-firmware">Updating Firmware<a class="headerlink" href="#updating-firmware" title="Permanent link"></a></h1>
 <!--
 Compatibility Icons
 ====================================================================================
@@ -3152,15 +3179,38 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<p>An RTK device runs firmware on more than one chip: the ESP32 that runs the RTK Everywhere Firmware, the GNSS receiver, and on some devices a LoRa radio and a tilt sensor. Each of these is called a <em>subsystem</em>.</p>
+<p><a id="firmware-updates"></a>
+A device runs firmware on more than one chip. Each of these is called a <em>subsystem</em>:</p>
+<ul>
+<li>System-On-a-Chip (SOC) - the Espressif ESP32 that runs the RTK Everywhere Firmware</li>
+<li>GNSS - the GNSS receiver (LG290P, mosaic-X5, UM980, ZED-F9P or ZED-X20P)</li>
+<li>IMU - the tilt sensor (IM19), on devices with tilt compensation</li>
+<li>LoRa - the LoRa radio (STM32WL), on devices with LoRa</li>
+</ul>
 <h2 id="updating-over-wifi">Updating Over WiFi<a class="headerlink" href="#updating-over-wifi" title="Permanent link"></a></h2>
-<p>For most users, every subsystem that can be updated over WiFi should be updated that way. The device downloads the firmware itself; no computer, cable, or vendor software is needed. Start an update from any of these:</p>
+<p>The easiest way to update is over WiFi, from Web Config. The device downloads the firmware itself; no computer, cable, or vendor software is needed, and settings are kept.</p>
+<figure>
+<p><img alt="Checking for and installing firmware updates in Web Config" src="../img/WiFi%20Config/SparkFun%20RTK%20Web%20Config%20Firmware%20Update.gif" /></p>
+<figcaption>
+<p>Checking for and installing updates in Web Config on an RTK Torch</p>
+</figcaption>
+</figure>
+<ol>
+<li>Add a WiFi network with internet access in the <a href="../menu_wifi/">WiFi menu</a>, or in the <strong>WiFi Configuration</strong> section of Web Config.</li>
+<li>Open <a href="../configure_with_browser/">Web Config</a> and expand <strong>System Configuration</strong>.</li>
+<li>Press <strong>Check for Updates</strong>. The device connects to the internet and lists each subsystem that has newer firmware, with the version it will update from and to.</li>
+<li>Press <strong>Begin Updates</strong>. The subsystems are updated one at a time, with the ESP32 last. Each subsystem has its own progress bar showing the percent complete and the time left.</li>
+<li>When every subsystem is done, the device restarts on the new firmware.</li>
+</ol>
+<p>Keep the device powered until it restarts.</p>
+<p><strong>Allow Beta Firmware</strong> includes beta firmware in the check. Beta firmware has the newest features but may not be stable, so it isn't recommended for field work. Changing the option discards the result of the previous check, so the next check runs again with the new choice. A device running released firmware can move to beta firmware, and back again.</p>
+<p><strong>Enable Automatic Firmware Updates</strong> has the device check periodically (once a day by default, set in minutes in the <a href="../menu_firmware/">Firmware Update menu</a>) and install the current released firmware automatically. It replaces older released firmware, and also any beta or locally built firmware, newer or older.</p>
+<p>If the device cannot reach WiFi, the check reports <em>No internet</em>. If WiFi connects but the firmware server cannot be reached, it reports <em>Network or Server not available</em> (<em>No Server</em> in the serial menu). <em>WiFi list is empty</em> means no WiFi network has been entered.</p>
+<p>The same update can be started without Web Config:</p>
 <ul>
 <li>The <a href="../menu_firmware/">Firmware Update menu</a> of the serial interface: <code>c</code> to check, then <code>u</code> to install.</li>
-<li>The <strong>Firmware Update</strong> section of the <a href="../configure_with_browser/">Web Config</a> page: <strong>Check for Updates</strong>, then <strong>Begin Update(s)</strong>.</li>
 <li>The <a href="../configure_with_cli/#firmware-updates-over-the-internet">command line interface</a>: <code>$SPEXE,CHECKFIRMWARE</code> and <code>$SPEXE,UPDATEFIRMWARE</code>.</li>
 </ul>
-<p>A WiFi network with internet access must be configured first in the <a href="../menu_wifi/">WiFi menu</a>. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. Settings are kept.</p>
 <p>These subsystems can be updated over WiFi:</p>
 <table>
 <thead>
@@ -3203,31 +3253,166 @@ Compatibility Icons
 </tr>
 </tbody>
 </table>
-<p>An update over WiFi only installs firmware that is newer than what is on the device. To install an older version, use the direct methods below or the <a href="../configure_with_cli/#local-firmware-update">local firmware update</a>.</p>
+<p>The GNSS receivers of the RTK EVK and RTK Torch are updated with a <a href="#wired-update">wired update</a>.</p>
+<p>An update over WiFi only installs firmware that is newer than what is on the device. To install an older version, use a <a href="#wired-update">wired update</a> or the <a href="../configure_with_cli/#local-firmware-update">local firmware update</a>.</p>
 <h2 id="updating-without-internet-access">Updating Without Internet Access<a class="headerlink" href="#updating-without-internet-access" title="Permanent link"></a></h2>
 <p>A phone app can update any subsystem without the device having internet access: the app downloads the files, the device starts its own WiFi access point, and the app serves the files to it. Any version can be installed, newer or older. See <a href="../configure_with_cli/#local-firmware-update">Local Firmware Update</a>.</p>
-<h2 id="updating-directly">Updating Directly<a class="headerlink" href="#updating-directly" title="Permanent link"></a></h2>
-<p>Each subsystem can also be programmed directly, over USB and with the vendor's tool. This is the recovery path when an update over WiFi fails, and the only path for the receivers that cannot be updated over WiFi.</p>
-<h3 id="rtk-evk">RTK EVK<a class="headerlink" href="#rtk-evk" title="Permanent link"></a></h3>
+<h2 id="wired-update">Wired Update<a class="headerlink" href="#wired-update" title="Permanent link"></a></h2>
+<p><a id="updating-directly"></a></p>
+<p>Each subsystem can also be programmed over a USB cable, with a computer and the vendor's tool. This is the recovery path when an update over WiFi fails, and the only path for the GNSS receivers that can't be updated over WiFi.</p>
+<h3 id="main-system-firmware-updates">Main System Firmware Updates<a class="headerlink" href="#main-system-firmware-updates" title="Permanent link"></a></h3>
+<p>The ESP32 on every device: <a href="../firmware_update_esp32/">Updating ESP32 Firmware</a>.</p>
+<h3 id="gnss-receiver-firmware-updates">GNSS Receiver Firmware Updates<a class="headerlink" href="#gnss-receiver-firmware-updates" title="Permanent link"></a></h3>
 <ul>
-<li><a href="../firmware_update_esp32/">Updating ESP32 Firmware</a></li>
-<li><a href="../firmware_update_ublox/">Updating u-blox Firmware</a></li>
+<li><a href="../firmware_update_lg290p/">LG290P</a> - RTK Postcard</li>
+<li><a href="../firmware_update_mosaicX5/">mosaic-X5</a> - RTK Facet mosaic</li>
+<li><a href="../firmware_update_um980/">UM980</a> - RTK Torch</li>
+<li><a href="../firmware_update_ublox/">ZED-F9P</a> - RTK EVK</li>
 </ul>
-<h3 id="rtk-facet-mosaic">RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a></h3>
+<h3 id="imu-firmware-updates">IMU Firmware Updates<a class="headerlink" href="#imu-firmware-updates" title="Permanent link"></a></h3>
+<p>The tilt sensor of the RTK Torch is updated <a href="#updating-over-wifi">over WiFi</a>, or with the <a href="../configure_with_cli/#local-firmware-update">local firmware update</a>.</p>
+<h3 id="lora-firmware-updates">LoRa Firmware Updates<a class="headerlink" href="#lora-firmware-updates" title="Permanent link"></a></h3>
+<p>The LoRa radio of the RTK Torch is updated <a href="#updating-over-wifi">over WiFi</a>, or over USB with STM32CubeProgrammer: <a href="../firmware_update_stm32/">Updating STM32 Firmware</a>.</p>
+<h3 id="updates-by-product">Updates by Product<a class="headerlink" href="#updates-by-product" title="Permanent link"></a></h3>
+<p><a id="rtk-evk"></a><a id="rtk-facet-mosaic"></a><a id="rtk-postcard"></a><a id="rtk-torch"></a></p>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Wired updates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTK EVK</td>
+<td><a href="../firmware_update_esp32/">ESP32</a>, <a href="../firmware_update_ublox/">ZED-F9P</a></td>
+</tr>
+<tr>
+<td>RTK Facet mosaic</td>
+<td><a href="../firmware_update_esp32/">ESP32</a>, <a href="../firmware_update_mosaicX5/">mosaic-X5</a></td>
+</tr>
+<tr>
+<td>RTK Postcard</td>
+<td><a href="../firmware_update_esp32/">ESP32</a>, <a href="../firmware_update_lg290p/">LG290P</a></td>
+</tr>
+<tr>
+<td>RTK Torch</td>
+<td><a href="../firmware_update_esp32/">ESP32</a>, <a href="../firmware_update_um980/">UM980</a>, <a href="../firmware_update_stm32/">STM32 LoRa</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="over-the-air-ota-firmware-updates">Over-The-Air (OTA) Firmware Updates<a class="headerlink" href="#over-the-air-ota-firmware-updates" title="Permanent link"></a></h2>
+<p>This section is for advanced users and for customers who manage a fleet of devices. An update over WiFi or Ethernet reads a configuration file that lists the firmware for every product and subsystem, selects the files that match the product (model), and installs them.</p>
+<h3 id="configuration-file-fields">Configuration File Fields<a class="headerlink" href="#configuration-file-fields" title="Permanent link"></a></h3>
+<p>The following fields exist in the RTK-Everywhere-Variants.csv file:</p>
 <ul>
-<li><a href="../firmware_update_esp32/">Updating ESP32 Firmware</a></li>
-<li><a href="../firmware_update_mosaicX5/">Updating mosaic-X5 Firmware</a></li>
+<li>model - Specifies the product for the firmware update</li>
+<li>subsystem - Specifies the subsystem for the firmware update</li>
+<li>chip - Specifies the chip for the firmware update</li>
+<li>version_major - Major version number associated with this file</li>
+<li>version_minor - Minor version number associated with this file</li>
+<li>version_patch - Patch number associated with this file</li>
+<li>version_revision - Revision number associated with this file</li>
+<li>release_candidate - 0 (Not an RC build), 1 (Is an RC build)</li>
+<li>file_name - file name on SparkFun's GitHub site or full path and file name on a customer's site</li>
+<li>file_bytes - Size of the file in bytes, verified during firmware update</li>
+<li>file_crc32 - CRC32 compute over the entire file, verified during firmware update</li>
 </ul>
-<h3 id="rtk-postcard">RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a></h3>
+<p>Model (Product) field values:</p>
 <ul>
-<li><a href="../firmware_update_esp32/">Updating ESP32 Firmware</a></li>
-<li><a href="../firmware_update_lg290p/">Updating LG290P Firmware</a></li>
+<li><code>*</code> - Wildcard to match all systems</li>
+<li><code>EVK</code></li>
+<li><code>Facet X5</code></li>
+<li><code>Torch</code></li>
+<li><code>Postcard</code></li>
+<li><code>TX2</code></li>
+<li><code>FP</code></li>
+<li><code>FPL</code></li>
+<li><code>FPL-T</code></li>
+<li><code>FPM</code></li>
+<li><code>FPM-T</code></li>
+<li><code>FPX</code></li>
+<li><code>FPX-T</code></li>
 </ul>
-<h3 id="rtk-torch">RTK Torch<a class="headerlink" href="#rtk-torch" title="Permanent link"></a></h3>
+<p>Subsystem field values:</p>
 <ul>
-<li><a href="../firmware_update_esp32/">Updating ESP32 Firmware</a></li>
-<li><a href="../firmware_update_um980/">Updating UM980 Firmware</a></li>
-<li><a href="../firmware_update_stm32/">Updating STM32 Firmware</a></li>
+<li><code>SOC</code></li>
+<li><code>GNSS</code></li>
+<li><code>IMU</code></li>
+<li><code>LORA</code></li>
+</ul>
+<p>Chip field values:</p>
+<ul>
+<li><code>ESP32</code></li>
+<li><code>IM19</code></li>
+<li><code>LG290P</code></li>
+<li><code>Mosaic-X5</code></li>
+<li><code>STM32WL</code></li>
+<li><code>UM980</code></li>
+<li><code>ZED-F9P</code></li>
+<li><code>ZED-X20P</code></li>
+</ul>
+<p>The File_CRC32 program in the Firmware/Tools subdirectory of the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/tree/main/Firmware/Tools" target="_blank" rel="noopener">source repository</a> displays the file size and CRC for the specified file.  These are the last two values on each of the lines in the .CSV file.</p>
+<h3 id="firmware-update-menu">Firmware Update Menu<a class="headerlink" href="#firmware-update-menu" title="Permanent link"></a></h3>
+<p>Each of the requests below determine how the system processes the data
+within the
+<a href="https://raw.githubusercontent.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries/main/RTK-Everywhere-Variants.csv" target="_blank" rel="noopener">configuration file</a>
+when multiple entries specify the same model, subsystem and chip.</p>
+<h4 id="requests">Requests<a class="headerlink" href="#requests" title="Permanent link"></a></h4>
+<ol>
+<li><strong>Product release</strong> - Use the first file found for the specified product, subsystem and chip</li>
+<li><strong>Skip update</strong> - No firmware update done for the specified subsystem on the specified product</li>
+<li><strong>Check version</strong> - Use the last (non-RC) entry found for the specified product, subsystem and chip</li>
+<li><strong>Use RC version</strong> - Use the release candidate (RC) entry for the specified product, subsystem and chip; if none is listed then use the last (non-RC) entry found for the specified product, subsystem and chip</li>
+<li><strong>Always update</strong> - Use the last (non-RC) entry found for the specified product, subsystem and chip</li>
+</ol>
+<h4 id="firmware-menu-shortcuts">Firmware Menu Shortcuts<a class="headerlink" href="#firmware-menu-shortcuts" title="Permanent link"></a></h4>
+<ul>
+<li><strong><code>c</code>) Check for product firmware updates</strong> - Updates any subsystem that is below the current product release, uses first entry found and version number comparisons to eliminate duplicate firmware loads</li>
+<li><strong><code>P</code>) Update to latest product specific firmware</strong> - Always updates all firmware, skipping version checks, for the product subsystems even if the same firmware is already loaded</li>
+</ul>
+<h4 id="developer-specific-option-shortcuts">Developer Specific Option Shortcuts<a class="headerlink" href="#developer-specific-option-shortcuts" title="Permanent link"></a></h4>
+<ul>
+<li><strong><code>C</code>) Check for newer firmware for all subsystems</strong> - Uses the last entry found with version number comparisons for all subsystems on the specified product</li>
+<li><strong><code>F</code>) Force updates</strong> - Uses the last entry found for all subsystems on the specified product, updates all subsystems skipping version checks</li>
+</ul>
+<h3 id="customer-configuration-restricting-ota-firmware-updates">Customer Configuration - Restricting OTA Firmware Updates<a class="headerlink" href="#customer-configuration-restricting-ota-firmware-updates" title="Permanent link"></a></h3>
+<p>Customers may have the need to use specific firmware versions for an entire project to ensure consistent results across all project devices.  Example: Project ABC utilizes some FPL-T and FPX-T products but the firmware needs to be frozen for the length of the project to ensure consistent results.</p>
+<p>To support this, customers may make a copy of the <a href="https://raw.githubusercontent.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries/main/RTK-Everywhere-Variants.csv" target="_blank" rel="noopener">configuration file</a> and place it on their own web server renaming it as needed.  The 'S' command under the firmware developer options specifies the link to this file. Note that http or https may be used with the CSV path specified with the 'S' command or with the file name path specified in the CSV file.</p>
+<p>Customers should replace the original contents of the configuration file with just the lines that they need to support their devices.  For the example above, each of the devices should be configured with the 'S' command to point to</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>http://your.company/project-directory/ABC.csv
+</code></pre></div>
+<p>which contains lines similar to the following:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>*,SOC,ESP32,3,4,0,0,0,RTK_Everywhere_Firmware_v3_4.bin,3347248,0x1beb293e
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>*,GNSS,LG290P,2,1,0,0,0,LG290P03AANR02A01S.pkg,2688712,0xb852abe9
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>*,GNSS,ZED-X20P,2,10,0,0,0,UBX_20_HPG_210_ZED_X20P-01B.512369040097ce18fd3475e71e7c627f.bin,1161860,0x87d9de3f
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>*,IMU,IM19,11,4,1,0,0,20260522185649_VH2_B2.2_A11.4.1_131b44ecee0bdad5670c7.enc,260128,0x30ad8ea6
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>*,LoRa,STM32WL,3,0,1,0,0,SparkPNT_LoRa_3.0.1.bin,81424,0xaa992f57
+</code></pre></div>
+<p>The FPL-T contains the following subsystems and chips:</p>
+<ul>
+<li>SOC, ESP32</li>
+<li>GNSS, LG290P</li>
+<li>IMU, IM19</li>
+<li>LoRa, STM32WL</li>
+</ul>
+<p>The FPX-T contains the following subsystems and chips:</p>
+<ul>
+<li>SOC, ESP32</li>
+<li>GNSS, ZED-X20P</li>
+<li>IMU, IM19</li>
+<li>LoRa, STM32WL</li>
+</ul>
+<p>The file_name, file_bytes and file_crc32 fields contain the data describing the file.  By default, the file is found in the subdirectories of the SparkFun <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries" target="_blank" rel="noopener">binary repository</a>.  Customers may replace the file name with a full path and file name such as:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>https://your.company/project-directory/subsystem/chip/firmware_file.extension
+</code></pre></div>
+<h2 id="building-the-firmware">Building the Firmware<a class="headerlink" href="#building-the-firmware" title="Permanent link"></a></h2>
+<p>These products use open source firmware for the ESP32 (SOC).  <a href="../contribute/">Contributions</a> to the source and documentation are welcome.</p>
+<p>Starting points:</p>
+<ul>
+<li><a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware" target="_blank" rel="noopener">Source repository</a></li>
+<li><a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries" target="_blank" rel="noopener">Binary repository</a></li>
+<li><a href="../firmware_compile/">Compiling the firmware</a></li>
 </ul>
 
 
@@ -3251,7 +3436,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:06:37 UTC"><span class="timeago" datetime="2026-12-22T17:06:37+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:06:37 UTC">2026-12-22</span>
   </span>
 
     
