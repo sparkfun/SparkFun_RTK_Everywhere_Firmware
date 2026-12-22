@@ -2698,6 +2698,18 @@ SettingValueResponse updateSettingWithValue(bool inCommands, const char *setting
             webServerSendString((char *)"geoidLookupStarted,1,");
         knownSetting = true;
     }
+    else if (strcmp(settingName, "wifiScan") == 0)
+    {
+        // Scan for WiFi networks. The result follows as wifiScanResults,<list>, or wifiScanError,<reason>,
+        const char *errorText = wifiWebScanStart();
+        if (errorText)
+        {
+            char response[40];
+            snprintf(response, sizeof(response), "wifiScanError,%s,", errorText);
+            webServerSendString(response);
+        }
+        knownSetting = true;
+    }
     else if (strcmp(settingName, "geoidLookupInternal") == 0)
     {
         // Look up the geoid separation at the current position in the lookup table. The result is

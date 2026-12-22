@@ -4511,14 +4511,21 @@ void displayFirmwareUpdateProgress(const char * subsystemName, int percentComple
     {
         theDisplay->erase();
 
-        int yPos = 0;
-        int fontHeight = 16;
-        snprintf(temp, sizeof(temp), "%s FW %%", subsystemName);
+        // Title in 8x16, percentage one size down from the 48 pixel number font:
+        // 8x16 on the OLED, 10x20 on the e-paper. Center the pair vertically.
+        const int titleHeight = 16;
+        const int gap = 4;
+        int numberHeight = (present.display_type == DISPLAY_184x88) ? 20 : 16;
+        int yPos = (theDisplay->getHeight() - (titleHeight + gap + numberHeight)) / 2;
+        if (yPos < 0)
+            yPos = 0;
+
+        snprintf(temp, sizeof(temp), "%s FW", subsystemName);
         printTextCenter(temp, yPos, QW_FONT_8X16, QW_EP_FONT_8X16, 1, false); // text, y, font type, kerning, inverted
 
-        yPos += fontHeight + 1;
-        snprintf(temp, sizeof(temp), "%d", percentComplete);
-        printTextCenter(temp, yPos, QW_FONT_LARGENUM, QW_EP_FONT_LARGENUM, 1, false); // text, y, font type, kerning, inverted
+        yPos += titleHeight + gap;
+        snprintf(temp, sizeof(temp), "%d%%", percentComplete);
+        printTextCenter(temp, yPos, QW_FONT_8X16, QW_EP_FONT_10X20, 1, false); // text, y, font type, kerning, inverted
 
         theDisplay->displayMessage(); // Push internal buffer to display
     }

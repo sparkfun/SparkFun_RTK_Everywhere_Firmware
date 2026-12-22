@@ -317,10 +317,21 @@ String getServerIpAddress(const char * server)
     hints.ai_family = AF_UNSPEC; // Support IPv4 or IPv6
     hints.ai_socktype = SOCK_STREAM;
 
-    int status = getaddrinfo(server, NULL, &hints, &res);
-    if (status != 0)
-        systemPrintf("getaddrinfo error: %d\r\n", status);
-    else
+    // The first lookups after joining a network (phone hotspots especially) can
+    // fail while the upstream DNS server comes up, so try a few times
+    const int attemptMax = 3;
+    int status = -1;
+    for (int attempt = 1; attempt <= attemptMax; attempt++)
+    {
+        status = getaddrinfo(server, NULL, &hints, &res);
+        if (status == 0)
+            break;
+        systemPrintf("getaddrinfo error: %d, attempt %d of %d\r\n", status, attempt, attemptMax);
+        if (attempt < attemptMax)
+            delay(1000);
+    }
+    networkDnsLookupFailed = (status != 0);
+    if (status == 0)
     {
         void * addr = nullptr;
         const char * ipVersion;
@@ -504,7 +515,8 @@ bool serverConnectUsingUrl(const char * subsystem,
 
         // Retry the connection up to 3 times
         const int attemptMax = 3;
-        for (int attempt = 1; attempt <= attemptMax; attempt++)
+        httpResponseCode = -1;
+        for (attempt = 1; attempt <= attemptMax; attempt++)
         {
             bool beginSuccess;
 
@@ -530,20 +542,23 @@ bool serverConnectUsingUrl(const char * subsystem,
 
             // Display the error message
             if (settings.debugFirmwareUpdate)
-            {
-                systemPrintf("ERROR: HTTP GET failed, attempt %d of 3: %d (%s)\r\n",
-                             attempt, httpResponseCode,
+                systemPrintf("ERROR: HTTP GET failed, attempt %d of %d: %d (%s)\r\n",
+                             attempt, attemptMax, httpResponseCode,
                              https.errorToString(httpResponseCode).c_str());
-                if (attempt < 3)
-                    delay(500);
-            }
 
             // Handle the error
             https.end();
             secureClient.stop();
+
+            // Give the network a moment before trying again
+            if (attempt < attemptMax)
+                delay(1000);
         }
         if (attempt > attemptMax)
+        {
+            systemPrintf("ERROR: Failed to connect to the web server after %d attempts\r\n", attemptMax);
             break;
+        }
 
         // Display the error
         if ((httpResponseCode == expectedResponseCode) && settings.debugFirmwareUpdate)

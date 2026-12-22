@@ -1023,6 +1023,12 @@ function parseIncoming(msg) {
         else if (id.includes("checkingNewFirmware")) {
             checkingNewFirmware();
         }
+        else if (id.includes("wifiScanResults")) {
+            wifiScanResults(val);
+        }
+        else if (id.includes("wifiScanError")) {
+            wifiScanError(val);
+        }
         else if (id.includes("geoidLookupStarted")) {
             showMsg('geoidLookupMsg', "Looking up the geoid separation", false);
         }
@@ -3395,6 +3401,98 @@ function setTooltip(id, text) {
 }
 
 // Look up the geoid separation at the current position from the NGS API
+// Scan for the WiFi networks the device can see
+var wifiScanTimeout;
+var wifiScanRetries = 0;
+function wifiScan() {
+    ge("btnWifiScan").disabled = true;
+    hide("wifiScanListDiv");
+    showMsg('wifiScanMsg', "Scanning", false);
+    wifiScanRetries = 0;
+    websocket.send("wifiScan,1,");
+
+    clearTimeout(wifiScanTimeout);
+    wifiScanTimeout = setTimeout(function () {
+        wifiScanError("No response");
+    }, 15000);
+}
+
+// Results: <entry>;<entry>;... with each entry <SSID in hex>:<RSSI>:<1 if open>
+function wifiScanResults(val) {
+    clearTimeout(wifiScanTimeout);
+    ge("btnWifiScan").disabled = false;
+
+    var list = ge("wifiScanList");
+    list.innerHTML = "";
+    var option = document.createElement("option");
+    option.value = "";
+    option.text = "Select a network";
+    list.add(option);
+
+    var entries = (val.length > 0) ? val.split(";") : [];
+    for (let x = 0; x < entries.length; x++) {
+        var fields = entries[x].split(":");
+        if (fields.length < 3)
+            continue;
+        var bytes = new Uint8Array(fields[0].length / 2);
+        for (let i = 0; i < bytes.length; i++)
+            bytes[i] = parseInt(fields[0].substr(i * 2, 2), 16);
+        var ssid = new TextDecoder().decode(bytes);
+        var rssi = parseInt(fields[1]);
+        var signal = (rssi >= -60) ? "strong" : ((rssi >= -75) ? "good" : "weak");
+        option = document.createElement("option");
+        option.value = ssid;
+        option.text = ssid + " (" + signal + ", " + rssi + "dBm" + ((fields[2] == "1") ? ", open" : "") + ")";
+        list.add(option);
+    }
+
+    if (list.options.length <= 1) {
+        showMsgError('wifiScanMsg', "No networks found. The device supports 2.4GHz networks only.");
+        return;
+    }
+    clearMsg('wifiScanMsg');
+    show("wifiScanListDiv");
+}
+
+function wifiScanError(val) {
+    // The device is busy connecting: try again shortly
+    if ((val == "Busy") && (wifiScanRetries < 5)) {
+        wifiScanRetries++;
+        setTimeout(function () { websocket.send("wifiScan,1,"); }, 3000);
+        return;
+    }
+    clearTimeout(wifiScanTimeout);
+    ge("btnWifiScan").disabled = false;
+    showMsgError('wifiScanMsg', (val == "Busy") ? "WiFi busy, try again" : val);
+}
+
+// Put the selected network in the first empty SSID, or the one already holding it
+function wifiScanSelect() {
+    var ssid = ge("wifiScanList").value;
+    if (ssid == "")
+        return;
+
+    var slot = -1;
+    for (let x = 0; x < 4; x++) {
+        if (ge("wifiNetwork_" + x + "SSID").value == ssid) {
+            slot = x;
+            break;
+        }
+    }
+    for (let x = 0; (slot < 0) && (x < 4); x++) {
+        if (ge("wifiNetwork_" + x + "SSID").value == "")
+            slot = x;
+    }
+    if (slot < 0) {
+        showMsgError('wifiScanMsg', "All 4 SSIDs are in use. Clear one, then pick the network again.");
+        return;
+    }
+
+    ge("wifiNetwork_" + slot + "SSID").value = ssid;
+    ge("wifiNetwork_" + slot + "Password").focus();
+    showMsg('wifiScanMsg', "Added as SSID " + (slot + 1) + ". Enter its password, then Save.", false);
+}
+
 var geoidLookupTimeout;
 var geoidLookupUsingGrid = false;
 function geoidLookup() {
@@ -3474,8 +3572,14 @@ function checkingNewFirmware() {
 function newSubsystemFirmware(firmwareVersion) {
     clearMsg('firmwareCheckNewMsg');
     firmwareUpdateCount = 0;
-    if (firmwareVersion == "NO_INTERNET") {
-        showMsgError('firmwareCheckNewMsg', "No internet");
+    var networkErrors = {
+        "NO_WIFI": "WiFi list is empty",
+        "WIFI_NOT_FOUND": "WiFi network not found. Check the SSID; the device supports 2.4GHz networks only.",
+        "WIFI_CONNECT_FAILED": "Could not join the WiFi network. Check the password.",
+        "NO_INTERNET": "Could not reach the internet",
+    };
+    if (firmwareVersion in networkErrors) {
+        showMsgError('firmwareCheckNewMsg', networkErrors[firmwareVersion]);
         hide("espUpdateFirmwareDiv");
         hide("gnssFirmwareUpdateDiv");
         hide("loraFirmwareUpdateDiv");
@@ -3484,7 +3588,7 @@ function newSubsystemFirmware(firmwareVersion) {
         return;
     }
     else if (firmwareVersion == "NO_SERVER") {
-        showMsgError('firmwareCheckNewMsg', "Network or Server not available");
+        showMsgError('firmwareCheckNewMsg', "Firmware server not available. Try again later.");
         hide("espUpdateFirmwareDiv");
         hide("gnssFirmwareUpdateDiv");
         hide("loraFirmwareUpdateDiv");

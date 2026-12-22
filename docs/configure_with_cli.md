@@ -498,7 +498,10 @@ The device responds with `OK` and leaves the command interface to connect to the
 
 - `$SPGET,newSubsystemFirmware,"CURRENT"*10` when everything is up to date.
 - `$SPGET,newSubsystemFirmware,"[subsystems]"*FF` when new firmware is available. Each subsystem with new firmware is listed by its letter: `S` (ESP32), `G` (GNSS), `L` (LoRa), and `I` (IMU tilt sensor). For example, `"SG"` means the ESP32 and GNSS firmware can be updated.
-- `$SPEXE,CHECKFIRMWARE,ERROR,No Internet*FF` when the device could not connect to WiFi.
+- `$SPEXE,CHECKFIRMWARE,ERROR,No WiFi*FF` when no WiFi network has been entered.
+- `$SPEXE,CHECKFIRMWARE,ERROR,WiFi Not Found*FF` when none of the entered WiFi networks was found (the device supports 2.4GHz WiFi only).
+- `$SPEXE,CHECKFIRMWARE,ERROR,WiFi Connect Failed*FF` when a WiFi network was found but the device could not join it, usually a wrong password.
+- `$SPEXE,CHECKFIRMWARE,ERROR,No Internet*FF` when the device joined WiFi but could not reach the internet.
 - `$SPEXE,CHECKFIRMWARE,ERROR,No Server*FF` when the firmware server could not be reached.
 
 ### Install New Firmware
@@ -509,7 +512,7 @@ The device responds with `OK` and leaves the command interface. Before installin
 
 	$SPEXE,UPDATEFIRMWARE,INSTALLING,"S:3.5>3.6;G:2.1.0>2.1.1;"*60<CR><LF>
 
-The subsystems are updated, the ESP32 last, and the device restarts once the update is complete. If the update cannot start, the device responds with `$SPEXE,UPDATEFIRMWARE,ERROR,No Internet*FF` or `$SPEXE,UPDATEFIRMWARE,ERROR,No Server*FF`.
+The subsystems are updated, the ESP32 last, and the device restarts once the update is complete. If the update cannot start, the device responds with `$SPEXE,UPDATEFIRMWARE,ERROR,` followed by the same reasons as the check: `No WiFi`, `WiFi Not Found`, `WiFi Connect Failed`, `No Internet` or `No Server`.
 
 To include release candidates (beta firmware), send `$SPSET,enableRcFirmware,1*71` before the check (`0` excludes them). This is a write-only command: it is not in the `LIST` response, cannot be read with `$SPGET`, and lasts until the device restarts. Changing it discards the results of the previous check, so the next update checks again with the new choice.
 

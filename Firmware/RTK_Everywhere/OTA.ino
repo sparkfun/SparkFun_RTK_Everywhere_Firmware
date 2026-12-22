@@ -1800,14 +1800,13 @@ void otaStateGetSystemsToUpdate()
         {
             // Failed to get CVS file for some reason
             systemPrintln("Failed to get version number from server.");
-            webServerSendString((char *)"newSubsystemFirmware,NO_SERVER,");
 
-            if (otaRequestFirmwareVersionCheck)
-                commandSendFirmwareCheckError("No Server");
+            // The network is connected but the server name lookup failed: no internet
+            // beyond the access point. Otherwise the server itself did not answer.
+            if (networkDnsLookupFailed)
+                otaReportFailure("NO_INTERNET", "No Internet");
             else
-                commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Server");
-
-            otaUpdateStop(false);
+                otaReportFailure("NO_SERVER", "No Server");
             break;
         }
 
@@ -1886,6 +1885,30 @@ const char *otaStateNameGet(uint8_t state, char *string)
 }
 
 //----------------------------------------
+// Report why a firmware check or update could not run, then stop
+// Inputs:
+//   webCode: Status code for the Web Config page, ex: NO_INTERNET
+//   verbose: Error text for the CLI response, ex: No Internet
+//----------------------------------------
+void otaReportFailure(const char *webCode, const char *verbose)
+{
+    char temp[64];
+
+    systemPrintf("Firmware check failed: %s\r\n", verbose);
+
+    // Report the failure to the Web Config page
+    snprintf(temp, sizeof(temp), "newSubsystemFirmware,%s,", webCode);
+    webServerSendString(temp);
+
+    // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
+    if (otaRequestFirmwareVersionCheck)
+        commandSendFirmwareCheckError(verbose);
+    else if (otaRequestFirmwareUpdate)
+        commandSendExecuteErrorResponse("SPEXE", "UPDATEFIRMWARE", verbose);
+    otaUpdateStop(false);
+}
+
+//----------------------------------------
 // Wait for network
 //----------------------------------------
 void otaStateWaitForNetwork(bool connected)
@@ -1912,6 +1935,12 @@ void otaStateWaitForNetwork(bool connected)
         }
     }
 
+    // A WiFi scan since the request did not find any entered network: report it now rather than
+    // waiting out the connect timeout
+    else if ((wifiStationFailureCount != otaWifiFailureCountAtRequest)
+             && (wifiStationLastFailure == WIFI_STA_FAILURE_NOT_FOUND))
+        otaReportFailure("WIFI_NOT_FOUND", "WiFi Not Found");
+
     else if ((millis() - otaConnectTimer) > settings.wifiConnectTimeoutMs)
     {
         systemPrintf("Firmware update failed to connect to the network within %d mS, increase wifiConnectTimeoutMs\r\n",
@@ -1920,16 +1949,13 @@ void otaStateWaitForNetwork(bool connected)
         // If we are connected to the Web Config or BLE CLI, then we assume the user
         // is requesting the firmware update via those interfaces, thus we attempt an update
         // only once, stopping the state machine on failure
-
-        // Report failed connection to web client
-        webServerSendString((char *)"newSubsystemFirmware,NO_INTERNET,");
-
-        // Report failure to the CLI, over USB as well as Bluetooth: the successful replies go to both
-        if (otaRequestFirmwareUpdate)
-            commandSendExecuteErrorResponse((char *)"SPEXE", (char *)"UPDATEFIRMWARE", (char *)"No Internet");
-        else if (otaRequestFirmwareVersionCheck)
-            commandSendFirmwareCheckError("No Internet");
-        otaUpdateStop(false);
+        if (wifiNetworkCount() == 0)
+            otaReportFailure("NO_WIFI", "No WiFi");
+        else if ((wifiStationFailureCount != otaWifiFailureCountAtRequest)
+                 && (wifiStationLastFailure == WIFI_STA_FAILURE_CONNECT))
+            otaReportFailure("WIFI_CONNECT_FAILED", "WiFi Connect Failed");
+        else
+            otaReportFailure("NO_INTERNET", "No Internet");
     }
 }
 
@@ -1986,6 +2012,7 @@ void otaUpdate()
             if (otaRequestFirmwareVersionCheck || otaRequestFirmwareUpdate)
             {
                 // Start the network if necessary
+                otaWifiFailureCountAtRequest = wifiStationFailureCount;
                 networkConsumerAdd(NETCONSUMER_OTA_CLIENT, NETWORK_ANY, __FILE__, __LINE__);
                 otaConnectTimer = millis();
                 otaSetState(OTA_STATE_WAIT_FOR_NETWORK);

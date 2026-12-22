@@ -374,6 +374,19 @@ char otaReportedVersion[50];
 bool otaRequestFirmwareVersionCheck = false;
 bool otaRequestFirmwareUpdate = false;
 bool otaAllowBetaFirmware = false; // Web Config 'Allow Beta Firmware' checkbox, session only
+uint32_t otaWifiFailureCountAtRequest; // wifiStationFailureCount when the check or update was requested
+
+// Why the last WiFi station start failed, used to tell the user what went wrong
+enum WiFiStationFailure
+{
+    WIFI_STA_FAILURE_NONE = 0,
+    WIFI_STA_FAILURE_NOT_FOUND, // No entered SSID was found in the scan
+    WIFI_STA_FAILURE_CONNECT,   // An entered SSID was found but the device did not get an IP address
+};
+uint8_t wifiStationLastFailure = WIFI_STA_FAILURE_NONE;
+uint32_t wifiStationFailureCount; // Incremented on each station start failure
+WIFI_CHANNEL_t wifiLastScanChannel; // Channel of the last scan for remote APs, 0 = all channels
+bool networkDnsLookupFailed; // The last server name lookup failed
 
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 // Connection settings to NTRIP Caster
@@ -1510,6 +1523,9 @@ void loop()
 
     DMW_l("geoidLookupUpdate");
     geoidLookupUpdate(); // Look up the geoid separation online when requested
+
+    DMW_l("wifiWebScanUpdate");
+    wifiWebScanUpdate(); // Send the Web Config WiFi scan results when the scan is done
 
     DMW_l("otaLocalUpdate");
     otaLocalUpdate(); // Soft AP and firmware updates from files served by a phone app
