@@ -16,7 +16,7 @@ SystemMessages.ino
       $PSPNBAT,[battery %],[voltage],[charge rate %/hour]*CS
       $PSPNTLT,[tilt state],[pole length m]*CS
       $PSPNANT,[UTC],[lat],[N/S],[lon],[E/W],[fix quality],[satellites],[HDOP],[altitude]*CS
-      $PSPNATT,[roll deg],[pitch deg],[heading deg]*CS
+      $PSPNATT,[roll deg],[pitch deg],[heading deg],[magnetic heading deg],[compass calibrated]*CS
       $PSPNCOR,[source in use],[seconds since last seen],[active sources]*CS
       $PSPNSYS,[mode],[system state],[logging state]*CS
 
@@ -27,8 +27,11 @@ SystemMessages.ino
 
   $PSPNATT is the tilt sensor attitude. Roll and pitch are reported from power
   on, without a GNSS fix. The heading is empty until the tilt sensor filter is
-  initialized (RTK Fix and rocking the pole). The fields are all empty when the
-  sensor has no current attitude. A $PSPNATT rate keeps the tilt sensor running
+  initialized (RTK Fix and rocking the pole). The magnetic heading comes from the
+  tilt sensor's magnetometer, relative to magnetic north, and needs no fix or
+  motion. Compass calibrated is 1 once the compass has been calibrated
+  (Instrument Setup menu), otherwise 0: calibrate for the best results.
+  The fields are all empty when the sensor has no current attitude. A $PSPNATT rate keeps the tilt sensor running
   when tilt compensation is off, for roll and pitch only.
 
   Only gnssReadTask adds messages to the ring buffer (ringBufferAddMessage), so a
@@ -187,9 +190,10 @@ void systemMessageSendTilt()
 }
 
 //----------------------------------------
-// $PSPNATT,[roll deg],[pitch deg],[heading deg]
-// The heading is empty until the tilt sensor filter is initialized. All the
-// fields are empty when the tilt sensor has no current attitude.
+// $PSPNATT,[roll deg],[pitch deg],[heading deg],[magnetic heading deg],[compass calibrated]
+// The heading is empty until the tilt sensor filter is initialized. Compass
+// calibrated is 1 or 0. All the fields are empty when the tilt sensor has no
+// current attitude.
 //----------------------------------------
 void systemMessageSendAttitude()
 {
@@ -201,12 +205,21 @@ void systemMessageSendAttitude()
     float heading;
     bool headingValid;
     char body[SYSTEM_MESSAGE_MAX_LENGTH];
+    float magHeading;
+    bool compassCalibrated;
+    char headingText[10] = "";
+    char magHeadingText[10] = "";
     if (tiltAttitudeGet(&roll, &pitch, &heading, &headingValid) == false)
-        snprintf(body, sizeof(body), "PSPNATT,,,");
-    else if (headingValid)
-        snprintf(body, sizeof(body), "PSPNATT,%0.2f,%0.2f,%0.2f", roll, pitch, heading);
+        snprintf(body, sizeof(body), "PSPNATT,,,,,");
     else
-        snprintf(body, sizeof(body), "PSPNATT,%0.2f,%0.2f,", roll, pitch);
+    {
+        if (headingValid)
+            snprintf(headingText, sizeof(headingText), "%0.2f", heading);
+        if (tiltMagHeadingGet(&magHeading, &compassCalibrated))
+            snprintf(magHeadingText, sizeof(magHeadingText), "%0.1f", magHeading);
+        snprintf(body, sizeof(body), "PSPNATT,%0.2f,%0.2f,%s,%s,%d", roll, pitch, headingText, magHeadingText,
+                 compassCalibrated ? 1 : 0);
+    }
     systemMessageSend(body);
 }
 
@@ -404,7 +417,7 @@ void menuMessagesSystem()
         {"PSPNBAT", "Battery", &settings.systemMessageRate_PSPNBAT},
         {"PSPNTLT", "Tilt sensor state", &settings.systemMessageRate_PSPNTLT},
         {"PSPNANT", "Antenna position before tilt compensation", &settings.systemMessageRate_PSPNANT},
-        {"PSPNATT", "Tilt sensor roll, pitch and heading", &settings.systemMessageRate_PSPNATT},
+        {"PSPNATT", "Tilt sensor roll, pitch, heading and magnetic heading", &settings.systemMessageRate_PSPNATT},
         {"PSPNCOR", "Correction source", &settings.systemMessageRate_PSPNCOR},
         {"PSPNSYS", "System mode and logging state", &settings.systemMessageRate_PSPNSYS},
     };

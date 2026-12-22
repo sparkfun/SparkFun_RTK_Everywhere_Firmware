@@ -1233,6 +1233,13 @@ struct Settings
     float baseMotionThreshold = 3.0; // Degrees a tilt-equipped base may tilt before its corrections stop
     uint8_t tiltBridgeSeconds = 5; // Seconds the IM19 position may bridge a GNSS outage (GGA fix quality 6), 0 = off
     bool enableHeadingOutput = false; // Add an HDT sentence with the IM19 heading after each GGA
+    bool tiltMagCalibrated = false; // The compass has been calibrated: report the magnetic heading in $PSPNATT
+    float tiltMagOffsetX = 0; // Compass hard iron offsets, uT, from the compass calibration
+    float tiltMagOffsetY = 0;
+    float tiltMagOffsetZ = 0;
+    float tiltMagScaleX = 1.0; // Compass axis scales, from the compass calibration
+    float tiltMagScaleY = 1.0;
+    float tiltMagScaleZ = 1.0;
     bool enableTiltCompensation = true; // Allow user to disable tilt compensation on the models that have an IMU
 #ifdef COMPILE_UM980
     uint8_t um980Constellations[MAX_UM980_CONSTELLATIONS] = {254}; // Mark first record with key so defaults will be applied.
@@ -1942,6 +1949,13 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    1, & settings.baseMotionThreshold, "baseMotionThreshold", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _uint8_t,  0, & settings.tiltBridgeSeconds, "tiltBridgeSeconds", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableHeadingOutput, "enableHeadingOutput", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.tiltMagCalibrated, "tiltMagCalibrated", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    2, & settings.tiltMagOffsetX, "tiltMagOffsetX", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    2, & settings.tiltMagOffsetY, "tiltMagOffsetY", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    2, & settings.tiltMagOffsetZ, "tiltMagOffsetZ", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    4, & settings.tiltMagScaleX, "tiltMagScaleX", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    4, & settings.tiltMagScaleY, "tiltMagScaleY", nullptr, },
+    { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    4, & settings.tiltMagScaleZ, "tiltMagScaleZ", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", gnssCmdUpdateNmeaRates, },
 
     // UM980 GNSS Receiver

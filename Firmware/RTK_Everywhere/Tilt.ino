@@ -63,6 +63,9 @@ static portMUX_TYPE tiltPositionLock = portMUX_INITIALIZER_UNLOCKED;
 
 // Raw MEMS output (accelerometer, gyro, magnetometer) from the IM19, enabled by imuRawPrintRate
 static bool tiltMemsOutputOn = false; // MEMS_OUTPUT has been turned on
+static void tiltMemsOutputSet(bool enable);
+static float tiltMagHeading;  // Degrees from magnetic north, 0 to 360, from tiltMagUpdate()
+static bool tiltMagHeadingValid;
 static unsigned long tiltRawPrintMs;
 
 // Base motion guard: a tilt-equipped base stops sending corrections if it is moved while surveying or transmitting.
@@ -168,13 +171,15 @@ struct TiltAttitude
     float pitch;       // Degrees
     float heading;     // Degrees, 0 to 360
     uint32_t copiedMs; // millis() of the copy
+    bool magHeadingValid; // The magnetic heading is current
+    float magHeading;     // Degrees from magnetic north, 0 to 360
 };
-static TiltAttitude tiltAttitude = {false, false, 0, 0, 0, 0};
+static TiltAttitude tiltAttitude = {false, false, 0, 0, 0, 0, false, 0};
 
 // Copy the latest IM19 attitude for use by the GNSS read task. Call only from the task that owns tiltSensor.
 static void tiltAttitudeUpdate()
 {
-    TiltAttitude attitude = {false, false, 0, 0, 0, (uint32_t)millis()};
+    TiltAttitude attitude = {false, false, 0, 0, 0, (uint32_t)millis(), false, 0};
 
     if ((online.imu_im19 == true) && (tiltSensor != nullptr) && (tiltSensor->getNaviAge() < 1000))
     {
@@ -194,6 +199,9 @@ static void tiltAttitudeUpdate()
             attitude.heading = heading;
             attitude.headingValid = true;
         }
+
+        attitude.magHeadingValid = tiltMagHeadingValid;
+        attitude.magHeading = tiltMagHeading;
     }
 
     portENTER_CRITICAL(&tiltPositionLock);
@@ -207,6 +215,7 @@ static void tiltAttitudeInvalidate()
     portENTER_CRITICAL(&tiltPositionLock);
     tiltAttitude.valid = false;
     tiltAttitude.headingValid = false;
+    tiltAttitude.magHeadingValid = false;
     portEXIT_CRITICAL(&tiltPositionLock);
 }
 
@@ -227,6 +236,222 @@ bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingVal
     *heading = attitude.heading;
     *headingValid = attitude.valid && attitude.headingValid;
     return attitude.valid;
+}
+
+// Magnetic heading for $PSPNATT, from the raw MEMS magnetometer. It is reported whether or not the compass has
+// been calibrated; the device's own magnetic field makes an uncalibrated heading less accurate.
+//
+// The IM19 axes are forward, right, down and its accelerometer reports specific force: level and still it reads
+// 0, 0, -1g. The Facet FP mounts the IM19 upside down (INSTALL_ANGLE=0,180,0), which reverses forward and down.
+// The hard iron offsets and axis scales come from tiltMagCalibrate() and are applied in the sensor frame.
+static float tiltMagBody[3];  // Smoothed, calibrated magnetic field, device frame, uT
+static float tiltAccBody[3];  // Smoothed specific force, device frame, g
+static double tiltMagLastTimestamp;
+static uint32_t tiltMagUpdateMs;    // millis() of the last MEMS sample used
+static bool tiltMagFilterStarted;
+
+// The raw MEMS output is needed for the magnetic heading
+static bool tiltMagWanted()
+{
+    return (settings.systemMessageRate_PSPNATT > 0);
+}
+
+// Convert a sensor frame vector to the device frame
+static void tiltSensorToDevice(float *vector)
+{
+    if (variantHousingProperties->housing == RTK_HOUSING_FP)
+    {
+        vector[0] = -vector[0];
+        vector[2] = -vector[2];
+    }
+}
+
+// Compute the tilt-compensated magnetic heading (degrees, 0 to 360) of the device's forward axis.
+// Returns false when the device is too close to vertical for a heading.
+static bool tiltMagComputeHeading(const float *acc, const float *mag, float *heading)
+{
+    float roll = atan2f(-acc[1], -acc[2]);
+    float pitch = atan2f(acc[0], sqrtf(acc[1] * acc[1] + acc[2] * acc[2]));
+    if (fabsf(pitch) > (80.0 * DEG_TO_RAD))
+        return (false);
+
+    // Rotate the field into the local level plane
+    float xh = mag[0] * cosf(pitch) + mag[1] * sinf(roll) * sinf(pitch) + mag[2] * cosf(roll) * sinf(pitch);
+    float yh = mag[1] * cosf(roll) - mag[2] * sinf(roll);
+
+    float degrees = atan2f(-yh, xh) * RAD_TO_DEG;
+    if (degrees < 0)
+        degrees += 360.0;
+    if (degrees >= 360.0)
+        degrees -= 360.0;
+    *heading = degrees;
+    return (true);
+}
+
+// Follow the raw MEMS readings and update the magnetic heading. Call only from the task that owns tiltSensor.
+static void tiltMagUpdate()
+{
+    IM19_MEMS_data_t mems;
+    if (tiltMagWanted() && tiltMemsOutputOn && tiltSensor->getMems(mems) && (tiltSensor->getMemsAge() < 500) &&
+        (mems.timestamp != tiltMagLastTimestamp))
+    {
+        tiltMagLastTimestamp = mems.timestamp;
+        tiltMagUpdateMs = millis();
+
+        float acc[3] = {mems.accelX, mems.accelY, mems.accelZ};
+        float mag[3] = {(mems.magX - settings.tiltMagOffsetX) * settings.tiltMagScaleX,
+                        (mems.magY - settings.tiltMagOffsetY) * settings.tiltMagScaleY,
+                        (mems.magZ - settings.tiltMagOffsetZ) * settings.tiltMagScaleZ};
+        tiltSensorToDevice(acc);
+        tiltSensorToDevice(mag);
+
+        // Smooth the vectors, not the heading, so the average doesn't break at north
+        const float alpha = 0.1;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (tiltMagFilterStarted == false)
+            {
+                tiltAccBody[axis] = acc[axis];
+                tiltMagBody[axis] = mag[axis];
+            }
+            else
+            {
+                tiltAccBody[axis] += alpha * (acc[axis] - tiltAccBody[axis]);
+                tiltMagBody[axis] += alpha * (mag[axis] - tiltMagBody[axis]);
+            }
+        }
+        tiltMagFilterStarted = true;
+    }
+
+    // The heading goes stale when the MEMS output stops or $PSPNATT is turned off
+    if ((tiltMagWanted() == false) || ((millis() - tiltMagUpdateMs) > 1000))
+    {
+        tiltMagFilterStarted = false;
+        tiltMagHeadingValid = false;
+        return;
+    }
+
+    float heading;
+    tiltMagHeadingValid = tiltMagComputeHeading(tiltAccBody, tiltMagBody, &heading);
+    if (tiltMagHeadingValid)
+        tiltMagHeading = heading;
+}
+
+// Calibrate the compass: the user turns the device through every direction for 30 seconds while the extremes of
+// each magnetometer axis are recorded. The middle of each axis range is the hard iron offset of the device.
+void tiltMagCalibrate()
+{
+    if ((online.imu_im19 == false) || (tiltSensor == nullptr))
+    {
+        systemPrintln("The tilt sensor is not running. Enable Tilt Compensation, exit the menus, wait a few seconds and "
+                      "try again.");
+        return;
+    }
+    if (tiltCalIsActive())
+    {
+        systemPrintln("A tilt calibration session is running");
+        return;
+    }
+
+    const uint32_t calibrationMs = 30 * 1000;
+    systemPrintln();
+    systemPrintln("Compass calibration: away from metal, slowly turn the device through every direction for 30 seconds:");
+    systemPrintln("roll it all the way over, flip it end over end, and turn it face up and face down while turning it");
+    systemPrintln("around. Press any key to stop early.");
+
+    tiltMemsOutputSet(true);
+
+    float minimum[3] = {1.0E6, 1.0E6, 1.0E6};
+    float maximum[3] = {-1.0E6, -1.0E6, -1.0E6};
+    uint32_t samples = 0;
+    double lastTimestamp = 0;
+    uint32_t startMs = millis();
+    uint32_t printMs = startMs;
+
+    clearBuffer();
+    while ((millis() - startMs) < calibrationMs)
+    {
+        tiltCalParse(); // Check for the most recent incoming binary data
+
+        IM19_MEMS_data_t mems;
+        if (tiltSensor->getMems(mems) && (mems.timestamp != lastTimestamp))
+        {
+            lastTimestamp = mems.timestamp;
+            float mag[3] = {mems.magX, mems.magY, mems.magZ};
+            for (int axis = 0; axis < 3; axis++)
+            {
+                minimum[axis] = min(minimum[axis], mag[axis]);
+                maximum[axis] = max(maximum[axis], mag[axis]);
+            }
+            samples++;
+        }
+
+        if ((millis() - printMs) >= 5000)
+        {
+            printMs = millis();
+            systemPrintf("%d seconds left. Range (uT) X: %0.0f Y: %0.0f Z: %0.0f\r\n",
+                         (int)((calibrationMs - (millis() - startMs)) / 1000), maximum[0] - minimum[0],
+                         maximum[1] - minimum[1], maximum[2] - minimum[2]);
+        }
+
+        if (systemAvailable())
+            break;
+        delay(1);
+    }
+    clearBuffer();
+
+    // A full turn sweeps each axis through twice the local field strength (25 to 65 uT on the Earth's surface)
+    float radius[3];
+    bool coverage = (samples > 100);
+    for (int axis = 0; axis < 3; axis++)
+    {
+        radius[axis] = (maximum[axis] - minimum[axis]) / 2.0;
+        if (radius[axis] < 20.0)
+            coverage = false;
+    }
+    float averageRadius = (radius[0] + radius[1] + radius[2]) / 3.0;
+    for (int axis = 0; axis < 3; axis++)
+        if ((radius[axis] < (averageRadius / 1.5)) || (radius[axis] > (averageRadius * 1.5)))
+            coverage = false;
+
+    if (coverage == false)
+    {
+        systemPrintf("Compass calibration failed: not enough rotation (%d samples, range (uT) X: %0.0f Y: %0.0f Z: "
+                     "%0.0f). The previous calibration is kept.\r\n",
+                     (int)samples, radius[0] * 2, radius[1] * 2, radius[2] * 2);
+        return;
+    }
+
+    settings.tiltMagOffsetX = (maximum[0] + minimum[0]) / 2.0;
+    settings.tiltMagOffsetY = (maximum[1] + minimum[1]) / 2.0;
+    settings.tiltMagOffsetZ = (maximum[2] + minimum[2]) / 2.0;
+    settings.tiltMagScaleX = averageRadius / radius[0];
+    settings.tiltMagScaleY = averageRadius / radius[1];
+    settings.tiltMagScaleZ = averageRadius / radius[2];
+    settings.tiltMagCalibrated = true;
+    recordSystemSettings();
+    tiltMagFilterStarted = false;
+
+    systemPrintf("Compass calibrated: field strength %0.1f uT, offsets (uT) %0.1f %0.1f %0.1f, scales %0.3f %0.3f "
+                 "%0.3f\r\n",
+                 averageRadius, settings.tiltMagOffsetX, settings.tiltMagOffsetY, settings.tiltMagOffsetZ,
+                 settings.tiltMagScaleX, settings.tiltMagScaleY, settings.tiltMagScaleZ);
+}
+
+// Get the magnetic heading in degrees from magnetic north. Returns false when there is no current heading
+// ($PSPNATT off, no raw MEMS data, or the device is near vertical). *calibrated tells if the compass is calibrated.
+bool tiltMagHeadingGet(float *heading, bool *calibrated)
+{
+    *calibrated = settings.tiltMagCalibrated;
+    portENTER_CRITICAL(&tiltPositionLock);
+    bool valid = tiltAttitude.magHeadingValid;
+    *heading = tiltAttitude.magHeading;
+    uint32_t copiedMs = tiltAttitude.copiedMs;
+    portEXIT_CRITICAL(&tiltPositionLock);
+
+    if ((millis() - copiedMs) > 2000)
+        valid = false;
+    return (valid);
 }
 
 // Tilt compensation sensor state machine
@@ -252,6 +477,8 @@ void tiltUpdate()
     }
 
     tiltRawUpdate(); // Turn the raw MEMS output on or off, print the raw readings
+    if ((online.imu_im19 == true) && (tiltSensor != nullptr))
+        tiltMagUpdate(); // Magnetic heading for $PSPNATT
     tiltBaseGuardUpdate(); // Stop base corrections if the base is moved
     tiltHeadingUpdate(); // Publish the heading for HDT
 
@@ -771,7 +998,8 @@ void tiltRawUpdate()
         return;
 
     // A tilt calibration session records the raw output
-    bool rawWanted = (settings.imuRawPrintRate > 0) || tiltCalIsActive();
+    // and the magnetic heading needs the magnetometer
+    bool rawWanted = (settings.imuRawPrintRate > 0) || tiltCalIsActive() || tiltMagWanted();
     if (rawWanted != tiltMemsOutputOn)
         tiltMemsOutputSet(rawWanted);
 

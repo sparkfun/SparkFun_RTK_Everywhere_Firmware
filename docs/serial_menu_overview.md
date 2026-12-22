@@ -428,6 +428,7 @@ devices with a tilt sensor, and `29` on devices with a beeper.
 [`6) Base Motion Guard: Disabled`](menu_tilt.md)<br>
 [`8) Tilt Outage Bridging: 5 seconds`](menu_tilt.md)<br>
 [`9) Heading Output (HDT): Disabled`](menu_tilt.md)<br>
+[`10) Calibrate Compass ($PSPNATT magnetic heading): Not calibrated (calibrate for best results)`](menu_tilt.md)<br>
 `x) Exit`<br>
 
 Options `4` and up are shown only on devices with a tilt sensor. Enabling the
