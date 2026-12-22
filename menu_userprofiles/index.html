@@ -3013,25 +3013,34 @@ Compatibility Icons
 <figure>
 <p><img alt="List of user profiles" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20User%20Profiles%20Menu.png" /></p>
 <figcaption>
-<p>User Profiles Menu in the serial interface</p>
+<p>User Profiles Menu in the serial interface on an RTK Torch</p>
 </figcaption>
 </figure>
 <figure>
 <p><img alt="List of user profiles" src="../img/WiFi%20Config/SparkFun%20RTK%20Profiles%20Menu.png" /></p>
 <figcaption>
-<p>User Profiles Menu in the Web Config interface</p>
+<p>Profile Configuration in Web Config</p>
 </figcaption>
 </figure>
 <p>Profiles are a very powerful feature. A profile is a complete copy of all the settings on the RTK product. Switching profiles changes all the settings in one step. This is handy for creating a complex setup for surveying, and a different setup for an NTRIP-enabled base station. Rather than changing the variety of parameters, a user can simply switch profiles.</p>
-<p>Profiles can be selected, renamed, reset to defaults, and completely erased from the <strong>User Profiles</strong> menu.</p>
+<p>Open the <strong>User Profiles</strong> menu with <code>u) Configure User Profiles</code> from the main menu. Up to eight profiles are available:</p>
+<ul>
+<li><strong>1-8</strong> - Select a profile. Its settings become the active settings.</li>
+<li><strong>c</strong> - Copy the current profile to the next empty slot. This is the easiest way to start a new profile from a working setup.</li>
+<li><strong>d</strong> - Delete the current profile, after a 'y' to confirm.</li>
+<li><strong>n</strong> - Edit the current profile's name (1 to 49 characters).</li>
+<li><strong>p</strong> - Print a profile to the terminal. See <a href="#print-profile">Print Profile</a>.</li>
+<li><strong>r</strong> - Set the current profile to factory defaults, after a 'y' to confirm. The other profiles are not changed.</li>
+</ul>
+<p>The <strong>Profile Configuration</strong> section of Web Config does the same: select a profile, edit its name, and use <strong>Copy</strong>, <strong>Delete</strong> or <strong>Reset</strong>.</p>
 <h2 id="user-profile-selection-via-display">User Profile Selection via Display<a class="headerlink" href="#user-profile-selection-via-display" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="Multiple Profiles on Menu" src="../img/SparkFun_RTK_Facet_Profile.jpg" /></p>
+<p><img alt="Profiles in the display setup menu" src="../img/Displays/SparkFun%20RTK%20Display%20-%20Profile%20Selection.png" /></p>
 <figcaption>
-<p>Multiple Profiles on Menu</p>
+<p>Profiles in the setup menu of a 128x64 display. The active profile is marked with '&gt;'.</p>
 </figcaption>
 </figure>
-<p>On devices that have a display, if more than one profile is defined, the profiles will be displayed and selectable by using the <strong>Power/Setup</strong> button. A profile's name is cut to fit the display: the first 16 characters on the 1.3-inch display of the RTK EVK and RTK Postcard, and the first 8 on the 0.96-inch display of the RTK Facet mosaic. Once a profile has been selected, the device will reboot using that profile.</p>
+<p>On devices that have a display, if more than one profile is defined, the profiles are listed in the setup menu after the modes, and selected with the <strong>Power/Setup</strong> button. Each profile is marked with '-', and the active profile with '&gt;'. A profile's name is cut to fit the display: the first 16 characters on the 1.3-inch display of the RTK EVK and RTK Postcard, and the first 8 on the 0.96-inch display of the RTK Facet mosaic. Once a profile has been selected, the device will reboot using that profile.</p>
 <p>The active profile can also be read over the <a href="../configure_with_cli/#status-values">command line interface</a> with <code>$SPGET,profileNumber</code>.</p>
 <h2 id="print-profile">Print Profile<a class="headerlink" href="#print-profile" title="Permanent link"></a></h2>
 <p>A profile can be printed to the terminal. This dumps the entire settings file and can be helpful for debugging or getting support.</p>
@@ -3063,7 +3072,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:32:34 UTC"><span class="timeago" datetime="2026-12-22T16:32:34+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:32:34 UTC">2026-12-22</span>
   </span>
 
     
