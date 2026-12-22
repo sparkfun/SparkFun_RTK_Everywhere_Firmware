@@ -291,14 +291,20 @@ function parseIncoming(msg) {
                 show("ethernetConfig");
                 show("ntpConfig");
                 show("portsConfig");
-                hide("externalPortOptions");
+                show("externalPortOptions"); // RADIO terminals (ZED-F9P UART2)
+                hide("dataPortOptions"); // UART1 is internal
                 hide("beeperControl");
                 show("measurementRateInput");
                 hide("mosaicNMEAStreamDropdowns");
                 show("surveyInSettings");
 
                 show("useEnableExtCorrRadio");
-                hide("enableNmeaOnRadioConfig");
+                hide("enableNmeaOnRadioConfig"); // ZED UART2 is limited to RTCM
+
+                ge("radioPortBaudLabel").innerHTML = "RADIO Terminals Baud Rate: ";
+                setInfoText("radioPortBaudInfoText", "The baud rate of the RADIO screw terminals (ZED-F9P UART2), to match a user's choice of radio. Default: 57600bps");
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Terminals";
+                setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO screw terminals. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
             }
 
             else if (platformPrefix == "Facet X5") {
@@ -315,6 +321,7 @@ function parseIncoming(msg) {
 
                 show("useEnableExtCorrRadio");
                 show("enableNmeaOnRadioConfig");
+                show("dataPortOptions");
                 show("dataPortChannelDropdown"); // Facet mosaic-X5 has a configurable DATA port
 
                 select = ge("dynamicModel");
@@ -390,6 +397,7 @@ function parseIncoming(msg) {
                 show("surveyInSettings");
                 show("useEnableExtCorrRadio");
                 show("enableNmeaOnRadioConfig");
+                show("dataPortOptions");
 
                 // Postcard: RADIO is the locking JST connector (LG290P UART3). DATA is the second USB serial port
                 // (LG290P UART1)
@@ -643,6 +651,7 @@ function parseIncoming(msg) {
             }
             setInfoText("radioPortBaudInfoText", "The baud rate of the DATA connector (JST, 3.3V TTL serial) under the microSD cover. The DATA connector is disconnected while LoRa is enabled. Default: 57600bps");
             hide("dataPortBaudDropdown");
+            hide("dataPortOptions"); // No connector for the Data Port setting
             setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio or other device connected to the DATA connector. This source is used when it is the highest-priority active source in Corrections Priorities. The DATA connector is disconnected while LoRa is enabled. Default: Enabled"
                 + ((facetFPGNSS == "LG290P") ? " (Disabled with LG290P firmware older than v2.01)" : ""));
             setInfoText("enableNmeaOnRadioInfoText", "Send NMEA sentences out the DATA connector. Turn this off to send only RTCM (in Base mode), reducing traffic to low-bandwidth radios. NMEA is never sent here while LoRa is enabled. Default: Enabled");
