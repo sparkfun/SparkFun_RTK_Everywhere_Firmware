@@ -3011,12 +3011,12 @@ Compatibility Icons
 </ul>
 </div>
 <figure>
-<p><img alt="Tilt Compensation menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Tilt%20Menu.png" /></p>
+<p><img alt="Instrument Setup menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Tilt%20Menu.png" /></p>
 <figcaption>
-<p>Tilt Compensation menu</p>
+<p>Instrument Setup menu on an RTK Torch</p>
 </figcaption>
 </figure>
-<p>The tilt sensor is configured from the <strong>Configure Instrument Setup</strong> menu (<code>t</code> in the Main menu), together with the pole length and antenna phase center that the compensation depends on.</p>
+<p>The tilt sensor is configured from the <strong>Configure Instrument Setup</strong> menu (<code>t</code> in the Main menu), together with the pole length and antenna phase center that the compensation depends on. The top of the menu shows the tilt sensor's firmware version and the <a href="#height-of-instrument-calculation">Combined Height of Instrument</a>. Options 1 to 3 are on every device; options 4 and up only appear on devices with a tilt sensor.</p>
 <ul>
 <li><strong>1) Set Antenna Height (a.k.a. Pole Length)</strong> - The pole length must be set accurately to enter tilt compensation mode. The default is 1.8 meters, and -15 to 15m is accepted.</li>
 <li><strong>2) Set Antenna Phase Center</strong> - See <a href="#height-of-instrument-calculation">Height of Instrument Calculation</a>. -200 to 200mm is accepted.</li>
@@ -3026,20 +3026,15 @@ Compatibility Icons
 <li><strong>6) Base Motion Guard</strong> - On a tilt-equipped device used as a base, stops the corrections if the device tilts after the base has started, so a knocked tripod does not keep sending corrections from the wrong position. Disabled by default. Enabling it adds <strong>7) Base Motion Threshold</strong>, the number of degrees of tilt allowed before the corrections stop (3.0 degrees by default).</li>
 <li><strong>8) Tilt Outage Bridging</strong> - The number of seconds the tilt sensor's own position may bridge a short GNSS outage, reported with GGA fix quality 6 (dead reckoning). 5 seconds by default; 0 turns it off.</li>
 <li><strong>9) Heading Output (HDT)</strong> - Adds an NMEA HDT sentence with the tilt sensor's heading after each GGA. Disabled by default.</li>
+<li><strong>10) Calibrate Compass</strong> - In newer firmware. Calibrates the tilt sensor's magnetometer, which provides the magnetic heading in the <a href="../menu_messages/#system-messages"><code>$PSPNATT</code></a> sentence. Tilt compensation must be enabled and the tilt sensor running. Away from metal, slowly turn the device through every direction for 30 seconds: roll it all the way over, flip it end over end, and turn it face up and face down while turning it around. Press any key to stop early. The menu shows <em>Calibrated</em> once it is done.</li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>The tilt sensor needs GNSS measurements at <strong>5Hz or faster</strong>. While tilt compensation is enabled, a slower <a href="../menu_gnss/#measurement-frequency">measurement rate</a> is refused by the serial menu, Web Config and the <a href="../configure_with_cli/">command line interface</a>. Turn tilt compensation off to use a slower rate.</p>
-</div>
 <p>The tilt sensor's own firmware is updated over WiFi along with the ESP32 firmware. See <a href="../firmware_update/#updating-over-wifi">Updating RTK Device Firmware</a>.</p>
 <h2 id="entering-tilt-compensation-mode">Entering Tilt Compensation Mode<a class="headerlink" href="#entering-tilt-compensation-mode" title="Permanent link"></a></h2>
 <p>To use Tilt Compensation, the user must indicate to the IMU to begin calibration by shaking the device. Then, once the IMU has calculated its position on the end of the pole, Tilt Compensation will be active.</p>
 <p>During Tilt Compensation, all outgoing NMEA messages are modified to output the location <em>of the tip of the pole</em>. The Data Collector software will not be aware that the position of the GNSS receiver position is being modified. Moving the tip of the pole is allowed. Tilt up to 30 degrees will introduce less than 10mm of inaccuracy. Tilt up to 60 degrees will introduce less than 20mm of inaccuracy.</p>
 <p>If the audible beeper is enabled, a long beep will be heard when the IMU starts calibration (by shaking). A short beep will be heard when the IMU completes calibration and Tilt Compensation is active. A short beep will continue every 10 seconds to let the user know Tilt Compensation is being applied.</p>
-<div class="admonition info">
-<p class="admonition-title">Tilt Affects Point Altitude</p>
-<p>During tilt compensation the reported location is that <em>of the tip of the pole</em>. If Tilt mode is exited for whatever reason, the reported location and altitude of the device will change significantly. It is recommended the user use, listen for, and confirm the audible beep before recording a point in order to avoid recording an inaccurate location and altitude.</p>
-</div>
+<p><strong>Tilt affects point altitude.</strong> During tilt compensation the reported location is that <em>of the tip of the pole</em>. If Tilt mode is exited for whatever reason, the reported location and altitude of the device will change significantly. It is recommended the user use, listen for, and confirm the audible beep before recording a point in order to avoid recording an inaccurate location and altitude.</p>
 <p>Tilt Compensation mode will be exited when the user short presses the power button, and a long beep will be heard. Additionally, Tilt Compensation mode will be exited if RTK Fix is lost. When this happens, the IMU will attempt to re-enter Tilt Compensation mode if RTK Fix is re-achieved.</p>
 <p>Tilt compensation mode can be entered using the following steps:</p>
 <ol>
@@ -3080,7 +3075,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:29:56 UTC"><span class="timeago" datetime="2026-12-22T16:29:56+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:29:56 UTC">2026-12-22</span>
   </span>
 
     
