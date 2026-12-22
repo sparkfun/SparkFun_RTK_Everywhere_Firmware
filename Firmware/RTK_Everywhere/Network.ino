@@ -250,11 +250,11 @@ void menuTcpUdp()
         if (settings.mdnsEnable)
             systemPrintf("n) MDNS host name: %s\r\n", settings.mdnsHostName);
 
-        systemPrint("t) Broadcast TCP/UDP Server packets over local WiFi or act as Access Point: ");
-        systemPrintf("%s\r\n", settings.tcpOverWiFiStation ? "WiFi" : "AP");
+        systemPrint("t) TCP Server network: ");
+        systemPrintf("%s\r\n", settings.tcpOverWiFiStation ? "WiFi" : "Access Point");
 
-        systemPrint("u) Broadcast UDP Server packets over local WiFi or act as Access Point: ");
-        systemPrintf("%s\r\n", settings.udpOverWiFiStation ? "WiFi" : "AP");
+        systemPrint("u) UDP Server network: ");
+        systemPrintf("%s\r\n", settings.udpOverWiFiStation ? "WiFi" : "Access Point");
 
         //------------------------------
         // Finish the menu and get the input

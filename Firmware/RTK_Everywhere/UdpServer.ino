@@ -94,6 +94,8 @@ static NetworkUDP *udpServer = nullptr;
 static uint8_t udpServerState;
 static uint32_t udpServerTimer;
 static volatile RING_BUFFER_OFFSET udpServerTail;
+static bool udpServerWiFiSoftAp; // The running server uses the soft AP (true) or the WiFi station (false)
+static uint16_t udpServerPortInUse; // The port of the running server
 
 //----------------------------------------
 // UDP Server handleGnssDataTask Support Routines
@@ -142,9 +144,32 @@ bool udpServerEnabled(const char ** line)
         }
 
         // Verify still enabled
-        enabled = settings.enableUdpServer;
-        if (line && enabled == false)
-            *line = ", Not enabled!";
+        if (settings.enableUdpServer == false)
+        {
+            if (line)
+                *line = ", Not enabled!";
+            break;
+        }
+
+        // Only change the network or port when the server is off
+        bool softAP = (settings.udpOverWiFiStation == false);
+        if (udpServerState == UDP_SERVER_STATE_OFF)
+        {
+            udpServerWiFiSoftAp = softAP;
+            udpServerPortInUse = settings.udpServerPort;
+        }
+
+        // Stop the server when the network or port changes, so it restarts with the new settings
+        else if ((softAP != udpServerWiFiSoftAp) || (settings.udpServerPort != udpServerPortInUse))
+        {
+            if (line)
+                *line = ", Restarting for the new network or port";
+            break;
+        }
+
+        enabled = true;
+        if (line)
+            *line = "";
     } while (0);
     return enabled;
 }
@@ -198,6 +223,16 @@ int32_t udpServerSendData(uint16_t dataHead)
 }
 
 //----------------------------------------
+// Determine if the network the UDP server uses is available
+//----------------------------------------
+bool udpServerNetworkConnected()
+{
+    if (udpServerWiFiSoftAp)
+        return wifiSoftApOnline;
+    return networkConsumerIsConnected(NETCONSUMER_UDP_SERVER);
+}
+
+//----------------------------------------
 // Send data as broadcast
 //----------------------------------------
 int32_t udpServerSendDataBroadcast(uint8_t *data, uint16_t length)
@@ -208,22 +243,20 @@ int32_t udpServerSendDataBroadcast(uint8_t *data, uint16_t length)
         return 0;
 
     // Send the data as broadcast
-    if (settings.enableUdpServer && online.udpServer
-        && ((settings.udpOverWiFiStation == false)
-            || networkConsumerIsConnected(NETCONSUMER_UDP_SERVER)))
+    if (settings.enableUdpServer && online.udpServer && udpServerNetworkConnected())
     {
-        if (settings.udpOverWiFiStation)
-            broadcastAddress = networkGetBroadcastIpAddress();
-        else
+        if (udpServerWiFiSoftAp)
             broadcastAddress = wifiSoftApGetBroadcastIpAddress();
-        udpServer->beginPacket(broadcastAddress, settings.udpServerPort);
+        else
+            broadcastAddress = networkGetBroadcastIpAddress();
+        udpServer->beginPacket(broadcastAddress, udpServerPortInUse);
         udpServer->write(data, length);
         if (udpServer->endPacket())
         {
             if ((settings.debugUdpServer || PERIODIC_DISPLAY(PD_UDP_SERVER_BROADCAST_DATA)) && (!inMainMenu))
             {
                 systemPrintf("UDP Server wrote %d bytes as broadcast (%s) on port %d\r\n", length,
-                             broadcastAddress.toString().c_str(), settings.udpServerPort);
+                             broadcastAddress.toString().c_str(), udpServerPortInUse);
                 PERIODIC_CLEAR(PD_UDP_SERVER_BROADCAST_DATA);
             }
         }
@@ -232,7 +265,7 @@ int32_t udpServerSendDataBroadcast(uint8_t *data, uint16_t length)
         {
             PERIODIC_CLEAR(PD_UDP_SERVER_BROADCAST_DATA);
             systemPrintf("UDP Server failed to write %d bytes as broadcast (%s) on port %d\r\n", length,
-                         broadcastAddress.toString().c_str(), settings.udpServerPort);
+                         broadcastAddress.toString().c_str(), udpServerPortInUse);
             length = 0;
         }
     }
@@ -279,7 +312,7 @@ bool udpServerStart()
         systemPrintln("UDP server starting");
 
     // Start the UDP server
-    if (settings.udpOverWiFiStation == false)
+    if (udpServerWiFiSoftAp)
         ipAddress = wifiSoftApGetIpAddress();
     else
         ipAddress = networkGetIpAddress();
@@ -287,10 +320,10 @@ bool udpServerStart()
     if (!udpServer)
         return false;
 
-    udpServer->begin(ipAddress, settings.udpServerPort);
+    udpServer->begin(ipAddress, udpServerPortInUse);
     online.udpServer = true;
     systemPrintf("UDP server online, broadcasting on %s:%d\r\n",
-                 ipAddress.toString().c_str(), settings.udpServerPort);
+                 ipAddress.toString().c_str(), udpServerPortInUse);
     return true;
 }
 
@@ -349,8 +382,8 @@ void udpServerUpdate()
 
     // Shutdown the UDP server when the mode or setting changes
     DMW_st(udpServerSetState, udpServerState);
-    connected = networkConsumerIsConnected(NETCONSUMER_UDP_SERVER);
     enabled = udpServerEnabled(&line);
+    connected = udpServerNetworkConnected();
     if ((!enabled) && (udpServerState > UDP_SERVER_STATE_OFF))
         udpServerStop();
 
@@ -382,10 +415,10 @@ void udpServerUpdate()
         {
             if (settings.debugUdpServer && (!inMainMenu))
                 systemPrintln("UDP server starting the network");
-            if (settings.udpOverWiFiStation == true)
-                networkConsumerAdd(NETCONSUMER_UDP_SERVER, NETWORK_ANY, __FILE__, __LINE__);
-            else
+            if (udpServerWiFiSoftAp)
                 networkSoftApConsumerAdd(NETCONSUMER_UDP_SERVER, __FILE__, __LINE__);
+            else
+                networkConsumerAdd(NETCONSUMER_UDP_SERVER, NETWORK_ANY, __FILE__, __LINE__);
             udpServerSetState(UDP_SERVER_STATE_WAIT_FOR_NETWORK);
         }
         break;
@@ -393,7 +426,7 @@ void udpServerUpdate()
     // Wait until the network is connected
     case UDP_SERVER_STATE_WAIT_FOR_NETWORK:
         // Wait until the network is connected
-        if (connected || wifiSoftApRunning)
+        if (connected)
         {
             // Delay before starting the UDP server
             if ((millis() - udpServerTimer) >= (1 * 1000))
@@ -414,7 +447,7 @@ void udpServerUpdate()
     // Handle client connections and link failures
     case UDP_SERVER_STATE_RUNNING:
         // Determine if the network has failed
-        if ((connected == false && wifiSoftApRunning == false) || (!settings.enableUdpServer && !settings.baseCasterOverride))
+        if ((connected == false) || (!settings.enableUdpServer && !settings.baseCasterOverride))
         {
             if ((settings.debugUdpServer || PERIODIC_DISPLAY(PD_UDP_SERVER_DATA)) && (!inMainMenu))
             {

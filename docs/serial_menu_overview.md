@@ -143,8 +143,8 @@ Option `6) Set ARP logging interval` appears when ARP logging is enabled, and
 `6) UDP Server: Disabled`<br>
 `m) MDNS: Enabled`<br>
 `n) MDNS host name: rtk`<br>
-`t) Broadcast TCP/UDP Server packets over local WiFi or act as Access Point: WiFi`<br>
-`u) Broadcast UDP Server packets over local WiFi or act as Access Point: WiFi`<br>
+`t) TCP Server network: WiFi`<br>
+`u) UDP Server network: WiFi`<br>
 `x) Exit`<br>
 
 Enabling the TCP Client adds `2) Host for TCP Client` and `3) TCP Client
