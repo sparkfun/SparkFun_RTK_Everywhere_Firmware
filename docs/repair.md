@@ -13,7 +13,7 @@ Compatibility Icons
 
 - EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
-- Postcard: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Not Supported" }
+- Postcard: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
 - Torch: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
 
 </div>
@@ -24,16 +24,6 @@ Repair Parts:
 
 <div class="grid cards" markdown>
 
--   <a href="https://www.sparkfun.com/products/24064">
-	<figure markdown>
-	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/3/8/7/SPX-24064_RTK_Facet_Main_v13_-_1.jpg)
-	</figure>
-
-	---
-
-	**SparkFun RTK Replacement Parts - Facet Main Board v13**<br>
-	SPX-24064</a>
-
 -   <a href="https://www.sparkfun.com/products/24673">
 	<figure markdown>
 	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/9/9/8/SPX-24673_RTK_Facet_Housing.jpg)
@@ -43,26 +33,6 @@ Repair Parts:
 
 	**SparkFun RTK Replacement Parts - Facet Housing**<br>
 	SPX-24673</a>
-
--   <a href="https://www.sparkfun.com/products/24674">
-	<figure markdown>
-	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/9/9/9/SPX-24674_RTK_Facet_L-Band_Housing.jpg)
-	</figure>
-
-	---
-
-	**SparkFun RTK Replacement Parts - Facet L-Band Housing**<br>
-	SPX-24674</a>
-
--   <a href="https://www.sparkfun.com/products/24675">
-	<figure markdown>
-	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/5/0/0/0/SPX-24675_RTK_Facet_L-Band_Main_v14_-_1.jpg)
-	</figure>
-
-	---
-
-	**SparkFun RTK Replacement Parts - Facet L-Band Main Board v14**<br>
-	SPX-24675</a>
 
 -   <a href="https://www.sparkfun.com/products/24705">
 	<figure markdown>
@@ -98,7 +68,7 @@ Repair Parts:
 
 Tools Needed:
 
-- [Small Philips Head Screwdriver](https://www.sparkfun.com/products/9146)
+- [Small Phillips Head Screwdriver](https://www.sparkfun.com/products/9146)
 - [Curved Tweezers](https://www.sparkfun.com/products/10602)
 - [U.FL Puller](https://www.sparkfun.com/products/20687) - *Recommended*
 - [Wire Cutters](https://www.sparkfun.com/products/10447) - *Recommended*
@@ -116,12 +86,12 @@ Tools Needed:
 Starting from the back of the unit, remove the protective silicone boot. If your boot has gotten particularly dirty from field use, rinse it with warm water and soap to clean it up.
 
 <figure markdown>
-![Remove four Philips head screws](./img/Repair/SparkFun-RTK-Repair-2.jpg)
+![Remove four Phillips head screws](./img/Repair/SparkFun-RTK-Repair-2.jpg)
 <figcaption markdown>
 </figcaption>
 </figure>
 
-Remove the four Philips head screws. They may not come all the way out of the lower enclosure.
+Remove the four Phillips head screws. They may not come all the way out of the lower enclosure.
 
 <figure markdown>
 ![Lid removed](./img/Repair/SparkFun-RTK-Repair-3.jpg)
@@ -131,8 +101,7 @@ Remove the four Philips head screws. They may not come all the way out of the lo
 
 The top lid should then come off. The front overlay is adhesive and may adhere slightly to the 'tooth' on the lid. You will not damage anything by gently prying it loose from the lid as you lift the lid.
 
-!!! tip
-	The lid makes a great screw bin.
+Tip: the lid makes a great screw bin.
 
 <figure markdown>
 ![Remove the antenna](./img/Repair/SparkFun-RTK-Repair-4.jpg)
@@ -140,8 +109,7 @@ The top lid should then come off. The front overlay is adhesive and may adhere s
 </figcaption>
 </figure>
 
-!!! warning "Attention"
-	Please, note the antenna orientation so that it can be re-mounted in the same way. A sharpie dot towards the display is a handy method.
+Note the antenna orientation so that it can be re-mounted the same way. A marker dot towards the display is a handy method.
 
 Remove the four screws holding the antenna in place.
 
@@ -163,11 +131,9 @@ The antenna will be attached to the main board and must stay that way for the ne
 
 The battery and vertical PCBs are held in place using a retention PCB. Remove the four screws holding the PCB in place and lift off the foam top of the battery holder.
 
-!!! note
-	v1.0 of the retention plate is not symmetrical. Meaning, if the plate is installed in reverse, the retention PCB will be just short of the connector board and will not properly hold it in place. Reinstall the retention plate as shown in the picture.
+v1.0 of the retention plate is not symmetrical. Meaning, if the plate is installed in reverse, the retention PCB will be just short of the connector board and will not properly hold it in place. Reinstall the retention plate as shown in the picture.
 
-!!! note
-	The foam is held to the PCB using an adhesive. Some of that adhesive is exposed to catch material that may enter into the enclosure. Try to avoid getting stuck.
+The foam is held to the PCB using an adhesive. Some of that adhesive is exposed to catch material that may enter into the enclosure. Try to avoid getting stuck.
 
 <figure markdown>
 ![Holder PCB to the side](./img/Repair/SparkFun-RTK-Repair-7.jpg)
@@ -189,8 +155,7 @@ This is the most dangerous step. The cable connecting the antenna to the main bo
 
 Using the U.FL removal tool, slide the tool onto the U.FL connector and gently pull away from the main board. If it won't give, you may need to angle the tool slightly while pulling.
 
-!!! note
-	If you do not have a U.FL tool this [tutorial on U.FL connectors](https://learn.sparkfun.com/tutorials/three-quick-tips-about-using-ufl/all#disconnect) has three alternative methods using tweezers, wire cutters, and a skinny PCB that may also work.
+If you do not have a U.FL tool this [tutorial on U.FL connectors](https://learn.sparkfun.com/tutorials/three-quick-tips-about-using-ufl/all#disconnect) has three alternative methods using tweezers, wire cutters, and a skinny PCB that may also work.
 
 <figure markdown>
 ![U.FL connector removed](./img/Repair/SparkFun-RTK-Repair-9.jpg)
@@ -228,8 +193,7 @@ The main board is attached to the battery and the connector board. Lift the main
 </figcaption>
 </figure>
 
-!!! note
-	This step is not needed for general repair. Only disconnect the battery if you are replacing the battery.
+This step is not needed for general repair. Only disconnect the battery if you are replacing the battery.
 
 The battery is plugged into the mainboard using a JST connector. These are very strong connectors. *Do not* pull on the wires. We recommend using the mouth of wire cutters (also known as diagonal cutters) to pry the connector sideways.
 
@@ -371,8 +335,7 @@ Carefully line the U.FL connector up with the main board and gently press the co
 
 Place the retention plate and foam over the battery. The battery may need to be nudged slightly to align with the upper cavity.
 
-!!! note
-	v1.0 of the retention plate is not symmetrical. Meaning, if the plate is installed in reverse, the retention PCB will be just short of the connector board and will not properly hold it in place. Reinstall the retention plate as shown in the picture above.
+v1.0 of the retention plate is not symmetrical. Meaning, if the plate is installed in reverse, the retention PCB will be just short of the connector board and will not properly hold it in place. Reinstall the retention plate as shown in the picture above.
 
 Secure the retention plate with the four *small* screws.
 
@@ -390,7 +353,7 @@ Place the antenna over top of the retention plate in the same orientation as it 
 </figcaption>
 </figure>
 
-Plate the dome over the antenna with the front 'tooth' aligning over the display.
+Place the dome over the antenna with the front 'tooth' aligning over the display.
 
 <figure markdown>
 ![Insert four screws into dome](./img/Repair/SparkFun-RTK-Repair-2.jpg)
@@ -413,15 +376,15 @@ Power on the RTK Facet and take outside to confirm SIV reaches above ~20 satelli
 The RTK Torch can be opened by removing four Phillips head screws located on the bottom of the enclosure.
 
 <figure markdown>
-![Antenna covered removed from the RTK Torch](./img/Repair/GPS-24672-RTK-Torch-Internal2.jpg)
+![Antenna cover removed from the RTK Torch](./img/Repair/GPS-24672-RTK-Torch-Internal2.jpg)
 <figcaption markdown>
-Antenna covered removed from the RTK Torch
+Antenna cover removed from the RTK Torch
 </figcaption>
 </figure>
 
 ### Removing Antenna Stackup
 
-Once the antenna cover is removed, remove the three Phillips holding the antenna in place.
+Once the antenna cover is removed, remove the three Phillips head screws holding the antenna in place.
 
 With the screws removed, gently and very carefully pull up on the upper PCB antenna. There is an MMCX connector that will pop loose, along with a U.FL connection. Pulling too hard may damage the connectors, the PCB antennas, or both.
 
@@ -434,7 +397,7 @@ The RTK Torch mainboard
 </figcaption>
 </figure>
 
-With the mainboard removed, three Phillips head screws hold the mainboard in place. Remove these screws and the mainboard will be released. Remove the battery connector from the bottom side of the mainboard to free it.
+With the antenna stackup removed, three Phillips head screws hold the mainboard in place. Remove these screws and the mainboard will be released. Remove the battery connector from the bottom side of the mainboard to free it.
 
 ### Removing Battery
 
