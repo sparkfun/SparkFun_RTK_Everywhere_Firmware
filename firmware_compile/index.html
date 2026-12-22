@@ -3001,7 +3001,7 @@
 <li><a href="#compiling-on-windows-deprecated">Compiling on Windows (Deprecated)</a></li>
 </ul>
 <h2 id="how-sparkfun-does-it">How SparkFun does it<a class="headerlink" href="#how-sparkfun-does-it" title="Permanent link"></a></h2>
-<p>At SparkFun, we use GitHub Actions and a Workflow to compile each release of RTK Everywhere. We run the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml" target="_blank" rel="noopener">compilation workflow</a> directly on GitHub. A virtual ubuntu machine installs the <a href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">Arduino CLI</a>, installs the ESP32 Arduino core, patches the core in a couple of places, installs all the required libraries at the required version, converts the embedded HTML and Bootstrap JavaScript to binary zip format, and generates the firmware binary for the ESP32. That binary is either uploaded as an Artifact (by <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/non-release-build.yml" target="_blank" rel="noopener">non-release-build</a>) or pushed to the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries" target="_blank" rel="noopener">SparkFun RTK Everywhere Firmware Binaries</a> repo (by <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml" target="_blank" rel="noopener">compilation workflow</a>).</p>
+<p>At SparkFun, we use GitHub Actions and a Workflow to compile each release of RTK Everywhere. The <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml" target="_blank" rel="noopener">compilation workflow</a> runs on a virtual ubuntu machine on GitHub and builds the firmware with the same <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/Dockerfile" target="_blank" rel="noopener">Dockerfile</a> described in <a href="#using-docker">Using Docker</a> below. The Dockerfile installs the <a href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">Arduino CLI</a>, installs the ESP32 Arduino core, patches the core in a couple of places, installs all the required libraries at the required version, converts the embedded HTML and JavaScript for Web Config to binary zip format, and generates the firmware binary for the ESP32. That binary is either uploaded as an Artifact (by <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/non-release-build.yml" target="_blank" rel="noopener">non-release-build</a>) or pushed to the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries" target="_blank" rel="noopener">SparkFun RTK Everywhere Firmware Binaries</a> repo (by the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml" target="_blank" rel="noopener">compilation workflow</a>).</p>
 <p>You are welcome to clone or fork this repo and do the exact same thing yourself. But you may need a paid GitHub Pro account to run the GitHub Actions, especially if you keep your clone / fork private.</p>
 <p>If you run the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml" target="_blank" rel="noopener">compilation workflow</a>, it will compile the firmware and attempt to push the binary to the Binaries repo. This will fail as your account won't have the right permissions. The <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/non-release-build.yml" target="_blank" rel="noopener">non-release-build</a> is the one for you. The firmware binary will be attached as an Artifact to the workflow run. Navigate to Actions  Non-Release Build, select the latest run of Non-Release Build, the binary is in the Artifacts.</p>
 <p>You can then use (e.g.) the <a href="https://github.com/sparkfun/SparkFun_RTK_Firmware_Uploader" target="_blank" rel="noopener">SparkFun RTK Firmware Uploader</a> to upload the binary onto the ESP32.</p>
@@ -3055,12 +3055,15 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>    .gitattributes
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    .github
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    .gitignore
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    docs
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    Firmware
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    Graphics
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    Issue_Template.md
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    License.md
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    README.md
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    code_review.md
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    docs
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    Firmware
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    Graphics
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    Issue_Template.md
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    License.md
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    mkdocs.yml
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    overrides
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    README.md
 </code></pre></div>
 <ul>
 <li><code>cd Firmware</code> and then <code>dir</code> again. You should see:</li>
@@ -3070,7 +3073,10 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    readme.md
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    RTKEverywhere.csv
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    RTKEverywhere_8MB.csv
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    RTK_Everywhere
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    RTKFirmware.csv
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    RTK_Everywhere
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    Test Sketches
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    Tools
 </code></pre></div>
 <ul>
 <li>
@@ -3146,8 +3152,10 @@
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>docker cp rtk_everywhere:/RTK_Everywhere.ino.bin .
 <a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>docker cp rtk_everywhere:/RTK_Everywhere.ino.elf .
 <a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>docker cp rtk_everywhere:/RTK_Everywhere.ino.bootloader.bin .
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>docker container rm rtk_everywhere
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>docker cp rtk_everywhere:/RTK_Everywhere.ino.partitions.bin .
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>docker container rm rtk_everywhere
 </code></pre></div>
+<p>If arduino-cli can't find the latest version of a library, clear the Docker build cache with <code>docker builder prune -f</code> and run the batch file again.</p>
 <h4 id="changing-the-build-properties">Changing the build properties<a class="headerlink" href="#changing-the-build-properties" title="Permanent link"></a></h4>
 <p><strong>Changing the build properties:</strong> if you want to change the build properties and (e.g.) set your own firmware version number, paste the following into a .bat file or shell script:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>docker build -t rtk_everywhere_firmware --no-cache-filter deployment^
@@ -3164,21 +3172,14 @@
 </code></pre></div>
 <h2 id="compiling-on-windows-deprecated">Compiling on Windows (Deprecated)<a class="headerlink" href="#compiling-on-windows-deprecated" title="Permanent link"></a></h2>
 <p><strong>Note: we recommend using the Docker method. It is far easier and much less error-prone...</strong></p>
-<p>The SparkFun RTK Everywhere Firmware is compiled using Arduino CLI (currently <a href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">v1.0.4</a>). To compile:</p>
+<p>The SparkFun RTK Everywhere Firmware is compiled using the <a href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">Arduino CLI</a>. The <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/Dockerfile" target="_blank" rel="noopener">Dockerfile</a> is the reference for every step below; if a step here and the Dockerfile disagree, follow the Dockerfile. To compile:</p>
 <ol>
 <li>Install <a href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">Arduino CLI</a>.</li>
 <li>
 <p>Install the ESP32 core for Arduino:</p>
 <div class="highlight"><pre><span></span><code>arduino-cli core install esp32:esp32@3.0.7
 </code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Use v3.0.7 of the core.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>We use the 'ESP32 Dev Module' for pin numbering.</p>
-</div>
+<p>Use v3.0.7 of the core. We use the 'ESP32 Dev Module' for pin numbering.</p>
 </li>
 <li>
 <p>Obtain each of the libraries listed in <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml#L77" target="_blank" rel="noopener">the workflow</a> either by using git or the Arduino CLI <a href="https://arduino.github.io/arduino-cli/0.21/commands/arduino-cli_lib_install/" target="_blank" rel="noopener">library manager</a>. Be sure to obtain the version of the library reflected in the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml#L77" target="_blank" rel="noopener">workflow</a>. Be sure to include the external libraries (You may have to enable external library support in the CLI).</p>
@@ -3191,14 +3192,16 @@
 <p>This will increase the program partitions, as well as the SPIFFs partition to utilize the full 16MB of flash (8MB in the case of the Postcard).</p>
 </li>
 <li>
-<p>Patch the core (libmbedtls and libbt) - as shown in the workflow</p>
+<p>Patch the core (libmbedtls and libbt) and the ESP32_BleSerial library, as shown in the Dockerfile.</p>
 </li>
 <li>
-<p>Update the web config <code>form.h</code> by running the two python scripts in the <code>Tools</code> folder:</p>
+<p>Update the Web Config <code>form.h</code> by running the python scripts in the <code>Tools</code> folder:</p>
 </li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python index_html_zipper.py ../RTK_Everywhere/AP-Config/index.html ../RTK_Everywhere/form.h
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>python main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhere/form.h
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python generate_settings_defaults_js.py ../RTK_Everywhere/settings.h ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/webConfigOptimizedSettings.h
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>python index_html_zipper.py ../RTK_Everywhere/AP-Config/index.html ../RTK_Everywhere/form.h
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>python main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhere/form.h
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>python settings_defaults_js_zipper.py ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/form.h
 </code></pre></div>
 <ol>
 <li>Compile using the following command</li>
@@ -3217,10 +3220,7 @@
 <p>text section exceeds available space ...</p>
 </blockquote>
 <p>You have either not replaced the partition file correctly or failed to include the 'upload.maximum_size' argument in your compile command. See steps 4 through 6 above.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>There are a variety of compile guards (COMPILE_WIFI, COMPILE_AP, etc) at the top of RTK_Everywhere.ino that can be commented out to remove them from compilation. This will greatly reduce the firmware size and allow for faster development of functions that do not rely on these features (serial menus, system configuration, logging, etc).</p>
-</div>
 
 
 
@@ -3243,7 +3243,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 04:03:14 UTC"><span class="timeago" datetime="2026-12-21T04:03:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 04:03:14 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:24:18 UTC"><span class="timeago" datetime="2026-12-22T17:24:18+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:24:18 UTC">2026-12-22</span>
   </span>
 
     
