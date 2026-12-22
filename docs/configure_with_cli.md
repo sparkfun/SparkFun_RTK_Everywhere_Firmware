@@ -634,7 +634,7 @@ The actions marked with a dagger (&dagger;) also leave command line mode, and ov
 | `UPDATEFILE` | Queues a firmware file for a local firmware update. |
 | `UPDATESTART` | Starts the local firmware update. |
 | `UPDATECANCEL` | Stops the local firmware update access point and forgets the queued files. |
-| `TCPPAIR` &dagger; | Creates a new TCP Server client token and turns on TCP Server TLS. The reply, sent only to the interface that sent the command, is the only time the token is shown: `$SPEXE,TCPPAIR,[token],[certificate SHA-256 fingerprint],OK*FF`. The receiver then disconnects its TCP Server clients. See [TCP Server TLS](menu_tcp_udp.md#tcp-server-tls-encrypted-connections). Needs PSRAM: otherwise `$SPEXE,TCPPAIR,ERROR,TLS needs PSRAM*0D`. |
+| `TCPPAIR` &dagger; | Creates a new TCP Server client token and turns on TCP Server TLS. The reply, sent only to the interface that sent the command, is the only time the token is shown: `$SPEXE,TCPPAIR,[token],[certificate SHA-256 fingerprint],OK*FF`. The receiver then disconnects its TCP Server clients. See [TCP Server TLS](menu_tcp_udp.md#tcp-server-tls-encrypted-connections). |
 | `TCPUNPAIR` &dagger; | Deletes the TCP Server client token. With TLS on, every TCP Server client is refused until the next `TCPPAIR`. |
 
 ## LIST Action
