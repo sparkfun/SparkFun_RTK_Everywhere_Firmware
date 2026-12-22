@@ -1,6 +1,6 @@
 # Output to an Embedded System
 
-Many applications using the RTK products will use a 3rd party GIS application or mobile app like SW Maps and receive the data over Bluetooth. For RTK devices that have an external connection, a user can obtain the NMEA data over serial directly.
+Many applications using the RTK products will use a 3rd party GIS application or mobile app like SW Maps and receive the data over Bluetooth. For an embedded system, a wired connection is often simpler: NMEA can be read over USB or the DATA port.
 
 ## USB
 
@@ -19,7 +19,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -42,39 +41,47 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
-For this example, we will connect the output from the **DATA** port of an RTK Facet to a [USB to Serial adapter](https://www.sparkfun.com/products/15096) so that we can view the serial data over a terminal connection.
+The DATA port carries everything the GNSS receiver sends: NMEA, RTCM and binary messages. What the port is depends on the product; see [Data Port](menu_ports.md#data-port) in the Ports menu for the details. The RTK EVK and RTK Torch have no DATA port; use [USB](#usb) instead.
 
-The **DATA** port on the RTK Facet can be configured to output a variety of different signals including NMEA Serial data. Be sure to check out the [Ports Menu](menu_ports.md) section to be sure your device is configured to output NMEA.
+### RTK Facet mosaic
 
-Connect the included [4-pin JST to breadboard cable](https://www.sparkfun.com/products/17240) to the **DATA** port. The cable has the following pinout:
+The **DATA** connector on the RTK Facet mosaic outputs NMEA by default. It is a 4-pin locking 1.25mm JST SMD connector (part#: SM04B-GHS-TB, mating connector part#: GHR-04V-S). Connect the [4-pin JST to breadboard cable](https://www.sparkfun.com/breadboard-to-jst-ghr-04v-cable-4-pin-x-1-25mm-pitch.html) to the **DATA** port. The cable has the following pinout:
 
 - **Red** - 3.3V
 - **Green** - TX (output from the RTK device)
 - **Orange** - RX (input into the RTK device)
 - **Black** - GND
 
+For this example, the wires are connected to a [USB to Serial adapter](https://www.sparkfun.com/products/15096) so that we can view the serial data over a terminal connection.
+
 <figure markdown>
 ![Wires connected to a SparkFun USB C to Serial adapter](./img/SparkFun_RTK_Facet_-_Data_Port_to_USB.jpg)
 <figcaption markdown>
+DATA port wired to a USB to Serial adapter
 </figcaption>
 </figure>
 
-[Open a terminal](https://learn.sparkfun.com/tutorials/terminal-basics) at the baud rate the DATA port is set to - 460800bps on the RTK Postcard and TX2, 230400bps on the other platforms - and you should see NMEA sentences. The rate is shown and can be changed in the [Ports Menu](menu_ports.md#data-port):
+[Open a terminal](https://learn.sparkfun.com/tutorials/terminal-basics) at the DATA port's baud rate, 230400bps by default, and you should see NMEA sentences. The rate is shown and can be changed in the [Ports Menu](menu_ports.md#data-port). The DATA connector goes through a multiplexer, so it must be set to **GNSS TX Out/RX In** (the default); see [Mux Channel](menu_ports.md#mux-channel).
 
 <figure markdown>
-![NMEA output from the RTK Surveyor](./img/Terminal/SparkFun_RTK_Surveyor_-_Data_Output.jpg)
+![NMEA output in a terminal](<./img/Terminal/SparkFun RTK Everywhere - Ports USB GNSS Output Example.png>)
 <figcaption markdown>
+NMEA output in a terminal
 </figcaption>
 </figure>
 
-The Data connector on all RTK products is a 4-pin locking 1.25mm JST SMD connector (part#: SM04B-GHS-TB, mating connector part#: GHR-04V-S). **3.3V** is provided by this connector to power a remote device if needed. While the port is capable of sourcing up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source, so if your embedded device has its own power do not connect the red wire.
+**3.3V** is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source, so if your embedded device has its own power, do not connect the red wire.
 
-!!! warning
-	All data in and out of RTK products is **3.3V**. Exposing these pins to **5V** or higher voltage logic will damage the device.
+All data in and out of RTK products is **3.3V**. Exposing these pins to **5V** or higher voltage logic will damage the device.
+
+### RTK Postcard
+
+The DATA port on the RTK Postcard is its USB C connector. Plugged into a computer or a single-board computer, it creates two serial ports. **SERIAL-B** is connected directly to a UART on the LG290P and outputs NMEA at 460800bps. **SERIAL-A** is the ESP32 and carries the serial menus. See [Data Port](menu_ports.md#rtk-postcard) for more information.
+
+### Parsing NMEA
 
 The parsing of NMEA sentences is straightforward and left to the reader. There are ample NMEA parsing libraries available in C++, Arduino, Python, and many more languages.
 
@@ -95,19 +102,21 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
-On devices that support it, external screw terminals provide direct access to the GNSS TX and RX signals via the 3.5mm screw terminal I/O header:
+The RTK EVK has 3.5mm screw terminals on its rear panel. The **TX2** and **RX2** terminals are the ZED-F9P's UART2, which is the EVK's RADIO port:
 
 <figure markdown>
-![Reference Station I/O screw terminals](./img/SparkFun_GNSS_RTK_Reference_Station_IO.jpg)
+![RTK EVK TX2 and RX2 screw terminals](https://docs.sparkfun.com/SparkFun_RTK_EVK/assets/img/24342-RTK-EVK-High-Precision-GNSS-Back_ZED-F9P_Correction_Port.jpg)
 <figcaption markdown>
+TX2 and RX2 on the rear of the RTK EVK
 </figcaption>
 </figure>
 
-- TX2 : u-blox ZED-F9P UART2 transmit: 3.3V OUTPUT (the terminal label, not the TX2 product)
-- RX2 : u-blox ZED-F9P UART2 receive: 3.3V INPUT
+- **TX2** : ZED-F9P UART2 transmit: 3.3V OUTPUT
+- **RX2** : ZED-F9P UART2 receive: 3.3V INPUT
+
+The ZED-F9P's UART2 carries RTCM only, so these terminals can't output NMEA. They are used to send Base corrections to a radio, or to receive corrections from one. To send NMEA to an embedded system from the RTK EVK, use [USB](#usb).
 
 Please see the [EVK Hookup Guide](https://docs.sparkfun.com/SparkFun_RTK_EVK/hardware_overview/#zed-f9p-secondary-uart-port) for more details.
