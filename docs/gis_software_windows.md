@@ -18,7 +18,7 @@ Compatibility Icons
 
 </div>
 
-There are a variety of 3rd party apps available for GIS and surveying for [Android](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/gis_software_android/), [iOS](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/gis_software_ios/), and [Windows](https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/gis_software_windows/). We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice.
+There are a variety of 3rd party apps available for GIS and surveying for [Android](gis_software_android.md), [iOS](gis_software_ios.md), and [Windows](gis_software_windows.md). We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice. The screenshots were taken with several RTK products, so the device names in them vary; your device appears under the name described in [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
 
 ## SurvPC
 
@@ -100,8 +100,7 @@ You are welcome to enter the ARP (antenna reference point) and surveying stick l
 
 **NTRIP Client**
 
-!!! note
-	If you are using a radio to connect Base to Rover you do not need to set up NTRIP; the device will achieve RTK fixes and output extremely accurate location data by itself. But if you are not using a radio link, the NTRIP Client can provide corrections to this Rover.
+If you are using a radio to connect Base to Rover you do not need to set up NTRIP; the device will achieve RTK fixes and output extremely accurate location data by itself. But if you are not using a radio link, the NTRIP Client can provide corrections to this Rover.
 
 <figure markdown>
 ![RTK Submenu](./img/SurvPC/SparkFun%20RTK%20Software%20-%20SurvPC%20NTRIP%20Client.jpg)
@@ -115,9 +114,7 @@ If you selected 'DGPS' as the Model type, the RTK submenu will be shown. This is
 
 Enter your NTRIP Caster credentials and click connect. You will see bytes begin to transfer from your phone to the RTK device. Within a few seconds, the RTK device will go from ~300mm accuracy to 14mm. Pretty nifty, no?
 
-What's an NTRIP Caster? In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease the accuracy of GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.
-
-Don't have access to an NTRIP Caster? You can use a 2nd RTK product operating in Base mode to provide the correction data. Check out [Creating a Permanent Base](permanent_base.md). If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out [How to](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station) Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station). If you'd just like a service, [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. Remember, you can always use a 2nd RTK device in *Base* mode to provide RTCM correction data but it will be less accurate than a fixed position caster.
+New to NTRIP? See [What's an NTRIP Caster?](#whats-an-ntrip-caster) and [Where do I get RTK Corrections?](#where-do-i-get-rtk-corrections) at the end of this page.
 
 Once everything is connected up, click the Green check in the top right corner.
 
@@ -201,11 +198,11 @@ Alternatively, a direct serial connection to the RTK device can be obtained. Use
 
 ## Other GIS Packages
 
-Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please open an issue on the [RTK Firmware repo](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues) and we'll add it.
+Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please post on the [SparkFun Community forum](https://community.sparkfun.com/c/global-positioning-system-gps/enclosed-products/118) or open an issue on the [RTK Firmware repo](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues) and we'll add it.
 
 ## What's an NTRIP Caster?
 
-In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease the accuracy of GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.
+In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.
 
 ## Where do I get RTK Corrections?
 
@@ -215,6 +212,6 @@ Don't have access to an NTRIP Caster or other RTCM correction source? There are 
 
 You can use a 2nd RTK product operating in Base mode to provide the correction data. Check out [Creating a Permanent Base](permanent_base.md).
 
-If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out [How to Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station).
+If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out [How to Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station). To serve corrections from a remote site, see [How to Build a Remote GNSS CORS](https://learn.sparkfun.com/tutorials/how-to-build-a-remote-gnss-cors/all).
 
-There are services available as well. See [Correction Sources](correction_sources.md#commercial-reference-networks) for a list of providers. [Syklark](https://www.swiftnav.com/skylark) provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) also offers RTK NTRIP service with a free 14 day trial and easy to use front end.
+There are services available as well. See [Correction Sources](correction_sources.md#commercial-reference-networks) for a list of providers. A [PointPerfect Flex subscription](https://www.sparkpnt.com/products/pointperfect) ($20/month) emails you NTRIP credentials that can be entered into any of the apps on this page, and [Point One](https://app.pointonenav.com/trial?utm_source=sparkfun) offers RTK NTRIP service with a free 14 day trial.
