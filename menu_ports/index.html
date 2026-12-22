@@ -3287,38 +3287,41 @@ Compatibility Icons
 </figcaption>
 </figure>
 <h2 id="menus-by-product">Menus by Product<a class="headerlink" href="#menus-by-product" title="Permanent link"></a></h2>
-<p>On an RTK Postcard the menu looks like this:</p>
-<figure>
-<p><img alt="Ports menu on an RTK Postcard" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Ports%20Menu%20Postcard.png" /></p>
-<figcaption>
-<p>Ports menu on an RTK Postcard</p>
-</figcaption>
-</figure>
-<p>The RTK Torch has only USB:</p>
+<p>The RTK Postcard:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Menu: Ports
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1) Output GNSS data to USB serial: Disabled
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>2) Set USB serial baud rate: 115200 bps
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>x) Exit
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1) Set serial baud rate for RADIO port: 57600 bps
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>2) Set serial baud rate for DATA port (GNSS USB serial): 460800 bps
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>3) Output GNSS data to USB serial: Disabled
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>4) Allow incoming corrections on RADIO port: Enabled
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>5) Limit RADIO port output to RTCM: Disabled
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>6) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>x) Exit
 </code></pre></div>
-<p>The RTK EVK names the ZED-F9P's UARTs:</p>
+<p>The RTK Torch, which has only USB:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Menu: Ports
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>1) Set serial baud rate for GNSS UART2: 57600 bps
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>2) Set serial baud rate for GNSS UART1: 230400 bps
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>3) Output GNSS data to USB serial: Disabled
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>4) Allow incoming corrections on GNSS UART2: Enabled
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>6) Set USB serial baud rate: 115200 bps
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>x) Exit
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>1) Output GNSS data to USB serial: Disabled
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>2) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>x) Exit
 </code></pre></div>
-<p>The RTK Facet mosaic adds the DATA port multiplexer:</p>
+<p>The RTK EVK, which names the ZED-F9P's UARTs:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Menu: Ports
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1) Set Radio port serial baud rate: 57600 bps
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>2) Set Data port connections: GNSS TX Out/RX In
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>3) Set Data port serial baud rate: 230400 bps
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>4) Allow Incoming Corrections on COM2: Enabled
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>5) Output GNSS data to USB1 serial: Disabled
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>6) Limit RADIO port output to RTCM: Disabled
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>7) Set USB serial baud rate: 115200 bps
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>x) Exit
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1) Set serial baud rate for GNSS UART2: 57600 bps
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>2) Set serial baud rate for GNSS UART1: 230400 bps
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>3) Output GNSS data to USB serial: Disabled
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>4) Allow incoming corrections on GNSS UART2: Enabled
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>6) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>x) Exit
+</code></pre></div>
+<p>The RTK Facet mosaic, which adds the DATA port multiplexer:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Menu: Ports
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1) Set Radio port serial baud rate: 57600 bps
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>2) Set Data port connections: GNSS TX Out/RX In
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>3) Set Data port serial baud rate: 230400 bps
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>4) Allow Incoming Corrections on COM2: Enabled
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>5) Output GNSS data to USB1 serial: Disabled
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>6) Limit RADIO port output to RTCM: Disabled
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>7) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>x) Exit
 </code></pre></div>
 <h2 id="radio-port">Radio Port<a class="headerlink" href="#radio-port" title="Permanent link"></a></h2>
 <p>The <strong>RADIO</strong> port is connected directly to a UART on the GNSS receiver. It is meant for a telemetry radio: a Base sends its RTCM out of the port, and a Rover receives RTCM corrections on it. The default rate is 57600bps, to match the <a href="https://www.sparkfun.com/products/19032" target="_blank" rel="noopener">Serial Telemetry Radios</a>, which makes them plug-and-play.</p>
@@ -3418,13 +3421,13 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>When <strong>PPS OUT/Event Trigger In</strong> is selected, option 3 of the Ports menu becomes <code>3) Configure External Triggers</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Menu: Port Hardware Trigger
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1) Enable External Pulse: Enabled
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>2) Set time between pulses: 1000ms
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>3) Set pulse length: 200ms
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>4) Set pulse polarity: Rising
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>5) Log External Events: Disabled
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>x) Exit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Menu: Port Hardware Trigger
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>1) Enable External Pulse: Enabled
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>2) Set time between pulses: 1000ms
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>3) Set pulse length: 200ms
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>4) Set pulse polarity: Rising
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>5) Log External Events: Disabled
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>x) Exit
 </code></pre></div>
 <p>The Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA port. Once the device has GNSS reception, this can be used as a <em>very</em> accurate time base. By default it is a 200ms pulse, rising, once a second.</p>
 <ul>
@@ -3463,7 +3466,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:33:41 UTC"><span class="timeago" datetime="2026-12-22T15:33:41+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:33:41 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:50:34 UTC"><span class="timeago" datetime="2026-12-22T15:50:34+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:50:34 UTC">2026-12-22</span>
   </span>
 
     
