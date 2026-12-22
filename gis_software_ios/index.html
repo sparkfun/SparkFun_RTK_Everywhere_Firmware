@@ -2987,40 +2987,40 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<p>There are a variety of 3rd party apps available for GIS and surveying for <a href="../gis_software_android/">Android</a>, <a href="./">iOS</a>, and <a href="../gis_software_windows/">Windows</a>. We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice.</p>
+<p>There are a variety of 3rd party apps available for GIS and surveying for <a href="../gis_software_android/">Android</a>, <a href="./">iOS</a>, and <a href="../gis_software_windows/">Windows</a>. We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice. The screenshots were taken with several RTK products, so the device names in them vary; your device appears under the name described in <a href="../connecting_bluetooth/#bluetooth-name">Bluetooth Name</a>.</p>
 <h2 id="arcgis-field-maps">ArcGIS Field Maps<a class="headerlink" href="#arcgis-field-maps" title="Permanent link"></a></h2>
 <p>Currently, ArcGIS Field Maps only works with MFi certified devices. None of the products in this manual are MFi certified. The SparkPNT TX2 is; see the <a href="https://docs.sparkpnt.com/TX2/" target="_blank" rel="noopener">TX2 Product Manual</a> if you need Field Maps.</p>
 <p>ArcGIS Field Maps does not have a built-in NTRIP Client so to get corrections into the SparkPNT device we will use SW Maps over BLE. Install <a href="https://apps.apple.com/us/app/sw-maps/id6444248083" target="_blank" rel="noopener">SW Maps</a> from the app store.</p>
 <figure>
-<p><img alt="Connect to the device in SW Maps" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Connect%20SW%20Maps.png" /></p>
+<p><img alt="Connect to the device in SW Maps" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Connect%20SW%20Maps.png" width="255" /></p>
 </figure>
 <p>Before opening Field Maps, open SW Maps. Shown above, click on the receiver icon to Connect to the receiver. </p>
 <figure>
-<p><img alt="Scanning bluetooth devices" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Connect%20SW%20Maps%20Bluetooth%20Scan.png" /></p>
+<p><img alt="Scanning bluetooth devices" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Connect%20SW%20Maps%20Bluetooth%20Scan.png" width="265" /></p>
 </figure>
 <p>Do a scan. Connect to the SparkPNT device. If multiple SparkPNT devices are detected, look at the device ID printed on the outside of the device. The last 6 characters of the device ID will be broadcast as part of the device name.</p>
 <figure>
-<p><img alt="Open NTRIP Client settings" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Client.png" /></p>
+<p><img alt="Open NTRIP Client settings" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Client.png" width="254" /></p>
 </figure>
 <p>Once connected, close the device settings and from the main window (shown above) click on the cloud icon to open the NTRIP Client settings.</p>
 <figure>
-<p><img alt="Enter credentials" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Credentials.png" /></p>
+<p><img alt="Enter credentials" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Credentials.png" width="289" /></p>
 </figure>
 <p>Enter the credentials for the NTRIP Caster. Any correction service is compatible. See <a href="../correction_sources/">Correction Sources</a> for a list of available providers.</p>
 <figure>
-<p><img alt="Data flowing through NTRIP Client" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Data%20Rate.png" /></p>
+<p><img alt="Data flowing through NTRIP Client" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20NTRIP%20Data%20Rate.png" width="266" /></p>
 </figure>
 <p>Once the credentials are entered, click on 'Connect'. Confirm the data rate is more than 0 bytes per second, then close the settings to return to the main window.</p>
 <figure>
-<p><img alt="RTK Fix in SW Maps" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20RTK%20Fix.png" /></p>
+<p><img alt="RTK Fix in SW Maps" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20SW%20Maps%20RTK%20Fix.png" width="257" /></p>
 </figure>
 <p>Above, we see the device has achieved an RTK Fix with 7mm horizontal accuracy.</p>
 <figure>
-<p><img alt="Two devices shown in Bluetooth listing" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Dual%20Bluetooth.png" /></p>
+<p><img alt="Two devices shown in Bluetooth listing" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Dual%20Bluetooth.png" width="273" /></p>
 </figure>
 <p>Open Bluetooth settings and connect to the second SparkPNT device. The first listing represents the connection to SW Maps over BLE. The second listing is for connecting over Bluetooth Classic (completed over MFi).</p>
 <figure>
-<p><img alt="Opening the profile" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Main.png" /></p>
+<p><img alt="Opening the profile" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Main.png" width="264" /></p>
 </figure>
 <p>Open Field Maps. Click on the Profile icon.</p>
 <figure>
@@ -3036,28 +3036,25 @@ Compatibility Icons
 </figure>
 <p>Above, select the SparkFun Electronics provider type.</p>
 <figure>
-<p><img alt="Entering antenna height" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Antenna%20Height.png" /></p>
+<p><img alt="Entering antenna height" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Antenna%20Height.png" width="260" /></p>
 </figure>
 <p>On this step, take your time entering the antenna height information. This value, in meters, is the combined value of the <strong>pole length</strong> that will be used (1.8m is common) plus the <strong>antenna phase center</strong> (APC) of the RTK device. Above, an RTK Torch is shown: 1.8m pole + 129mm APC = 1.929m. If your antenna height is entered incorrectly, the vertical component of your location recordings will be inaccurate. Click Done once complete.</p>
 <figure>
-<p><img alt="Select SparkFun as the provider" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Select%20Provider.png" /></p>
+<p><img alt="Select SparkFun as the provider" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Select%20Provider.png" width="263" /></p>
 </figure>
 <p>Select the SparkFun provider.</p>
 <figure>
-<p><img alt="Field Maps showing RTK Fix" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Location%20Bubble.png" /></p>
+<p><img alt="Field Maps showing RTK Fix" src="../img/FieldMaps/SparkFun%20RTK%20iOS%20Field%20Maps%20-%20Location%20Bubble.png" width="257" /></p>
 </figure>
 <p>Return to the home screen and open 'World Imagery'. Confirm the device is reporting ~1 to 2cm GPS accuracy. You can now commence with work.</p>
 <h2 id="arcgis-quickcapture">ArcGIS QuickCapture<a class="headerlink" href="#arcgis-quickcapture" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="ArcGIS QuickCapture splash screen" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Main%20Window.png" /></p>
+<p><img alt="ArcGIS QuickCapture splash screen" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Main%20Window.png" width="229" /></p>
 <figcaption></figcaption>
 </figure>
 <p><a href="https://apps.apple.com/us/app/arcgis-quickcapture/id1451433781" target="_blank" rel="noopener">ArcGIS QuickCapture</a> is a popular offering from Esri that works well with SparkFun RTK products.</p>
 <p>ArcGIS QuickCapture connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running QuickCapture. Generally, this is an iPhone or iPad operating as a hotspot.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
-</div>
+<p>The iOS hotspot defaults to 5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
 <figure>
 <p><img alt="WiFi network setup via Web Config" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20WiFi%20Hotspot%20Web%20Config.png" /></p>
 <figcaption></figcaption>
@@ -3078,12 +3075,12 @@ Compatibility Icons
 </figure>
 <p>Once the RTK device connects to the WiFi hotspot, its IP address can be found in the <a href="../menu_system/">System Menu</a>. This is the number that needs to be entered into QuickCapture. You can now proceed to the QuickCapture app to set up the software connection.</p>
 <figure>
-<p><img alt="Main screen" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Main%20Screen.png" /></p>
+<p><img alt="Main screen" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Main%20Screen.png" width="262" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the main screen, press the hamburger icon in the top left corner.</p>
 <figure>
-<p><img alt="Settings button" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Settings%20Menu.png" /></p>
+<p><img alt="Settings button" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Settings%20Menu.png" width="270" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Press the <strong>Settings</strong> button.</p>
@@ -3104,38 +3101,35 @@ Compatibility Icons
 </figure>
 <p>That provider should now be shown connected.</p>
 <figure>
-<p><img alt="Browse project button" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Main%20Add%20Project.png" /></p>
+<p><img alt="Browse project button" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Main%20Add%20Project.png" width="255" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the main screen, click on the plus in the lower left corner and then <strong>BROWSE PROJECTS</strong>.</p>
 <figure>
-<p><img alt="List of projects" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Add%20Project.png" /></p>
+<p><img alt="List of projects" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Add%20Project.png" width="283" /></p>
 <figcaption></figcaption>
 </figure>
 <p>For this example, add the BioBlitz project.</p>
 <figure>
-<p><img alt="GPS Accuracy and map in BioBlitz project" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz%20Project.png" /></p>
+<p><img alt="GPS Accuracy and map in BioBlitz project" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz%20Project.png" width="257" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Above, we can see the GPS accuracy is better than 1ft. Click on the map icon in the top right corner.</p>
 <figure>
-<p><img alt="QuickCapture map" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Map.png" /></p>
+<p><img alt="QuickCapture map" src="../img/QuickCapture/iOS/SparkFun%20RTK%20QuickCapture%20-%20Map.png" width="251" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the map view, we can see our location with very high accuracy. We can now begin gathering point information with millimeter accuracy.</p>
 <h2 id="arcgis-survey123">ArcGIS Survey123<a class="headerlink" href="#arcgis-survey123" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="ArcGIS Survey123 Home Screen" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Main%20Screen.png" /></p>
+<p><img alt="ArcGIS Survey123 Home Screen" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Main%20Screen.png" width="255" /></p>
 <figcaption>
 <p>ArcGIS Survey123 Home Screen</p>
 </figcaption>
 </figure>
 <p><a href="https://apps.apple.com/us/app/arcgis-survey123/id993015031" target="_blank" rel="noopener">ArcGIS Survey123</a> is a popular offering from Esri that works well with SparkFun RTK products.</p>
 <p>ArcGIS Survey123 connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running ArcGIS. Generally, this is an iPhone or iPad.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
-</div>
+<p>The iOS hotspot defaults to 5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
 <figure>
 <p><img alt="WiFi network setup via Web Config" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20WiFi%20Hotspot%20Web%20Config.png" /></p>
 <figcaption></figcaption>
@@ -3162,14 +3156,14 @@ Compatibility Icons
 </figure>
 <p>Once the RTK device connects to the WiFi hotspot, its IP address can be found in the <a href="../menu_system/">System Menu</a>. This is the number that needs to be entered into ArcGIS Survey123. You can now proceed to the ArcGIS Survey123 app to set up the software connection.</p>
 <figure>
-<p><img alt="ArcGIS Survey123 Home Screen" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Main%20Screen.png" /></p>
+<p><img alt="ArcGIS Survey123 Home Screen" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Main%20Screen.png" width="255" /></p>
 <figcaption>
 <p>ArcGIS Survey123 Home Screen</p>
 </figcaption>
 </figure>
 <p>From the home screen, click on the 'hamburger' icon in the upper right corner.</p>
 <figure>
-<p><img alt="ArcGIS Survey123 Settings Menu" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Settings.png" /></p>
+<p><img alt="ArcGIS Survey123 Settings Menu" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Settings.png" width="254" /></p>
 <figcaption>
 <p>ArcGIS Survey123 Settings Menu</p>
 </figcaption>
@@ -3211,14 +3205,14 @@ Compatibility Icons
 </figure>
 <p>You may enter various sensor-specific settings including antenna height, if desired. To view real-time sensor information, click on the satellite icon in the upper right corner.</p>
 <figure>
-<p><img alt="ArcGIS Survey123 Sensor Data" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Sensor%20Data.png" /></p>
+<p><img alt="ArcGIS Survey123 Sensor Data" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Sensor%20Data.png" width="253" /></p>
 <figcaption>
 <p>ArcGIS Survey123 Sensor Data</p>
 </figcaption>
 </figure>
 <p>The SparkFun RTK device's data should now be seen. Click on the <em>Map</em> icon to return to the mapping interface.</p>
 <figure>
-<p><img alt="ArcGIS Survey123 Map Interface" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Map%20Interface.png" /></p>
+<p><img alt="ArcGIS Survey123 Map Interface" src="../img/ArcGIS/SparkFun%20RTK%20-%20ArcGIS%20Map%20Interface.png" width="253" /></p>
 <figcaption>
 <p>ArcGIS Survey123 Map Interface</p>
 </figcaption>
@@ -3226,33 +3220,49 @@ Compatibility Icons
 <p>Returning to the map view, we can now begin gathering point information with millimeter accuracy.</p>
 <h2 id="diamond-maps">Diamond Maps<a class="headerlink" href="#diamond-maps" title="Permanent link"></a></h2>
 <p>Diamond Maps is <em>very</em> easy to use and setup for RTK work. Once the app is installed, open a project.</p>
-<p><img alt="Diamond Maps Home Screen" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Map.PNG" /></p>
+<figure>
+<p><img alt="Diamond Maps Home Screen" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Map.PNG" width="248" /></p>
+</figure>
 <p>Above, select the hamburger icon to open the menu.</p>
-<p><img alt="Select GPS Status Button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Menu.PNG" /></p>
+<figure>
+<p><img alt="Select GPS Status Button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Menu.PNG" width="248" /></p>
+</figure>
 <p>Press <em>GPS Status</em> to open the settings.</p>
-<p><img alt="Press the GPS Select Button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Select.PNG" /></p>
+<figure>
+<p><img alt="Press the GPS Select Button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Select.PNG" width="248" /></p>
+</figure>
 <p>Press <em>Select</em> to open the GPS selection menu.</p>
-<p><img alt="Scan for Bluetooth devices button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Scan%20Bluetooth.PNG" /></p>
+<figure>
+<p><img alt="Scan for Bluetooth devices button" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Scan%20Bluetooth.PNG" width="247" /></p>
+</figure>
 <p>Press the <em>Scan for Bluetooth Devices</em> button.</p>
-<p><img alt="Selecting a SparkPNT device" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Select%20Bluetooth.PNG" /></p>
+<figure>
+<p><img alt="Selecting a SparkPNT device" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Select%20Bluetooth.PNG" width="248" /></p>
+</figure>
 <p>Select the SparkPNT device to connect to.</p>
-<p><img alt="GPS output" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Connected.PNG" /></p>
+<figure>
+<p><img alt="GPS output" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20GPS%20Connected.PNG" width="248" /></p>
+</figure>
 <p>Above, we can see that we have satellites in view, with ~0.82ft accuracy. Click <em>Setup</em> for the NTRIP Client.</p>
-<p><img alt="NTRIP Client Credentials" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Setup%20NTRIP.PNG" /></p>
+<figure>
+<p><img alt="NTRIP Client Credentials" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Setup%20NTRIP.PNG" width="248" /></p>
+</figure>
 <p>Enter the NTRIP Client Credentials for your RTK network. Do you need access to corrections? See <a href="../correction_sources/">Correction Sources</a> for a list of available providers.</p>
 <p>Double check that *<em>Send GGA</em> is set correctly. Most services require GGA be sent every 10 to 30 seconds. Once the credentials are entered, press <em>Start</em>.</p>
-<p><img alt="RTK Fix in Diamond Maps" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Do%20Work%20with%20RTK.PNG" /></p>
+<figure>
+<p><img alt="RTK Fix in Diamond Maps" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20iOS%20-%20Do%20Work%20with%20RTK.PNG" width="248" /></p>
+</figure>
 <p>Return to the home screen and view the location. Note the accuracy is excellent at 0.03ft.</p>
 <h2 id="hotspot-settings">Hotspot Settings<a class="headerlink" href="#hotspot-settings" title="Permanent link"></a></h2>
-<p>Apple released an iOS update in mid 2024 that changed the default hotspot frequency to 5.5GHz. The RTK product line uses 2.4GHz for WiFi and will not be able to communicate at this frequency. This can be fix by opening <em>Settings</em> then <strong>Personal Hotspot</strong>.</p>
+<p>Apple released an iOS update in mid 2024 that changed the default hotspot frequency to 5GHz. The RTK product line uses 2.4GHz for WiFi and will not be able to communicate at this frequency. This can be fixed by opening <em>Settings</em> then <strong>Personal Hotspot</strong>.</p>
 <figure>
-<p><img alt="iOS Hotspot settings" src="../img/iOS/SparkFun%20RTK%20iOS%20-%20Hotspot%20Settings.png" /></p>
+<p><img alt="iOS Hotspot settings" src="../img/iOS/SparkFun%20RTK%20iOS%20-%20Hotspot%20Settings.png" width="257" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Be sure to enable <em>Maximize Compatibility</em>. This will force the hotspot to use 2.4GHz.</p>
 <h2 id="qfield">QField<a class="headerlink" href="#qfield" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="Opening page of QField" src="../img/QField/SparkFun%20RTK%20QField%20-%20Opening%20Page.png" /></p>
+<p><img alt="Opening page of QField" src="../img/QField/SparkFun%20RTK%20QField%20-%20Opening%20Page.png" width="242" /></p>
 <figcaption></figcaption>
 </figure>
 <p><a href="https://docs.qfield.org/get-started/" target="_blank" rel="noopener">QField</a> is a free iOS app that runs QGIS.</p>
@@ -3282,10 +3292,7 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>QField connects to the RTK device over TCP. In other words, the RTK device needs to be connected to the same WiFi network as the device running ArcGIS. Generally, this is an iPhone or iPad. In the above image, the device will attempt to connect to <em>iPhone</em> (a cell phone hotspot) when WiFi is needed.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The iOS hotspot defaults to 5.5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
-</div>
+<p>The iOS hotspot defaults to 5GHz. This must be changed to 2.4GHz. Please see <a href="./#hotspot-settings">Hotspot Settings</a>.</p>
 <figure>
 <p><img alt="TCP Server Enabled on port 9000" src="../img/QField/SparkFun%20RTK%20QField%20-%20TCP%20Server.png" /></p>
 <figcaption>
@@ -3301,14 +3308,14 @@ Compatibility Icons
 </figure>
 <p>Once the RTK device connects to the WiFi hotspot, its IP address can be found in the <a href="../menu_system/">System Menu</a>. This is the number that needs to be entered into QField. You can now proceed to the QField app to set up the software connection.</p>
 <figure>
-<p><img alt="QField Opening Screen" src="../img/QField/SparkFun%20RTK%20QField%20-%20Opening%20Page.png" /></p>
+<p><img alt="QField Opening Screen" src="../img/QField/SparkFun%20RTK%20QField%20-%20Opening%20Page.png" width="242" /></p>
 <figcaption>
 <p>QField Opening Screen</p>
 </figcaption>
 </figure>
 <p>Click on <em>QFieldCloud projects</em> to open your project that was previously created on the <a href="https://app.qfield.cloud/" target="_blank" rel="noopener">QField Cloud</a> or skip this step by using one of the default projects (<em>Bee Farming</em>, <em>Wastewater</em>, etc).</p>
 <figure>
-<p><img alt="QField Main Map" src="../img/QField/SparkFun%20RTK%20QField%20-%20Main%20Map.png" /></p>
+<p><img alt="QField Main Map" src="../img/QField/SparkFun%20RTK%20QField%20-%20Main%20Map.png" width="214" /></p>
 <figcaption>
 <p>QField Main Map</p>
 </figcaption>
@@ -3349,7 +3356,7 @@ Compatibility Icons
 </figure>
 <p>Above, we see the port is successfully connected. Exit out of all menus.</p>
 <figure>
-<p><img alt="QField Connected via TCP with RTK Fix" src="../img/QField/SparkFun%20RTK%20QField%20-%20Connected%20with%20RTK%20Fix.png" /></p>
+<p><img alt="QField Connected via TCP with RTK Fix" src="../img/QField/SparkFun%20RTK%20QField%20-%20Connected%20with%20RTK%20Fix.png" width="302" /></p>
 <figcaption>
 <p>QField Connected via TCP with RTK Fix</p>
 </figcaption>
@@ -3361,7 +3368,7 @@ Compatibility Icons
 <p>Make sure Bluetooth is enabled on your iOS device Settings.</p>
 <p>The RTK device will not appear in the <em>OTHER DEVICES</em> list. That is OK.</p>
 <figure>
-<p><img alt="iOS Settings Bluetooth" src="../img/iOS/Screenshot1.PNG" /></p>
+<p><img alt="iOS Settings Bluetooth" src="../img/iOS/Screenshot1.PNG" width="247" /></p>
 <figcaption>
 <p>iOS Settings Bluetooth</p>
 </figcaption>
@@ -3370,42 +3377,42 @@ Compatibility Icons
 <p>Open or continue a Project if desired.</p>
 <p>SWMaps will show your approximate location based on your iOS device's location.</p>
 <figure>
-<p><img alt="iOS SWMaps Initial Location" src="../img/iOS/Screenshot2.PNG" /></p>
+<p><img alt="iOS SWMaps Initial Location" src="../img/iOS/Screenshot2.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Initial Location</p>
 </figcaption>
 </figure>
 <p>Press the 'SWMaps' icon at the top left of the screen to open the menu.</p>
 <figure>
-<p><img alt="iOS SWMaps Menu" src="../img/iOS/Screenshot3.PNG" /></p>
+<p><img alt="iOS SWMaps Menu" src="../img/iOS/Screenshot3.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Menu</p>
 </figcaption>
 </figure>
 <p>Select Bluetooth GNSS.</p>
 <figure>
-<p><img alt="iOS SWMaps Bluetooth Connection" src="../img/iOS/Screenshot4.PNG" /></p>
+<p><img alt="iOS SWMaps Bluetooth Connection" src="../img/iOS/Screenshot4.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Bluetooth Connection</p>
 </figcaption>
 </figure>
 <p>Set the <strong>Instrument Model</strong> to <strong>Generic NMEA (Bluetooth LE)</strong>.</p>
 <figure>
-<p><img alt="iOS SWMaps Instrument Model" src="../img/iOS/Screenshot5.PNG" /></p>
+<p><img alt="iOS SWMaps Instrument Model" src="../img/iOS/Screenshot5.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Instrument Model</p>
 </figcaption>
 </figure>
 <p>Press 'Scan' and your RTK device should appear.</p>
 <figure>
-<p><img alt="iOS SWMaps Bluetooth Scan" src="../img/iOS/Screenshot6.PNG" /></p>
+<p><img alt="iOS SWMaps Bluetooth Scan" src="../img/iOS/Screenshot6.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Bluetooth Scan</p>
 </figcaption>
 </figure>
 <p>Select (tick) the RTK device and press 'Connect'.</p>
 <figure>
-<p><img alt="iOS SWMaps Bluetooth Connected" src="../img/iOS/Screenshot7.PNG" /></p>
+<p><img alt="iOS SWMaps Bluetooth Connected" src="../img/iOS/Screenshot7.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps Bluetooth Connected</p>
 </figcaption>
@@ -3415,7 +3422,7 @@ Compatibility Icons
 <p>Re-open the menu and select 'NTRIP Client'.</p>
 <p>Enter the details for your NTRIP Caster - as shown in the <a href="#sw-maps">SWMaps section above</a>.</p>
 <figure>
-<p><img alt="iOS SWMaps NTRIP Client" src="../img/iOS/Screenshot8.PNG" /></p>
+<p><img alt="iOS SWMaps NTRIP Client" src="../img/iOS/Screenshot8.PNG" width="247" /></p>
 <figcaption>
 <p>iOS SWMaps NTRIP Client</p>
 </figcaption>
@@ -3423,7 +3430,7 @@ Compatibility Icons
 <p>Click 'Connect'</p>
 <p>At this point, you should see a Bluetooth Pairing Request. Select 'Pair' to pair your RTK with your iOS device.</p>
 <figure>
-<p><img alt="iOS Bluetooth Pairing" src="../img/iOS/Screenshot9.PNG" /></p>
+<p><img alt="iOS Bluetooth Pairing" src="../img/iOS/Screenshot9.PNG" width="247" /></p>
 <figcaption>
 <p>iOS Bluetooth Pairing</p>
 </figcaption>
@@ -3431,27 +3438,27 @@ Compatibility Icons
 <p>SWMaps will now receive NTRIP correction data from the caster and push it to your RTK over Bluetooth BLE.</p>
 <p>From the SWMaps menu, open 'GNSS Status' to see your position, fix type and accuracy.</p>
 <figure>
-<p><img alt="iOS SWMaps GNSS Status" src="../img/iOS/Screenshot10.PNG" /></p>
+<p><img alt="iOS SWMaps GNSS Status" src="../img/iOS/Screenshot10.PNG" width="247" /></p>
 <figcaption></figcaption>
 </figure>
 <p><em>iOS SWMaps GNSS Status</em></p>
 <p>If you return to the iOS Bluetooth Settings, you will see that your iOS and RTK devices are now paired.</p>
 <figure>
-<p><img alt="iOS Settings Bluetooth Paired" src="../img/iOS/Screenshot11.PNG" /></p>
+<p><img alt="iOS Settings Bluetooth Paired" src="../img/iOS/Screenshot11.PNG" width="247" /></p>
 <figcaption>
 <p>iOS Settings Bluetooth - Paired</p>
 </figcaption>
 </figure>
 <h2 id="other-gis-packages">Other GIS Packages<a class="headerlink" href="#other-gis-packages" title="Permanent link"></a></h2>
-<p>Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please open an issue on the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues" target="_blank" rel="noopener">RTK Firmware repo</a> and we'll add it.</p>
+<p>Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please post on the <a href="https://community.sparkfun.com/c/global-positioning-system-gps/enclosed-products/118" target="_blank" rel="noopener">SparkFun Community forum</a> or open an issue on the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues" target="_blank" rel="noopener">RTK Firmware repo</a> and we'll add it.</p>
 <h2 id="whats-an-ntrip-caster">What's an NTRIP Caster?<a class="headerlink" href="#whats-an-ntrip-caster" title="Permanent link"></a></h2>
-<p>In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease the accuracy of GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.</p>
+<p>In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.</p>
 <h2 id="where-do-i-get-rtk-corrections">Where do I get RTK Corrections?<a class="headerlink" href="#where-do-i-get-rtk-corrections" title="Permanent link"></a></h2>
 <p>Be sure to see <a href="../correction_sources/">Correction Sources</a>.</p>
 <p>Don't have access to an NTRIP Caster or other RTCM correction source? There are a few options.</p>
 <p>You can use a 2nd RTK product operating in Base mode to provide the correction data. Check out <a href="../permanent_base/">Creating a Permanent Base</a>.</p>
-<p>If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a>.</p>
-<p>There are services available as well. See <a href="../correction_sources/#commercial-reference-networks">Correction Sources</a> for a list of providers. <a href="https://www.swiftnav.com/skylark" target="_blank" rel="noopener">Syklark</a> provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. <a href="https://app.pointonenav.com/trial?utm_source=sparkfun" target="_blank" rel="noopener">Point One</a> also offers RTK NTRIP service with a free 14 day trial and easy to use front end.</p>
+<p>If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a>. To serve corrections from a remote site, see <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-remote-gnss-cors/all" target="_blank" rel="noopener">How to Build a Remote GNSS CORS</a>.</p>
+<p>There are services available as well. See <a href="../correction_sources/#commercial-reference-networks">Correction Sources</a> for a list of providers. A <a href="https://www.sparkpnt.com/products/pointperfect" target="_blank" rel="noopener">PointPerfect Flex subscription</a> ($20/month) emails you NTRIP credentials that can be entered into any of the apps on this page, and <a href="https://app.pointonenav.com/trial?utm_source=sparkfun" target="_blank" rel="noopener">Point One</a> offers RTK NTRIP service with a free 14 day trial.</p>
 
 
 
@@ -3474,7 +3481,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:56:22 UTC"><span class="timeago" datetime="2026-12-22T21:56:22+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:56:22 UTC">2026-12-22</span>
   </span>
 
     

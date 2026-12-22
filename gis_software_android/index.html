@@ -3117,12 +3117,12 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<p>While we recommend <a href="#sw-maps">SW Maps for Android</a>, there are a variety of 3rd party apps available for GIS and surveying for <a href="./">Android</a>, <a href="../gis_software_ios/">iOS</a>, and <a href="../gis_software_windows/">Windows</a>. We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice.</p>
+<p>While we recommend <a href="#sw-maps">SW Maps for Android</a>, there are a variety of 3rd party apps available for GIS and surveying for <a href="./">Android</a>, <a href="../gis_software_ios/">iOS</a>, and <a href="../gis_software_windows/">Windows</a>. We will cover a few examples below that should give you an idea of how to get the incoming NMEA data into the software of your choice. The screenshots were taken with several RTK products, so the device names in them vary; your device appears under the name described in <a href="../connecting_bluetooth/#bluetooth-name">Bluetooth Name</a>.</p>
 <h2 id="arcgis-field-maps">ArcGIS Field Maps<a class="headerlink" href="#arcgis-field-maps" title="Permanent link"></a></h2>
 <p><a href="https://play.google.com/store/apps/details?id=com.esri.fieldmaps&amp;hl=en_US" target="_blank" rel="noopener">ArcGIS Field Maps</a> by Esri is a popular GIS app. Unfortunately it does not have a built in NTRIP Client to allow high precision corrections down to the RTK device. To enable high-precision, a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> and an intermediary app such as <a href="#gnss-master">GNSS Master</a> or <a href="#lefebure">Lefebure</a> is needed.</p>
 <p>Once a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> provider is setup, open Field Maps.</p>
 <figure>
-<p><img alt="Field Maps main menu" src="../img/FieldMaps/SparkFun%20RTK%20Field%20Maps%20-%20Main.png" /></p>
+<p><img alt="Field Maps main menu" src="../img/FieldMaps/SparkFun%20RTK%20Field%20Maps%20-%20Main.png" width="241" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select <strong>World Imagery</strong>.</p>
@@ -3137,28 +3137,28 @@ Compatibility Icons
 <p><a href="https://play.google.com/store/apps/details?id=com.esri.arcgisquickcapture&amp;hl=en_US" target="_blank" rel="noopener">ArcGIS QuickCapture</a> by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> and an intermediary app such as <a href="#gnss-master">GNSS Master</a> or <a href="#lefebure">Lefebure</a> is needed.</p>
 <p>Once a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> provider is setup, open QuickCapture.</p>
 <figure>
-<p><img alt="QuickCapture Main Window" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Main%20Window.png" /></p>
+<p><img alt="QuickCapture Main Window" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Main%20Window.png" width="229" /></p>
 <figcaption></figcaption>
 </figure>
 <p>For the purposes of this demonstration, click <em>Continue without signing in</em>.</p>
 <figure>
-<p><img alt="Add project button" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Workspace.png" /></p>
+<p><img alt="Add project button" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Workspace.png" width="227" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select the <strong>+</strong> then <strong>Browse Projects</strong>.</p>
 <figure>
-<p><img alt="Select BioBlitz" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Select%20Project.png" /></p>
+<p><img alt="Select BioBlitz" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20Select%20Project.png" width="232" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select a project.</p>
 <figure>
-<p><img alt="BioBlitz options" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz.png" /></p>
+<p><img alt="BioBlitz options" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the BioBlitz project screen we can see we have a GPS accuracy of less than 1 ft. The RTK device has RTK fix and is providing extremely accurate (better than 20mm or 1") positional data.</p>
 <p>Click the map icon in the upper right.</p>
 <figure>
-<p><img alt="BioBlitz Map" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz%20Map.png" /></p>
+<p><img alt="BioBlitz Map" src="../img/QuickCapture/SparkFun%20RTK%20QuickCapture%20-%20BioBlitz%20Map.png" width="228" /></p>
 <figcaption></figcaption>
 </figure>
 <p>The location of the receiver is shown on a map. With <a href="#gnss-master">GNSS Master</a> or <a href="#lefebure">Lefebure</a> providing the mock location to the phone, QuickCapture will have a very precise GNSS location and data collection can begin.</p>
@@ -3166,22 +3166,22 @@ Compatibility Icons
 <p><a href="https://play.google.com/store/apps/details?id=com.esri.survey123&amp;hl=en_US" target="_blank" rel="noopener">ArcGIS Survey123</a> by Esri is a popular GIS app. Unfortunately it does not allow Bluetooth connections to 3rd party RTK devices. To enable a connection to a SparkFun RTK device, a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> and an intermediary app such as <a href="#gnss-master">GNSS Master</a> or <a href="#lefebure">Lefebure</a> is needed.</p>
 <p>Once a <a href="../connecting_bluetooth/#enable-mock-location">mock location</a> provider is setup, open Survey123.</p>
 <figure>
-<p><img alt="Survey123 Splash" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Splash.png" /></p>
+<p><img alt="Survey123 Splash" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Splash.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>For the purposes of this demonstration, click <em>Continue without signing in</em>.</p>
 <figure>
-<p><img alt="Main window" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Main.png" /></p>
+<p><img alt="Main window" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Main.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select the satellite icon in the upper right corner.</p>
 <figure>
-<p><img alt="Location status showing RTK Fix" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Location%20Status.png" /></p>
+<p><img alt="Location status showing RTK Fix" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Location%20Status.png" width="228" /></p>
 <figcaption></figcaption>
 </figure>
 <p>If the mock location provider app is running, you should see the Lat/Lon/Alt from the RTK device. In the above image, RTK Fix is achieved with 0.033ft (10mm) accuracy. Click on the map icon.</p>
 <figure>
-<p><img alt="Survey123 Map" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Map.png" /></p>
+<p><img alt="Survey123 Map" src="../img/Survey123/SparkFun%20RTK%20Survey123%20-%20Map.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>The location of the receiver is shown on a map. With <a href="#gnss-master">GNSS Master</a> or <a href="#lefebure">Lefebure</a> providing the mock location to the phone, Survey123 will have a very precise GNSS location and data collection can begin.</p>
@@ -3194,29 +3194,29 @@ Compatibility Icons
 </figure>
 <p>From the Home Screen, click on the 'hamburger' settings button in the top left corner.</p>
 <figure>
-<p><img alt="Settings Menu" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20Settings%20Menu.png" /></p>
+<p><img alt="Settings Menu" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20Settings%20Menu.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select <strong>GPS Status</strong>.</p>
 <figure>
-<p><img alt="Click GPS Source" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20GNSS%20Source.png" /></p>
+<p><img alt="Click GPS Source" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20GNSS%20Source.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click on the <strong>Select a GPS Source</strong> box and select the RTK device that was previously paired with.</p>
 <figure>
-<p><img alt="GPS details" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20GNSS%20Source%20Selected.png" /></p>
+<p><img alt="GPS details" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20GNSS%20Source%20Selected.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Once a receiver is selected, its status will be shown in the GPS Setup window. Additionally, an NTRIP Client is available for corrections.</p>
 <p><strong>NTRIP Client</strong></p>
 <p>If you’re using a serial radio to connect a Base to a Rover for your correction data.</p>
 <figure>
-<p><img alt="NTRIP Settings" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20NTRIP%20Settings.png" /></p>
+<p><img alt="NTRIP Settings" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20NTRIP%20Settings.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From this window, an NTRIP Client can be configured. Enter your NTRIP Caster information then click on <strong>START</strong>. Click <em>Close</em> to exit out to the main window.</p>
 <figure>
-<p><img alt="RTK Fix at SparkFun" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20RTK%20Fix.png" /></p>
+<p><img alt="RTK Fix at SparkFun" src="../img/DiamondMaps/SparkFun%20RTK%20Diamond%20Maps%20-%20RTK%20Fix.png" width="229" /></p>
 <figcaption>
 <p>0.03ft accuracy shown in green</p>
 </figcaption>
@@ -3226,82 +3226,78 @@ Compatibility Icons
 <p><a href="https://www.microsurvey.com/products/fieldgenius-for-android/" target="_blank" rel="noopener">Field Genius for Android</a> is another good solution, albeit a lot more expensive than free.</p>
 <p>Be sure your device is <a href="../connecting_bluetooth/#android">paired over Bluetooth</a>.</p>
 <figure>
-<p><img alt="Main Menu" src="../img/FieldGenius/Field%20Genius%202.png" /></p>
+<p><img alt="Main Menu" src="../img/FieldGenius/Field%20Genius%202.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the Main Menu open <code>Select Instrument</code>.</p>
 <figure>
-<p><img alt="Add Profile" src="../img/FieldGenius/Field%20Genius%203.png" /></p>
+<p><img alt="Add Profile" src="../img/FieldGenius/Field%20Genius%203.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click the 'Add Profile' button.</p>
 <figure>
-<p><img alt="New Instrument Profile" src="../img/FieldGenius/Field%20Genius%204.png" /></p>
+<p><img alt="New Instrument Profile" src="../img/FieldGenius/Field%20Genius%204.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click <code>GNSS Rover</code> and select <em>NMEA</em> as the Make. Set your Profile Name to something memorable like 'SparkFun RTK' then click the 'Create' button.</p>
 <figure>
-<p><img alt="Set up communication" src="../img/FieldGenius/Field%20Genius%205.png" /></p>
+<p><img alt="Set up communication" src="../img/FieldGenius/Field%20Genius%205.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click on 'SET UP COMMUNICATION'.</p>
 <figure>
-<p><img alt="Bluetooth Search Button" src="../img/FieldGenius/Field%20Genius%207.png" /></p>
+<p><img alt="Bluetooth Search Button" src="../img/FieldGenius/Field%20Genius%207.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the Bluetooth communication page, click the 'Search' button.</p>
 <figure>
-<p><img alt="List of paired Bluetooth devices" src="../img/FieldGenius/Field%20Genius%206.png" /></p>
+<p><img alt="List of paired Bluetooth devices" src="../img/FieldGenius/Field%20Genius%206.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>You will be shown a list of paired devices. Select the RTK device you'd like to connect to then click 'Connect'. The RTK device will connect and the MAC address shown on the RTK device OLED will change to the Bluetooth icon indicating a link is open.</p>
 <p><strong>NTRIP Client</strong></p>
 <p>If you’re using a serial radio to connect a Base to a Rover for your correction data.</p>
 <figure>
-<p><img alt="Set up corrections" src="../img/FieldGenius/Field%20Genius%208.png" /></p>
+<p><img alt="Set up corrections" src="../img/FieldGenius/Field%20Genius%208.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>We need to send RTCM correction data from the phone back to the RTK device so that it can improve its fix accuracy. Your phone can be the radio link! Click on 'SET UP CORRECTIONS'.</p>
 <figure>
-<p><img alt="RTK via Internet" src="../img/FieldGenius/Field%20Genius%209.png" /></p>
+<p><img alt="RTK via Internet" src="../img/FieldGenius/Field%20Genius%209.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click on 'RTK via Internet' then 'SET UP INTERNET', then 'Done'.</p>
 <figure>
-<p><img alt="Set up NTRIP data source" src="../img/FieldGenius/Field%20Genius%2010.png" /></p>
+<p><img alt="Set up NTRIP data source" src="../img/FieldGenius/Field%20Genius%2010.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click on 'SET UP DATA SOURCE'.</p>
 <figure>
-<p><img alt="Adding a new source" src="../img/FieldGenius/Field%20Genius%2011.png" /></p>
+<p><img alt="Adding a new source" src="../img/FieldGenius/Field%20Genius%2011.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click 'Add New Source'.</p>
 <figure>
-<p><img alt="NTRIP Credential Entry" src="../img/FieldGenius/Field%20Genius%2012.png" /></p>
+<p><img alt="NTRIP Credential Entry" src="../img/FieldGenius/Field%20Genius%2012.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Enter your NTRIP Caster credentials and click 'DONE'.</p>
-<p>What's an NTRIP Caster? In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease the accuracy of GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.</p>
-<p>Don't have access to an NTRIP Caster? You can use a 2nd RTK product operating in Base mode to provide the correction data. Checkout <a href="../permanent_base/">Creating a Permanent Base</a>. If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to</a> Build a DIY GNSS Reference Station](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station). If you'd just like a service, <a href="https://www.swiftnav.com/skylark" target="_blank" rel="noopener">Syklark</a> provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. Remember, you can always use a 2nd RTK device in <em>Base</em> mode to provide RTCM correction data but it will be less accurate than a fixed position caster.</p>
+<p>New to NTRIP? See <a href="#whats-an-ntrip-caster">What's an NTRIP Caster?</a> and <a href="#where-do-i-get-rtk-corrections">Where do I get RTK Corrections?</a> at the end of this page.</p>
 <figure>
-<p><img alt="Selecting data source" src="../img/FieldGenius/Field%20Genius%2011.png" /></p>
+<p><img alt="Selecting data source" src="../img/FieldGenius/Field%20Genius%2011.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click 'My NTRIP1' then 'Done' and 'Connect'.</p>
 <p>You will then be presented with a list of Mount Points. Select the mount point you'd like to use then click 'Select' then 'Confirm'.</p>
 <p>Select 'Done' then from the main menu select 'Survey' to begin using the device.</p>
 <figure>
-<p><img alt="Surveying Screen" src="../img/FieldGenius/Field%20Genius%201.png" /></p>
+<p><img alt="Surveying Screen" src="../img/FieldGenius/Field%20Genius%201.png" width="203" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Now you can begin using the SparkFun RTK device with Field Genius.</p>
 <h2 id="gnss-master">GNSS Master<a class="headerlink" href="#gnss-master" title="Permanent link"></a></h2>
 <p><a href="https://play.google.com/store/apps/details?id=com.gnssmaster&amp;hl=en_US" target="_blank" rel="noopener">GNSS Master</a> is a great utility when a given GIS app does not have an NTRIP Client or a way to connect over Bluetooth. GNSS Master connects to a RTK device over Bluetooth (or Bluetooth BLE) as well as any correction source (NTRIP, PointPerfect, even USB Serial), and then acts as the phone's location using <a href="../connecting_bluetooth/#enable-mock-location">Mock Location</a>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Most GIS apps will not need GNSS Master or Mock Location enabled and this section can be skipped.</p>
-</div>
 <p>Read how to <a href="../connecting_bluetooth/#enable-mock-location">Enable Mock Location</a>.</p>
 <figure>
 <p><img alt="GNSS Master main menu" src="../img/GNSSMaster/SparkFun%20RTK%20GNSS%20Master%20-%20Main.png" /></p>
@@ -3324,7 +3320,7 @@ Compatibility Icons
 </figure>
 <p>This is one of the powerful features of GNSS Master - multiple connections can be entered. This is helpful if you regularly switch between locations or NTRIP Casters and your GIS software only allows entry of a single NTRIP source. GNSS Master supports corrections from NTRIP Casters but also PointPerfect and a direct serial connection to a GNSS receiver. This can be really helpful in advanced setups.</p>
 <figure>
-<p><img alt="NTRIP Client information" src="../img/GNSSMaster/SparkFun%20RTK%20GNSS%20Master%20-%20NTRIP%20Client%20Input.png" /></p>
+<p><img alt="NTRIP Client information" src="../img/GNSSMaster/SparkFun%20RTK%20GNSS%20Master%20-%20NTRIP%20Client%20Input.png" width="252" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Enter your NTRIP Client information then click <strong>SAVE</strong>.</p>
@@ -3334,21 +3330,18 @@ Compatibility Icons
 </figure>
 <p>Once connected the <em>Data Rate</em> should increase above 0 bytes per second. Return to the home screen by hitting the back button.</p>
 <figure>
-<p><img alt="Enable Mock Location" src="../img/GNSSMaster/SparkFun%20RTK%20GNSS%20Master%20-%20Mock%20Location.png" /></p>
+<p><img alt="Enable Mock Location" src="../img/GNSSMaster/SparkFun%20RTK%20GNSS%20Master%20-%20Mock%20Location.png" width="293" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Enable mock location. If GNSS Master throws an error, re-enable GNSS Master as your <a href="../connecting_bluetooth/#enable-mock-location">Mock Location provider</a> in Developer Options.</p>
 <p>Once enabled, any GIS app that selects 'Internal' or 'Phone Location' as its source will instead be fed the high precision NMEA being generated by the RTK device connected over Bluetooth.</p>
 <h2 id="lefebure">Lefebure<a class="headerlink" href="#lefebure" title="Permanent link"></a></h2>
 <p><a href="https://play.google.com/store/apps/details?id=com.lefebure.ntripclient&amp;hl=en_US" target="_blank" rel="noopener">Lefebure NTRIP Client</a> is the <em>original</em> app for getting correction from an NTRIP caster and down over Bluetooth. It's an oldie but a goodie.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Most GIS apps will not need Lefebure or Mock Location enabled and this section can be skipped.</p>
-</div>
 <p>The problem is that if Lefebure is connected to the RTK device providing RTCM corrections over Bluetooth, then other GIS applications cannot use the same Bluetooth connection at the same time. That's where mock locations save the day. Lefebure can be setup to take over or 'mock' the GPS location being reported by the phone. Nearly all GIS apps can use the phone's GPS location. So if the phone's location is magically super precise, then Lefebure can be the NTRIP Client and data provide, and your GIS app is none the wiser, and uses the phone's location.</p>
 <p>Read how to <a href="../connecting_bluetooth/#enable-mock-location">Enable Mock Location</a>.</p>
 <figure>
-<p><img alt="LEfebure settings" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20Main.png" /></p>
+<p><img alt="LEfebure settings" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20Main.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Once mock locations are enabled, click on the <em>Settings</em> gear in the top left corner.</p>
@@ -3358,7 +3351,7 @@ Compatibility Icons
 </figure>
 <p>If needed, an NTRIP Client can be setup to provide corrections over Bluetooth to the RTK device.</p>
 <figure>
-<p><img alt="NTRIP Client Settings" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20NTRIP%20Client%20Settings.png" /></p>
+<p><img alt="NTRIP Client Settings" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20NTRIP%20Client%20Settings.png" width="286" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Enter the Caster information and hit the back button.</p>
@@ -3368,7 +3361,7 @@ Compatibility Icons
 </figure>
 <p>Select <em>Receiver Settings</em>.</p>
 <figure>
-<p><img alt="Bluetooth and Mock location enable" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20Receiver%20Settings%20Bluetooth.png" /></p>
+<p><img alt="Bluetooth and Mock location enable" src="../img/Lefebure/SparkFun%20RTK%20Lefebure%20-%20Receiver%20Settings%20Bluetooth.png" width="253" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select the RTK device that has been paired over Bluetooth. Also enable Mock Locations. Hit the back button to return to the main screen.</p>
@@ -3397,14 +3390,14 @@ Compatibility Icons
 </figure>
 <p>Create an account and project on <a href="https://qfield.cloud/" target="_blank" rel="noopener">QFieldCloud</a>. This project will be synchronized and viewable on the QField app.</p>
 <figure>
-<p><img alt="Open Test Project" src="../img/QField/SparkFun%20RTK%20QField%20-%20Refresh%20Project.png" /></p>
+<p><img alt="Open Test Project" src="../img/QField/SparkFun%20RTK%20QField%20-%20Refresh%20Project.png" width="234" /></p>
 <figcaption>
 <p>Refresh Projects button</p>
 </figcaption>
 </figure>
 <p>Once the project is created, press the Refresh projects list button to update the list. Then select your project.</p>
 <figure>
-<p><img alt="Hamburger Menu" src="../img/QField/SparkFun%20RTK%20QField%20-%20Open%20Settings.png" /></p>
+<p><img alt="Hamburger Menu" src="../img/QField/SparkFun%20RTK%20QField%20-%20Open%20Settings.png" width="228" /></p>
 <figcaption>
 <p>'Hamburger' menu in upper right corner</p>
 </figcaption>
@@ -3425,7 +3418,7 @@ Compatibility Icons
 </figure>
 <p>From the submenu, select 'Settings'.</p>
 <figure>
-<p><img alt="Position Menu" src="../img/QField/SparkFun%20RTK%20QField%20-%20Select%20Positioning%20Devce.png" /></p>
+<p><img alt="Position Menu" src="../img/QField/SparkFun%20RTK%20QField%20-%20Select%20Positioning%20Devce.png" width="270" /></p>
 <figcaption>
 <p>Positioning Menu</p>
 </figcaption>
@@ -3435,69 +3428,69 @@ Compatibility Icons
 <h2 id="survey-master">Survey Master<a class="headerlink" href="#survey-master" title="Permanent link"></a></h2>
 <p><a href="https://www.comnavtech.com/companyfile/4/" target="_blank" rel="noopener">Survey Master</a> by ComNam / SinoGNSS is an Android-based option. The download location can vary so google 'Survey Master ComNav Download' if the link above fails. Download the zip file, send the APK file to a phone and install the program.</p>
 <figure>
-<p><img alt="Startup wizard" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2001.png" /></p>
+<p><img alt="Startup wizard" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2001.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>By default, a wizard will guide you through the setup. The Project step will ask you for the name of the project, the datum, etc.</p>
 <figure>
-<p><img alt="Connection Setup" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2027.png" /></p>
+<p><img alt="Connection Setup" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2027.png" width="227" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Next select your connection.</p>
 <figure>
-<p><img alt="Connection specifics" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2029.png" /></p>
+<p><img alt="Connection specifics" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2029.png" width="227" /></p>
 <figcaption></figcaption>
 </figure>
 <p>For the Device Model select 'NMEA Device'.</p>
 <figure>
-<p><img alt="TOP106 Antenna Parameters" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2002.png" /></p>
+<p><img alt="TOP106 Antenna Parameters" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2002.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>If you are just getting started, use one of the default antenna types. If you are attempting to get sub-centimeter accuracy, enter the parameters of your antenna and add it. Above are the NGS-certified parameters for the <a href="https://www.sparkfun.com/products/17751" target="_blank" rel="noopener">TOP106 antenna</a>.</p>
 <figure>
-<p><img alt="List of Bluetooth devices" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2003.png" /></p>
+<p><img alt="List of Bluetooth devices" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2003.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click the 'Target Device' option to get a list of available Bluetooth devices. Make sure your RTK product is on and you should see the device. See <a href="../connecting_bluetooth/#bluetooth-name">Bluetooth Name</a> for the name to look for.</p>
 <p>To finish, click 'Connect'. You should see the Bluetooth MAC address on your RTK product change to the Bluetooth icon indicating a connection is established.</p>
 <figure>
-<p><img alt="Rover Work Mode Configuration" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2004.png" /></p>
+<p><img alt="Rover Work Mode Configuration" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2004.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Next is configuring the 'Work mode' of the device. The step is where we set up our NTRIP correction source.</p>
 <figure>
-<p><img alt="Empty mode list" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2005.png" /></p>
+<p><img alt="Empty mode list" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2005.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click 'Add' to create a new work mode.</p>
 <figure>
-<p><img alt="NTRIP Client" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2009.png" /></p>
+<p><img alt="NTRIP Client" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2009.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Shown above, we configure the NTRIP Client. Survey Master calls this the 'SinoGNSS' Protocol. Click on the three bars to the right of 'Server' to enter a new NTRIP connection.</p>
 <figure>
-<p><img alt="List of Services" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2030.png" /></p>
+<p><img alt="List of Services" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2030.png" width="227" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Here you can add different NTRIP Caster providers. If you're using RTK2Go be sure to enter your contact email into the user name.</p>
 <figure>
-<p><img alt="Server and mount point selected" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2009.png" /></p>
+<p><img alt="Server and mount point selected" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2009.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Return to the 'Datalink type' window and select the Server you just entered. Re-enter the server address and port for your NTRIP Caster. Once complete, click on the down-pointing arrow. This will ping the Caster and obtain the mount point table. Select your mount point.</p>
 <figure>
-<p><img alt="Rover with work list in place" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2011.png" /></p>
+<p><img alt="Rover with work list in place" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2011.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Select the newly created work mode and press the 'Apply' button.</p>
 <figure>
-<p><img alt="Connecting to service" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2033.png" /></p>
+<p><img alt="Connecting to service" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2033.png" width="227" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Survey Master will attempt to connect to your specified RTK corrections source (NTRIP Caster). Upon success, you will be located on the Project menu.</p>
 <p>Survey Master expects many more NMEA sentences than most GIS software. We must enable some additional messages on the RTK device to correctly communicate with Survey Master.</p>
 <figure>
-<p><img alt="Configured NMEA messages" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2026%20.jpg" /></p>
+<p><img alt="Configured NMEA messages" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2026%20.jpg" width="357" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Note above: There are 9 enabled messages and GSV is set to '1'.</p>
@@ -3516,32 +3509,28 @@ Compatibility Icons
 </ul>
 <p>Once complete, press x until you exit the serial menus. Now we may return to Survey Master.</p>
 <figure>
-<p><img alt="Survey Master showing the location of RTK Express" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2025.png" /></p>
+<p><img alt="Survey Master showing the location of the RTK device" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2025.png" width="231" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Click on the 'Survey' menu and then 'Topo Survey'. Above we can see a device with RTK float, and 117mm horizontal positional accuracy.</p>
-<div class="admonition bug">
-<p class="admonition-title">Known Issue</p>
-<p>Survey Master parses the GxGSV sentence improperly and will only indicate GPS satellites even though the fix solution is using all satellites.</p>
-<p><figure markdown>
-<img alt="NMEA Sentences" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2015.png" />
-<figcaption markdown>
-</figcaption>
-</figure></p>
+<p>Known issue: Survey Master parses the GxGSV sentence improperly and will only indicate GPS satellites even though the fix solution is using all satellites.</p>
+<figure>
+<p><img alt="NMEA Sentences" src="../img/SurveyMaster/SparkFun%20RTK%20Survey%20Master%20-%2015.png" width="231" /></p>
+<figcaption></figcaption>
+</figure>
 <p>To verify the NMEA sentences are being delivered correctly, Survey Master has a built-in tool. Select the Device-&gt;Rover-&gt;More-&gt;'H-Terminal'.</p>
-</div>
 <h2 id="surpad">SurPad<a class="headerlink" href="#surpad" title="Permanent link"></a></h2>
 <p><a href="https://surpadapp.com/" target="_blank" rel="noopener">SurPad</a> is an Android app available as a free trial for 30-days. It's loaded as an APK (rather than through Google Play).</p>
 <p>Be sure your RTK device has been <a href="../connecting_bluetooth/#android">paired over Bluetooth</a> to your phone.</p>
 <figure>
-<p><img alt="SurPad Home Screen" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Home%20Screen.png" /></p>
+<p><img alt="SurPad Home Screen" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Home%20Screen.png" width="229" /></p>
 <figcaption>
 <p>SurPad Home Screen</p>
 </figcaption>
 </figure>
 <p>Create a project and get to the home screen. Shown above, click on the GNSS receiver icon.</p>
 <figure>
-<p><img alt="SurPad connecting over Bluetooth" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Communication.png" /></p>
+<p><img alt="SurPad connecting over Bluetooth" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Communication.png" width="229" /></p>
 <figcaption>
 <p>SurPad connecting over Bluetooth</p>
 </figcaption>
@@ -3550,7 +3539,7 @@ Compatibility Icons
 <p>Once connected to the device a <em>Debug</em> button will appear. This is one of the nice features of SurPad: Running debug will allow you to inspect the NMEA coming across the link.</p>
 <p>Once done, press the back arrow (top left corner) to return to the home screen.</p>
 <figure>
-<p><img alt="SurPad Point Survey map" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Point%20Survey.png" /></p>
+<p><img alt="SurPad Point Survey map" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Point%20Survey.png" width="227" /></p>
 <figcaption>
 <p>SurPad Point Survey map</p>
 </figcaption>
@@ -3558,14 +3547,14 @@ Compatibility Icons
 <p>Above: From the home screen press the <strong>Survey</strong> button at the bottom, then <strong>Point Survey</strong> to bring up the map.</p>
 <p>In the top left corner, press the green hamburger + cell phone icon. This will open the NTRIP settings.</p>
 <figure>
-<p><img alt="SurPad Data Link NTRIP Configuration" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Data%20Link.png" /></p>
+<p><img alt="SurPad Data Link NTRIP Configuration" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Data%20Link.png" width="229" /></p>
 <figcaption>
 <p>SurPad Data Link NTRIP Configuration</p>
 </figcaption>
 </figure>
 <p>Change the <strong>Connect Mode</strong> from <em>TCP Client</em> to <em>NTRIP</em>. If you are unable to edit or change the <strong>Connect Mode</strong> from TCP Client be sure the TCP Client is stopped by pressing the <em>Stop</em> button in the lower left corner (located in the same spot as the highlighted <em>Start</em>).</p>
 <figure>
-<p><img alt="SurPad NTRIP Connection" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Communication%20NTRIP%20Connected.png" /></p>
+<p><img alt="SurPad NTRIP Connection" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Communication%20NTRIP%20Connected.png" width="229" /></p>
 <figcaption>
 <p>SurPad NTRIP Connection</p>
 </figcaption>
@@ -3573,7 +3562,7 @@ Compatibility Icons
 <p>Enter the information for your NTRIP caster. In the above example, we are connected to the SparkFun base station on RTK2Go. For RTK2Go you will need to enter a valid email address for a user name but a password is not required.</p>
 <p>Click on <em>Start</em> and you should see the 'Receive data' progress bar (highlighted above) increase each second indicating a connection. Once complete, press 'Apply' to return to the map.</p>
 <figure>
-<p><img alt="SurPad with RTK Fix" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Map%20with%20RTK%20Fix.png" /></p>
+<p><img alt="SurPad with RTK Fix" src="../img/SurPad/SparkFun%20RTK%20-%20SurPad%20-%20Map%20with%20RTK%20Fix.png" width="229" /></p>
 <figcaption>
 <p>SurPad with RTK Fix</p>
 </figcaption>
@@ -3583,7 +3572,7 @@ Compatibility Icons
 <p>The best mobile app that we’ve found is the powerful, free, and easy-to-use <a href="https://play.google.com/store/apps/details?id=np.com.softwel.swmaps" target="_blank" rel="noopener">SW Maps</a> by Softwel. It is compatible with Android and iOS, either phone or tablet with Bluetooth. What makes SW Maps truly powerful is its built-in NTRIP client. This is a fancy way of saying that we’ll be showing you how to get RTCM correction data over the cellular network.</p>
 <p>Be sure your device is <a href="../connecting_bluetooth/#android">paired over Bluetooth</a>.</p>
 <figure>
-<p><img alt="List of BT Devices in SW Maps" src="../img/SWMaps/SparkFun%20RTK%20SWMaps%20Bluetooth%20Connect.png" /></p>
+<p><img alt="List of BT Devices in SW Maps" src="../img/SWMaps/SparkFun%20RTK%20SWMaps%20Bluetooth%20Connect.png" width="229" /></p>
 <figcaption>
 <p>List of available Bluetooth devices</p>
 </figcaption>
@@ -3591,7 +3580,7 @@ Compatibility Icons
 <p>From SW Map's main menu, select <em>Bluetooth GNSS</em>. This will display a list of available Bluetooth devices. Select the Rover or Base you just paired with. If you are taking height measurements (altitude) in addition to position (lat/long) be sure to enter the height of your antenna off the ground including any <a href="https://geodesy.noaa.gov/ANTCAL/FAQ.xhtml#faq4" target="_blank" rel="noopener">ARP offsets</a> of your antenna (this should be printed on the side).</p>
 <p>Click on 'CONNECT' to open a Bluetooth connection. Assuming this process takes a few seconds, you should immediately have a location fix.</p>
 <figure>
-<p><img alt="SW Maps with RTK Fix" src="../img/SWMaps/SparkFun%20RTK%20SWMaps%20GNSS%20Status.png" /></p>
+<p><img alt="SW Maps with RTK Fix" src="../img/SWMaps/SparkFun%20RTK%20SWMaps%20GNSS%20Status.png" width="228" /></p>
 <figcaption>
 <p>SW Maps with RTK Fix</p>
 </figcaption>
@@ -3601,13 +3590,13 @@ Compatibility Icons
 <p>If you’re using a serial radio to connect a Base to a Rover for your correction data.</p>
 <p>We need to send RTCM correction data from the phone back to the RTK device so that it can improve its fix accuracy. This is the amazing power of the SparkFun RTK products and SW Maps. Your phone can be the radio link! From the main SW Maps menu select NTRIP Client. Not there? Be sure the 'SparkFun RTK' instrument was automatically selected connecting. Disconnect and change the instrument to 'SparkFun RTK' to enable the NTRIP Connection option.</p>
 <figure>
-<p><img alt="SW Maps NTRIP Connection menu" src="../img/SWMaps/SparkFun_RTK_Surveyor_-_SW_Maps_NTRIP_Connection.jpg" /></p>
+<p><img alt="SW Maps NTRIP Connection menu" src="../img/SWMaps/SparkFun_RTK_Surveyor_-_SW_Maps_NTRIP_Connection.jpg" width="228" /></p>
 <figcaption>
 <p>NTRIP Connection - Not there? Be sure to select 'SparkFun RTK' was selected as the instrument</p>
 </figcaption>
 </figure>
 <figure>
-<p><img alt="SW Maps NTRIP client" src="../img/SWMaps/SW_Maps_-_NTRIP_Client.jpg" /></p>
+<p><img alt="SW Maps NTRIP client" src="../img/SWMaps/SW_Maps_-_NTRIP_Client.jpg" width="214" /></p>
 <figcaption>
 <p>Connecting to an NTRIP Caster</p>
 </figcaption>
@@ -3623,7 +3612,7 @@ Compatibility Icons
 </figure>
 <p>With a map open, select the gear icon on the bottom bar.</p>
 <figure>
-<p><img alt="Vespucci Preferences menu" src="../img/Vespucci/SparkFun%20RTK%20Vespucci%20-%20Preferences.png" /></p>
+<p><img alt="Vespucci Preferences menu" src="../img/Vespucci/SparkFun%20RTK%20Vespucci%20-%20Preferences.png" width="230" /></p>
 <figcaption></figcaption>
 </figure>
 <p>From the Preferences menu, scroll to the bottom and select 'Advanced Preferences'.</p>
@@ -3643,20 +3632,20 @@ Compatibility Icons
 </figure>
 <p>Select <strong>NMEA network source</strong>. Enter the IP address and TCP port of the RTK device. The IP address can be found by opening a serial terminal while connected to WiFi (it is reported every few seconds). The TCP port is entered into the <a href="../menu_wifi/">WiFi Config menu</a>.</p>
 <figure>
-<p><img alt="Vespucci showing location on map" src="../img/Vespucci/SparkFun%20RTK%20Vespucci%20-%20Point%20on%20Map.png" /></p>
+<p><img alt="Vespucci showing location on map" src="../img/Vespucci/SparkFun%20RTK%20Vespucci%20-%20Point%20on%20Map.png" width="248" /></p>
 <figcaption></figcaption>
 </figure>
 <p>Close all menus and you should see your location within Vespucci.</p>
 <h2 id="other-gis-packages">Other GIS Packages<a class="headerlink" href="#other-gis-packages" title="Permanent link"></a></h2>
-<p>Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please open an issue on the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues" target="_blank" rel="noopener">RTK Firmware repo</a> and we'll add it.</p>
+<p>Hopefully, these examples give you an idea of how to connect the RTK product line to most any GIS software. If there is other GIS software that you'd like to see configuration information about, please post on the <a href="https://community.sparkfun.com/c/global-positioning-system-gps/enclosed-products/118" target="_blank" rel="noopener">SparkFun Community forum</a> or open an issue on the <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues" target="_blank" rel="noopener">RTK Firmware repo</a> and we'll add it.</p>
 <h2 id="whats-an-ntrip-caster">What's an NTRIP Caster?<a class="headerlink" href="#whats-an-ntrip-caster" title="Permanent link"></a></h2>
-<p>In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease the accuracy of GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.</p>
+<p>In a nutshell, it's a server that is sending out correction data every second. There are thousands of sites around the globe that calculate the perturbations in the ionosphere and troposphere that decrease GNSS accuracy. Once the inaccuracies are known, correction values are encoded into data packets in the RTCM format. You, the user, don't need to know how to decode or deal with RTCM, you simply need to get RTCM from a source within 10km of your location into the RTK device. The NTRIP client logs into the server (also known as the NTRIP caster) and grabs that data, every second, and sends it over Bluetooth to the RTK device.</p>
 <h2 id="where-do-i-get-rtk-corrections">Where do I get RTK Corrections?<a class="headerlink" href="#where-do-i-get-rtk-corrections" title="Permanent link"></a></h2>
 <p>Be sure to see <a href="../correction_sources/">Correction Sources</a>.</p>
 <p>Don't have access to an NTRIP Caster or other RTCM correction source? There are a few options.</p>
 <p>You can use a 2nd RTK product operating in Base mode to provide the correction data. Check out <a href="../permanent_base/">Creating a Permanent Base</a>.</p>
-<p>If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a>.</p>
-<p>There are services available as well. See <a href="../correction_sources/#commercial-reference-networks">Correction Sources</a> for a list of providers. <a href="https://www.swiftnav.com/skylark" target="_blank" rel="noopener">Syklark</a> provides RTCM coverage for $49 a month (as of writing) and is extremely easy to set up and use. <a href="https://app.pointonenav.com/trial?utm_source=sparkfun" target="_blank" rel="noopener">Point One</a> also offers RTK NTRIP service with a free 14 day trial and easy to use front end.</p>
+<p>If you're the DIY sort, you can create your own low-cost base station using an ESP32 and a ZED-F9P breakout board. Check out <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a>. To serve corrections from a remote site, see <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-remote-gnss-cors/all" target="_blank" rel="noopener">How to Build a Remote GNSS CORS</a>.</p>
+<p>There are services available as well. See <a href="../correction_sources/#commercial-reference-networks">Correction Sources</a> for a list of providers. A <a href="https://www.sparkpnt.com/products/pointperfect" target="_blank" rel="noopener">PointPerfect Flex subscription</a> ($20/month) emails you NTRIP credentials that can be entered into any of the apps on this page, and <a href="https://app.pointonenav.com/trial?utm_source=sparkfun" target="_blank" rel="noopener">Point One</a> offers RTK NTRIP service with a free 14 day trial.</p>
 
 
 
@@ -3679,7 +3668,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:56:22 UTC"><span class="timeago" datetime="2026-12-22T21:56:22+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:56:22 UTC">2026-12-22</span>
   </span>
 
     
