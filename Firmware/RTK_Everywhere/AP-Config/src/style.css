@@ -58,6 +58,19 @@ input[type="file"] {
   width: 85%;
 }
 
+/* Model and position lines above the menus: keep each on one line with
+   fixed-width digits so changing coordinates never move the page below */
+.headerInfo {
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  font-size: min(0.875em, 3.4vw);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  height: 6em;
+}
+
 .right {
   width: 7%;
 }

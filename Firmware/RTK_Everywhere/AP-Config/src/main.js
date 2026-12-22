@@ -1190,6 +1190,7 @@ function parseIncoming(msg) {
         ge("enableNtripClient").dispatchEvent(new CustomEvent('change'));
         ge("dataPortChannel").dispatchEvent(new CustomEvent('change'));
         ge("enableExternalPulse").dispatchEvent(new CustomEvent('change'));
+        ge("enableBaseMotionGuard").dispatchEvent(new CustomEvent('change'));
         ge("enableExternalHardwareEventLogging").dispatchEvent(new CustomEvent('change'));
         ge("enableEspNow").dispatchEvent(new CustomEvent('change'));
         ge("enableLora").dispatchEvent(new CustomEvent('change'));
@@ -1704,7 +1705,8 @@ function validateFields() {
     checkElementValue("antennaHeightM", -15, 15, "Must be -15 to 15", "collapseInstrumentConfig");
     checkElementValue("antennaPhaseCenter", -200.0, 200.0, "Must be -200.0 to 200.0", "collapseInstrumentConfig");
     if (isElementShown("tiltConfig")) {
-        checkElementValue("baseMotionThreshold", 0.5, 10, "Must be 0.5 to 10", "collapseInstrumentConfig");
+        if (ge("enableBaseMotionGuard").checked == true)
+            checkElementValue("baseMotionThreshold", 0.5, 10, "Must be 0.5 to 10", "collapseInstrumentConfig");
         checkElementValue("tiltBridgeSeconds", 0, 10, "Must be 0 to 10", "collapseInstrumentConfig");
     }
 
@@ -2654,6 +2656,15 @@ document.addEventListener("DOMContentLoaded", (event) => {
         }
         else {
             hide("externalPulseConfigDetails");
+        }
+    });
+
+    ge("enableBaseMotionGuard").addEventListener("change", function () {
+        if (ge("enableBaseMotionGuard").checked == true) {
+            show("baseMotionGuardDetails");
+        }
+        else {
+            hide("baseMotionGuardDetails");
         }
     });
 
