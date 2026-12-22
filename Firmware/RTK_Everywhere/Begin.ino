@@ -1224,7 +1224,14 @@ bool beginUart2Serial()
 //----------------------------------------
 bool usbSerialBaudIsAllowed(uint32_t baudRate)
 {
-    return ((baudRate == 115200) || (baudRate == 921600));
+    if (baudRate == 115200)
+        return true;
+
+    // Torch: the USB serial path (through U18 to the CH342) is not reliable at 921600
+    if (productVariant == RTK_TORCH)
+        return false;
+
+    return (baudRate == 921600);
 }
 
 //----------------------------------------

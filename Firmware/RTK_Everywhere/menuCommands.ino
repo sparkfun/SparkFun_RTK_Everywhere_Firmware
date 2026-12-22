@@ -1117,7 +1117,9 @@ t_cliResult processCommand(char *cmdBuffer, PrintEndpoint requester)
             bool usbSerialBaudChange = (strcmp(field, "usbSerialBaud") == 0);
             if (usbSerialBaudChange && (usbSerialBaudIsAllowed(strtoul(value, nullptr, 10)) == false))
             {
-                commandSendErrorResponse(tokens[0], field, (char *)"Must be 115200 or 921600");
+                commandSendErrorResponse(tokens[0], field,
+                                         usbSerialBaudIsAllowed(921600) ? (char *)"Must be 115200 or 921600"
+                                                                        : (char *)"Must be 115200");
                 return (CLI_BAD_FORMAT);
             }
 
