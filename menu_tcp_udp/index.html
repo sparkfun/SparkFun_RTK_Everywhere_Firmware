@@ -3234,13 +3234,14 @@ Compatibility Icons
 <figure>
 <p><img alt="TCP/UDP Menu showing various Client and Server options" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20TCP-UDP%20Menu.png" /></p>
 <figcaption>
-<p>TCP/UDP Menu showing various Client and Server options</p>
+<p>TCP/UDP Menu with the TCP Client, TCP Server and UDP Server enabled</p>
 </figcaption>
 </figure>
+<p>Open it with <code>6) Configure TCP/UDP</code> from the main menu. The menu only shows the options for the clients and servers that are enabled: for example, the TCP Server port, TLS and NTRIP Caster options appear once the TCP Server is enabled.</p>
 <figure>
 <p><img alt="TCP/UDP settings using Web Config" src="../img/WiFi%20Config/SparkFun%20RTK%20Config%20-%20TCP%20Port.png" /></p>
 <figcaption>
-<p>TCP/UDP settings using Web Config</p>
+<p>TCP/UDP settings in Web Config on an RTK Torch</p>
 </figcaption>
 </figure>
 <h2 id="tcp-client-and-server">TCP Client and Server<a class="headerlink" href="#tcp-client-and-server" title="Permanent link"></a></h2>
@@ -3271,12 +3272,9 @@ Compatibility Icons
 </code></pre></div>
 <p>Store both in the client. The reply goes only to the interface that sent the command.</p>
 <p>After pairing, the TCP Server disconnects its clients, including the one that paired, and accepts only TLS connections. The network stays up: a client on the device's access point keeps its WiFi connection and reconnects with TLS.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
 <p>Pairing over the unencrypted TCP Server connection sends the token across the network unencrypted, once. Pair over USB or Bluetooth when possible. Otherwise pair on a network you trust.</p>
-</div>
 <p>Pairing again creates a new token. The old token stops working immediately, and connected clients are disconnected.</p>
-<p>The TCP/UDP serial menu can also pair: <strong>p</strong> creates a new token and displays it once. <strong>d</strong> deletes the token. The menu shows whether a token exists and when it was last used, never the token itself.</p>
+<p>The TCP/UDP serial menu can also pair: <strong>s</strong> turns TLS on or off, <strong>p</strong> creates a new token and displays it once. <strong>d</strong> deletes the token. The menu shows whether a token exists and when it was last used, never the token itself.</p>
 <h3 id="connecting">Connecting<a class="headerlink" href="#connecting" title="Permanent link"></a></h3>
 <p>To connect, a client must:</p>
 <ol>
@@ -3391,9 +3389,13 @@ $SPEXE,SAVE*76&lt;CR&gt;&lt;LF&gt;
 <p>If enabled, incoming TCP connections will be answered as if the device is an NTRIP Caster and return a mount table with only one mount point. In this mode NTRIP Clients can connect directly to the RTK device without the need for a 3rd party NTRIP Caster such as RTK2Go or Emlid. This is most often used when a base RTK device is in AP or WiFi Station mode, and a rover is connected to a cell phone that is on the same WiFi network. A GIS app can then use its built in NTRIP Client to connect to the base's NTRIP Caster.</p>
 <p><strong>Enable base Caster override</strong> is the setting <a href="../menu_base/#base-cast">Base Cast mode</a> turns on. While it is set, the device runs as a base with the NTRIP Caster and the access point enabled, whatever the other TCP settings say. Switching to Rover, or to Base without the caster, clears it.</p>
 <h2 id="mdns">MDNS<a class="headerlink" href="#mdns" title="Permanent link"></a></h2>
-<p>Multicast DNS allows other devices on the same network to discover this device using 'rtk.local' as its address. When MDNS is enabled, and the RTK device is acting in WiFi AP mode for configuration, typing 'rtk.local' into a browser will connect that browser to the RTK device without having to know or type in the full IP address.</p>
+<p>Multicast DNS allows other devices on the same network to discover this device by name. The host name is set with <strong>n</strong> and defaults to <code>rtk</code>, so the device is found at <code>rtk.local</code>. When MDNS is enabled, typing <code>rtk.local</code> into a browser connects it to the RTK device without having to know or type in the full IP address. When several RTK devices are on the same network, give each a different host name.</p>
 <h2 id="broadcast-tcpudp-over-wifi-or-ap">Broadcast TCP/UDP over WiFi or AP<a class="headerlink" href="#broadcast-tcpudp-over-wifi-or-ap" title="Permanent link"></a></h2>
-<p>TCP Server and UDP Server can connect over a local WiFi network, or by becoming an Access Point (hosting its own WiFi network) that client devices can connect to. Use this option to select between the type of WiFi to use for TCP/UDP Server broadcasting.</p>
+<p>The TCP Server and UDP Server can each run over a local WiFi network, or on an Access Point the device hosts (its own WiFi network) that client devices connect to.</p>
+<ul>
+<li><strong>t</strong> selects WiFi or Access Point for the TCP Server. In Web Config this is <strong>TCP Server Connection</strong>.</li>
+<li><strong>u</strong> selects WiFi or Access Point for the UDP Server. In Web Config this is <strong>UDP Server Connection</strong>.</li>
+</ul>
 
 
 
@@ -3416,7 +3418,7 @@ $SPEXE,SAVE*76&lt;CR&gt;&lt;LF&gt;
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:28:30 UTC"><span class="timeago" datetime="2026-12-22T16:28:30+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:28:30 UTC">2026-12-22</span>
   </span>
 
     
