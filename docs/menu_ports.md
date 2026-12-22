@@ -206,7 +206,7 @@ If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, seri
 
 Available on the RTK Facet mosaic.
 
-Internally the **DATA** connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port is connected to the GNSS UART and outputs any messages via serial. Select the setup with `2) Set Data port connections`:
+Internally the **DATA** connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port is connected to the GNSS UART and outputs any messages via serial. Select the setup with `2) Set Data port connections`, or with **DATA Port Connection** in Web Config:
 
 - **GNSS TX Out/RX In** - The TX pin outputs any enabled messages (NMEA, RTCM and binary). The RX pin can receive RTCM for RTK and can also receive configuration commands.
 - **PPS OUT/Event Trigger In** - The TX pin outputs the pulse-per-second signal. The RX pin is connected to the EVENTA pin on the mosaic-X5, allowing events to be timed with nanosecond resolution. See [Pulse Per Second and External Trigger](#pulse-per-second-and-external-trigger) below.
