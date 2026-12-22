@@ -39,7 +39,7 @@ From the System Menu, pressing 'h' will enter the Hardware Debug Menu. This menu
 - 10 - Turn on/off debug messages associated with the incoming correction sources.
 - 11 - Turn on/off debug messages associated with the set up of the Tilt/IMU sensor.
 - 12 - Turn on/off debug messages when NMEA messages are modified with Tilt information.
-- 13 - Used for upgrading the GNSS receiver. The wording depends on the receiver: *UM980 direct connect for firmware upgrade*, *LG290P reset for firmware update*, or *GNSS direct connect for firmware update*. See [Updating RTK Device Firmware](firmware_update.md).
+- 13 - Used for upgrading the GNSS receiver. The wording depends on the receiver: *UM980 direct connect for firmware upgrade*, *LG290P reset for firmware update*, or *GNSS direct connect for firmware update*. See [Updating Firmware](firmware_update.md).
 - 14 - Enable/disable the use of PSRAM.
 - 15 - Turn on/off debug messages when the ESP-NOW radio is active.
 - 16 - Turn on/off debug messages when the LoRa radio is active.

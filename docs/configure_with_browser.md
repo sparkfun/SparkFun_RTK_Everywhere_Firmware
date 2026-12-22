@@ -234,7 +234,7 @@ Other options in this section:
 
 If the check cannot be made, the page reports *No internet* (the device could not join WiFi), *Network or Server not available* (WiFi joined but the firmware server could not be reached), or *WiFi list is empty* (no WiFi network has been entered).
 
-For the other update methods, including updating a device with no internet access, see [Updating RTK Device Firmware](firmware_update.md).
+For the other update methods, including updating a device with no internet access, see [Updating Firmware](firmware_update.md).
 
 ## Pair Radios
 

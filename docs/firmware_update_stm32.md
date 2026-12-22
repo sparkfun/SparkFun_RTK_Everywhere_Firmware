@@ -20,9 +20,6 @@ Compatibility Icons
 </div>
 
 
-!!! warning
-    While the Torch X2 is the latest generation of the Torch product line, it does not support LoRa communication.
-
 
 The STM32WLE firmware runs the 915MHz LoRa radio inside the RTK Torch.
 
@@ -35,8 +32,7 @@ RTK Torch LoRa radio firmware version 2.0.2
 
 The firmware version number is displayed in the radio menu. If the device does not show this menu option the [ESP32 firmware](firmware_update_esp32.md) will need to be updated first.
 
-!!! tip "Update Over WiFi Instead"
-	The LoRa radio is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). No cable or extra software is needed. If an update over WiFi fails partway, simply run it again. Use the steps below to install a specific version, or to recover a radio that no longer reports a version.
+**Update Over WiFi Instead.** The LoRa radio is updated over WiFi along with the ESP32 firmware: see [Updating Firmware](firmware_update.md#updating-over-wifi). No cable or extra software is needed. If an update over WiFi fails partway, simply run it again. Use the steps below to install a specific version, or to recover a radio that no longer reports a version.
 
 Follow these steps to update the LoRa radio firmware on the RTK Torch directly, with STM32CubeProgrammer.
 
