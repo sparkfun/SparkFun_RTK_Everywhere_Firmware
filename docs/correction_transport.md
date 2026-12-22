@@ -135,7 +135,7 @@ Compatibility Icons
 
 </div>
 
-Some companies broadcast GNSS corrections from satellites over [L-Band](https://en.wikipedia.org/wiki/L_band), any frequency from 1 to 2 GHz. For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products, including the RTK EVK and its built-in NEO-D9S corrections receiver. u-blox discontinued the L-Band service to North America on December 31st, 2025, and the RTK Everywhere Firmware no longer supports PointPerfect (see [PointPerfect](menu_pointperfect.md)). These products still function as high precision receivers, but they need an internet based correction service, such as an NTRIP Caster, or a [local base](local_base.md) to obtain an RTK Fix. See [Correction Sources](correction_sources.md) for more information.
+Some companies broadcast GNSS corrections from satellites over [L-Band](https://en.wikipedia.org/wiki/L_band), any frequency from 1 to 2 GHz. For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products, including the RTK EVK and its built-in NEO-D9S corrections receiver. u-blox discontinued the L-Band service to North America on December 31st, 2025. These products still function as high precision receivers, and can get corrections over the internet instead, for example with [PointPerfect Flex over NTRIP](using_pointperfect_flex.md), another NTRIP Caster, or a [local base](local_base.md). See [Correction Sources](correction_sources.md) for more information.
 
 ## LoRa
 

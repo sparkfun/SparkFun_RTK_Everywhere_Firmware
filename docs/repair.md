@@ -25,6 +25,16 @@ Repair Parts:
 
 <div class="grid cards" markdown>
 
+-   <a href="https://www.sparkfun.com/products/24064">
+	<figure markdown>
+	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/3/8/7/SPX-24064_RTK_Facet_Main_v13_-_1.jpg)
+	</figure>
+
+	---
+
+	**SparkFun RTK Replacement Parts - Facet Main Board v13**<br>
+	SPX-24064</a>
+
 -   <a href="https://www.sparkfun.com/products/24673">
 	<figure markdown>
 	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/9/9/8/SPX-24673_RTK_Facet_Housing.jpg)
@@ -34,6 +44,26 @@ Repair Parts:
 
 	**SparkFun RTK Replacement Parts - Facet Housing**<br>
 	SPX-24673</a>
+
+-   <a href="https://www.sparkfun.com/products/24674">
+	<figure markdown>
+	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/4/9/9/9/SPX-24674_RTK_Facet_L-Band_Housing.jpg)
+	</figure>
+
+	---
+
+	**SparkFun RTK Replacement Parts - Facet L-Band Housing**<br>
+	SPX-24674</a>
+
+-   <a href="https://www.sparkfun.com/products/24675">
+	<figure markdown>
+	![Product Thumbnail](https://cdn.sparkfun.com/assets/parts/2/5/0/0/0/SPX-24675_RTK_Facet_L-Band_Main_v14_-_1.jpg)
+	</figure>
+
+	---
+
+	**SparkFun RTK Replacement Parts - Facet L-Band Main Board v14**<br>
+	SPX-24675</a>
 
 -   <a href="https://www.sparkfun.com/products/24705">
 	<figure markdown>
