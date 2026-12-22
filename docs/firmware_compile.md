@@ -8,7 +8,7 @@ This is information about how to compile the RTK Everywhere firmware from source
 
 ## How SparkFun does it
 
-At SparkFun, we use GitHub Actions and a Workflow to compile each release of RTK Everywhere. We run the [compilation workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml) directly on GitHub. A virtual ubuntu machine installs the [Arduino CLI](https://github.com/arduino/arduino-cli/releases), installs the ESP32 Arduino core, patches the core in a couple of places, installs all the required libraries at the required version, converts the embedded HTML and Bootstrap JavaScript to binary zip format, and generates the firmware binary for the ESP32. That binary is either uploaded as an Artifact (by [non-release-build](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/non-release-build.yml)) or pushed to the [SparkFun RTK Everywhere Firmware Binaries](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries) repo (by [compilation workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml)).
+At SparkFun, we use GitHub Actions and a Workflow to compile each release of RTK Everywhere. The [compilation workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml) runs on a virtual ubuntu machine on GitHub and builds the firmware with the same [Dockerfile](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/Dockerfile) described in [Using Docker](#using-docker) below. The Dockerfile installs the [Arduino CLI](https://github.com/arduino/arduino-cli/releases), installs the ESP32 Arduino core, patches the core in a couple of places, installs all the required libraries at the required version, converts the embedded HTML and JavaScript for Web Config to binary zip format, and generates the firmware binary for the ESP32. That binary is either uploaded as an Artifact (by [non-release-build](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/non-release-build.yml)) or pushed to the [SparkFun RTK Everywhere Firmware Binaries](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries) repo (by the [compilation workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml)).
 
 You are welcome to clone or fork this repo and do the exact same thing yourself. But you may need a paid GitHub Pro account to run the GitHub Actions, especially if you keep your clone / fork private.
 
@@ -74,11 +74,14 @@ For the real Wild West experience, you can also download a copy of the `release_
     .gitattributes
     .github
     .gitignore
+    code_review.md
     docs
     Firmware
     Graphics
     Issue_Template.md
     License.md
+    mkdocs.yml
+    overrides
     README.md
 ```
 
@@ -90,7 +93,10 @@ For the real Wild West experience, you can also download a copy of the `release_
     readme.md
     RTKEverywhere.csv
     RTKEverywhere_8MB.csv
+    RTKFirmware.csv
     RTK_Everywhere
+    Test Sketches
+    Tools
 ```
 
 * The file that does most of the work is the `Dockerfile`
@@ -201,8 +207,11 @@ docker create --name=rtk_everywhere rtk_everywhere_firmware:latest
 docker cp rtk_everywhere:/RTK_Everywhere.ino.bin .
 docker cp rtk_everywhere:/RTK_Everywhere.ino.elf .
 docker cp rtk_everywhere:/RTK_Everywhere.ino.bootloader.bin .
+docker cp rtk_everywhere:/RTK_Everywhere.ino.partitions.bin .
 docker container rm rtk_everywhere
 ```
+
+If arduino-cli can't find the latest version of a library, clear the Docker build cache with `docker builder prune -f` and run the batch file again.
 
 #### Changing the build properties
 
@@ -226,18 +235,14 @@ docker container rm rtk_everywhere
 
 **Note: we recommend using the Docker method. It is far easier and much less error-prone...**
 
-The SparkFun RTK Everywhere Firmware is compiled using Arduino CLI (currently [v1.0.4](https://github.com/arduino/arduino-cli/releases)). To compile:
+The SparkFun RTK Everywhere Firmware is compiled using the [Arduino CLI](https://github.com/arduino/arduino-cli/releases). The [Dockerfile](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/Dockerfile) is the reference for every step below; if a step here and the Dockerfile disagree, follow the Dockerfile. To compile:
 
 1. Install [Arduino CLI](https://github.com/arduino/arduino-cli/releases).
 2. Install the ESP32 core for Arduino:
 
 		arduino-cli core install esp32:esp32@3.0.7
 
-	!!! note
-		Use v3.0.7 of the core.
-
-	!!! note
-		We use the 'ESP32 Dev Module' for pin numbering.
+	Use v3.0.7 of the core. We use the 'ESP32 Dev Module' for pin numbering.
 
 3. Obtain each of the libraries listed in [the workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml#L77) either by using git or the Arduino CLI [library manager](https://arduino.github.io/arduino-cli/0.21/commands/arduino-cli_lib_install/). Be sure to obtain the version of the library reflected in the [workflow](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/.github/workflows/compile-rtk-everywhere.yml#L77). Be sure to include the external libraries (You may have to enable external library support in the CLI).
 4. RTK Everywhere uses a custom partition file. Download the [RTKEverywhere.csv](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/RTKEverywhere.csv) or [RTKEverywhere_8MB.csv](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/Firmware/RTKEverywhere_8MB.csv) for the RTK Postcard.
@@ -247,13 +252,15 @@ The SparkFun RTK Everywhere Firmware is compiled using Arduino CLI (currently [v
 
 	This will increase the program partitions, as well as the SPIFFs partition to utilize the full 16MB of flash (8MB in the case of the Postcard).
 
-6. Patch the core (libmbedtls and libbt) - as shown in the workflow
+6. Patch the core (libmbedtls and libbt) and the ESP32_BleSerial library, as shown in the Dockerfile.
 
-7. Update the web config `form.h` by running the two python scripts in the `Tools` folder:
+7. Update the Web Config `form.h` by running the python scripts in the `Tools` folder:
 
 ```
+python generate_settings_defaults_js.py ../RTK_Everywhere/settings.h ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/webConfigOptimizedSettings.h
 python index_html_zipper.py ../RTK_Everywhere/AP-Config/index.html ../RTK_Everywhere/form.h
 python main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhere/form.h
+python settings_defaults_js_zipper.py ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/form.h
 ```
 
 8. Compile using the following command
@@ -277,6 +284,5 @@ If you are seeing the error:
 
 You have either not replaced the partition file correctly or failed to include the 'upload.maximum_size' argument in your compile command. See steps 4 through 6 above.
 
-!!! note
-	There are a variety of compile guards (COMPILE_WIFI, COMPILE_AP, etc) at the top of RTK_Everywhere.ino that can be commented out to remove them from compilation. This will greatly reduce the firmware size and allow for faster development of functions that do not rely on these features (serial menus, system configuration, logging, etc).
+There are a variety of compile guards (COMPILE_WIFI, COMPILE_AP, etc) at the top of RTK_Everywhere.ino that can be commented out to remove them from compilation. This will greatly reduce the firmware size and allow for faster development of functions that do not rely on these features (serial menus, system configuration, logging, etc).
 
