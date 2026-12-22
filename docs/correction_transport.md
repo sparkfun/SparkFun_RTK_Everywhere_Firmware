@@ -110,7 +110,6 @@ Compatibility Icons
 
 All RTK devices have a built-in radio capable of transmitting RTCM from a single base to multiple rovers. The range is not great, but it's free! See [ESP-NOW Configuration](menu_radios.md#esp-now) for more information.
 
-
 ## L-Band
 
 <!--
@@ -124,22 +123,14 @@ Compatibility Icons
 
 <div class="grid cards fill" markdown>
 
-- EVK: :material-radiobox-marked:{ .support-full title="Feature Not Supported" }
-- Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Not Supported" }
+- EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
+- Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
-What if you are in the field, far away from WiFi, cellular, radio, or any other data connection? Look to the sky!
-
-A variety of companies provide GNSS RTK corrections broadcast from satellites over a spectrum called L-Band. [L-Band](https://en.wikipedia.org/wiki/L_band) is any frequency from 1 to 2 GHz. These frequencies have the ability to penetrate clouds, fog, and other natural weather phenomena making them particularly useful for location applications.
-
-These corrections are not as accurate as a fixed base station, and the corrections can require a monthly subscription fee, but you cannot beat the ease of use!
-
-L-Band reception requires specialized RF receivers capable of demodulating the satellite transmissions. The RTK EVK has a built-in NEO-D9S corrections receiver. The RTK Everywhere firmware supports this and will tune the NEO-D9S to the correct frequency if you are in the US or EU. 
-
-**Note:** For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically RTK Facet mosaic L-Band, RTK EVK, and RTK Facet L-Band). Unfortunately, in July of 2025 u-blox announced the L-Band service to North America would be discontinued on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction service, such as an NTRIP Caster, to obtain an RTK Fix. See [Correction Sources](correction_sources.md) for more information.
+Some companies broadcast GNSS corrections from satellites over [L-Band](https://en.wikipedia.org/wiki/L_band), any frequency from 1 to 2 GHz. For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products, including the RTK EVK and its built-in NEO-D9S corrections receiver. u-blox discontinued the L-Band service to North America on December 31st, 2025, and the RTK Everywhere Firmware no longer supports PointPerfect (see [PointPerfect](menu_pointperfect.md)). These products still function as high precision receivers, but they need an internet based correction service, such as an NTRIP Caster, or a [local base](local_base.md) to obtain an RTK Fix. See [Correction Sources](correction_sources.md) for more information.
 
 ## LoRa
 
@@ -162,20 +153,13 @@ Compatibility Icons
 </div>
 
 <figure markdown>
-![Antenna covered removed from the RTK Torch](./img/Repair/GPS-24672-RTK-Torch-Internal2.jpg)
+![Antenna cover removed from the RTK Torch](./img/Repair/GPS-24672-RTK-Torch-Internal2.jpg)
 <figcaption markdown>
-Antenna covered removed from the RTK Torch
+Antenna cover removed from the RTK Torch
 </figcaption>
 </figure>
 
-
 The RTK Torch contains a 1 watt Long Range (LoRa) radio capable of transmitting RTCM from a single base to multiple rovers. See [LoRa Radio Configuration](menu_radios.md#configuration) for more information.
-
-
-!!! warning
-    While the Torch X2 is the latest generation of the Torch product line, it does not support LoRa communication.
-
-
 
 ## Serial Radios
 
@@ -211,13 +195,7 @@ Serial radios, sometimes called telemetry or packet radios, provide what is esse
 </figcaption>
 </figure>
 
-On SparkFun RTK products that have an external radio port, a [4-pin to 6-pin cable](https://www.sparkfun.com/products/17239) is included that will allow you to connect the HolyBro branded radio or the SparkFun LoRaSerial radios to a base and rover RTK device.
-
-<figure markdown>
-![Radio attached to RTK device](./img/Corrections/SparkFun_RTK_Surveyor_-_Radio.jpg)
-<figcaption markdown>
-</figcaption>
-</figure>
+On the RTK Facet mosaic and RTK Postcard, which have a RADIO port, a [4-pin to 6-pin cable](https://www.sparkfun.com/products/17239) is included that will allow you to connect the HolyBro branded radio or the SparkFun LoRaSerial radios to a base and rover RTK device.
 
 The RTK EVK has screw cage terminals providing access to the ZED-F9P UART2 TX2 and RX2 pins. 3.3V power is provided too, but not 5V. For 5V radios, you may need an additional power source.
 
@@ -226,7 +204,6 @@ These radios attach nicely to the back or bottom of an RTK device.
 The benefit of a serial telemetry radio link is that you do not need to configure anything; simply plug two radios onto two RTK devices and turn them on.
 
 The downside to serial telemetry radios is that they generally have a much shorter range (often slightly more than a 1-kilometer functional range) than a cellular link can provide.
-
 
 ## WiFi
 
@@ -249,8 +226,9 @@ Compatibility Icons
 </div>
 
 <figure markdown>
-![NTRIP Server setup](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Base_Config2.jpg)
+![NTRIP Server settings in the Base menu](<./img/Terminal/SparkFun RTK Everywhere - Base Menu Fixed Geodetic NTRIP Server.png>)
 <figcaption markdown>
+NTRIP Server settings in the Base menu
 </figcaption>
 </figure>
 
