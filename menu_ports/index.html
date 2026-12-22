@@ -1509,6 +1509,19 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#menus-by-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Menus by Product<a class="headerlink" href="#menus-by-product" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#radio-port" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3021,6 +3034,19 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#menus-by-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Menus by Product<a class="headerlink" href="#menus-by-product" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#radio-port" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3216,29 +3242,107 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-partial" title="Feature Partially Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.46 8.46C9.4 7.53 10.67 7 12 7s2.6.53 3.54 1.46l-7.08 7.08A5.04 5.04 0 0 1 7 12c0-1.33.53-2.6 1.46-3.54m-.29-5.7A10.1 10.1 0 0 1 12 2c1.31 0 2.61.26 3.83.76 1.21.5 2.31 1.24 3.24 2.17s1.67 2.03 2.17 3.24c.5 1.22.76 2.52.76 3.83 0 2.65-1.05 5.2-2.93 7.07A9.97 9.97 0 0 1 12 22a10.1 10.1 0 0 1-3.83-.76 10 10 0 0 1-3.24-2.17A9.97 9.97 0 0 1 2 12c0-2.65 1.05-5.2 2.93-7.07.93-.93 2.03-1.67 3.24-2.17m-1.83 14.9C7.84 19.16 9.88 20 12 20s4.16-.84 5.66-2.34S20 14.12 20 12s-.84-4.16-2.34-5.66A8 8 0 0 0 12 4c-2.12 0-4.16.84-5.66 2.34A8 8 0 0 0 4 12c0 2.12.84 4.16 2.34 5.66"/></svg></span></li>
 </ul>
 </div>
+<p>The Ports menu sets the serial connections between the GNSS receiver and the outside world: the RADIO and DATA connectors, the receiver's USB serial port, and the USB serial port used for the menus. Open it with <code>4) Configure Ports</code> from the main menu. The same settings are in the <strong>Ports Configuration</strong> section of <a href="../configure_with_browser/">Web Config</a>.</p>
+<p>The ports vary between RTK devices:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Product</th>
+<th style="text-align: left;">RADIO</th>
+<th style="text-align: left;">DATA</th>
+<th style="text-align: left;">GNSS data over USB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RTK EVK</td>
+<td style="text-align: left;">GNSS UART2, on the TX2 / RX2 screw terminals (RTCM only)</td>
+<td style="text-align: left;">None. GNSS UART1 is the internal link to the ESP32</td>
+<td style="text-align: left;">Yes, on the USB serial port</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Facet mosaic</td>
+<td style="text-align: left;">RADIO connector</td>
+<td style="text-align: left;">DATA connector, with a <a href="#mux-channel">multiplexer</a></td>
+<td style="text-align: left;">Yes, on the mosaic-X5's own USB serial port (USB1)</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Postcard</td>
+<td style="text-align: left;">RADIO connector</td>
+<td style="text-align: left;">The USB C connector, second serial channel</td>
+<td style="text-align: left;">Yes, on the USB serial port</td>
+</tr>
+<tr>
+<td style="text-align: left;">RTK Torch</td>
+<td style="text-align: left;">None</td>
+<td style="text-align: left;">None</td>
+<td style="text-align: left;">Yes, on the USB serial port</td>
+</tr>
+</tbody>
+</table>
 <figure>
-<p><img alt="Setting the baud rate of the ports" src="../img/WiFi%20Config/SparkFun%20RTK%20Ports%20Config.png" /></p>
+<p><img alt="Ports Configuration in Web Config" src="../img/WiFi%20Config/SparkFun%20RTK%20Ports%20Config.png" /></p>
 <figcaption>
-<p>Setting the baud rates of the two available external ports</p>
+<p>Ports Configuration in Web Config on an RTK Postcard</p>
 </figcaption>
 </figure>
+<h2 id="menus-by-product">Menus by Product<a class="headerlink" href="#menus-by-product" title="Permanent link"></a></h2>
+<p>On an RTK Postcard the menu looks like this:</p>
 <figure>
-<p><img alt="Baud rate configuration of Radio and Data ports" src="../img/Terminal/SparkFun_RTK_Express_-_Ports_Menu.jpg" /></p>
+<p><img alt="Ports menu on an RTK Postcard" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Ports%20Menu%20Postcard.png" /></p>
 <figcaption>
-<p>Baud rate configuration of the RADIO and DATA ports</p>
+<p>Ports menu on an RTK Postcard</p>
 </figcaption>
 </figure>
-<p>The RADIO and DATA ports vary between RTK devices: </p>
-<ul>
-<li>The RTK Facet mosaic has both RADIO and DATA ports.</li>
-<li>The RTK Torch does not have a RADIO or DATA port, but can output NMEA over USB.</li>
-<li>The RTK Postcard has both RADIO and DATA ports.</li>
-<li>The RTK EVK has only a RADIO port.</li>
-</ul>
+<p>The RTK Torch has only USB:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Menu: Ports
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1) Output GNSS data to USB serial: Disabled
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>2) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>x) Exit
+</code></pre></div>
+<p>The RTK EVK names the ZED-F9P's UARTs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Menu: Ports
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>1) Set serial baud rate for GNSS UART2: 57600 bps
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>2) Set serial baud rate for GNSS UART1: 230400 bps
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>3) Output GNSS data to USB serial: Disabled
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>4) Allow incoming corrections on GNSS UART2: Enabled
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>6) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>x) Exit
+</code></pre></div>
+<p>The RTK Facet mosaic adds the DATA port multiplexer:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Menu: Ports
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1) Set Radio port serial baud rate: 57600 bps
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>2) Set Data port connections: GNSS TX Out/RX In
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>3) Set Data port serial baud rate: 230400 bps
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>4) Allow Incoming Corrections on COM2: Enabled
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>5) Output GNSS data to USB1 serial: Disabled
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>6) Limit RADIO port output to RTCM: Disabled
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>7) Set USB serial baud rate: 115200 bps
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>x) Exit
+</code></pre></div>
 <h2 id="radio-port">Radio Port<a class="headerlink" href="#radio-port" title="Permanent link"></a></h2>
-<p>Available on devices that have an external <strong>RADIO</strong> port. </p>
-<p>The <strong>RADIO</strong> port is connected directly to a UART on the GNSS receiver allowing output of NMEA or RTCM, and receiving RTCM corrections. Depending on the platform, the port is set to 57600bps to match the <a href="https://www.sparkfun.com/products/19032" target="_blank" rel="noopener">Serial Telemetry Radios</a> that are recommended to be used with the RTK Facet (it is a plug-and-play solution). This can be set from 4800bps to 921600bps.</p>
-<p>The default RADIO baud rate for the RTK Postcard is 115200bps. </p>
+<p>The <strong>RADIO</strong> port is connected directly to a UART on the GNSS receiver. It is meant for a telemetry radio: a Base sends its RTCM out of the port, and a Rover receives RTCM corrections on it. The default rate is 57600bps, to match the <a href="https://www.sparkfun.com/products/19032" target="_blank" rel="noopener">Serial Telemetry Radios</a>, which makes them plug-and-play.</p>
+<p>The rates the port accepts depend on the GNSS receiver:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">GNSS receiver</th>
+<th style="text-align: left;">Accepted rates (bps)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ZED-F9P (RTK EVK), mosaic-X5 (RTK Facet mosaic)</td>
+<td style="text-align: left;">4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600</td>
+</tr>
+<tr>
+<td style="text-align: left;">LG290P (RTK Postcard)</td>
+<td style="text-align: left;">9600, 57600, 115200, 230400, 460800, 921600</td>
+</tr>
+</tbody>
+</table>
+<p>Set the radio to the same rate. Any other rate is refused with <em>Error: Baud rate out of range</em>.</p>
+<p>On the RTK EVK this port is GNSS UART2, on the TX2 and RX2 screw terminals. The ZED-F9P's UART2 carries RTCM only, so it can't output NMEA.</p>
 <h2 id="data-port">Data Port<a class="headerlink" href="#data-port" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="DATA port connected to a SparkFun USB C to Serial adapter" src="../img/SparkFun_RTK_Facet_-_Data_Port_to_USB.jpg" /></p>
@@ -3246,15 +3350,15 @@ Compatibility Icons
 <p>DATA port connected to a SparkFun USB C to Serial adapter</p>
 </figcaption>
 </figure>
-<p>The <strong>DATA</strong> port can be configured from 4800bps to 921600bps. The default depends on the GNSS model: e.g. 460800bps on LG290P,  230400bps on other models. The default rate was chosen to support applications where a large number of messages are enabled and a large amount of data is sent. If you need to decrease the baud rate to 115200bps or other on the ZED-F9P, be sure to monitor the MON-COMM message within u-center for buffer overruns. A baud rate of 115200bps and the NMEA+RXM default configuration at 4Hz <em>will</em> cause buffer overruns.</p>
+<p>The <strong>DATA</strong> port outputs everything the receiver sends: NMEA, RTCM and binary messages. Most users get their position data over Bluetooth and never plug anything in here; the port is useful for sending position data to a microcontroller or single-board computer.</p>
+<p>On the RTK Facet mosaic the DATA connector defaults to 230400bps, and accepts the same rates as the RADIO port. The pinout is 3.3V / TX / RX / GND. <strong>3.3V</strong> is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.</p>
+<p>On the RTK EVK, option 2 sets GNSS UART1, the internal link between the ZED-F9P and the ESP32. It carries all the messages that go to Bluetooth and the microSD card, so leave it at 230400bps. At lower rates, a large number of messages or a high measurement rate will overrun the port: if you lower it, check in u-center that UART1 usage in the MON-COMM message stays below 90%. A rate of 115200bps with the NMEA+RXM messages at 4Hz <em>will</em> cause buffer overruns.</p>
 <figure>
 <p><img alt="Monitoring the COM ports on the ZED-F9P" src="../img/SparkFun_RTK_Express_-_Ports_Menu_MON-COMM_Overrun.jpg" /></p>
 <figcaption>
-<p>Monitoring the COM ports on the ZED-F9P</p>
+<p>UART1 overrun shown in u-center's MON-COMM view</p>
 </figcaption>
 </figure>
-<p>If you must run the data port at lower speeds, and you need to enable a large number of messages and/or increase the fix frequency beyond 4Hz, be sure to verify that UART1 usage stays below 90%. The image above shows the UART1 becoming overwhelmed because the ZED cannot transmit at 115200bps fast enough.</p>
-<p>Most applications do not need to plug anything into the <strong>DATA</strong> port. Most users will get their NMEA position data over Bluetooth. However, this port can be useful for sending position data to an embedded microcontroller or single-board computer. The pinout is 3.3V / TX / RX / GND. <strong>3.3V</strong> is provided by this connector to power a remote device if needed. While the port is capable of sourcing up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.</p>
 <h3 id="postcard-usb-ports">Postcard USB Ports<a class="headerlink" href="#postcard-usb-ports" title="Permanent link"></a></h3>
 <figure>
 <p><img alt="RADIO and DATA ports on the RTK Postcard" src="../img/Postcard/SparkFun%20RTK%20PostCard%20Ports.png" /></p>
@@ -3268,15 +3372,12 @@ Compatibility Icons
 <p>Dual serial ports show in Device Manager</p>
 </figcaption>
 </figure>
-<p>The DATA port on the RTK Postcard is the USB C connector. This connection creates two serial ports. <strong>SERIAL-A</strong> is used for <a href="../configure_with_serial/">Serial Configuration</a>. <strong>SERIAL-B</strong> is connected to the DATA port of the LG290P to receive NMEA and other data directly. The DATA port is also used for <a href="../firmware_update_lg290p/">updating the firmware</a> on the LG290P.</p>
+<p>The DATA port on the RTK Postcard is the USB C connector. This connection creates two serial ports. <strong>SERIAL-A</strong> is used for <a href="../configure_with_serial/">Serial Configuration</a>. <strong>SERIAL-B</strong> is connected to a UART on the LG290P to receive NMEA and other data directly; its rate is option 2, <code>DATA port (GNSS USB serial)</code>, 460800bps on our units. The DATA port is also used for <a href="../firmware_update_lg290p/">updating the firmware</a> on the LG290P.</p>
 <h2 id="output-gnss-data-over-usb">Output GNSS Data over USB<a class="headerlink" href="#output-gnss-data-over-usb" title="Permanent link"></a></h2>
-<p>Enabling <strong>Output GNSS data to USB serial</strong> will pipe all GNSS output (generally NMEA but also RTCM) to the USB serial connection. This permits a wired connection to be made on devices, such as the RTK Torch, that have only one external port (USB).</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>To exit this mode, press <strong>+++</strong> to open the configuration menu.</p>
-</div>
-<p>On RTK Facet mosaic, data can be output on the <em>USB1</em> USB COM port.</p>
-<p>Additionally, corrections may be <em>sent</em> to the device over USB. RTCM corrections received over USB will follow the <a href="../menu_corrections_priorities/">Corrections Priority table</a>.</p>
+<p>Enabling <strong>Output GNSS data to USB serial</strong> sends all GNSS output (generally NMEA, but also RTCM) to the USB serial connection. This gives a wired connection on devices, such as the RTK Torch, that have only one external port (USB).</p>
+<p>While this is on, the menus and status messages share the port with the GNSS data. To get back to the menus, type <strong>+++</strong> to open the configuration menu, then turn the option off.</p>
+<p>On the RTK Facet mosaic the data goes to the mosaic-X5's own USB serial port (<em>USB1</em>), and the status messages stay on the main USB serial port.</p>
+<p>Corrections may also be <em>sent</em> to the device over USB. RTCM corrections received over USB follow the <a href="../menu_corrections_priorities/">Corrections Priority table</a>.</p>
 <figure>
 <p><img alt="Example NMEA output over USB" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Ports%20USB%20GNSS%20Output%20Example.png" /></p>
 <figcaption>
@@ -3294,46 +3395,44 @@ Compatibility Icons
 </div>
 <p>The USB serial port runs at <strong>115200bps</strong> by default. It can be set to <strong>921600bps</strong>, which is useful when GNSS data is output over USB at a high measurement rate, or when a large number of messages is enabled. Only these two rates are accepted; a second rate means a user who loses track of the setting has only one other rate to try.</p>
 <p>The rate is changed from this menu, or with <code>usbSerialBaud</code> over the <a href="../configure_with_cli/">command line interface</a>. It is not in Web Config. The new rate is saved and used as soon as the menu is left, so the terminal program has to be reopened at the new rate to see any further output.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>The boot messages are always printed at 115200bps, whatever the setting. A device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.</p>
-</div>
 <h2 id="limit-radio-port-output-to-rtcm">Limit RADIO Port Output to RTCM<a class="headerlink" href="#limit-radio-port-output-to-rtcm" title="Permanent link"></a></h2>
-<p>Enabling this option will turn off all data output to the RADIO port except for the minimum RTCM messages necessary for RTK work. This is helpful in situations where a telemetry radio is used for connecting a Rover to a Base. Extra NMEA and binary data can tax a radio link and may cause the link to become intermittent or fail.</p>
+<p>Available on the RTK Facet mosaic and RTK Postcard. Enabling this option will turn off all data output to the RADIO port except for the RTCM messages needed for RTK work. This is helpful in situations where a telemetry radio is used for connecting a Rover to a Base. Extra NMEA and binary data can tax a radio link and may cause the link to become intermittent or fail.</p>
 <h2 id="allow-incoming-corrections-on-comuart">Allow Incoming Corrections on COM/UART<a class="headerlink" href="#allow-incoming-corrections-on-comuart" title="Permanent link"></a></h2>
-<p>Disable this feature to block corrections on the given port.</p>
+<p>Disable this option to ignore RTCM corrections arriving on the RADIO port (GNSS UART2 on the RTK EVK, COM2 on the RTK Facet mosaic). It is on by default.</p>
 <p>If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, serial, etc) it can lead to unpredictable outcomes. To avoid this, RTK Everywhere firmware includes a sophisticated 'corrections controller' to give priority to the various sources, discarding any lower priority corrections sources that are detected. See the <a href="../menu_corrections_priorities/">Corrections Priority</a> section for more information. Because the RTK Everywhere firmware cannot tell which device at the far end of a serial connection sent a given correction, this option lets a user turn off a correction source that would otherwise compete with the one they want.</p>
 <h2 id="mux-channel">Mux Channel<a class="headerlink" href="#mux-channel" title="Permanent link"></a></h2>
-<p>Available on devices that have a built-in multiplexer on the <strong>DATA</strong> port.</p>
-<p>The <strong>DATA</strong> port on the RTK Facet is very flexible. Internally the <strong>DATA</strong> connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port will be connected to the GNSS UART and output any messages via serial.</p>
+<p>Available on the RTK Facet mosaic.</p>
+<p>Internally the <strong>DATA</strong> connector is connected to a digital mux allowing one of four software-selectable setups. By default, the port is connected to the GNSS UART and outputs any messages via serial. Select the setup with <code>2) Set Data port connections</code>:</p>
 <ul>
-<li><strong>GNSS TX Out/RX In</strong> - The TX pin outputs any enabled messages (NMEA, RTCM and binary). If supported, the RX pin can receive RTCM for RTK and can also receive configuration commands.</li>
-<li><strong>PPS OUT/Event Trigger In</strong> - The TX pin outputs the pulse-per-second signal that is accurate to typically 30ns RMS. The RX pin is connected to the EXTINT pin on the ZED-F9P or EVENTA on the mosaic-X5, allowing events to be measured with incredibly accurate nano-second resolution. See the <a href="#pulse-per-second-and-external-trigger">Pulse Per Second and External Trigger</a> section below for more information.</li>
-<li><strong>I2C SDA/SCL</strong> - The TX pin operates as SCL, RX pin as SDA on the I2C bus. This allows additional sensors to be connected to the I2C bus, typically sharing it with the GNSS and OLED. This is useful for custom applications where you are using your own firmware.</li>
+<li><strong>GNSS TX Out/RX In</strong> - The TX pin outputs any enabled messages (NMEA, RTCM and binary). The RX pin can receive RTCM for RTK and can also receive configuration commands.</li>
+<li><strong>PPS OUT/Event Trigger In</strong> - The TX pin outputs the pulse-per-second signal. The RX pin is connected to the EVENTA pin on the mosaic-X5, allowing events to be timed with nanosecond resolution. See <a href="#pulse-per-second-and-external-trigger">Pulse Per Second and External Trigger</a> below.</li>
+<li><strong>I2C SDA/SCL</strong> - The TX pin operates as SCL, RX pin as SDA on the I2C bus. This allows additional sensors to be connected to the I2C bus. This is useful for custom applications where you are using your own firmware.</li>
 <li><strong>ESP32 DAC Out/ADC In</strong> - The TX pin operates as a DAC-capable GPIO on the ESP32. The RX pin operates as an ADC-capable input on the ESP32. This is useful for custom applications where you are using your own firmware. These pins have no function with the standard RTK Everywhere firmware.</li>
 </ul>
 <h3 id="pulse-per-second-and-external-trigger">Pulse Per Second and External Trigger<a class="headerlink" href="#pulse-per-second-and-external-trigger" title="Permanent link"></a></h3>
 <figure>
 <p><img alt="Configuring the External Pulse and External Events" src="../img/WiFi%20Config/SparkFun%20RTK%20Ports%20PPS%20Config.png" /></p>
 <figcaption>
-<p>Configuring the External Pulse and External Events over WiFi</p>
+<p>Configuring the External Pulse and External Events in Web Config on an RTK Facet mosaic</p>
 </figcaption>
 </figure>
-<figure>
-<p><img alt="RTK Mux Menu" src="../img/Terminal/SparkFun_RTK_Express_-_Ports_Menu_Mux.jpg" /></p>
-<figcaption>
-<p>Port menu showing mux data port connections</p>
-</figcaption>
-</figure>
-<figure>
-<p><img alt="RTK Facet mosaic External Triggers" src="../img/Terminal/SparkFun_RTK_Facet_mosaic_External_Trigger.png" /></p>
-<figcaption>
-<p>Configuring the External Pulse and External Events on RTK Facet mosaic</p>
-</figcaption>
-</figure>
-<p>When <strong>PPS OUT/Event Trigger In</strong> is selected, the Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA port. Once the RTK device has GNSS reception, this can be used as a <em>very</em> accurate time base.</p>
-<p>The pulse width, frequency and polarity are configurable. The absolute timing accuracy depends on the GNSS.</p>
-<p>The DATA port RX pin is routed to the GNSS EXTINT / EVENTA pin, allowing external events and triggers to be captured precisely. The absolute timing accuracy depends on the GNSS. For products using the u-blox ZED-F9P GNSS, the event timing is recorded in the UBX-TIM-TM2 binary message. On the mosaic-X5, the ExtEvent and ExtEventPVTCartesian SBF binary messages capture the timing and position of events.</p>
+<p>When <strong>PPS OUT/Event Trigger In</strong> is selected, option 3 of the Ports menu becomes <code>3) Configure External Triggers</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Menu: Port Hardware Trigger
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1) Enable External Pulse: Enabled
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>2) Set time between pulses: 1000ms
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>3) Set pulse length: 200ms
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>4) Set pulse polarity: Rising
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>5) Log External Events: Disabled
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>x) Exit
+</code></pre></div>
+<p>The Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA port. Once the device has GNSS reception, this can be used as a <em>very</em> accurate time base. By default it is a 200ms pulse, rising, once a second.</p>
+<ul>
+<li><strong>Time between pulses</strong> is one of the mosaic-X5's fixed intervals: 10ms, 20ms, 50ms, 100ms, 200ms, 250ms, 500ms, 1s, 2s, 4s, 5s, 10s, 30s or 60s. Choose it from the list the menu shows.</li>
+<li><strong>Pulse length</strong> is in milliseconds and must be shorter than the time between pulses.</li>
+<li><strong>Pulse polarity</strong> sets whether the pulse goes high (Rising) or low (Falling) for its length.</li>
+</ul>
+<p>The DATA port RX pin is routed to the mosaic-X5's EVENTA pin, so external events and triggers can be captured precisely. With <strong>Log External Events</strong> enabled, the ExtEvent and ExtEventPVTCartesian SBF messages record the time and position of each event in the microSD log, and <code>6) External Event Polarity</code> selects whether an event is a low-to-high or high-to-low edge.</p>
 <p>For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.</p>
 <p>If you need to provide 3.3V to your system, the red wire can supply up to 600mA but we do not recommend sourcing more than 300mA.</p>
 <ul>
@@ -3342,7 +3441,6 @@ Compatibility Icons
 <li><strong>Orange</strong> - RX (3.3V external trigger input into the RTK device)</li>
 <li><strong>Black</strong> - GND</li>
 </ul>
-<p>For products using the u-blox ZED-F9P GNSS, see the Timemark section of the <a href="https://cdn.sparkfun.com/assets/learn_tutorials/1/8/5/7/ZED-F9P_IntegrationManual__UBX-18010802_.pdf" target="_blank" rel="noopener">ZED-F9P Integration Manual</a> </p>
 
 
 
@@ -3365,7 +3463,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:33:41 UTC"><span class="timeago" datetime="2026-12-22T15:33:41+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:33:41 UTC">2026-12-22</span>
   </span>
 
     
