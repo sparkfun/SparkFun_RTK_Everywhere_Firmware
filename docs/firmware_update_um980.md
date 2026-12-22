@@ -15,7 +15,6 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- TX2: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
@@ -42,8 +41,7 @@ The following describes how to update the firmware on the UM980.
 	</figcaption>
 	</figure>
 
-	!!! note
-		The RTK device will stay in this passthrough mode until the external power button is pressed and released, or `~RTKEXIT~` is sent from a terminal at 115200bps. The device will beep when the button ends passthrough mode.
+	The RTK device will stay in this passthrough mode until the external power button is pressed and released. The device will beep when exiting passthrough mode.
 
 	<figure markdown>
 	![Connect button and connection settings in UPrecise](./img/UPrecise/SparkFun RTK Everywhere - UPrecise Inteface Connect.png)
@@ -81,8 +79,7 @@ The following describes how to update the firmware on the UM980.
 
 7. The update process can take multiple minutes. Once completed, close UPrecise, and press the Torch Power Button to exit the direct-connect mode.
 
-	!!! note
-		Once in the special UM980 direct connect mode, the firmware will stay in that mode until you give the Torch Power Button a single press. If you power-cycle the Torch while it is in direct connect mode, it returns to direct connect mode on power-up. Give the button a single press, or send `~RTKEXIT~` from a terminal at 115200bps, to exit.
+	Once in the special UM980 direct connect mode, the firmware will stay in that mode until you give the Torch Power Button a single press. If you power-cycle the Torch while it is in direct connect mode, it returns to direct connect mode on power-up. Give the button a single press to exit.
 
 8. After a restart, you will find the firmware updated. Open the System Menu to confirm the firmware version.
 

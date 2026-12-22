@@ -159,6 +159,7 @@ plugins:
   - redirects:
       redirect_maps:
         'index.md': 'introduction.md'
+        'firmware_overview.md': 'firmware_update.md'
 
   # Enables improved security for external links
   - privacy:
@@ -394,6 +395,7 @@ exclude_docs: |
 not_in_nav: |
   index.md
   intro.md
+  quickstart-tx2.md
   readme.md
   configure_with_wifi.md
   permanent_base.md
@@ -408,7 +410,6 @@ nav:
     - quickstart-facet-mosaic.md
     - quickstart-postcard.md
     - quickstart-torch.md
-    - quickstart-tx2.md
   - connecting_bluetooth.md
   - GIS Software:
       - gis_software_android.md
@@ -448,25 +449,16 @@ nav:
         - menu_debug_network.md
         - menu_debug_periodic_print.md
         - menu_debug_rtk_operation.md
-  - Hardware:
+  - Updating Firmware:
       - firmware_update.md
-      - firmware_overview.md
-      - Update EVK:
+      - Wired Update:
         - firmware_update_esp32.md
         - firmware_update_ublox.md
-      - Update Facet mosaic:
-        - firmware_update_esp32.md
         - firmware_update_mosaicX5.md
-      - Update Postcard:
-        - firmware_update_esp32.md
         - firmware_update_lg290p.md
-      - Update Torch:
-        - firmware_update_esp32.md
         - firmware_update_um980.md
         - firmware_update_stm32.md
-      - Update TX2:
-        - firmware_update_esp32.md
-        - firmware_update_lg290p.md
+  - Hardware:
       - displays.md
       - embeddedsystem_connection.md
       - repair.md

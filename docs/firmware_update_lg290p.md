@@ -16,15 +16,13 @@ Compatibility Icons
 - Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- TX2: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
 
-The LG290P is the GNSS receiver used on the RTK Postcard and TX2.
+The LG290P is the GNSS receiver used on the RTK Postcard.
 
-!!! tip "Update Over WiFi Instead"
-	The LG290P is updated over WiFi along with the ESP32 firmware: check for updates from the [Firmware Update menu](menu_firmware.md), from Web Config, or over the [command line interface](configure_with_cli.md#firmware-updates-over-the-internet). No cable or extra software is needed. Use the steps below to install a specific version, or to recover a receiver whose firmware was left incomplete by a failed update.
+**Update Over WiFi Instead.** The LG290P is updated over WiFi along with the ESP32 firmware: see [Updating Firmware](firmware_update.md#updating-over-wifi). No cable or extra software is needed. Use the steps below to install a specific version, or to recover a receiver whose firmware was left incomplete by a failed update.
 
 The following describes how to update the firmware on the LG290P directly, using Quectel's QGNSS software.
 
@@ -33,7 +31,6 @@ The following describes how to update the firmware on the LG290P directly, using
 3. Open QGNSS and connect to your device by, selecting **LG290P(03)** from the drop-down menu for Model and selecting the COM port of the CH342 based on the device *(as listed below)*. Then, set the baud rate to **460800** and press 'OK'.
 
 	- Postcard: **Port B**
-	- TX2: **Port A**
 
 	<figure markdown>
 	![Select the COM port and baud rate](./img/QGNSS/SparkFun RTK Postcard - Port Settings.png)
@@ -42,8 +39,7 @@ The following describes how to update the firmware on the LG290P directly, using
 	</figcaption>
 	</figure>
 
-	!!! tip
-		460800bps is the default rate of the LG290P DATA port. If it doesn't work, try the rate shown for the DATA port in the [Ports menu](menu_ports.md), or factory reset the RTK Everywhere firmware to put the LG290P back to its default settings.
+	460800bps is the default rate of the LG290P DATA port. If it doesn't work, try the rate shown for the DATA port in the [Ports menu](menu_ports.md), or factory reset the RTK Everywhere firmware to put the LG290P back to its default settings.
 
 4. To upload firmware to the LG290P, navigate from the Tools drop-down menu and select the Firmware Update option *(**Tools** > **Firmware Update**)*.
 
@@ -73,8 +69,7 @@ The following describes how to update the firmware on the LG290P directly, using
 	</figcaption>
 	</figure>
 
-	!!! tip
-		For the TX2, we recommend users relocate the **Firmware Update** window as close to the reboot button as possible. In our experience, the start button must be pressed immediately after pressing the reboot button; otherwise the process fails.
+	Relocate the **Firmware Update** window as close to the reboot button as possible. In our experience, the start button must be pressed immediately after pressing the reboot button; otherwise the process fails.
 
 7. Press the start arrow in the **Firmware Update** window immediately after clicking the reboot button.
 
@@ -85,8 +80,7 @@ The following describes how to update the firmware on the LG290P directly, using
 	</figcaption>
 	</figure>
 
-	!!! tip
-		If you are struggling to get the timing correct between the two buttons, here is an alternative solution. The firmware update process provides a 20 seconds to synchronize with the LG290P, given that you can reset the LG290P externally from the QGNSS application. Using the [serial configuration method](configure_with_serial.md), use the main menu navigate to System 's'->Hardware 'h'->LG290P reset for firmware update '13'. This will reset the LG290P and allow the bootloader to begin. If more than 20 seconds have gone by; click the start arrow in the **Firmware Update** window again, then reset the LG290P from the serial configuration menu.
+	If you are struggling to get the timing correct between the two buttons, here is an alternative solution. The firmware update process provides a 20 seconds to synchronize with the LG290P, given that you can reset the LG290P externally from the QGNSS application. Using the [serial configuration method](configure_with_serial.md), use the main menu navigate to System 's'->Hardware 'h'->LG290P reset for firmware update '13'. This will reset the LG290P and allow the bootloader to begin. If more than 20 seconds have gone by; click the start arrow in the **Firmware Update** window again, then reset the LG290P from the serial configuration menu.
 
 		<figure markdown>
 		![Resetting LG290P](./img/QGNSS/SparkFun RTK Postcard - Reset LG290P.png)
