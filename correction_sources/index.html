@@ -3029,12 +3029,6 @@ Compatibility Icons
 <p>You can set up your own correction source. This is done with a 2nd GNSS receiver that is stationary, often called a Base Station. There is just the one-time upfront cost of the Base Station hardware. See the <a href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/permanent_base/" target="_blank" rel="noopener">Creating a Permanent Base</a> document for more information.</p>
 <h2 id="osr-vs-ssr">OSR vs SSR<a class="headerlink" href="#osr-vs-ssr" title="Permanent link"></a></h2>
 <p>Not all companies providing correction services use the same type of corrections. There are two types: OSR and SSR.</p>
-<figure>
-<p><img alt="Wisconsin network of CORS" src="../img/Corrections/SparkFun%20NTRIP%207%20-%20Wisconsin%20Map.png" /></p>
-<figcaption>
-<p>State Wide Network of Continuously Operating Reference Stations (CORS)</p>
-</figcaption>
-</figure>
 <p><strong>Observation Space Representation</strong> (OSR) is the classic type of corrections network. This is a collection of base stations located at regular intervals across a geographic area. Corrections coming from this type of network provide the highest RTK accuracy (14mm or less is common when located within 10km of a base station) with the minimum convergence time (the time you have to wait before the GNSS receiver can achieve RTK Fix). Normal convergence time for an OSR is a few seconds. However, because a CORS has to be placed every few 10km, these type of networks are expensive to install and maintain. An OSR network is prone to holes or gaps in the network where a base station is not sufficiently close to maintain RTK Fix. Imagine an autonomous semi-trailer truck driving across hundreds or thousands of miles; an OSR network is extremely difficult to set up that maintains the full coverage needed for highly kinetic applications.</p>
 <p><a href="https://app.pointonenav.com/trial?src=sparkfun" target="_blank" rel="noopener">PointOne Nav</a>, and <a href="https://www.swiftnav.com/products/skylark" target="_blank" rel="noopener">Skylark Nx RTK</a> are examples of an OSR.</p>
 <figure>
@@ -3044,7 +3038,7 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p><strong>State Space Representation</strong> (SSR) covers huge areas, sometimes entire continents. SSR combines the readings from a handful of base stations and creates a model for the region. This model extrapolates the needed corrections for a given area. These corrections are 'good enough' for many applications. Because SSR requires far fewer base stations, they are often a much lower-cost service. The RTK Fix accuracy is lower (20mm is possible but 30-60mm is common), and the convergence time increases considerably. Convergence time for an SSR can be 180 seconds or more.</p>
-<p>The u-blox <a href="https://www.u-blox.com/en/pointperfect-service-coverage" target="_blank" rel="noopener">PointPerfect</a> service and <a href="https://www.swiftnav.com/products/skylark" target="_blank" rel="noopener">Skylark Cx</a> are examples of an SSR. PointPerfect corrections are not currently offered through the RTK Everywhere Firmware.</p>
+<p>The u-blox <a href="https://www.u-blox.com/en/pointperfect-service-coverage" target="_blank" rel="noopener">PointPerfect</a> service and <a href="https://www.swiftnav.com/products/skylark" target="_blank" rel="noopener">Skylark Cx</a> are examples of an SSR. PointPerfect corrections are not currently offered through the RTK Everywhere Firmware; see <a href="../menu_pointperfect/">PointPerfect</a>.</p>
 <h2 id="galileo-has">Galileo HAS<a class="headerlink" href="#galileo-has" title="Permanent link"></a></h2>
 <!--
 Compatibility Icons
@@ -3073,15 +3067,15 @@ Compatibility Icons
 </ul>
 <h2 id="l-band-service">L-Band Service<a class="headerlink" href="#l-band-service" title="Permanent link"></a></h2>
 <p>Some companies broadcast an extra signal over geosynchronous satellites in something called the 'L-Band' which is really just a catch-all name for any broadcast between 1GHz and 2GHz. Because GNSS satellites broadcast their signal at ~1.57GHz (L1) and ~1.23GHz (L2), it is beneficial to broadcast an extra signal near these frequencies because the GNSS receiver hardware can be adapted to pick up this extra signal. Depending on the company, this signal adds additional correction data that can allow a GNSS receiver to obtain much higher accuracy than L1/L2/L5 positioning alone. But because broadcasting on satellites is exorbitantly expensive, the signal is often encrypted to force users to pay a subscription fee. The benefit of L-Band corrections is that they can cover an entire country or continent with corrections, without the need for internet connectivity, allowing for remote location to be surveyed, or scientific research conducted.</p>
-<p>For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically <a href="https://www.sparkfun.com/sparkpnt-rtk-facet-mosaic-l-band.html" target="_blank" rel="noopener">RTK Facet mosaic L-Band</a>, and <a href="https://www.sparkfun.com/sparkfun-rtk-facet-l-band.html" target="_blank" rel="noopener">RTK Facet L-Band</a>). Unfortunately, in July of 2025 u-blox announced the L-Band service to North America would be discontinued on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction service, such as an NTRIP Caster from one of the <a href="#commercial-reference-networks">Commercial Reference Networks</a> or a <a href="../local_base/">local base</a>, to obtain an RTK Fix.</p>
+<p>For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically <a href="https://www.sparkfun.com/sparkpnt-rtk-facet-mosaic-l-band.html" target="_blank" rel="noopener">RTK Facet mosaic L-Band</a>, and <a href="https://www.sparkfun.com/sparkfun-rtk-facet-l-band.html" target="_blank" rel="noopener">RTK Facet L-Band</a>). Unfortunately, u-blox discontinued the L-Band service to North America on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction service, such as an NTRIP Caster from one of the <a href="#commercial-reference-networks">Commercial Reference Networks</a> or a <a href="../local_base/">local base</a>, to obtain an RTK Fix.</p>
 <h2 id="remote-corrections">Remote Corrections<a class="headerlink" href="#remote-corrections" title="Permanent link"></a></h2>
-<p>What do you do if you need to get an RTK Fix but there is no L-Band or internet service? So how can users obtain corrections in remote areas? There are a few options.</p>
+<p>What do you do if you need an RTK Fix but there is no internet service? There are a few options.</p>
 <h3 id="baserover-setup">Base/Rover Setup<a class="headerlink" href="#baserover-setup" title="Permanent link"></a></h3>
 <p>A base can be set on site and surveyed in with high accuracy in about 12 hours. Once that is completed a base can transmit corrections to the rover allowing the rover to obtain RTK Fix with high absolute accuracy. The connection between the rover and base can be accomplished with a variety of options. Please see <a href="../correction_transport/">Correction Transport</a> for more information.</p>
 <h3 id="remote-internet">Remote Internet<a class="headerlink" href="#remote-internet" title="Permanent link"></a></h3>
 <p>A few innovative users have reported using <a href="https://europe.konnect.com/en-DE" target="_blank" rel="noopener">Eutelsat KONNECT</a> or <a href="https://www.starlink.com/us/roam" target="_blank" rel="noopener">Starlink Roam</a> to gain internet connectivity in remote areas to then connect to a standard NTRIP corrections source. Checkout our video on how we <a href="https://www.youtube.com/watch?v=vN28yNgJ1pY" target="_blank" rel="noopener">put Starlink in a briefcase</a> and used its $5 standby service for NTRIP based corrections.</p>
 <h3 id="post-processing">Post Processing<a class="headerlink" href="#post-processing" title="Permanent link"></a></h3>
-<p>If real time kinematics is not needed, many SparkFun PNT devices can log raw GNSS satellite data onto an SD card where it can be post processed into very accurate location data.</p>
+<p>If real time kinematics is not needed, many SparkFun PNT devices can log raw GNSS satellite data onto a microSD card where it can be post processed into very accurate location data.</p>
 
 
 
@@ -3104,7 +3098,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:25:02 UTC"><span class="timeago" datetime="2026-12-22T17:25:02+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:25:02 UTC">2026-12-22</span>
   </span>
 
     

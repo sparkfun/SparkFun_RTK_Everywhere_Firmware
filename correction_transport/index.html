@@ -3019,17 +3019,13 @@ Compatibility Icons
 
 <div class="grid cards fill">
 <ul>
-<li>EVK: <span class="twemoji support-full" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
-<li>Facet mosaic: <span class="twemoji support-full" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
+<li>EVK: <span class="twemoji support-none" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg></span></li>
+<li>Facet mosaic: <span class="twemoji support-none" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg></span></li>
 <li>Postcard: <span class="twemoji support-none" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg></span></li>
 <li>Torch: <span class="twemoji support-none" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg></span></li>
 </ul>
 </div>
-<p>What if you are in the field, far away from WiFi, cellular, radio, or any other data connection? Look to the sky!</p>
-<p>A variety of companies provide GNSS RTK corrections broadcast from satellites over a spectrum called L-Band. <a href="https://en.wikipedia.org/wiki/L_band" target="_blank" rel="noopener">L-Band</a> is any frequency from 1 to 2 GHz. These frequencies have the ability to penetrate clouds, fog, and other natural weather phenomena making them particularly useful for location applications.</p>
-<p>These corrections are not as accurate as a fixed base station, and the corrections can require a monthly subscription fee, but you cannot beat the ease of use!</p>
-<p>L-Band reception requires specialized RF receivers capable of demodulating the satellite transmissions. The RTK EVK has a built-in NEO-D9S corrections receiver. The RTK Everywhere firmware supports this and will tune the NEO-D9S to the correct frequency if you are in the US or EU. </p>
-<p><strong>Note:</strong> For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products (specifically RTK Facet mosaic L-Band, RTK EVK, and RTK Facet L-Band). Unfortunately, in July of 2025 u-blox announced the L-Band service to North America would be discontinued on December 31st, 2025. These products still function as high precision receivers, but they will need to switch to an internet based correction service, such as an NTRIP Caster, to obtain an RTK Fix. See <a href="../correction_sources/">Correction Sources</a> for more information.</p>
+<p>Some companies broadcast GNSS corrections from satellites over <a href="https://en.wikipedia.org/wiki/L_band" target="_blank" rel="noopener">L-Band</a>, any frequency from 1 to 2 GHz. For many years, u-blox provided a service called PointPerfect L-Band that was compatible with certain SparkFun RTK products, including the RTK EVK and its built-in NEO-D9S corrections receiver. u-blox discontinued the L-Band service to North America on December 31st, 2025, and the RTK Everywhere Firmware no longer supports PointPerfect (see <a href="../menu_pointperfect/">PointPerfect</a>). These products still function as high precision receivers, but they need an internet based correction service, such as an NTRIP Caster, or a <a href="../local_base/">local base</a> to obtain an RTK Fix. See <a href="../correction_sources/">Correction Sources</a> for more information.</p>
 <h2 id="lora">LoRa<a class="headerlink" href="#lora" title="Permanent link"></a></h2>
 <!--
 Compatibility Icons
@@ -3049,16 +3045,12 @@ Compatibility Icons
 </ul>
 </div>
 <figure>
-<p><img alt="Antenna covered removed from the RTK Torch" src="../img/Repair/GPS-24672-RTK-Torch-Internal2.jpg" /></p>
+<p><img alt="Antenna cover removed from the RTK Torch" src="../img/Repair/GPS-24672-RTK-Torch-Internal2.jpg" /></p>
 <figcaption>
-<p>Antenna covered removed from the RTK Torch</p>
+<p>Antenna cover removed from the RTK Torch</p>
 </figcaption>
 </figure>
 <p>The RTK Torch contains a 1 watt Long Range (LoRa) radio capable of transmitting RTCM from a single base to multiple rovers. See <a href="../menu_radios/#configuration">LoRa Radio Configuration</a> for more information.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>While the Torch X2 is the latest generation of the Torch product line, it does not support LoRa communication.</p>
-</div>
 <h2 id="serial-radios">Serial Radios<a class="headerlink" href="#serial-radios" title="Permanent link"></a></h2>
 <!--
 Compatibility Icons
@@ -3086,11 +3078,7 @@ Compatibility Icons
 <p><img alt="Serial radio cable" src="../img/Corrections/17239-GHR-04V-S_to_GHR-06V-S_Cable_-_150mm-01.jpg" /></p>
 <figcaption></figcaption>
 </figure>
-<p>On SparkFun RTK products that have an external radio port, a <a href="https://www.sparkfun.com/products/17239" target="_blank" rel="noopener">4-pin to 6-pin cable</a> is included that will allow you to connect the HolyBro branded radio or the SparkFun LoRaSerial radios to a base and rover RTK device.</p>
-<figure>
-<p><img alt="Radio attached to RTK device" src="../img/Corrections/SparkFun_RTK_Surveyor_-_Radio.jpg" /></p>
-<figcaption></figcaption>
-</figure>
+<p>On the RTK Facet mosaic and RTK Postcard, which have a RADIO port, a <a href="https://www.sparkfun.com/products/17239" target="_blank" rel="noopener">4-pin to 6-pin cable</a> is included that will allow you to connect the HolyBro branded radio or the SparkFun LoRaSerial radios to a base and rover RTK device.</p>
 <p>The RTK EVK has screw cage terminals providing access to the ZED-F9P UART2 TX2 and RX2 pins. 3.3V power is provided too, but not 5V. For 5V radios, you may need an additional power source.</p>
 <p>These radios attach nicely to the back or bottom of an RTK device.</p>
 <p>The benefit of a serial telemetry radio link is that you do not need to configure anything; simply plug two radios onto two RTK devices and turn them on.</p>
@@ -3114,8 +3102,10 @@ Compatibility Icons
 </ul>
 </div>
 <figure>
-<p><img alt="NTRIP Server setup" src="../img/WiFi%20Config/RTK_Surveyor_-_WiFi_Config_-_Base_Config2.jpg" /></p>
-<figcaption></figcaption>
+<p><img alt="NTRIP Server settings in the Base menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Base%20Menu%20Fixed%20Geodetic%20NTRIP%20Server.png" /></p>
+<figcaption>
+<p>NTRIP Server settings in the Base menu</p>
+</figcaption>
 </figure>
 <p>Any SparkFun RTK device can be set up as an <a href="../menu_base/#ntrip-server">NTRIP Server</a>. This means the device will connect to local WiFi and broadcast its correction data to the internet. The data is delivered to something called an NTRIP Caster. Any number of rovers can then access this data using something called an NTRIP Client. Nearly <em>every</em> GIS application has an NTRIP Client built into it so this makes it very handy.</p>
 <p>WiFi broadcasting is the most common transport method of getting RTCM correction data to the internet and to rovers via NTRIP Clients.</p>
@@ -3148,7 +3138,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:26:04 UTC"><span class="timeago" datetime="2026-12-22T17:26:04+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:26:04 UTC">2026-12-22</span>
   </span>
 
     
