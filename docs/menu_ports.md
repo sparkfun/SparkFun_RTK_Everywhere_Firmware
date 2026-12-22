@@ -103,29 +103,15 @@ On the RTK EVK this port is GNSS UART2, on the TX2 and RX2 screw terminals. The 
 
 ## Data Port
 
-<figure markdown>
+The DATA port carries everything the GNSS receiver sends: NMEA, RTCM and binary messages. Most users get their position data over Bluetooth and never use it; it is useful for sending position data to a microcontroller, a single-board computer or a PC over a cable. What the port is depends on the product. The RTK Torch has no DATA port; use [Output GNSS Data over USB](#output-gnss-data-over-usb) instead.
 
-![DATA port connected to a SparkFun USB C to Serial adapter](<./img/SparkFun_RTK_Facet_-_Data_Port_to_USB.jpg>)
-<figcaption markdown>
-DATA port connected to a SparkFun USB C to Serial adapter
-</figcaption>
-</figure>
+### RTK Facet mosaic
 
-The **DATA** port outputs everything the receiver sends: NMEA, RTCM and binary messages. Most users get their position data over Bluetooth and never plug anything in here; the port is useful for sending position data to a microcontroller or single-board computer.
+The DATA connector is a 4-pin JST connector carrying 3.3V-level serial: 3.3V / TX / RX / GND. Connect it to a 3.3V serial device or a USB-to-serial adapter. It defaults to 230400bps and accepts the same rates as the RADIO port; set it with `3) Set Data port serial baud rate`. The connector goes through a multiplexer, so it can also be used for the pulse-per-second output and event input; see [Mux Channel](#mux-channel).
 
-On the RTK Facet mosaic the DATA connector defaults to 230400bps, and accepts the same rates as the RADIO port. The pinout is 3.3V / TX / RX / GND. **3.3V** is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.
+**3.3V** is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.
 
-On the RTK EVK, option 2 sets GNSS UART1, the internal link between the ZED-F9P and the ESP32. It carries all the messages that go to Bluetooth and the microSD card, so leave it at 230400bps. At lower rates, a large number of messages or a high measurement rate will overrun the port: if you lower it, check in u-center that UART1 usage in the MON-COMM message stays below 90%. A rate of 115200bps with the NMEA+RXM messages at 4Hz *will* cause buffer overruns.
-
-<figure markdown>
-
-![Monitoring the COM ports on the ZED-F9P](<./img/SparkFun_RTK_Express_-_Ports_Menu_MON-COMM_Overrun.jpg>)
-<figcaption markdown>
-UART1 overrun shown in u-center's MON-COMM view
-</figcaption>
-</figure>
-
-### Postcard USB Ports
+### RTK Postcard
 
 <figure markdown>
 
@@ -135,15 +121,30 @@ RADIO and DATA ports on the RTK Postcard
 </figcaption>
 </figure>
 
+The DATA port on the RTK Postcard is the USB C connector. Plugged into a computer, it creates two serial ports:
+
 <figure markdown>
 
-![Dual serial ports show in Device Manager](<./img/Postcard/SparkFun RTK PostCard USB Channels.png>)
+![The RTK Postcard's two serial ports in Device Manager](<./img/Postcard/SparkFun RTK PostCard USB Channels.png>)
 <figcaption markdown>
-Dual serial ports show in Device Manager
+The RTK Postcard's two serial ports in Windows Device Manager
 </figcaption>
 </figure>
 
-The DATA port on the RTK Postcard is the USB C connector. This connection creates two serial ports. **SERIAL-A** is used for [Serial Configuration](configure_with_serial.md). **SERIAL-B** is connected to a UART on the LG290P to receive NMEA and other data directly; its rate is option 2, `DATA port (GNSS USB serial)`, 460800bps on our units. The DATA port is also used for [updating the firmware](firmware_update_lg290p.md) on the LG290P.
+- **SERIAL-A** is the ESP32, used for the serial menus and [Serial Configuration](configure_with_serial.md).
+- **SERIAL-B** is connected to a UART on the LG290P, so NMEA and other data can be read directly from the receiver. Its rate is option 2, `DATA port (GNSS USB serial)`, 460800bps on our units. This port is also used for [updating the firmware](firmware_update_lg290p.md) on the LG290P.
+
+### RTK EVK
+
+The RTK EVK has no DATA connector. Option 2 sets GNSS UART1, the internal link between the ZED-F9P and the ESP32. It carries all the messages that go to Bluetooth and the microSD card, so leave it at 230400bps. At lower rates, a large number of messages or a high measurement rate will overrun the port: if you lower it, check in u-center that UART1 usage in the MON-COMM message stays below 90%. A rate of 115200bps with the NMEA+RXM messages at 4Hz *will* cause buffer overruns.
+
+<figure markdown>
+
+![Monitoring the COM ports on the ZED-F9P](<./img/SparkFun_RTK_Express_-_Ports_Menu_MON-COMM_Overrun.jpg>)
+<figcaption markdown>
+UART1 overrun shown in u-center's MON-COMM view
+</figcaption>
+</figure>
 
 ## Output GNSS Data over USB
 
