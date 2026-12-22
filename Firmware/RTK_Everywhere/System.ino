@@ -1550,7 +1550,14 @@ void printReports()
             // If we are in rover mode, display HPA and SIV
             if (inRoverMode() == true)
             {
-                float hpa = gnss->getHorizontalAccuracy();
+                float hpa;
+#ifdef COMPILE_ZED
+                bool usingCovariance = false;
+                if (present.gnss_zedf9p)
+                    hpa = ((GNSS_ZED *)gnss)->getHorizontalAccuracy(usingCovariance);
+                else
+#endif
+                    hpa = gnss->getHorizontalAccuracy();
 
                 char modifiedHpa[20];
                 const char *hpaUnits =
@@ -1574,6 +1581,10 @@ void printReports()
                 else
                     systemPrint("No Fix");
 
+#ifdef COMPILE_ZED
+                if (present.gnss_zedf9p)
+                    systemPrintf(", %s %.2f mm", usingCovariance ? "NAV-COV" : "HPPOSLLH", hpa * 1000);
+#endif
                 systemPrintln();
             }
 

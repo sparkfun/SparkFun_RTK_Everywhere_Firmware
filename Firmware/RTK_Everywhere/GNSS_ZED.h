@@ -9,6 +9,7 @@ GNSS_ZED.h
 
 #ifdef COMPILE_ZED
 
+#include "NavCov.h"
 #include <SparkFun_u-blox_GNSS_v3.h> //http://librarymanager/All#SparkFun_u-blox_GNSS_v3
 
 const int MAX_UBX_CONSTELLATION_SIGNALS = 3;
@@ -308,6 +309,12 @@ class GNSS_ZED : GNSS
     // one core?
     bool iAmLocked = false;
 
+    // UART1 receives NAV-COV while the I2C callback supplies HPPOSLLH.
+    portMUX_TYPE accuracyMux = portMUX_INITIALIZER_UNLOCKED;
+    NavCov covariance;
+    uint32_t hpTow = UINT32_MAX;
+    bool internalCovEnabled = false;
+
     SFE_UBLOX_GNSS_SUPER *_zed = nullptr; // Library class instance
 
     // Record rxBytes so we can tell if Radio Ext (COM2) is receiving correction data.
@@ -455,6 +462,8 @@ class GNSS_ZED : GNSS
     // Outputs:
     //   Returns the horizontal position accuracy or zero if offline
     float getHorizontalAccuracy();
+    float getHorizontalAccuracy(bool &usingCovariance);
+    bool captureNavCov(const uint8_t *frame, size_t length);
 
     const char *getId();
 
