@@ -33,7 +33,7 @@ SparkFun RTK Ethernet Configuration Interface
 To get into Ethernet configuration follow these steps:
 
 1. Power on the RTK EVK and connect it to your Ethernet network using the supplied cable
-2. Once the device has started, put the RTK EVK into Ethernet config mode by clicking the Mode button on the front panel. The first click opens the mode menu, successive clicks select the next menu option. Keep clicking until **Cfg Eth** is highlighted, then do a quick double-click to select it. Note that it is only possible to put the EVK into this mode via the Mode button, requiring physical access to the EVK. Remote configuration is only possible after putting the EVK into this mode.
+2. Once the device has started, put the RTK EVK into configuration mode by clicking the Mode button on the front panel. The first click opens the mode menu, successive clicks select the next menu option. Keep clicking until **Config** is highlighted, then do a quick double-click to select it. Configuration mode can also be started from a computer on the USB port with `$SPSET,setState,5` (see [Changing Modes](configure_with_cli.md#changing-modes)), but not over Bluetooth or the network, so someone needs access to the EVK to start it.
 
 	<figure markdown>
 	![SparkFun RTK EVK Mode Menu](./img/Displays/24342-RTK-EVK-Action-Screen_GIF_750ms.gif)
@@ -42,8 +42,8 @@ To get into Ethernet configuration follow these steps:
 	</figcaption>
 	</figure>
 
-3. The RTK EVK will reboot into a dedicated Configure-Via-Ethernet mode
-4. By default, the RTK EVK uses DHCP, obtaining its IP address from your DHCP server. The IP address is displayed on the OLED display. You can use a fixed IP address if desired. See [Ethernet Menu](menu_ethernet.md) for more details.
+3. When the Ethernet connection has an IP address, the RTK EVK serves the configuration page over Ethernet and does not create the **RTK Config** WiFi network. Without an Ethernet connection it uses WiFi instead, as described in [Configure with Browser](configure_with_browser.md#rtk-evk).
+4. By default, the RTK EVK uses DHCP, obtaining its IP address from your DHCP server. The display shows the Ethernet icon and the IP address. You can use a fixed IP address if desired. See [Ethernet Menu](menu_ethernet.md) for more details.
 
 	<figure markdown>
 	![SparkFun RTK EVK Config Ethernet](./img/Displays/SparkFun RTK EVK Ethernet Config.png)
@@ -83,4 +83,4 @@ Additionally, clicking on the top checkbox will select all files for easy remova
 
 Once settings are input, please press ‘Save Configuration’. This will validate any settings, show any errors that need adjustment, and send the settings to the unit. The page will remain active until the user presses ‘Exit and Reset’ at which point the unit will exit Ethernet configuration and return to whichever mode was selected in the **System Configuration** tab **System Initial State** drop-down (Base, Rover or NTP).
 
-It is also possible to exit Configure-Via-Ethernet mode by: clicking the Mode button on the front panel; or by opening the serial menu and selecting 'r'.
+To leave configuration mode without the browser, click the Mode button to open the mode menu and select another mode. Configuration mode also ends on its own after a period with no browser connected; see [Time Limits](configure_with_browser.md#time-limits).

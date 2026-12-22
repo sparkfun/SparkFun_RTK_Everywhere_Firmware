@@ -27,6 +27,10 @@ SparkFun RTK WiFi Configuration Interface
 
 During browser configuration, the RTK device will present a webpage that is viewable from a desktop, laptop, or cell phone. This is available over WiFi for all devices and ethernet for some (RTK EVK only). For advanced configurations, a desktop is recommended. For quick in-field changes, a cell phone works great.
 
+By default the device creates its own WiFi network, **RTK Config**, for your phone or computer to join. It can instead join a WiFi network you already use; see [Configuring over Your WiFi Network](#configuring-over-your-wifi-network).
+
+Web Config can also be started from a computer connected to the USB port by sending `$SPSET,setState,5` (see [Changing Modes](configure_with_cli.md#changing-modes)).
+
 <figure markdown>
 ![Desktop vs Phone display size configuration](./img/WiFi Config/SparkFun_RTK_Facet_-_Desktop_vs_Phone_Config.jpg)
 <figcaption markdown>
@@ -64,6 +68,18 @@ To get into browser configuration follow these steps:
 
 !!! note
 	Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.
+
+## RTK Facet mosaic
+
+To get into browser configuration follow these steps:
+
+1. Power on the RTK Facet mosaic.
+
+2. Once the device has started, press the Power button once to open the mode menu. Each further press highlights the next menu option. Keep pressing until **Config** is highlighted, then press twice quickly (double tap) to select it.
+
+3. The display will change, showing that the device is in configuration mode.
+
+4. Connect to the WiFi network named ‘RTK Config’, then continue with [Connecting to WiFi Network](#connecting-to-wifi-network).
 
 ## RTK Postcard
 
@@ -120,11 +136,15 @@ Browser with rtk.local
 
 5. You should be automatically re-directed to the config page but if you are not, open a browser (Chrome is preferred) and type **rtk.local** into the address bar.
 
+To leave Web Config from the device, double tap the Power Button again. The Torch returns to the mode it was in before.
+
 Continue with [Connecting to WiFi network](#connecting-to-wifi-network).
 
 ## Connecting to WiFi Network
 
 The network name ends with the device's Bluetooth ID (for example, **RTK Config 1A2B05**), so you can tell units apart. Only one phone or laptop can join the **RTK Config** network at a time. If a second device can't connect, disconnect the first one.
+
+If the browser doesn't open the page on its own and **rtk.local** doesn't work, type **192.168.4.1**, the device's address on its own network.
 
 <figure markdown>
 ![Discovered WiFi networks](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg)
@@ -153,6 +173,21 @@ This unit has firmware version 1.0 and a UM980 GNSS receiver
 </figure>
 
 The firmware for the RTK device and the firmware for the GNSS receiver is shown at the top of the page. This can be helpful when troubleshooting or requesting new features.
+
+## Configuring over Your WiFi Network
+
+Instead of creating the **RTK Config** network, the device can join a WiFi network you already use. A computer on that network can then open the configuration page without leaving its own network, which is handy at a desk with a full-size keyboard and screen.
+
+To use it, enter at least one WiFi network in the **WiFi** section, set **Configure Mode** to **WiFi**, and press *Save Configuration*. Over the serial menu this is option **a)** of the [WiFi menu](menu_wifi.md#configure-device-via-wifi-access-point-of-connect-to-wifi). The next time Web Config starts, the device joins one of its WiFi networks instead of creating **RTK Config**. Open a browser on a computer on the same network and go to the device's IP address:
+
+- On a device with a display, the network name and IP address are shown on the display.
+- On any device, the address is printed on the USB serial console when it joins, for example `WiFi: Station online (MyNetwork: 192.168.1.110)`. Your router's list of connected devices shows it as well.
+- **rtk.local** works too, as long as no other device on the network answers to that name. When several RTK devices share a network, give each one its own name in the [MDNS](menu_tcp_udp.md#mdns) settings, or use the IP address.
+
+The [time limits](#time-limits) below apply in this mode too.
+
+!!! note
+	Some networks, often guest or IoT networks, stop connected devices from reaching each other. If the page doesn't open, set **Configure Mode** back to **AP** (option **a)** of the serial WiFi menu) and use the **RTK Config** network.
 
 ## File Manager
 
