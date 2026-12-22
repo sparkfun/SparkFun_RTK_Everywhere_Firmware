@@ -1,6 +1,6 @@
 ### Getting Access
 
-Most correction services deliver RTCM over NTRIP and require a set of server, port, user name, password, and mount point credentials. See [Correction Sources](correction_sources.md) for a list of commercial, public, and civilian providers, or [Creating a Local Base](local_base.md) to set up your own base station.
+Most correction services deliver RTCM over NTRIP and require a set of server, port, user name, password, and mount point credentials. For example, a [PointPerfect Flex subscription](https://www.sparkpnt.com/products/pointperfect) sends you these credentials by email (the screenshots below use PointPerfect). See [Correction Sources](correction_sources.md) for a list of commercial, public, and civilian providers, or [Creating a Local Base](local_base.md) to set up your own base station.
 
 An *NTRIP Client* is a small app that connects to the corrections server to get the corrections. Most GIS apps have an NTRIP Client built in.
 
@@ -10,7 +10,7 @@ The easiest way to use a correction service is with a cell phone. For this examp
 
 ![Corrections flowing over Bluetooth](<img/Corrections/SparkFun RTK Everywhere - Correction Data Flow NTRIP.png>)
 
-In the above image, the phone is running the NTRIP Client and the corrections are downloaded from the internet using the phone's cellular connection. Those connections are sent over Bluetooth to the RTK device. The RTK device gets a high-precision solution and transmits the GPS location back to the phone over Bluetooth. The phone displays the location in an app allowing work to be done.
+In the above image, the phone is running the NTRIP Client and the corrections are downloaded from the internet using the phone's cellular connection. Those corrections are sent over Bluetooth to the RTK device. The RTK device gets a high-precision solution and transmits the GPS location back to the phone over Bluetooth. The phone displays the location in an app allowing work to be done.
 
 ![NTRIP Client button in SW Maps](<img/Corrections/SparkFun RTK Everywhere - SW Maps NTRIP Client.png>)
 

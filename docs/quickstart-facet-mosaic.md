@@ -34,34 +34,34 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 3. Turn on the RTK Facet mosaic device by pressing the Power button for 3 to 4 seconds until the OLED display illuminates.
 
-4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkPNT Facet X5-3AF102’. The '3AF102' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 3).
+4. From your cell phone, open Bluetooth settings and pair it with a new device. You will see a list of available Bluetooth devices. Select the ‘SparkPNT Facet X5-3AF102’. The '3AF102' is the device ID printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you (Figure 2).
 
 	<figure markdown>
-	![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Torch - Available Devices.png)
+	![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Facet mosaic - Available Devices.png)
 	<figcaption markdown>
-	Figure 3
+	Figure 2
 	</figcaption>
 	</figure>
 
 5. Once paired, open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-6. Press the SW Maps icon in the top left corner of the home screen and select **External GNSS Connection**. You should see the ‘SparkPNT Facet X5-3AF102’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 4). SW Maps will show a warning that the instrument height is 0m. That’s ok.
+6. Press the SW Maps icon in the top left corner of the home screen and select **Bluetooth GNSS**. You should see the ‘SparkPNT Facet X5-3AF102’ in the list. Select it. Confirm that the *Instrument Model* is **SparkFun RTK**, then press the ‘Connect’ button in the bottom right corner (Figure 3). SW Maps will show a warning that the instrument height is 0m. That’s ok.
 
 	<figure markdown>
-	![SW Map list of Bluetooth devices](./img/QuickStart/SparkFun Torch - SW Maps Bluetooth Small.png)
+	![SW Map list of Bluetooth devices](./img/QuickStart/SparkFun Facet mosaic - SW Maps Bluetooth Small.png)
 	<figcaption markdown>
-	Figure 4
+	Figure 3
 	</figcaption>
 	</figure>
 
 7. Once connected, you should see the Bluetooth icon on the RTK device OLED display.
 
-8. Now put the device outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 5). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will start at around 10 meters and begin to decrease. The lower the HPA the more accurate your position. This accuracy should be below 1m in normal mode.
+8. Now put the device outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 4). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will start at around 10 meters and begin to decrease. The lower the HPA the more accurate your position. This accuracy should be below 1m in normal mode.
 
 	<figure markdown>
 	![RTK GNSS Status Window](./img/QuickStart/SparkFun Torch - SW Maps GNSS Status SIV Small.png)
 	<figcaption markdown>
-	Figure 5
+	Figure 4
 	</figcaption>
 	</figure>
 
@@ -97,16 +97,16 @@ The software options for Apple iOS are much more limited because Apple products 
 
 4. Open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-5. Press the SW Maps icon in the top left corner of the home screen and select Bluetooth GNSS. You will need to agree to allow a Bluetooth connection. Set the *Instrument Model* to **Generic NMEA (Bluetooth LE)**. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom right corner.
+5. Press the SW Maps icon in the top left corner of the home screen and select *Bluetooth GNSS*. You will need to agree to allow a Bluetooth connection. Set the *Instrument Model* to **Generic NMEA (Bluetooth LE)**. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom right corner.
 
 6. Once connected, you should see the Bluetooth icon on the RTK device OLED display.
 
-7. Now put the device outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 3). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will start at around 10 meters and begin to decrease. The lower the HPA the more accurate your position. This accuracy should be below 1m in normal mode.
+7. Now put the device outside with a clear view of the sky. GNSS doesn’t work indoors or near windows. Press the SW Maps icon in the top left corner of the home screen and select **GNSS Status**. Within about 30 seconds you should see 10 or more satellites in view (SIV) (Figure 2). More SIV is better. We regularly see 30 or more SIV. The horizontal positional accuracy (HPA) will start at around 10 meters and begin to decrease. The lower the HPA the more accurate your position. This accuracy should be below 1m in normal mode.
 
 	<figure markdown>
 	![RTK GNSS Status Window](./img/QuickStart/SparkFun Torch - SW Maps GNSS Status SIV Small.png)
 	<figcaption markdown>
-	Figure 3
+	Figure 2
 	</figcaption>
 	</figure>
 
@@ -114,9 +114,7 @@ You can now use your RTK device to measure points with good (meter) accuracy. If
 
 ## RTK Crash Course
 
-To get millimeter accuracy we need to provide the RTK unit with correction values. Corrections, often called RTCM, help the RTK unit refine its position calculations. RTCM (Radio Technical Commission for Maritime Services) can be obtained from a variety of sources but they fall into three buckets: Commercial, Public, and Civilian Reference Stations.
-
-To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
+To get centimeter-level accuracy, the RTK device needs correction data. Corrections, often called RTCM (Radio Technical Commission for Maritime Services), help the RTK device refine its position calculations. They can be obtained from a variety of sources, which fall into three buckets: Commercial, Public, and Civilian Reference Stations. See [Correction Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
 
 {% include "using_ntrip_on_phone.md" %}
 
@@ -124,8 +122,5 @@ To get millimeter accuracy we need to provide the RTK unit with correction value
 
 - High-precision GNSS works best with a clear view of the sky; it does not work indoors or near a window. GNSS performance is generally *not* affected by clouds or storms. Trees and buildings *can* degrade performance but usually only in very thick canopies or very near tall building walls. GNSS reception is very possible in dense urban centers with skyscrapers but high-precision RTK may be impossible.
 - The location reported by the RTK device is the location of the antenna element; it's *not* the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The RTK Facet mosaic ARP is [here](https://docs.sparkfun.com/SparkFun_RTK_Facet_mosaic/hardware_overview/#antenna).
-
-	!!! note
-		This rule does not apply when tilt compensation is activated. See the [Tilt Compensation Menu](menu_tilt.md) for more information.
 
 - An internet connection is required for most types of RTK. RTCM corrections can be transmitted over other types of connections (such as serial telemetry radios). See [Correction Transport](correction_transport.md) for more details.

@@ -34,8 +34,8 @@ Are you using [Android](#android) or [iOS](#ios)?
 
 3. Turn on the RTK Torch device by pressing the Power button for 3 to 4 seconds until a beep is heard and the two front LEDs illuminate (Figure 2).
 
-	[<figure markdown>
-	![RTK Torch Power Button Explanation](./img/RTK-Torch_Buttons_Front-Small.png)](./img/RTK-Torch_Buttons_Front.png)
+	<figure markdown>
+	[![RTK Torch Power Button Explanation](./img/RTK-Torch_Buttons_Front-Small.png)](./img/RTK-Torch_Buttons_Front.png)
 	<figcaption markdown>
 	Figure 2
 	</figcaption>
@@ -89,7 +89,7 @@ The software options for Apple iOS are much more limited because Apple products 
 
 2. Mount the hardware:
 
-	- For RTK Torch: Attach the Torch to a 5/8" 11-TPI standard surveying pole or to a [monopole](https://www.amazon.com/AmazonBasics-WT1003-67-Inch-Monopod/dp/B00FAYL1YU) using the included [thread adapter](https://www.sparkfun.com/products/17546) (Figure 1).
+	- For RTK Torch: Attach the Torch to a 5/8" 11-TPI standard surveying pole or to a [monopole](https://www.sparkfun.com/telescopic-surveying-pole.html) using the included [thread adapter](https://www.sparkfun.com/products/17546) (Figure 1).
 
 	<figure markdown>
 	![RTK devices attached to a monopole](./img/SparkFun Torch Attached to a Pole.png)
@@ -100,8 +100,8 @@ The software options for Apple iOS are much more limited because Apple products 
 
 3. Turn on the RTK Torch device by pressing the Power button for 3 to 4 seconds until a beep is heard and the two front LEDs illuminate (Figure 2).
 
-	[<figure markdown>
-	![RTK Torch Power Button Explanation](./img/RTK-Torch_Buttons_Front-Small.png)](./img/RTK-Torch_Buttons_Front.png)
+	<figure markdown>
+	[![RTK Torch Power Button Explanation](./img/RTK-Torch_Buttons_Front-Small.png)](./img/RTK-Torch_Buttons_Front.png)
 	<figcaption markdown>
 	Figure 2
 	</figcaption>
@@ -109,7 +109,7 @@ The software options for Apple iOS are much more limited because Apple products 
 
 4. Open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.
 
-5. Press the SW Maps icon in the top left corner of the home screen and select Bluetooth GNSS. You will need to agree to allow a Bluetooth connection. Set the *Instrument Model* to **Generic NMEA (Bluetooth LE)**. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom left corner.
+5. Press the SW Maps icon in the top left corner of the home screen and select *Bluetooth GNSS*. You will need to agree to allow a Bluetooth connection. Set the *Instrument Model* to **Generic NMEA (Bluetooth LE)**. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom left corner.
 
 6. Once connected, have a look at the Bluetooth LED on the RTK device. You should see the LED turn solid. You’re connected!
 
@@ -126,16 +126,15 @@ You can now use your RTK device to measure points with good (meter) accuracy. If
 
 ## RTK Crash Course
 
-To get millimeter accuracy we need to provide the RTK unit with correction values. See [Corrections Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
+To get centimeter-level accuracy, the RTK device needs correction data. Corrections, often called RTCM (Radio Technical Commission for Maritime Services), help the RTK device refine its position calculations. They can be obtained from a variety of sources, which fall into three buckets: Commercial, Public, and Civilian Reference Stations. See [Correction Sources](correction_sources.md) for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.
 
 {% include "using_ntrip_on_phone.md" %}
 
 ## Common Gotchas
 
 - High-precision GNSS works best with a clear view of the sky; it does not work indoors or near a window. GNSS performance is generally *not* affected by clouds or storms. Trees and buildings *can* degrade performance but usually only in very thick canopies or very near tall building walls. GNSS reception is very possible in dense urban centers with skyscrapers but high-precision RTK may be impossible.
-- The location reported by the RTK device is the location of the antenna element; it's *not* the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The Torch ARP is [here](https://docs.sparkfun.com/SparkFun_RTK_Torch/hardware_overview/#antenna-reference-point).
+- The location reported by the RTK device is the location of the antenna element; it's *not* the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The RTK Torch ARP is [here](https://docs.sparkfun.com/SparkFun_RTK_Torch/hardware_overview/#antenna-reference-point).
 
-	!!! note
-		This rule does not apply when tilt compensation is activated. See the [Tilt Compensation Menu](menu_tilt.md) for more information.
+	This does not apply when tilt compensation is turned on. See the [Tilt Compensation Menu](menu_tilt.md) for more information.
 
 - An internet connection is required for most types of RTK. RTCM corrections can be transmitted over other types of connections (such as serial telemetry radios). See [Correction Transport](correction_transport.md) for more details.
