@@ -277,8 +277,7 @@
                         Measurement Rate:
                         <div class="row">
                             <div class="col-sm-2 col-12 ms-3 form-group">
-                                <label for="measurementRateHz" class="col-form-label">In
-                                    Hz:
+                                <label for="measurementRateHz" class="col-form-label">Rate:
                                     <span class="tt" data-bs-placement="right"
                                         title="The number of solutions or location ‘fixes’ per second. Anything above 4Hz may cause Bluetooth congestion and/or logging discrepancies. Note: The measurement rate is overridden to 1Hz when in Base mode. Default: 4Hz. Limits: 0.000122 to 10Hz.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
@@ -286,14 +285,14 @@
                                 </label>
                             </div>
                             <div class="col-sm-4 col-5 ms-3 form-group">
-                                <input type="number" class="form-control mb-2" id="measurementRateHz">
+                                <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="measurementRateHz"><span class="input-group-text unit">Hz</span></div>
                                 <p id="measurementRateHzError" class="inlineError"></p>
                             </div>
 
                             <p class="small ms-3 mt-0 mb-0"><em>or</em></p>
 
                             <div class="col-sm-2 col-12 ms-3 form-group">
-                                <label for="measurementRateSec">Seconds between measurements:
+                                <label for="measurementRateSec">Time between measurements:
                                     <span class="tt" data-bs-placement="right"
                                         title="The number of seconds between measurements. This input is the inverse of the measurement rate and is useful when taking a measurement every few seconds across a long survey (24+ hours). Note: The measurement rate is overridden to 1Hz when in Base mode.Limits: 0.1 to 8196 seconds."><span
                                             class="icon-info-circle text-primary ms-2"></span>
@@ -301,7 +300,7 @@
                                 </label>
                             </div>
                             <div class="col-sm-4 col-5 ms-3 form-group">
-                                <input type="number" class="form-control mb-2" id="measurementRateSec">
+                                <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="measurementRateSec"><span class="input-group-text unit">s</span></div>
                                 <p id="measurementRateSecError" class="inlineError"></p>
                             </div>
                         </div>
@@ -331,7 +330,7 @@
                                 </span>
                             </label>
                             <div class="col-sm-4 col-6">
-                                <input type="number" class="form-control" id="minElev">
+                                <div class="input-group"><input type="number" class="form-control" id="minElev"><span class="input-group-text unit">°</span></div>
                                 <p id="minElevError" class="inlineError"></p>
                             </div>
                         </div>
@@ -346,7 +345,7 @@
                                 </span>
                             </label>
                             <div class="col-sm-4 col-6">
-                                <input type="number" class="form-control" id="minCN0">
+                                <div class="input-group"><input type="number" class="form-control" id="minCN0"><span class="input-group-text unit">dBHz</span></div>
                                 <p id="minCN0Error" class="inlineError"></p>
                             </div>
                         </div>
@@ -366,14 +365,13 @@
                         <div id="customGeoidSeparationDetails" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="customGeoidSeparation"
-                                    class="box-margin40 col-sm-3 col-7 col-form-label">Separation (m):
+                                    class="box-margin40 col-sm-3 col-7 col-form-label">Separation:
                                     <span class="tt" data-bs-placement="right"
                                         title="Height of the geoid above the ellipsoid at your location, in meters. Negative when the geoid is below the ellipsoid, as in the conterminous US. -200 to 200.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <input type="number" step="0.0001" class="form-control box-small"
-                                    id="customGeoidSeparation">
+                                <div class="input-group box-small"><input type="number" step="0.0001" class="form-control" id="customGeoidSeparation"><span class="input-group-text unit">m</span></div>
                                 <p id="customGeoidSeparationError" class="inlineError"></p>
                             </div>
                             <div class="box-margin40 mt-2">
@@ -549,7 +547,7 @@
                                     </span>
                                 </label>
                                 <div class="col-sm-4 col-6">
-                                    <input type="number" class="form-control" id="rtcmMinElev">
+                                    <div class="input-group"><input type="number" class="form-control" id="rtcmMinElev"><span class="input-group-text unit">°</span></div>
                                     <p id="rtcmMinElevError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -565,7 +563,7 @@
                                     </span>
                                 </label>
                                 <div class="col-sm-4 col-6">
-                                    <input type="number" class="form-control" id="lg290pRtkDifferentialAge">
+                                    <div class="input-group"><input type="number" class="form-control" id="lg290pRtkDifferentialAge"><span class="input-group-text unit">s</span></div>
                                     <p id="lg290pRtkDifferentialAgeError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -844,78 +842,78 @@
                             <div class="card card-body" style="margin-top:5px;">
                                 <div id="systemMessageRow_PSPNBAT" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNBAT" class="col-sm-4 col-6 col-form-label">PSPNBAT (s):
+                                        <label for="systemMessageRate_PSPNBAT" class="col-sm-4 col-6 col-form-label">PSPNBAT:
                                             <span class="tt" data-bs-placement="right" title="Battery level, voltage and charge rate. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNBAT">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNBAT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNBATError" class="inlineError"></p>
                                         </div>
                                     </div>
                                 </div>
                                 <div id="systemMessageRow_PSPNTLT" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNTLT" class="col-sm-4 col-6 col-form-label">PSPNTLT (s):
+                                        <label for="systemMessageRate_PSPNTLT" class="col-sm-4 col-6 col-form-label">PSPNTLT:
                                             <span class="tt" data-bs-placement="right" title="Tilt sensor state and pole length. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNTLT">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNTLT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNTLTError" class="inlineError"></p>
                                         </div>
                                     </div>
                                 </div>
                                 <div id="systemMessageRow_PSPNANT" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNANT" class="col-sm-4 col-6 col-form-label">PSPNANT (s):
+                                        <label for="systemMessageRate_PSPNANT" class="col-sm-4 col-6 col-form-label">PSPNANT:
                                             <span class="tt" data-bs-placement="right" title="Antenna position before tilt compensation, sent with the GGA of the same fix while tilt compensation is active. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNANT">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNANT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNANTError" class="inlineError"></p>
                                         </div>
                                     </div>
                                 </div>
                                 <div id="systemMessageRow_PSPNATT" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNATT" class="col-sm-4 col-6 col-form-label">PSPNATT (s):
+                                        <label for="systemMessageRate_PSPNATT" class="col-sm-4 col-6 col-form-label">PSPNATT:
                                             <span class="tt" data-bs-placement="right" title="Tilt sensor roll, pitch and heading in degrees. Roll and pitch are reported without a GNSS fix; the heading is reported once tilt compensation has started. With tilt compensation off, this keeps the tilt sensor running for roll and pitch. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNATT">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNATT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNATTError" class="inlineError"></p>
                                         </div>
                                     </div>
                                 </div>
                                 <div id="systemMessageRow_PSPNCOR" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNCOR" class="col-sm-4 col-6 col-form-label">PSPNCOR (s):
+                                        <label for="systemMessageRate_PSPNCOR" class="col-sm-4 col-6 col-form-label">PSPNCOR:
                                             <span class="tt" data-bs-placement="right" title="Correction source in use and seconds since it was last seen. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNCOR">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNCOR"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNCORError" class="inlineError"></p>
                                         </div>
                                     </div>
                                 </div>
                                 <div id="systemMessageRow_PSPNSYS" style="display:none">
                                     <div class="form-group row">
-                                        <label for="systemMessageRate_PSPNSYS" class="col-sm-4 col-6 col-form-label">PSPNSYS (s):
+                                        <label for="systemMessageRate_PSPNSYS" class="col-sm-4 col-6 col-form-label">PSPNSYS:
                                             <span class="tt" data-bs-placement="right" title="System mode and logging state. 0 = off.">
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
                                         <div class="col-sm-4 col-4">
-                                            <input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNSYS">
+                                            <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNSYS"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNSYSError" class="inlineError"></p>
                                         </div>
                                     </div>
@@ -961,9 +959,9 @@
                         <div id="surveyInConfig" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="observationSeconds" class="box-margin20 col-sm-12 col-form-label">Minimum
-                                    observation time (s):</label>
+                                    observation time:</label>
                                 <div class="col-sm-4 col-5 ms-3 mb-2">
-                                    <input type="number" class="form-control" id="observationSeconds">
+                                    <div class="input-group"><input type="number" class="form-control" id="observationSeconds"><span class="input-group-text unit">s</span></div>
                                     <p id="observationSecondsError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -971,10 +969,9 @@
                             <div class="form-group row">
                                 <label for="observationPositionAccuracy"
                                     class="box-margin20 col-sm-12 col-form-label">Required
-                                    Mean 3D Standard Deviation
-                                    (m):</label>
+                                    Mean 3D Standard Deviation:</label>
                                 <div class="col-sm-4 ms-3 col-5 mb-3">
-                                    <input type="number" class="form-control" id="observationPositionAccuracy">
+                                    <div class="input-group"><input type="number" class="form-control" id="observationPositionAccuracy"><span class="input-group-text unit">m</span></div>
                                     <p id="observationPositionAccuracyError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -1044,8 +1041,8 @@
                                 <div class="col-sm-2 col-3">
                                     <label for="fixedEcefX" class="box-margin40 col-form-label">X:</label>
                                 </div>
-                                <div class="col-sm-4 col-8">
-                                    <input type="number" class="form-control" id="fixedEcefX">
+                                <div class="col-sm-5 col-8">
+                                    <div class="input-group"><input type="number" class="form-control" id="fixedEcefX"><span class="input-group-text unit">m</span></div>
                                     <p id="fixedEcefXError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -1054,8 +1051,8 @@
                                 <div class="col-sm-2 col-3">
                                     <label for="fixedEcefY" class="box-margin40 col-form-label">Y:</label>
                                 </div>
-                                <div class="col-sm-4 col-8">
-                                    <input type="number" class="form-control" id="fixedEcefY">
+                                <div class="col-sm-5 col-8">
+                                    <div class="input-group"><input type="number" class="form-control" id="fixedEcefY"><span class="input-group-text unit">m</span></div>
                                     <p id="fixedEcefYError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -1064,8 +1061,8 @@
                                 <div class="col-sm-2 col-3">
                                     <label for="fixedEcefZ" class="box-margin40 col-form-label">Z:</label>
                                 </div>
-                                <div class="col-sm-4 col-8">
-                                    <input type="number" class="form-control" id="fixedEcefZ">
+                                <div class="col-sm-5 col-8">
+                                    <div class="input-group"><input type="number" class="form-control" id="fixedEcefZ"><span class="input-group-text unit">m</span></div>
                                     <p id="fixedEcefZError" class="inlineError"></p>
                                 </div>
                             </div>
@@ -1166,14 +1163,14 @@
                             <div class="form-group row">
                                 <div class="form-group row">
                                     <label for="fixedAltitude" class="box-margin40 col-sm-3 col-6 col-form-label">HAE
-                                        Mark/Alt(m):
+                                        Mark/Alt:
                                         <span class="tt" data-bs-placement="right"
                                             title="Height Above Ellipsoid of the mark. This is the coordinate or altitude of the mark or monument on the ground.">
                                             <span class="icon-info-circle text-primary ms-2"></span>
                                         </span>
                                     </label>
                                     <div class="col-sm-4 col-4">
-                                        <input type="number" class="form-control" id="fixedAltitude">
+                                        <div class="input-group"><input type="number" class="form-control" id="fixedAltitude"><span class="input-group-text unit">m</span></div>
                                     </div>
                                 </div>
                                 <p id="fixedAltitudeError" class="inlineError"></p>
@@ -1201,14 +1198,14 @@
                             </div>
 
                             <div class="form-group row">
-                                <label for="fixedHAEAPC" class="box-margin40 col-sm-3 col-5 col-form-label">HAE APC(m):
+                                <label for="fixedHAEAPC" class="box-margin40 col-sm-3 col-5 col-form-label">HAE APC:
                                     <span class="tt" data-bs-placement="right"
                                         title="Height Above Ellipsoid of the Antenna Phase Center. This is the sum of the antenna height, phase center, and mark height. Not user editable, shown for information only.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
                                 <div class="col-sm-4 col-5">
-                                    <input type="number" class="form-control" id="fixedHAEAPC" disabled>
+                                    <div class="input-group"><input type="number" class="form-control" id="fixedHAEAPC" disabled><span class="input-group-text unit">m</span></div>
                                     <p id="fixedHAEAPCError" class="inlineError"></p>
                                 </div>
                             </div><br>
@@ -1769,21 +1766,19 @@
                                     <div id="externalPulseConfigDetails" class="collapse mb-2">
                                         <div class="form-group row">
                                             <label for="externalPulseTimeBetweenPulse"
-                                                class="box-margin20 col-sm-3 col-4 col-form-label">Time between pulses (µs):
+                                                class="box-margin20 col-sm-3 col-4 col-form-label">Time between pulses:
                                             </label>
                                             <div class="col-sm-8 col-7">
-                                                <input type="number" class="form-control"
-                                                    id="externalPulseTimeBetweenPulse">
+                                                <div class="input-group"><input type="number" class="form-control" id="externalPulseTimeBetweenPulse"><span class="input-group-text unit">µs</span></div>
                                                 <p id="externalPulseTimeBetweenPulseError" class="inlineError"></p>
                                             </div>
                                         </div>
 
                                         <div class="form-group row">
                                             <label for="externalPulseLength"
-                                                class="box-margin20 col-sm-3 col-4 col-form-label">Pulse length
-                                                (µs):</label>
+                                                class="box-margin20 col-sm-3 col-4 col-form-label">Pulse length:</label>
                                             <div class="col-sm-8 col-7">
-                                                <input type="number" class="form-control" id="externalPulseLength">
+                                                <div class="input-group"><input type="number" class="form-control" id="externalPulseLength"><span class="input-group-text unit">µs</span></div>
                                                 <p id="externalPulseLengthError" class="inlineError"></p>
                                             </div>
                                         </div>
@@ -2211,39 +2206,39 @@
 
                     <div id="loraDetails" class="collapse mb-2">
                         <div class="form-check">
-                            Coordination Frequency (MHz):
+                            Coordination Frequency:
                             <span class="tt" data-bs-placement="right"
                                 title="The base frequency used to control hopping between channels. Radios that need to hear each other must use the same coordination frequency. Default: 910MHz. Limits: 903 to 927MHz.">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
                         <div class="col-sm-4 col-5 ms-3 form-group">
-                            <input type="number" class="form-control mb-2" id="loraCoordinationFrequency">
+                            <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraCoordinationFrequency"><span class="input-group-text unit">MHz</span></div>
                             <p id="loraCoordinationFrequencyError" class="inlineError"></p>
                         </div>
 
                         <div class="form-check">
-                            Transmit Gain (dB):
+                            Transmit Gain:
                             <span class="tt" data-bs-placement="right"
                                 title="The LoRa radio's transmit power. A higher number increases the transmission range. A lower number saves battery when the radios are close together. Default: 10dB. Limits: 0 to 13dB.">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
                         <div class="col-sm-4 col-5 ms-3 form-group">
-                            <input type="number" class="form-control mb-2" id="loraTransmitGain">
+                            <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraTransmitGain"><span class="input-group-text unit">dB</span></div>
                             <p id="loraTransmitGainError" class="inlineError"></p>
                         </div>
 
                         <div id="loraSerialInteractionTimeoutConfig" class="collapse mb-2" style="display:none">
                             <div class="form-check">
-                                Seconds before dedicated listening mode:
+                                Time before dedicated listening mode:
                                 <span class="tt" data-bs-placement="right"
                                     title="After this number of seconds, incoming serial over USB is ignored so that LoRa serial can flow between devices. Reset the device to re-enable serial over USB. Default: 30s. Limits: 10 to 600s.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </div>
                             <div class="col-sm-4 col-5 ms-3 form-group">
-                                <input type="number" class="form-control mb-2" id="loraSerialInteractionTimeout">
+                                <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraSerialInteractionTimeout"><span class="input-group-text unit">s</span></div>
                                 <p id="loraSerialInteractionTimeoutError" class="inlineError"></p>
                             </div>
                         </div>
@@ -2274,7 +2269,7 @@
                         </span>
                     </label>
                     <div class='col-sm-4 col-4'>
-                        <input type='number' class='form-control' id="correctionsSourcesLifetime">
+                        <div class="input-group"><input type='number' class="form-control" id="correctionsSourcesLifetime"><span class="input-group-text unit">s</span></div>
                     </div>
                     <p id="correctionsSourcesLifetimeError" class="inlineError"></p>
                 </div>
@@ -2313,77 +2308,40 @@
         <div class="collapse" id="collapseInstrumentConfig">
             <div class="card card-body">
 
-                <div id="tiltConfig" style="display:none">
-                    <div class="form-check mt-3">
-                        <label class="form-check-label" for="enableTiltCompensation">Enable Tilt
-                            Compensation</label>
-                        <input class="form-check-input" type="checkbox" value="" id="enableTiltCompensation">
+                <div class="instrumentHeading">Antenna and Pole</div>
+
+                <div id="antennaHeightMConfig">
+                <div class="form-group row mt-2">
+                    <label for="antennaHeightM" class="col-sm-6 col-6 col-form-label">Pole Length:
                         <span class="tt" data-bs-placement="right"
-                            title="Allow tilt compensation mode to be entered. Default: Enabled.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                    </div>
-
-                    <div class="mt-3">
-                        <label for="tiltMinimumFix">Tilt Compensation Minimum Fix: </label>
-                        <select name="tiltMinimumFix" id="tiltMinimumFix" class="form-dropdown">
-                            <option value="0">RTK Fix</option>
-                            <option value="1">RTK Float or PPP</option>
-                            <option value="2">3D Fix</option>
-                        </select>
-                        <span class="tt" data-bs-placement="right"
-                            title="Tilt compensation always starts with RTK Fix. It then continues while the fix is this good or better. Each position keeps its real fix type. Default: RTK Float or PPP.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                    </div>
-
-                    <div class="form-check mt-3">
-                        <label class="form-check-label" for="enableBaseMotionGuard">Enable Base Motion Guard</label>
-                        <input class="form-check-input" type="checkbox" value="" id="enableBaseMotionGuard">
-                        <span class="tt" data-bs-placement="right"
-                            title="In Base mode, stop sending corrections if the base tilts after it starts, for example if the tripod is knocked. Re-start the base to resume. Default: Disabled.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                    </div>
-
-                    <div id="baseMotionGuardDetails" class="form-group row mt-3" style="display:none">
-                        <label for="baseMotionThreshold" class="col-sm-4 col-6 col-form-label">Base Motion Threshold (degrees):
-                            <span class="tt" data-bs-placement="right"
-                                title="How far the base may tilt before its corrections stop. Wind can rock a mount by a degree or so. 0.5 to 10. Default: 3.0.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" class="form-control" id="baseMotionThreshold" step="0.1">
-                            <p id="baseMotionThresholdError" class="inlineError"></p>
-                        </div>
-                    </div>
-
-                    <div class="form-group row mt-3">
-                        <label for="tiltBridgeSeconds" class="col-sm-4 col-6 col-form-label">Tilt Outage Bridging (seconds):
-                            <span class="tt" data-bs-placement="right"
-                                title="If GNSS loses its position while tilt compensating, keep reporting the tilt sensor position for this long, marked as GGA fix quality 6 (estimated). The error grows quickly: about 10cm after 5 seconds. 0 to disable. Default: 5.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" class="form-control" id="tiltBridgeSeconds" step="1">
-                            <p id="tiltBridgeSecondsError" class="inlineError"></p>
-                        </div>
-                    </div>
-
-                    <div class="form-check mt-3">
-                        <label class="form-check-label" for="enableHeadingOutput">Enable Heading Output (HDT)</label>
-                        <input class="form-check-input" type="checkbox" value="" id="enableHeadingOutput">
-                        <span class="tt" data-bs-placement="right"
-                            title="Add an HDT sentence with the tilt sensor heading after each GGA. The heading is valid once tilt compensation has started. Default: Disabled.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
+                        title="This is the length of the prism pole and any included extensions. No additional ARP should be included. Default: 1.8m">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                    </label>
+                    <div class="col-sm-5 col-6">
+                        <div class="input-group"><input type="number" class="form-control" id="antennaHeightM"><span class="input-group-text unit">m</span></div>
+                        <p id="antennaHeightMError" class="inlineError"></p>
                     </div>
                 </div>
+                </div>
 
-                <div class="form-check mt-3">
-                    <label class="form-check-label" for="outputTipAltitude">Output Tip Altitude</label>
+                <div id="antennaPhaseCenterConfig">
+                <div class="form-group row mt-2">
+                    <label for="antennaPhaseCenter" class="col-sm-6 col-6 col-form-label">Antenna Phase Center:
+                        <span class="tt" data-bs-placement="right"
+                        title="APC is the distance from the base of the antenna to the antenna phase center. This is usually printed on the side of the antenna and is calculated during antenna calibration. Amount is added to HAE before starting fixed base. Common APCs: Facet FP(58mm) Torch/TX2(129mm) EVK(42mm) Facet mosaic(69mm)">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                    </label>
+                    <div class="col-sm-5 col-6">
+                        <div class="input-group"><input type="number" class="form-control" id="antennaPhaseCenter"><span class="input-group-text unit">mm</span></div>
+                        <p id="antennaPhaseCenterError" class="inlineError"></p>
+                    </div>
+                </div>
+                </div>
+
+                <div class="form-check mt-2">
+                    <label class="form-check-label" for="outputTipAltitude">Report Pole Tip Altitude</label>
                     <input class="form-check-input" type="checkbox" value="" id="outputTipAltitude">
                     <span class="tt" data-bs-placement="right"
                         title="Output pole tip altitude instead of antenna altitude. Default: Disabled.">
@@ -2391,38 +2349,84 @@
                     </span>
                 </div>
 
-                <div id="antennaPhaseCenterConfig">
-                    <div class="form-group row">
-                        <label for="antennaPhaseCenter" class="col-sm-4 col-6 col-form-label">Antenna Phase
-                            Center (mm):
-                            <span class="tt" data-bs-placement="right"
-                                title="APC is the distance from the base of the antenna to the antenna phase center. This is usually printed on the side of the antenna and is calculated during antenna calibration. Amount is added to HAE before starting fixed base. Common APCs: Facet FP(58mm) Torch/TX2(129mm) EVK(42mm) Facet mosaic(69mm)">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" class="form-control" id="antennaPhaseCenter">
-                            <p id="antennaPhaseCenterError" class="inlineError"></p>
+                <div id="tiltConfig" style="display:none">
+                    <div class="instrumentHeading">Tilt Compensation</div>
+
+                <div class="form-check">
+                    <label class="form-check-label" for="enableTiltCompensation">Enable Tilt Compensation</label>
+                    <input class="form-check-input" type="checkbox" value="" id="enableTiltCompensation">
+                    <span class="tt" data-bs-placement="right"
+                        title="Allow tilt compensation mode to be entered. Default: Enabled.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                </div>
+
+                    <div id="tiltCompensationDetails" class="subOptions">
+                        <div class="form-group row mt-2">
+                            <label for="tiltMinimumFix" class="col-sm-6 col-6 col-form-label">Keep Compensating Down To:
+                                <span class="tt" data-bs-placement="right"
+                        title="Tilt compensation always starts with RTK Fix. It then continues while the fix is this good or better. Each position keeps its real fix type. Default: RTK Float or PPP.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                            </label>
+                            <div class="col-sm-5 col-6">
+                                <select name="tiltMinimumFix" id="tiltMinimumFix" class="form-select">
+                                    <option value="0">RTK Fix</option>
+                                    <option value="1">RTK Float or PPP</option>
+                                    <option value="2">3D Fix</option>
+                                </select>
+                            </div>
                         </div>
+
+                <div class="form-group row mt-2">
+                    <label for="tiltBridgeSeconds" class="col-sm-6 col-6 col-form-label">Bridge GNSS Outages For:
+                        <span class="tt" data-bs-placement="right"
+                        title="If GNSS loses its position while tilt compensating, keep reporting the tilt sensor position for this long, marked as GGA fix quality 6 (estimated). The error grows quickly: about 10cm after 5 seconds. 0 to disable. Default: 5.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                    </label>
+                    <div class="col-sm-5 col-6">
+                        <div class="input-group"><input type="number" class="form-control" id="tiltBridgeSeconds" step="1"><span class="input-group-text unit">s</span></div>
+                        <p id="tiltBridgeSecondsError" class="inlineError"></p>
                     </div>
                 </div>
 
-                <div id="antennaHeightMConfig">
-                    <div class="form-group row">
-                        <label for="antennaHeightM" class="col-sm-4 col-6 col-form-label">Antenna Height (a.k.a.
-                            Pole Length) (m):
-                            <span class="tt" data-bs-placement="right"
-                                title="This is the length of the prism pole and any included extensions. No additional ARP should be included. Default: 1.8m">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" class="form-control" id="antennaHeightM">
-                            <p id="antennaHeightMError" class="inlineError"></p>
-                        </div>
+                <div class="form-check mt-2">
+                    <label class="form-check-label" for="enableHeadingOutput">Output Heading (HDT)</label>
+                    <input class="form-check-input" type="checkbox" value="" id="enableHeadingOutput">
+                    <span class="tt" data-bs-placement="right"
+                        title="Add an HDT sentence with the tilt sensor heading after each GGA. The heading is valid once tilt compensation has started. Default: Disabled.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                </div>
                     </div>
+
+                    <div class="instrumentHeading">Base Motion Guard</div>
+
+                <div class="form-check">
+                    <label class="form-check-label" for="enableBaseMotionGuard">Enable Base Motion Guard</label>
+                    <input class="form-check-input" type="checkbox" value="" id="enableBaseMotionGuard">
+                    <span class="tt" data-bs-placement="right"
+                        title="Base mode only. Stop sending corrections if the base tilts after it starts, for example if the tripod is knocked. Re-start the base to resume. Default: Disabled.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
                 </div>
 
+                    <div id="baseMotionGuardDetails" class="subOptions" style="display:none">
+                <div class="form-group row mt-2">
+                    <label for="baseMotionThreshold" class="col-sm-6 col-6 col-form-label">Stop Corrections Beyond:
+                        <span class="tt" data-bs-placement="right"
+                        title="How far the base may tilt before its corrections stop. Wind can rock a mount by a degree or so. 0.5 to 10. Default: 3.0.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                    </label>
+                    <div class="col-sm-5 col-6">
+                        <div class="input-group"><input type="number" class="form-control" id="baseMotionThreshold" step="0.1"><span class="input-group-text unit">°</span></div>
+                        <p id="baseMotionThresholdError" class="inlineError"></p>
+                    </div>
+                </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -2508,13 +2512,13 @@
                         <div id="enableAutomaticFirmwareUpdateDetails" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="autoFirmwareCheckMinutes"
-                                    class="box-margin40 col-sm-3 col-7 col-form-label">Minutes between checks:
+                                    class="box-margin40 col-sm-3 col-7 col-form-label">Time between checks:
                                     <span class="tt" data-bs-placement="right"
                                         title="If automatic firmware update is enabled, the device will check for new firmware after this many minutes have elapsed. Default: 1440 (1 day)">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <input type="number" class="form-control box-small" id="autoFirmwareCheckMinutes">
+                                <div class="input-group box-small"><input type="number" class="form-control" id="autoFirmwareCheckMinutes"><span class="input-group-text unit">min</span></div>
                                 <p id="autoFirmwareCheckMinutesError" class="inlineError"></p>
                             </div>
                         </div>
@@ -2551,24 +2555,24 @@
 
                         <div class="form-group row">
                             <label for="maxLogTime" class="box-margin40 col-sm-3 col-7 col-form-label">Max Logging
-                                Time (min):
+                                Time:
                                 <span class="tt" data-bs-placement="right"
                                     title="Once the max log time is achieved, logging will cease. This is useful for limiting long term, overnight, static surveys to a certain length of time. Default: 1440 minutes. Limits: 0 to 1,051,200 minutes. 0 = no limit.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <input type="number" class="form-control box-small" id="maxLogTime">
+                            <div class="input-group box-small"><input type="number" class="form-control" id="maxLogTime"><span class="input-group-text unit">min</span></div>
                             <p id="maxLogTimeError" class="inlineError"></p>
                         </div>
 
                         <div class="form-group row">
                             <label for="maxLogLength" class="box-margin40 col-sm-3 col-7 col-form-label">Max Log
-                                File Length (min):<span class="tt" data-bs-placement="right"
+                                File Length:<span class="tt" data-bs-placement="right"
                                     title="Once this length of time is achieved, a new log will be created. This is useful for creating multiple logs over a long survey. Default: 1440 minutes. Limits: 0 to 2880 minutes. 0 = no limit.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <input type="number" class="form-control box-small" id="maxLogLength">
+                            <div class="input-group box-small"><input type="number" class="form-control" id="maxLogLength"><span class="input-group-text unit">min</span></div>
                             <p id="maxLogLengthError" class="inlineError"></p>
                         </div>
 
@@ -2612,13 +2616,13 @@
                         <div id="enableARPLoggingDetails" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="ARPLoggingInterval" class="box-margin40 col-sm-3 col-7 col-form-label">ARP
-                                    Logging Interval (s):
+                                    Logging Interval:
                                     <span class="tt" data-bs-placement="right"
                                         title="If ARP logging is enabled, the Antenna Reference Position will be logged at intervals of this many seconds. Min: 1. Max 600. Default: 10.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <input type="number" class="form-control box-small" id="ARPLoggingInterval">
+                                <div class="input-group box-small"><input type="number" class="form-control" id="ARPLoggingInterval"><span class="input-group-text unit">s</span></div>
                                 <p id="ARPLoggingIntervalError" class="inlineError"></p>
                             </div>
                         </div>
@@ -2718,14 +2722,14 @@
 
                 <div id="enableAutomaticResetDetails" class="collapse mb-2">
                     <div class="form-group row">
-                        <label for="rebootMinutes" class="box-margin40 col-sm-3 col-7 col-form-label">Minutes between
+                        <label for="rebootMinutes" class="box-margin40 col-sm-3 col-7 col-form-label">Time between
                             restarts:
                             <span class="tt" data-bs-placement="right"
                                 title="If automatic restart is enabled, the device will reset after this many minutes have elapsed">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </label>
-                        <input type="number" class="form-control box-small" id="rebootMinutes">
+                        <div class="input-group box-small"><input type="number" class="form-control" id="rebootMinutes"><span class="input-group-text unit">min</span></div>
                         <p id="rebootMinutesError" class="inlineError"></p>
                     </div>
                 </div>
@@ -2745,14 +2749,14 @@
                     <div id="shutdownNoChargeTimeoutMinutesDetails" class="collapse mb-2">
                         <div class="form-group row">
                             <label for="shutdownNoChargeTimeoutMinutes"
-                                class="box-margin40 col-sm-3 col-7 col-form-label">Minutes before
+                                class="box-margin40 col-sm-3 col-7 col-form-label">Time before
                                 shutdown:
                                 <span class="tt" data-bs-placement="right"
                                     title="If shutdown is enabled, the device will turn off after this many minutes if no external charger is detected. Limits: 0 (disabled) to 10,080.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <input type="number" class="form-control box-small" id="shutdownNoChargeTimeoutMinutes">
+                            <div class="input-group box-small"><input type="number" class="form-control" id="shutdownNoChargeTimeoutMinutes"><span class="input-group-text unit">min</span></div>
                             <p id="shutdownNoChargeTimeoutMinutesError" class="inlineError"></p>
                         </div>
                     </div>
@@ -2907,7 +2911,7 @@
                         </span>
                     </label>
                     <div class="col-sm-5">
-                        <input type="number" class="form-control" id="ntpRootDelay">
+                        <div class="input-group"><input type="number" class="form-control" id="ntpRootDelay"><span class="input-group-text unit">µs</span></div>
                         <p id="ntpRootDelayError" class="inlineError"></p>
                     </div>
                 </div>
@@ -2919,7 +2923,7 @@
                         </span>
                     </label>
                     <div class="col-sm-5">
-                        <input type="number" class="form-control" id="ntpRootDispersion">
+                        <div class="input-group"><input type="number" class="form-control" id="ntpRootDispersion"><span class="input-group-text unit">µs</span></div>
                         <p id="ntpRootDispersionError" class="inlineError"></p>
                     </div>
                 </div>
