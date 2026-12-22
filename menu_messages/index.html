@@ -3768,7 +3768,7 @@ Compatibility Icons
 <ul>
 <li><code>$PSPNDEV</code> lets an app identify the device it is connected to. Turn it off with the last option of the System Messages menu (<code>systemMessageDeviceOnConnect</code>).</li>
 <li><code>$PSPNTLT</code> tilt states: 0 = no tilt sensor, 1 = tilt compensation off, 3 = sensor started (waiting for an RTK fix), 4 = initialized (rock the pole to begin), 5 = compensating, 6 = stopping. These are the <code>tiltState</code> values.</li>
-<li><code>$PSPNANT</code> follows the GGA, so GGA must be enabled. Its rate uses the time of the fix: at a 5Hz measurement rate, a rate of 1 reports the fix on each whole second. It can't be reported more often than the GGA.</li>
+<li><code>$PSPNANT</code> is for users who need the uncompensated position of the receiver while tilt compensation is active. During tilt compensation the standard GNGGA reports the tilt-corrected location of the pole tip, so <code>$PSPNANT</code> gives the antenna position the receiver measured before that correction. It follows the GGA, so GGA must be enabled. Its rate uses the time of the fix: at a 5Hz measurement rate, a rate of 1 reports the fix on each whole second. It can't be reported more often than the GGA.</li>
 <li><code>$PSPNATT</code> reports roll and pitch from power on, without a GNSS fix. The heading is empty until tilt compensation has started (RTK fix, then rock the pole). All three fields are empty when the tilt sensor has no current reading. A <code>$PSPNATT</code> rate keeps the tilt sensor running when tilt compensation is turned off, for example on a vehicle where the position must stay at the antenna; roll and pitch are then reported, but not the heading.</li>
 <li><code>$PSPNCOR</code> reports <code>$PSPNCOR,None,,0</code> when no correction source is active. The source names are those of the <a href="../configure_with_cli/#getting-correction-source-status">correction source status</a> settings.</li>
 <li><code>$PSPNSYS</code> mode is the <code>setState</code> value (0 = Rover, 1 = Base, 3 = Base Caster, 5 = Web Config, -1 = another state). The logging state is the <code>loggingState</code> value. The system state is an internal number for troubleshooting and may change between firmware versions.</li>
@@ -3797,7 +3797,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:13:19 UTC"><span class="timeago" datetime="2026-12-22T15:13:19+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:13:19 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:16:54 UTC"><span class="timeago" datetime="2026-12-22T15:16:54+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:16:54 UTC">2026-12-22</span>
   </span>
 
     
