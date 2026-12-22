@@ -171,11 +171,20 @@ Example NMEA output over USB
 - EVK: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
+- Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
 
 </div>
 
-The USB serial port runs at **115200bps** by default. It can be set to **921600bps**, which is useful when GNSS data is output over USB at a high measurement rate, or when a large number of messages is enabled. Only these two rates are accepted; a second rate means a user who loses track of the setting has only one other rate to try.
+| Product | USB serial rates |
+| --- | --- |
+| RTK EVK | 115200 or 921600bps |
+| RTK Facet mosaic | 115200 or 921600bps |
+| RTK Postcard | 115200 or 921600bps |
+| RTK Torch | 115200bps only |
+
+On the RTK Torch the hardware path from the ESP32 to the USB-to-serial chip is not reliable at 921600bps, so the Torch stays at 115200bps. Older firmware shows the option on the Torch, but 921600bps should not be used there.
+
+The USB serial port runs at **115200bps** by default. On the other products it can be set to **921600bps**, which is useful when GNSS data is output over USB at a high measurement rate, or when a large number of messages is enabled. Only these two rates are accepted; a second rate means a user who loses track of the setting has only one other rate to try.
 
 The rate is changed from this menu, or with `usbSerialBaud` over the [command line interface](configure_with_cli.md). It is not in Web Config. The new rate is saved and used as soon as the menu is left, so the terminal program has to be reopened at the new rate to see any further output.
 
@@ -187,7 +196,9 @@ Available on the RTK Facet mosaic and RTK Postcard. Enabling this option will tu
 
 ## Allow Incoming Corrections on COM/UART
 
-Disable this option to ignore RTCM corrections arriving on the RADIO port (GNSS UART2 on the RTK EVK, COM2 on the RTK Facet mosaic). It is on by default.
+Disable this option to ignore RTCM corrections arriving on the RADIO port. It is on by default.
+
+This option is often misunderstood. It does not turn the RADIO port on or off, and it does not change what the device sends out of that port. It only decides whether RTCM arriving on the RADIO port is allowed to compete as a corrections source. Leave it on when a radio or other device on the RADIO port is how the Rover gets its corrections. Turn it off when the RADIO port is used for something else (for example, a data logger or a radio that is only meant to transmit Base corrections) but RTCM may still arrive on it, so that this stray RTCM can't win out over the source you want, such as NTRIP or PointPerfect.
 
 If a GNSS receiver gets corrections from multiple sources (WiFi, Bluetooth, serial, etc) it can lead to unpredictable outcomes. To avoid this, RTK Everywhere firmware includes a sophisticated 'corrections controller' to give priority to the various sources, discarding any lower priority corrections sources that are detected. See the [Corrections Priority](menu_corrections_priorities.md) section for more information. Because the RTK Everywhere firmware cannot tell which device at the far end of a serial connection sent a given correction, this option lets a user turn off a correction source that would otherwise compete with the one they want.
 
