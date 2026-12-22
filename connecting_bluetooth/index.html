@@ -2867,11 +2867,8 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<p>SparkFun RTK devices transmit full NMEA sentences over Bluetooth serial port profile (SPP) at 4Hz by default. This means that nearly any GIS application that can receive NMEA data over a serial port (almost all do) can be used with SparkFun RTK devices. As long as your end system can open a serial port over Bluetooth (also known as SPP) your system can retrieve industry-standard NMEA positional data. The following steps show how to connect an external tablet, or cell phone to the RTK device so that any serial port-based GIS application can be used.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>BLE is also supported and can be used in place of Bluetooth SPP. See <a href="../menu_radios/#bluetooth-mode">Bluetooth Mode</a> for more information.</p>
-</div>
+<p>SparkFun RTK devices transmit full NMEA sentences over Bluetooth serial port profile (SPP) at 4Hz by default. This means that nearly any GIS application that can receive NMEA data over a serial port (almost all do) can be used with SparkFun RTK devices. As long as your end system can open a serial port over Bluetooth (also known as SPP) your system can retrieve industry-standard NMEA positional data. The following steps show how to connect an external tablet or cell phone to the RTK device so that any serial port-based GIS application can be used.</p>
+<p>Bluetooth Low Energy (BLE) is also supported and can be used in place of Bluetooth SPP. See <a href="../menu_radios/#bluetooth-mode">Bluetooth Mode</a> for more information.</p>
 <h2 id="bluetooth-name">Bluetooth Name<a class="headerlink" href="#bluetooth-name" title="Permanent link"></a></h2>
 <p>The device broadcasts as <strong>&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;</strong>, for example <em>SparkFun EVK-3AF100</em> or <em>SparkPNT Torch-3AF103</em>. The device ID is the one printed on the device's label: the last four digits of the Bluetooth MAC address followed by a two-digit product number. It is unique to the device in front of you, which is helpful when several RTK devices are within Bluetooth range.</p>
 <table>
@@ -2900,7 +2897,7 @@ Compatibility Icons
 </tr>
 </tbody>
 </table>
-<p>The name does not change with the operating mode. Older firmware included <em>Rover</em> or <em>Base</em> in the name, so screenshots in this manual may still show that form.</p>
+<p>The name does not change with the operating mode.</p>
 <h2 id="android">Android<a class="headerlink" href="#android" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="List of Bluetooth devices on Android" src="../img/QuickStart/SparkFun%20Torch%20-%20Available%20Devices.png" /></p>
@@ -2908,18 +2905,14 @@ Compatibility Icons
 <p>Pairing with the 'SparkPNT Torch-3AF103' over Bluetooth</p>
 </figcaption>
 </figure>
-<p>Open Android's system settings and find the 'Bluetooth' or 'Connected devices' options. Scan for devices and pair with the device in the list that matches the Bluetooth MAC address on your RTK device.</p>
-<p>Discover and pair with the device from your phone or tablet. See <a href="#bluetooth-name">Bluetooth Name</a> for the name to look for. Once paired, open SW Maps.</p>
+<p>Open Android's system settings and find the 'Bluetooth' or 'Connected devices' options. Scan for devices and pair with your RTK device. See <a href="#bluetooth-name">Bluetooth Name</a> for the name to look for. Once paired, open your GIS app, such as SW Maps.</p>
 <figure>
-<p><img alt="Bluetooth MAC address B022 is shown in the upper left corner" src="../img/Displays/SparkFun%20RTK%20Rover%20Display.png" /></p>
+<p><img alt="The last four digits of the Bluetooth MAC address, 3AF1, in the upper left corner of the display" src="../img/Displays/SparkFun%20RTK%20Display%20-%20Bluetooth%20MAC%2064x48.png" /></p>
 <figcaption>
-<p>Bluetooth MAC address B022 is shown in the upper left corner</p>
+<p>The Bluetooth MAC address digits in the upper left corner of the display</p>
 </figcaption>
 </figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>For devices with a built-in display, <em>B022</em> is the last four digits of your unit's MAC address and will be unique to the device in front of you. This is helpful in case there are multiple RTK devices within Bluetooth range.</p>
-</div>
+<p>On devices with a display, the upper left corner shows the last four digits of the Bluetooth MAC address (<em>3AF1</em> above). They match the first four characters of the device ID in the Bluetooth name, which is helpful when several RTK devices are within Bluetooth range.</p>
 <h3 id="enable-mock-location">Enable Mock Location<a class="headerlink" href="#enable-mock-location" title="Permanent link"></a></h3>
 <p>Most GIS applications will gracefully handle the Bluetooth connection to the RTK device and provide an NTRIP Client for getting the RTCM corrections so this section can be skipped. If, in the rare case, a GIS app does not allow NTRIP corrections, Mock Locations can be enabled under Android. Then a data provider like Lefebure or GNSS Master can be used to act as a middle-man.</p>
 <p>Before proceeding, it is recommended to have the mock location provider app already installed. So if you haven't already, consider installing <a href="../gis_software_android/#lefebure">Lefebure</a>, <a href="../gis_software_android/#gnss-master">GNSS Master</a>, etc.</p>
@@ -2928,17 +2921,13 @@ Compatibility Icons
 <li>
 <p>Open Android settings</p>
 <p><figure markdown>
-<img alt="alt text" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Settings.png" />
-<figcaption markdown>
-</figcaption>
+<img alt="Android Settings app icon" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Settings.png" />
 </figure></p>
 </li>
 <li>
 <p>Open <em>About phone</em></p>
 <p><figure markdown>
-<img alt="Build Number box" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Build%20Number.png" />
-<figcaption markdown>
-</figcaption>
+<img alt="Build Number box" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Build%20Number.png" width="231" />
 </figure></p>
 </li>
 <li>
@@ -2950,29 +2939,23 @@ Compatibility Icons
 <li>
 <p>Open Android settings</p>
 <p><figure markdown>
-<img alt="alt text" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Settings.png" />
-<figcaption markdown>
-</figcaption>
+<img alt="Android Settings app icon" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Settings.png" />
 </figure></p>
 </li>
 <li>
 <p>Open <em>System</em></p>
 <p><figure markdown>
-<img alt="Develop options menu" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Developer%20Options.png" />
-<figcaption markdown>
-</figcaption>
+<img alt="Developer options in the System menu" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Developer%20Options.png" width="247" />
 </figure></p>
 </li>
 <li>
 <p>Open <em>Developer options</em></p>
 <p><figure markdown>
-<img alt="Mock Location button" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Select%20Mock%20Location%20App.png" />
-<figcaption markdown>
-</figcaption>
+<img alt="Mock Location button" src="../img/MockLocation/SparkFun%20RTK%20Mock%20Location%20-%20Select%20Mock%20Location%20App.png" width="229" />
 </figure></p>
 </li>
 <li>
-<p>Scroll all the way to the bottom of a very long list of developer options.</p>
+<p>Scroll down the long list of developer options to <em>Select mock location app</em>.</p>
 </li>
 <li>
 <p>Select the app to use for Mock Location. This is usually <a href="../gis_software_android/#lefebure">Lefebure</a> or <a href="../gis_software_android/#gnss-master">GNSS Master</a> but can be tailored as needed.</p>
@@ -2980,7 +2963,7 @@ Compatibility Icons
 </ol>
 <h2 id="apple-ios">Apple iOS<a class="headerlink" href="#apple-ios" title="Permanent link"></a></h2>
 <p>Please see <a href="../gis_software_ios/">iOS GIS Software</a> for information about how to connect to individual GIS apps. Some require a BLE connection and some require a WiFi hotspot connection.</p>
-<p>More information is available on the <a href="../menu_system/">System Menu</a> for switching between Bluetooth SPP and BLE.</p>
+<p>See <a href="../menu_radios/#bluetooth-mode">Bluetooth Mode</a> for switching between Bluetooth SPP and BLE.</p>
 <h2 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link"></a></h2>
 <p>Open settings and navigate to Bluetooth. Click <strong>Add device</strong>.</p>
 <figure>
@@ -2989,7 +2972,7 @@ Compatibility Icons
 <p>Adding Bluetooth Device</p>
 </figcaption>
 </figure>
-<p>Click Bluetooth 'Mice, Keyboards, ...'</p>
+<p>Click <strong>Bluetooth</strong> (Mice, keyboards, pens, audio and other kinds of Bluetooth devices).</p>
 <figure>
 <p><img alt="Viewing available Bluetooth Devices" src="../img/Bluetooth/SparkFun%20RTK%20Software%20-%20Add%20Bluetooth%20Device%202.jpg" /></p>
 <figcaption>
@@ -2998,15 +2981,12 @@ Compatibility Icons
 </figure>
 <p>Click on the RTK device. See <a href="#bluetooth-name">Bluetooth Name</a> for the name to look for.</p>
 <figure>
-<p><img alt="Bluetooth MAC address B022 is shown in the upper left corner" src="../img/Displays/SparkFun%20RTK%20Rover%20Display.png" /></p>
+<p><img alt="The last four digits of the Bluetooth MAC address, 3AF1, in the upper left corner of the display" src="../img/Displays/SparkFun%20RTK%20Display%20-%20Bluetooth%20MAC%2064x48.png" /></p>
 <figcaption>
-<p>Bluetooth MAC address B022 is shown in the upper left corner</p>
+<p>The Bluetooth MAC address digits in the upper left corner of the display</p>
 </figcaption>
 </figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>For devices with a built-in display, <em>B022</em> is the last four digits of your unit's MAC address and will be unique to the device in front of you. This is helpful in case there are multiple RTK devices within Bluetooth range.</p>
-</div>
+<p>On devices with a display, the upper left corner shows the last four digits of the Bluetooth MAC address (<em>3AF1</em> above). They match the first four characters of the device ID in the Bluetooth name, which is helpful when several RTK devices are within Bluetooth range.</p>
 <figure>
 <p><img alt="Bluetooth Connection Success" src="../img/Bluetooth/SparkFun%20RTK%20Software%20-%20Add%20Bluetooth%20Device%203.jpg" /></p>
 <figcaption>
@@ -3027,7 +3007,7 @@ Compatibility Icons
 <p>NMEA received over the Bluetooth COM port</p>
 </figcaption>
 </figure>
-<p>If necessary, you can open a terminal connection to one of the COM ports. Because the Bluetooth driver creates multiple COM ports, it's impossible to tell which is the serial stream so it's easiest to just try each port until you see a stream of NMEA sentences (shown above). You're all set! Be sure to close out the terminal window so that other software can use that COM port.</p>
+<p>If necessary, you can open a terminal connection to one of the COM ports. Because the Bluetooth driver creates multiple COM ports, you can't tell which one carries the data, so it's easiest to just try each port until you see a stream of NMEA sentences (shown above). You're all set! Be sure to close out the terminal window so that other software can use that COM port.</p>
 
 
 
@@ -3050,7 +3030,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:22:56 UTC"><span class="timeago" datetime="2026-12-22T21:22:56+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:22:56 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:53:06 UTC"><span class="timeago" datetime="2026-12-22T21:53:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:53:06 UTC">2026-12-22</span>
   </span>
 
     
@@ -3065,6 +3045,50 @@ Compatibility Icons
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+        <a href="https://github.com/JonathanLeeDeKock" class="md-author" title="@JonathanLeeDeKock" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/126363782?v=4&amp;size=72" alt="JonathanLeeDeKock">
+        </a>
+      
+      
+      
+        
+          <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/docs/connecting_bluetooth.md" class="md-author md-author--more" target="_blank" rel="noopener">
+            +1
+          </a>
+        
+      
+    </nav>
+  </span>
+
     
   </aside>
 
