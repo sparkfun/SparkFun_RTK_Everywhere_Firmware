@@ -18,8 +18,7 @@ Compatibility Icons
 
 </div>
 
-!!! note
-	Do you have a RTK Facet mosaic? Skip to the dedicated [RTK Facet mosaic](#rtk-facet-mosaic) section below as the menu options are different.
+Do you have a RTK Facet mosaic? Skip to the dedicated [RTK Facet mosaic](#rtk-facet-mosaic) section below as the menu options are different.
 
 <figure markdown>
 ![Message rate configuration](./img/Terminal/SparkFun RTK Everywhere - Messages Menu.png)
@@ -34,7 +33,7 @@ The menu depends on the GNSS receiver in your device:
 
 | Product | GNSS receiver | Message groups | Presets |
 | :--- | :--- | :--- | :--- |
-| RTK EVK | ZED-F9P | NMEA, RTCM (Rover), RXM, NAV, NAV2, NMEA NAV2, MON, TIM, PUBX | Surveying Defaults, PPP Logging, all off, all on |
+| RTK EVK | ZED-F9P | NMEA, RTCM (Rover), RXM, NAV, NAV2, NMEA NAV2, MON, TIM, PUBX | Surveying Defaults, PPP Logging |
 | RTK Facet mosaic | mosaic-X5 | NMEA, Rover RTCM, Base RTCM | Defaults, PPP Logging, High-rate PPP Logging |
 | RTK Postcard | LG290P | NMEA, Rover RTCM, Base RTCM, PQTM | Defaults, PPP Logging, High-rate PPP Logging |
 | RTK Torch | UM980 | NMEA, Rover RTCM, Base RTCM | Defaults, PPP Logging, High-rate PPP Logging |
@@ -69,7 +68,7 @@ This puts the messages back to the device's defaults. Use it to undo a preset or
 | RTK Postcard | RMC, GGA, GSV, GSA, VTG, GLL, GST, on every fix | Rover RTCM off, Base RTCM to its defaults, PQTM off |
 | RTK Torch | GGA, GSA, GST, RMC every 0.5 seconds, GSV every second | Rover RTCM off, Base RTCM to its defaults |
 
-These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called `10) Reset to Surveying Defaults (NMEAx5)`. The EVK also has `12) Turn off all messages`, and `13) Turn on all messages`, which turns every message on at every fix. That produces a very large amount of data and is meant for testing.
+These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called `10) Reset to Surveying Defaults (NMEAx5)`.
 
 ## Reset to PPP Logging
 
@@ -122,10 +121,9 @@ A rate of 0 disables the message. What a non-zero rate means depends on the GNSS
 | LG290P | The number of fixes between reports | 0 to 255 for NMEA and PQTM, 0 to 1200 for RTCM, 0 to 7200 for the ephemeris messages (1019, 1020, 1041, 1042, 1044, 1046) | *Enter number of fixes required before [message] is reported* |
 | UM980 | The number of **seconds** between reports | 0 to 65 | *Enter number of seconds between [message] messages* |
 
-!!! note
-	Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the [measurement rate](menu_gnss.md#measurement-frequency). On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.
+Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the [measurement rate](menu_gnss.md#measurement-frequency). On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.
 
-	On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example `3) Message GPGGA: 0.5`.
+On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example `3) Message GPGGA: 0.5`.
 
 The messages each receiver offers:
 
