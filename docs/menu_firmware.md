@@ -72,4 +72,4 @@ Option **d** shows a second set of options, meant for testing. They are not need
 
 Release candidate (beta) firmware is the latest firmware, which may have new features and is meant for testing. It is not recommended for units deployed in the field. Release candidates are offered when *Allow Beta Firmware* is turned on in [Web Config](configure_with_browser.md), or when `$SPSET,enableRcFirmware,1` has been sent over the [command line interface](configure_with_cli.md#install-new-firmware). A unit running released firmware can move to a release candidate, and back again.
 
-For the other ways to update, including when the device has no internet access, see [Updating RTK Device Firmware](firmware_update.md).
+For the other ways to update, including when the device has no internet access, see [Updating Firmware](firmware_update.md).

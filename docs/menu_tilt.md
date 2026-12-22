@@ -39,7 +39,7 @@ The tilt sensor is configured from the **Configure Instrument Setup** menu (`t` 
 
 The tilt sensor needs GNSS measurements at **5Hz or faster**. While tilt compensation is enabled, a slower [measurement rate](menu_gnss.md#measurement-frequency) is refused by the serial menu, Web Config and the [command line interface](configure_with_cli.md). Turn tilt compensation off to use a slower rate.
 
-The tilt sensor's own firmware is updated over WiFi along with the ESP32 firmware. See [Updating RTK Device Firmware](firmware_update.md#updating-over-wifi).
+The tilt sensor's own firmware is updated over WiFi along with the ESP32 firmware. See [Updating Firmware](firmware_update.md#updating-over-wifi).
 
 ## Entering Tilt Compensation Mode
 
