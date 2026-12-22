@@ -3048,7 +3048,7 @@ Compatibility Icons
 <ol>
 <li>Power on the RTK EVK and connect it to your Ethernet network using the supplied cable</li>
 <li>
-<p>Once the device has started, put the RTK EVK into Ethernet config mode by clicking the Mode button on the front panel. The first click opens the mode menu, successive clicks select the next menu option. Keep clicking until <strong>Cfg Eth</strong> is highlighted, then do a quick double-click to select it. Note that it is only possible to put the EVK into this mode via the Mode button, requiring physical access to the EVK. Remote configuration is only possible after putting the EVK into this mode.</p>
+<p>Once the device has started, put the RTK EVK into configuration mode by clicking the Mode button on the front panel. The first click opens the mode menu, successive clicks select the next menu option. Keep clicking until <strong>Config</strong> is highlighted, then do a quick double-click to select it. Configuration mode can also be started from a computer on the USB port with <code>$SPSET,setState,5</code> (see <a href="../configure_with_cli/#changing-modes">Changing Modes</a>), but not over Bluetooth or the network, so someone needs access to the EVK to start it.</p>
 <p><figure markdown>
 <img alt="SparkFun RTK EVK Mode Menu" src="../img/Displays/24342-RTK-EVK-Action-Screen_GIF_750ms.gif" />
 <figcaption markdown>
@@ -3057,10 +3057,10 @@ Compatibility Icons
 </figure></p>
 </li>
 <li>
-<p>The RTK EVK will reboot into a dedicated Configure-Via-Ethernet mode</p>
+<p>When the Ethernet connection has an IP address, the RTK EVK serves the configuration page over Ethernet and does not create the <strong>RTK Config</strong> WiFi network. Without an Ethernet connection it uses WiFi instead, as described in <a href="../configure_with_browser/#rtk-evk">Configure with Browser</a>.</p>
 </li>
 <li>
-<p>By default, the RTK EVK uses DHCP, obtaining its IP address from your DHCP server. The IP address is displayed on the OLED display. You can use a fixed IP address if desired. See <a href="../menu_ethernet/">Ethernet Menu</a> for more details.</p>
+<p>By default, the RTK EVK uses DHCP, obtaining its IP address from your DHCP server. The display shows the Ethernet icon and the IP address. You can use a fixed IP address if desired. See <a href="../menu_ethernet/">Ethernet Menu</a> for more details.</p>
 <p><figure markdown>
 <img alt="SparkFun RTK EVK Config Ethernet" src="../img/Displays/SparkFun%20RTK%20EVK%20Ethernet%20Config.png" />
 <figcaption markdown>
@@ -3091,7 +3091,7 @@ Compatibility Icons
 <figcaption></figcaption>
 </figure>
 <p>Once settings are input, please press ‘Save Configuration’. This will validate any settings, show any errors that need adjustment, and send the settings to the unit. The page will remain active until the user presses ‘Exit and Reset’ at which point the unit will exit Ethernet configuration and return to whichever mode was selected in the <strong>System Configuration</strong> tab <strong>System Initial State</strong> drop-down (Base, Rover or NTP).</p>
-<p>It is also possible to exit Configure-Via-Ethernet mode by: clicking the Mode button on the front panel; or by opening the serial menu and selecting 'r'.</p>
+<p>To leave configuration mode without the browser, click the Mode button to open the mode menu and select another mode. Configuration mode also ends on its own after a period with no browser connected; see <a href="../configure_with_browser/#time-limits">Time Limits</a>.</p>
 
 
 
@@ -3114,7 +3114,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:00:34 UTC"><span class="timeago" datetime="2026-12-22T15:00:34+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:00:34 UTC">2026-12-22</span>
   </span>
 
     

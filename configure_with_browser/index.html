@@ -928,6 +928,19 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rtk-facet-mosaic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rtk-postcard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -959,6 +972,19 @@
       
         <span class="md-typeset">
           Connecting to WiFi Network<a class="headerlink" href="#connecting-to-wifi-network" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuring-over-your-wifi-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Configuring over Your WiFi Network<a class="headerlink" href="#configuring-over-your-wifi-network" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3041,6 +3067,19 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rtk-facet-mosaic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rtk-postcard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3072,6 +3111,19 @@
       
         <span class="md-typeset">
           Connecting to WiFi Network<a class="headerlink" href="#connecting-to-wifi-network" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuring-over-your-wifi-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Configuring over Your WiFi Network<a class="headerlink" href="#configuring-over-your-wifi-network" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3237,6 +3289,8 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>During browser configuration, the RTK device will present a webpage that is viewable from a desktop, laptop, or cell phone. This is available over WiFi for all devices and ethernet for some (RTK EVK only). For advanced configurations, a desktop is recommended. For quick in-field changes, a cell phone works great.</p>
+<p>By default the device creates its own WiFi network, <strong>RTK Config</strong>, for your phone or computer to join. It can instead join a WiFi network you already use; see <a href="#configuring-over-your-wifi-network">Configuring over Your WiFi Network</a>.</p>
+<p>Web Config can also be started from a computer connected to the USB port by sending <code>$SPSET,setState,5</code> (see <a href="../configure_with_cli/#changing-modes">Changing Modes</a>).</p>
 <figure>
 <p><img alt="Desktop vs Phone display size configuration" src="../img/WiFi%20Config/SparkFun_RTK_Facet_-_Desktop_vs_Phone_Config.jpg" /></p>
 <figcaption>
@@ -3278,6 +3332,22 @@ Browser with rtk.local
 <p class="admonition-title">Note</p>
 <p>Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.</p>
 </div>
+<h2 id="rtk-facet-mosaic">RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a></h2>
+<p>To get into browser configuration follow these steps:</p>
+<ol>
+<li>
+<p>Power on the RTK Facet mosaic.</p>
+</li>
+<li>
+<p>Once the device has started, press the Power button once to open the mode menu. Each further press highlights the next menu option. Keep pressing until <strong>Config</strong> is highlighted, then press twice quickly (double tap) to select it.</p>
+</li>
+<li>
+<p>The display will change, showing that the device is in configuration mode.</p>
+</li>
+<li>
+<p>Connect to the WiFi network named ‘RTK Config’, then continue with <a href="#connecting-to-wifi-network">Connecting to WiFi Network</a>.</p>
+</li>
+</ol>
 <h2 id="rtk-postcard">RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a></h2>
 <p>To get into browser configuration follow these steps:</p>
 <ol>
@@ -3339,9 +3409,11 @@ SparkFun RTK Mode Menu
 <ol>
 <li>You should be automatically re-directed to the config page but if you are not, open a browser (Chrome is preferred) and type <strong>rtk.local</strong> into the address bar.</li>
 </ol>
+<p>To leave Web Config from the device, double tap the Power Button again. The Torch returns to the mode it was in before.</p>
 <p>Continue with <a href="#connecting-to-wifi-network">Connecting to WiFi network</a>.</p>
 <h2 id="connecting-to-wifi-network">Connecting to WiFi Network<a class="headerlink" href="#connecting-to-wifi-network" title="Permanent link"></a></h2>
 <p>The network name ends with the device's Bluetooth ID (for example, <strong>RTK Config 1A2B05</strong>), so you can tell units apart. Only one phone or laptop can join the <strong>RTK Config</strong> network at a time. If a second device can't connect, disconnect the first one.</p>
+<p>If the browser doesn't open the page on its own and <strong>rtk.local</strong> doesn't work, type <strong>192.168.4.1</strong>, the device's address on its own network.</p>
 <figure>
 <p><img alt="Discovered WiFi networks" src="../img/WiFi%20Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg" /></p>
 <figcaption>
@@ -3366,6 +3438,19 @@ SparkFun RTK Mode Menu
 </figcaption>
 </figure>
 <p>The firmware for the RTK device and the firmware for the GNSS receiver is shown at the top of the page. This can be helpful when troubleshooting or requesting new features.</p>
+<h2 id="configuring-over-your-wifi-network">Configuring over Your WiFi Network<a class="headerlink" href="#configuring-over-your-wifi-network" title="Permanent link"></a></h2>
+<p>Instead of creating the <strong>RTK Config</strong> network, the device can join a WiFi network you already use. A computer on that network can then open the configuration page without leaving its own network, which is handy at a desk with a full-size keyboard and screen.</p>
+<p>To use it, enter at least one WiFi network in the <strong>WiFi</strong> section, set <strong>Configure Mode</strong> to <strong>WiFi</strong>, and press <em>Save Configuration</em>. Over the serial menu this is option <strong>a)</strong> of the <a href="../menu_wifi/#configure-device-via-wifi-access-point-of-connect-to-wifi">WiFi menu</a>. The next time Web Config starts, the device joins one of its WiFi networks instead of creating <strong>RTK Config</strong>. Open a browser on a computer on the same network and go to the device's IP address:</p>
+<ul>
+<li>On a device with a display, the network name and IP address are shown on the display.</li>
+<li>On any device, the address is printed on the USB serial console when it joins, for example <code>WiFi: Station online (MyNetwork: 192.168.1.110)</code>. Your router's list of connected devices shows it as well.</li>
+<li><strong>rtk.local</strong> works too, as long as no other device on the network answers to that name. When several RTK devices share a network, give each one its own name in the <a href="../menu_tcp_udp/#mdns">MDNS</a> settings, or use the IP address.</li>
+</ul>
+<p>The <a href="#time-limits">time limits</a> below apply in this mode too.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Some networks, often guest or IoT networks, stop connected devices from reaching each other. If the page doesn't open, set <strong>Configure Mode</strong> back to <strong>AP</strong> (option <strong>a)</strong> of the serial WiFi menu) and use the <strong>RTK Config</strong> network.</p>
+</div>
 <h2 id="file-manager">File Manager<a class="headerlink" href="#file-manager" title="Permanent link"></a></h2>
 <div class="grid cards fill">
 <ul>
@@ -3443,7 +3528,7 @@ SparkFun RTK Mode Menu
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:00:34 UTC"><span class="timeago" datetime="2026-12-22T15:00:34+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:00:34 UTC">2026-12-22</span>
   </span>
 
     
