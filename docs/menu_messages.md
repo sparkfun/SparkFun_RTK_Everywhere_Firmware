@@ -333,7 +333,7 @@ Each rate is the number of seconds between reports, from 0.1 (10 times a second)
 | `$PSPNBAT` | Battery level (%), voltage (V), charge (+) or discharge (-) rate (%/hour) | Every `systemMessageRate_PSPNBAT` seconds |
 | `$PSPNTLT` | Tilt state, pole length (m) | Every `systemMessageRate_PSPNTLT` seconds |
 | `$PSPNANT` | GGA fields 1 to 9 (UTC, latitude, N/S, longitude, E/W, fix quality, satellites, HDOP, altitude) for the antenna, before tilt compensation | After the GGA of the same fix, while tilt compensation is active, every `systemMessageRate_PSPNANT` seconds |
-| `$PSPNATT` | Tilt sensor roll, pitch, and heading (degrees) | Every `systemMessageRate_PSPNATT` seconds |
+| `$PSPNATT` | Tilt sensor roll, pitch, heading, and magnetic heading (degrees), compass calibrated (1 or 0) | Every `systemMessageRate_PSPNATT` seconds |
 | `$PSPNCOR` | Correction source in use, seconds since it was last received, number of active sources | Every `systemMessageRate_PSPNCOR` seconds |
 | `$PSPNSYS` | Mode, system state, logging state | Every `systemMessageRate_PSPNSYS` seconds |
 
@@ -344,7 +344,7 @@ $PSPNDEV,E465B81A2B3C03,Torch,v3.6*02
 $PSPNBAT,99,8.24,0.0*58
 $PSPNTLT,5,1.800*43
 $PSPNANT,213441.00,4005.41769994,N,10507.40740734,W,4,32,0.50,1602.348*5A
-$PSPNATT,1.52,-0.87,247.31*49
+$PSPNATT,1.52,-0.87,247.31,239.6,1*58
 $PSPNCOR,Bluetooth,0.959,1*23
 $PSPNSYS,0,2,0*5A
 ```
@@ -352,7 +352,7 @@ $PSPNSYS,0,2,0*5A
 - `$PSPNDEV` lets an app identify the device it is connected to. Turn it off with the last option of the System Messages menu (`systemMessageDeviceOnConnect`).
 - `$PSPNTLT` tilt states: 0 = no tilt sensor, 1 = tilt compensation off, 3 = sensor started (waiting for an RTK fix), 4 = initialized (rock the pole to begin), 5 = compensating, 6 = stopping. These are the `tiltState` values.
 - `$PSPNANT` is for users who need the uncompensated position of the receiver while tilt compensation is active. During tilt compensation the standard GNGGA reports the tilt-corrected location of the pole tip, so `$PSPNANT` gives the antenna position the receiver measured before that correction. It follows the GGA, so GGA must be enabled. Its rate uses the time of the fix: at a 5Hz measurement rate, a rate of 1 reports the fix on each whole second. It can't be reported more often than the GGA.
-- `$PSPNATT` reports roll and pitch from power on, without a GNSS fix. The heading is empty until tilt compensation has started (RTK fix, then rock the pole). All three fields are empty when the tilt sensor has no current reading. A `$PSPNATT` rate keeps the tilt sensor running when tilt compensation is turned off, for example on a vehicle where the position must stay at the antenna; roll and pitch are then reported, but not the heading.
+- `$PSPNATT` reports roll and pitch from power on, without a GNSS fix. The heading is empty until tilt compensation has started (RTK fix, then rock the pole). The magnetic heading comes from the tilt sensor's compass: it needs no fix or motion, is measured from magnetic north (add the local declination for true north), and is less accurate than the heading (a few degrees, and nearby metal or magnets throw it off). It is sent whether or not the compass is calibrated, but for the best results calibrate the compass once with `10) Calibrate Compass` in the [Instrument Setup menu](menu_tilt.md): before calibration the device's own magnetic field can throw the magnetic heading off by tens of degrees. The last field is 1 once the compass is calibrated, 0 before. The fields are all empty when the tilt sensor has no current reading. A `$PSPNATT` rate keeps the tilt sensor running when tilt compensation is turned off, for example on a vehicle where the position must stay at the antenna; roll, pitch and the magnetic heading are then reported, but not the heading.
 - `$PSPNCOR` reports `$PSPNCOR,None,,0` when no correction source is active. The source names are those of the [correction source status](configure_with_cli.md#getting-correction-source-status) settings.
 - `$PSPNSYS` mode is the `setState` value (0 = Rover, 1 = Base, 3 = Base Caster, 5 = Web Config, -1 = another state). The logging state is the `loggingState` value. The system state is an internal number for troubleshooting and may change between firmware versions.
 - Fields may be added to the end of a sentence in later firmware, so read fields by position and ignore any extras.

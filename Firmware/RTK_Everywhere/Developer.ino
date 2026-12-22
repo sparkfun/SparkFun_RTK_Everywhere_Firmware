@@ -337,6 +337,8 @@ void menuTilt() {}
 void nmeaApplyCompensation(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
 void nmeaAppendHeading(char *nmeaSentence, size_t *sentenceLength, size_t bufferLength) {}
 bool tiltAttitudeGet(float *roll, float *pitch, float *heading, bool *headingValid) {*headingValid = false; return false;}
+void tiltMagCalibrate() {}
+bool tiltMagHeadingGet(float *heading, bool *calibrated) {*calibrated = false; return false;}
 void tiltDetect() {systemPrintln("**Tilt Not Compiled**");}
 void tiltForceDetectionReboot() {}
 bool tiltBaseHasMoved() {return(false);}

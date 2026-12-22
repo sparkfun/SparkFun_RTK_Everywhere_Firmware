@@ -1708,6 +1708,9 @@ void menuInstrument()
 
             systemPrint("9) Heading Output (HDT): ");
             systemPrintf("%s\r\n", settings.enableHeadingOutput ? "Enabled" : "Disabled");
+
+            systemPrint("10) Calibrate Compass ($PSPNATT magnetic heading): ");
+            systemPrintf("%s\r\n", settings.tiltMagCalibrated ? "Calibrated" : "Not calibrated (calibrate for best results)");
         }
 
         systemPrintln("x) Exit");
@@ -1760,6 +1763,10 @@ void menuInstrument()
         else if (incoming == 9 && present.imu_im19)
         {
             settings.enableHeadingOutput ^= 1;
+        }
+        else if (incoming == 10 && present.imu_im19)
+        {
+            tiltMagCalibrate();
         }
 
         else if (incoming == 'x')
