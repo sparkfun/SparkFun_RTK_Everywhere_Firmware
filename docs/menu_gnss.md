@@ -35,11 +35,9 @@ GNSS menu showing measurement rates and dynamic model
 
 Measurement Frequency can be set by either Hz or by seconds between measurements. Some users need many measurements per second; RTK devices support up to 20Hz with RTK enabled. Some users are doing very long static surveys that require many seconds between measurements; the GNSS receiver supports up to 65 seconds between readings.
 
-!!! note
-	When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
+When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
 
-!!! note
-	While [tilt compensation](menu_tilt.md) is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the [command line interface](configure_with_cli.md), with the message *Tilt compensation needs a GNSS measurement rate of 5Hz or faster*. Turn tilt compensation off to use a slower rate.
+While [tilt compensation](menu_tilt.md) is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the [command line interface](configure_with_cli.md), with the message *Tilt compensation needs a GNSS measurement rate of 5Hz or faster*. Turn tilt compensation off to use a slower rate.
 
 ## Dynamic Model
 
