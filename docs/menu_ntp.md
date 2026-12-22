@@ -159,8 +159,8 @@ If you want to synchronize your Windows PC to a RTK device running as an NTP Ser
 	- Editing the file requires Administrator privileges
 	- Open the *Start* menu, navigate to *Meinberg*, right-click on *Edit NTP Configuration* and select *Run as administrator*
 
-		[<figure markdown>
-		![Meinberg NTP configuration](./img/NTP/NTP_Config_1_small.png)](./img/NTP/NTP_Config_1.png)
+		<figure markdown>
+		[![Meinberg NTP configuration](./img/NTP/NTP_Config_1_small.png)](./img/NTP/NTP_Config_1.png)
 		<figcaption markdown>
 		</figcaption>
 		</figure>
@@ -169,8 +169,8 @@ If you want to synchronize your Windows PC to a RTK device running as an NTP Ser
 - Add an extra *server* line and include the IP Address for your RTK device. It helps to give your RTK device a fixed IP Address first - see [Menu Ethernet](menu_ethernet.md)
 - Save the file
 
-	[<figure markdown>
-	![Meinberg NTP configuration](./img/NTP/NTP_Config_2_small.png)](./img/NTP/NTP_Config_2.png)
+	<figure markdown>
+	[![Meinberg NTP configuration](./img/NTP/NTP_Config_2_small.png)](./img/NTP/NTP_Config_2.png)
 	<figcaption markdown>
 	</figcaption>
 	</figure>
@@ -179,8 +179,8 @@ If you want to synchronize your Windows PC to a RTK device running as an NTP Ser
 	- Again this needs to be performed with Administrator privileges
 	- Open the *Start* menu, navigate to *Meinberg*, right-click on *Restart NTP Service* and select *Open file location*
 
-		[<figure markdown>
-		![Meinberg NTP configuration](./img/NTP/NTP_Config_3_small.png)](./img/NTP/NTP_Config_3.png)
+		<figure markdown>
+		[![Meinberg NTP configuration](./img/NTP/NTP_Config_3_small.png)](./img/NTP/NTP_Config_3.png)
 		<figcaption markdown>
 		</figcaption>
 		</figure>

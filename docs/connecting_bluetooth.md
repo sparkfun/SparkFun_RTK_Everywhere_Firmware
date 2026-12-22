@@ -44,7 +44,7 @@ The name does not change with the operating mode. Older firmware included *Rover
 <figure markdown>
 ![List of Bluetooth devices on Android](./img/QuickStart/SparkFun Torch - Available Devices.png)
 <figcaption markdown>
-Pairing with the 'Torch Rover-DFAE' over Bluetooth
+Pairing with the 'SparkPNT Torch-3AF103' over Bluetooth
 </figcaption>
 </figure>
 
