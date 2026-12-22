@@ -19,13 +19,13 @@ Compatibility Icons
 </div>
 
 <figure markdown>
-![Tilt Compensation menu](./img/Terminal/SparkFun RTK Everywhere - Tilt Menu.png)
+![Instrument Setup menu](./img/Terminal/SparkFun RTK Everywhere - Tilt Menu.png)
 <figcaption markdown>
-Tilt Compensation menu
+Instrument Setup menu on an RTK Torch
 </figcaption>
 </figure>
 
-The tilt sensor is configured from the **Configure Instrument Setup** menu (`t` in the Main menu), together with the pole length and antenna phase center that the compensation depends on.
+The tilt sensor is configured from the **Configure Instrument Setup** menu (`t` in the Main menu), together with the pole length and antenna phase center that the compensation depends on. The top of the menu shows the tilt sensor's firmware version and the [Combined Height of Instrument](#height-of-instrument-calculation). Options 1 to 3 are on every device; options 4 and up only appear on devices with a tilt sensor.
 
 - **1) Set Antenna Height (a.k.a. Pole Length)** - The pole length must be set accurately to enter tilt compensation mode. The default is 1.8 meters, and -15 to 15m is accepted.
 - **2) Set Antenna Phase Center** - See [Height of Instrument Calculation](#height-of-instrument-calculation). -200 to 200mm is accepted.
@@ -35,9 +35,9 @@ The tilt sensor is configured from the **Configure Instrument Setup** menu (`t` 
 - **6) Base Motion Guard** - On a tilt-equipped device used as a base, stops the corrections if the device tilts after the base has started, so a knocked tripod does not keep sending corrections from the wrong position. Disabled by default. Enabling it adds **7) Base Motion Threshold**, the number of degrees of tilt allowed before the corrections stop (3.0 degrees by default).
 - **8) Tilt Outage Bridging** - The number of seconds the tilt sensor's own position may bridge a short GNSS outage, reported with GGA fix quality 6 (dead reckoning). 5 seconds by default; 0 turns it off.
 - **9) Heading Output (HDT)** - Adds an NMEA HDT sentence with the tilt sensor's heading after each GGA. Disabled by default.
+- **10) Calibrate Compass** - In newer firmware. Calibrates the tilt sensor's magnetometer, which provides the magnetic heading in the [`$PSPNATT`](menu_messages.md#system-messages) sentence. Tilt compensation must be enabled and the tilt sensor running. Away from metal, slowly turn the device through every direction for 30 seconds: roll it all the way over, flip it end over end, and turn it face up and face down while turning it around. Press any key to stop early. The menu shows *Calibrated* once it is done.
 
-!!! note
-	The tilt sensor needs GNSS measurements at **5Hz or faster**. While tilt compensation is enabled, a slower [measurement rate](menu_gnss.md#measurement-frequency) is refused by the serial menu, Web Config and the [command line interface](configure_with_cli.md). Turn tilt compensation off to use a slower rate.
+The tilt sensor needs GNSS measurements at **5Hz or faster**. While tilt compensation is enabled, a slower [measurement rate](menu_gnss.md#measurement-frequency) is refused by the serial menu, Web Config and the [command line interface](configure_with_cli.md). Turn tilt compensation off to use a slower rate.
 
 The tilt sensor's own firmware is updated over WiFi along with the ESP32 firmware. See [Updating RTK Device Firmware](firmware_update.md#updating-over-wifi).
 
@@ -49,8 +49,7 @@ During Tilt Compensation, all outgoing NMEA messages are modified to output the 
 
 If the audible beeper is enabled, a long beep will be heard when the IMU starts calibration (by shaking). A short beep will be heard when the IMU completes calibration and Tilt Compensation is active. A short beep will continue every 10 seconds to let the user know Tilt Compensation is being applied.
 
-!!! info "Tilt Affects Point Altitude"
-    During tilt compensation the reported location is that *of the tip of the pole*. If Tilt mode is exited for whatever reason, the reported location and altitude of the device will change significantly. It is recommended the user use, listen for, and confirm the audible beep before recording a point in order to avoid recording an inaccurate location and altitude.
+**Tilt affects point altitude.** During tilt compensation the reported location is that *of the tip of the pole*. If Tilt mode is exited for whatever reason, the reported location and altitude of the device will change significantly. It is recommended the user use, listen for, and confirm the audible beep before recording a point in order to avoid recording an inaccurate location and altitude.
 
 Tilt Compensation mode will be exited when the user short presses the power button, and a long beep will be heard. Additionally, Tilt Compensation mode will be exited if RTK Fix is lost. When this happens, the IMU will attempt to re-enter Tilt Compensation mode if RTK Fix is re-achieved.
 
