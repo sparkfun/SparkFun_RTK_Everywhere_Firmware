@@ -1569,11 +1569,11 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wifi-interface" class="md-nav__link">
+  <a href="#web-config" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          WiFi Interface<a class="headerlink" href="#wifi-interface" title="Permanent link"></a>
+          Web Config<a class="headerlink" href="#web-config" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2957,11 +2957,11 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wifi-interface" class="md-nav__link">
+  <a href="#web-config" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          WiFi Interface<a class="headerlink" href="#wifi-interface" title="Permanent link"></a>
+          Web Config<a class="headerlink" href="#web-config" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3096,12 +3096,12 @@ Compatibility Icons
 </figure>
 <p>The System Menu shows a variety of system information including a full system check to verify what is and what is not online. For example, if an SD card is detected it will be shown as online. Not all RTK devices have all hardware options. For example, the RTK Torch does not have an SD slot so its status and configuration will not be shown.</p>
 <p>This menu is helpful when reporting technical issues or requesting support as it displays helpful information about the current GNSS firmware version, and which parts of the unit are online.</p>
-<h2 id="wifi-interface">WiFi Interface<a class="headerlink" href="#wifi-interface" title="Permanent link"></a></h2>
-<p>Because of the nature of these controls, the WiFi Config page shows different information than the Serial configuration.</p>
+<h2 id="web-config">Web Config<a class="headerlink" href="#web-config" title="Permanent link"></a></h2>
+<p>The <strong>System Configuration</strong> section of <a href="../configure_with_browser/">Web Config</a> holds a different set of controls than the serial menu: the firmware versions and update checks, the initial state at power on, logging (on devices with microSD), the Bluetooth protocol, the beeper, the units, automatic restart, shutdown if not charging, and the factory reset.</p>
 <figure>
 <p><img alt="System Config Menu on WiFi Config Page" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20System.png" /></p>
 <figcaption>
-<p>System Config Menu on WiFi Config Page</p>
+<p>System Configuration in Web Config on an RTK Torch</p>
 </figcaption>
 </figure>
 <h2 id="system-information">System Information<a class="headerlink" href="#system-information" title="Permanent link"></a></h2>
@@ -3137,59 +3137,47 @@ Compatibility Icons
 <li>Base <b><u>A</u></b>ssist - The device will start a fixed base at the position it is reporting now, without a survey-in. It waits for a fix first, then copies that position into the fixed base coordinates. The position is only as good as that fix, so this is meant for a rover that needs to hand corrections to another unit rather than for survey-grade work. Switching from Rover with an RTK Fix, or from a temporary base after its survey-in, gives the best result.</li>
 <li><b><u>B</u></b>ase - The device will reconfigure for base mode. It will begin transmitting corrections over Bluetooth, WiFi (NTRIP Server, TCP, etc), or other (ESP-NOW, external radio if compatible, etc).</li>
 <li>Base<b><u>C</u></b>aster - The device will reconfigure for base caster mode. It will broadcast a WiFi access point, allow incoming NTRIP Client connections on port 2101. See <a href="../menu_base/#base-cast">BaseCast Mode</a>.</li>
-<li><b><u>N</u></b>TP Server - On devices with Ethernet, the device will serve network time. See <a href="../menu_ntp/">NTP</a>.</li>
+<li><b><u>N</u></b>TP Server - RTK EVK only (it needs Ethernet). The device will serve network time. See <a href="../menu_ntp/">NTP</a>.</li>
 <li><b><u>R</u></b>over - This is the default mode. The device transmits its NMEA and other messages (if enabled) over Bluetooth. It can receive corrections over Bluetooth (or other transport methods such as NTRIP Client) to achieve RTK Fix.</li>
 <li><b><u>W</u></b>eb Config - The device will shut down GNSS operations and serve a configuration web page over WiFi or ethernet.</li>
-<li><b><u>S</u></b>hut Down - If supported, the device will immediately shut down.</li>
+<li><b><u>S</u></b>hut Down - RTK Facet mosaic only. The device will immediately shut down.</li>
 </ul>
 <p>The mode can also be changed without leaving the menu over the <a href="../configure_with_cli/#changing-modes">command line interface</a>, with <code>$SPSET,setState</code>.</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link"></a></h2>
-<figure>
-<p><img alt="System Menu Options serial menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20System%20Menu%20Options.png" /></p>
-<figcaption>
-<p>System Menu Options serial menu</p>
-</figcaption>
-</figure>
 <ul>
 <li><strong>a</strong> - Automatically reboot the device after this number of minutes. Disabled by default. This can be helpful for an unattended station.</li>
-<li><strong>c</strong> - On devices that support it, a device will continue to operate until the battery is exhausted. If desired, a timeout can be entered: If no charging is detected, the device will power off once this amount of time has expired. 0 to 10080 minutes (one week) is accepted.</li>
+<li><strong>b</strong> - Sets the Bluetooth mode. The same setting is in the <a href="../menu_radios/#bluetooth-mode">Radios menu</a>, along with the accessory time offset and the clearing of Bluetooth pairings.</li>
+<li><strong>c</strong> - On devices with a battery, a device will continue to operate until the battery is exhausted. If desired, a timeout can be entered: If no charging is detected, the device will power off once this amount of time has expired. 0 to 10080 minutes (one week) is accepted.</li>
 <li><strong>d</strong> - Enters the <a href="../menu_debug_software/">Debug Software menu</a> that is for advanced users.</li>
 <li><strong>e</strong> - Controls the printing of local characters (also known as 'echoing').</li>
-<li><strong>f</strong> - On devices that support it, show any files on the microSD card (if present).</li>
-<li><strong>g</strong> - On devices that support it, a beeper is used to indicate various system states (system power on/off, tilt compensation in use, etc). This can be disabled if desired.</li>
+<li><strong>f</strong> - Shown when a microSD card is in use. Lists the files on the microSD card.</li>
+<li><strong>g</strong> - On devices with a beeper, a beeper is used to indicate various system states (system power on/off, tilt compensation in use, etc). This can be disabled if desired.</li>
 <li><strong>h</strong> - Enters the <a href="../menu_debug_hardware/">Debug Hardware menu</a> that is for advanced users.</li>
 <li><strong>l</strong> - Lists, dumps and CRC-checks the settings files held in the device's internal flash or on the microSD card. For advanced users.</li>
 <li><strong>n</strong> - Enters the <a href="../menu_debug_network/">Debug Network menu</a> that is for advanced users.</li>
-<li><strong>o</strong> - Enters the <a href="../menu_debug_rtk_operation/">Configure RTK operation menu</a> that is for advanced users.</li>
+<li><strong>o</strong> - Enters the <a href="../menu_debug_rtk_operation/">Configure operation menu</a> that is for advanced users.</li>
 <li><strong>p</strong> - Enters the <a href="../menu_debug_periodic_print/">Configure periodic print menu</a> that is for advanced users.</li>
 <li><strong>r</strong> - Reset all settings to default including a factory reset of the GNSS receiver. This can be helpful if the unit has been configured into an unknown or problematic state. See <a href="./#factory-reset">Factory Reset</a>.</li>
 <li><strong>u</strong> - Change between metric and Imperial units. This only modifies the units shown on serial status messages and on the display (if available), it does not change NMEA output.</li>
 <li><strong>z</strong> - A local timezone in hours, minutes and seconds may be set by pressing 'z'. The timezone values change the RTC clock setting and the file system's timestamps for new files.</li>
 <li><strong>~</strong> - If desired, the external button(s) can be disabled to prevent accidental mode changes.</li>
 </ul>
-<p>The Bluetooth protocol, the accessory time offset, and the clearing of Bluetooth pairings have moved to the <a href="../menu_radios/#bluetooth-mode">Radios menu</a>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Bluetooth SPP cannot operate concurrently with ESP-NOW radio transmissions. Therefore, if you plan to use the ESP-NOW radio system to connect RTK products, the BLE protocol must be used to communicate over Bluetooth to data collectors. Alternatively, ESP-NOW works concurrently with WiFi so connecting to a data collector over WiFi can be used.</p>
-</div>
 <h2 id="factory-reset">Factory Reset<a class="headerlink" href="#factory-reset" title="Permanent link"></a></h2>
-<p>If a device gets into an unknown state it can be returned to default settings using the WiFi or Serial interfaces.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
+<p>If a device gets into an unknown state it can be returned to default settings from the serial menu, from Web Config, or over the command line interface.</p>
 <p>On devices that support an SD card, a factory reset can also be accomplished by editing the settings files. See <a href="../configure_with_settings_file/#forcing-a-factory-reset">Force a Factory Reset</a> for more information. During a factory reset, log files and any other files on the SD card are <em>not</em> removed or modified.</p>
-</div>
 <figure>
 <p><img alt="Issuing a factory reset" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20System%20Menu%20Factory%20Reset.png" /></p>
 <figcaption>
-<p>Issuing and confirming a Factory Reset</p>
+<p>Starting a Factory Reset from the serial menu</p>
 </figcaption>
 </figure>
-<p>If a device gets into an unknown state it can be returned to default settings. Press 'r' then 'y' to confirm. Factory Default will erase any user settings and reset the internal receiver to stock settings. If SD is supported, any settings file and commonly used coordinate files on the SD card associated with the current profile will be removed.</p>
+<p>In the System menu, press 'r' then 'y' to confirm. Any other key cancels the reset. Factory Default will erase any user settings and reset the internal receiver to stock settings. If SD is supported, any settings file and commonly used coordinate files on the SD card associated with the current profile will be removed.</p>
 <p>A factory reset can also be started over the <a href="../configure_with_cli/#receiver-actions">command line interface</a> with <code>$SPEXE,FACTORYRESET*76</code>. There is no confirmation step, and the device restarts when the reset is complete.</p>
 <figure>
 <p><img alt="Factory Default button" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Factory%20Defaults.png" /></p>
 <figcaption>
-<p>Enabling and Starting a Factory Reset</p>
+<p>Enabling and starting a Factory Reset in Web Config</p>
 </figcaption>
 </figure>
 <p>Factory Defaults will erase any user settings and reset the internal receiver to stock settings. To prevent accidental reset the checkbox must first be checked before the button is pressed. Any logs on SD are maintained. Any settings file and commonly used coordinate files on the SD card associated with the current profile will be removed.</p>
@@ -3215,7 +3203,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:26:08 UTC"><span class="timeago" datetime="2026-12-22T16:26:08+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:26:08 UTC">2026-12-22</span>
   </span>
 
     
