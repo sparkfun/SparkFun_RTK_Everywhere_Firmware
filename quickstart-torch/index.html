@@ -2935,8 +2935,8 @@ Figure 1
 </li>
 <li>
 <p>Turn on the RTK Torch device by pressing the Power button for 3 to 4 seconds until a beep is heard and the two front LEDs illuminate (Figure 2).</p>
-<p><a href="../img/RTK-Torch_Buttons_Front.png"><figure markdown>
-<img alt="RTK Torch Power Button Explanation" src="../img/RTK-Torch_Buttons_Front-Small.png" /></a>
+<p><figure markdown>
+<a href="../img/RTK-Torch_Buttons_Front.png"><img alt="RTK Torch Power Button Explanation" src="../img/RTK-Torch_Buttons_Front-Small.png" /></a>
 <figcaption markdown>
 Figure 2
 </figcaption>
@@ -2992,7 +2992,7 @@ Download SW Maps for iOS
 <li>
 <p>Mount the hardware:</p>
 <ul>
-<li>For RTK Torch: Attach the Torch to a 5/8" 11-TPI standard surveying pole or to a <a href="https://www.amazon.com/AmazonBasics-WT1003-67-Inch-Monopod/dp/B00FAYL1YU" target="_blank" rel="noopener">monopole</a> using the included <a href="https://www.sparkfun.com/products/17546" target="_blank" rel="noopener">thread adapter</a> (Figure 1).</li>
+<li>For RTK Torch: Attach the Torch to a 5/8" 11-TPI standard surveying pole or to a <a href="https://www.sparkfun.com/telescopic-surveying-pole.html" target="_blank" rel="noopener">monopole</a> using the included <a href="https://www.sparkfun.com/products/17546" target="_blank" rel="noopener">thread adapter</a> (Figure 1).</li>
 </ul>
 <p><figure markdown>
 <img alt="RTK devices attached to a monopole" src="../img/SparkFun%20Torch%20Attached%20to%20a%20Pole.png" />
@@ -3003,8 +3003,8 @@ Figure 1
 </li>
 <li>
 <p>Turn on the RTK Torch device by pressing the Power button for 3 to 4 seconds until a beep is heard and the two front LEDs illuminate (Figure 2).</p>
-<p><a href="../img/RTK-Torch_Buttons_Front.png"><figure markdown>
-<img alt="RTK Torch Power Button Explanation" src="../img/RTK-Torch_Buttons_Front-Small.png" /></a>
+<p><figure markdown>
+<a href="../img/RTK-Torch_Buttons_Front.png"><img alt="RTK Torch Power Button Explanation" src="../img/RTK-Torch_Buttons_Front-Small.png" /></a>
 <figcaption markdown>
 Figure 2
 </figcaption>
@@ -3014,7 +3014,7 @@ Figure 2
 <p>Open SW Maps. Select ‘New Project’ and give your project a name like ‘RTK Project’.</p>
 </li>
 <li>
-<p>Press the SW Maps icon in the top left corner of the home screen and select Bluetooth GNSS. You will need to agree to allow a Bluetooth connection. Set the <em>Instrument Model</em> to <strong>Generic NMEA (Bluetooth LE)</strong>. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom left corner.</p>
+<p>Press the SW Maps icon in the top left corner of the home screen and select <em>Bluetooth GNSS</em>. You will need to agree to allow a Bluetooth connection. Set the <em>Instrument Model</em> to <strong>Generic NMEA (Bluetooth LE)</strong>. Press 'Scan' and your RTK device should appear. Select it then press the ‘Connect’ button in the bottom left corner.</p>
 </li>
 <li>
 <p>Once connected, have a look at the Bluetooth LED on the RTK device. You should see the LED turn solid. You’re connected!</p>
@@ -3031,14 +3031,14 @@ Figure 3
 </ol>
 <p>You can now use your RTK device to measure points with good (meter) accuracy. If you need extreme accuracy (down to 8mm) continue reading the <a href="#rtk-crash-course">RTK Crash Course</a>.</p>
 <h2 id="rtk-crash-course">RTK Crash Course<a class="headerlink" href="#rtk-crash-course" title="Permanent link"></a></h2>
-<p>To get millimeter accuracy we need to provide the RTK unit with correction values. See <a href="../correction_sources/">Corrections Sources</a> for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.</p>
+<p>To get centimeter-level accuracy, the RTK device needs correction data. Corrections, often called RTCM (Radio Technical Commission for Maritime Services), help the RTK device refine its position calculations. They can be obtained from a variety of sources, which fall into three buckets: Commercial, Public, and Civilian Reference Stations. See <a href="../correction_sources/">Correction Sources</a> for a breakdown of the options and the pros and cons of each. For this quickstart, we'll be showing how to use an NTRIP correction service with a phone.</p>
 <h3 id="getting-access">Getting Access<a class="headerlink" href="#getting-access" title="Permanent link"></a></h3>
-<p>Most correction services deliver RTCM over NTRIP and require a set of server, port, user name, password, and mount point credentials. See <a href="../correction_sources/">Correction Sources</a> for a list of commercial, public, and civilian providers, or <a href="../local_base/">Creating a Local Base</a> to set up your own base station.</p>
+<p>Most correction services deliver RTCM over NTRIP and require a set of server, port, user name, password, and mount point credentials. For example, a <a href="https://www.sparkpnt.com/products/pointperfect" target="_blank" rel="noopener">PointPerfect Flex subscription</a> sends you these credentials by email (the screenshots below use PointPerfect). See <a href="../correction_sources/">Correction Sources</a> for a list of commercial, public, and civilian providers, or <a href="../local_base/">Creating a Local Base</a> to set up your own base station.</p>
 <p>An <em>NTRIP Client</em> is a small app that connects to the corrections server to get the corrections. Most GIS apps have an NTRIP Client built in.</p>
 <h3 id="using-ntrip-on-a-phone">Using NTRIP on a Phone<a class="headerlink" href="#using-ntrip-on-a-phone" title="Permanent link"></a></h3>
 <p>The easiest way to use a correction service is with a cell phone. For this example, we'll use an Android phone with SW Maps but any GIS app with a built-in NTRIP Client (most do) can be used.</p>
 <p><img alt="Corrections flowing over Bluetooth" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20Correction%20Data%20Flow%20NTRIP.png" /></p>
-<p>In the above image, the phone is running the NTRIP Client and the corrections are downloaded from the internet using the phone's cellular connection. Those connections are sent over Bluetooth to the RTK device. The RTK device gets a high-precision solution and transmits the GPS location back to the phone over Bluetooth. The phone displays the location in an app allowing work to be done.</p>
+<p>In the above image, the phone is running the NTRIP Client and the corrections are downloaded from the internet using the phone's cellular connection. Those corrections are sent over Bluetooth to the RTK device. The RTK device gets a high-precision solution and transmits the GPS location back to the phone over Bluetooth. The phone displays the location in an app allowing work to be done.</p>
 <p><img alt="NTRIP Client button in SW Maps" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client.png" /></p>
 <p>Above, in SW Maps select the NTRIP Client. This is the small cloud icon.</p>
 <p><img alt="Entering details into NTRIP Client" src="../img/Corrections/SparkFun%20RTK%20Everywhere%20-%20SW%20Maps%20NTRIP%20Client%20Details%20Entered.png" /></p>
@@ -3069,11 +3069,8 @@ Send NMEA GGA to Base Station: Check this option if your correction service requ
 <ul>
 <li>High-precision GNSS works best with a clear view of the sky; it does not work indoors or near a window. GNSS performance is generally <em>not</em> affected by clouds or storms. Trees and buildings <em>can</em> degrade performance but usually only in very thick canopies or very near tall building walls. GNSS reception is very possible in dense urban centers with skyscrapers but high-precision RTK may be impossible.</li>
 <li>
-<p>The location reported by the RTK device is the location of the antenna element; it's <em>not</em> the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The Torch ARP is <a href="https://docs.sparkfun.com/SparkFun_RTK_Torch/hardware_overview/#antenna-reference-point" target="_blank" rel="noopener">here</a>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This rule does not apply when tilt compensation is activated. See the <a href="../menu_tilt/">Tilt Compensation Menu</a> for more information.</p>
-</div>
+<p>The location reported by the RTK device is the location of the antenna element; it's <em>not</em> the location of the pointy end of the stick. Lat and Long are fairly easy to obtain but if you're capturing altitude be sure to do additional reading on ARPs (antenna reference points) and how to account for the antenna height in your data collection software. The RTK Torch ARP is <a href="https://docs.sparkfun.com/SparkFun_RTK_Torch/hardware_overview/#antenna-reference-point" target="_blank" rel="noopener">here</a>.</p>
+<p>This does not apply when tilt compensation is turned on. See the <a href="../menu_tilt/">Tilt Compensation Menu</a> for more information.</p>
 </li>
 <li>
 <p>An internet connection is required for most types of RTK. RTCM corrections can be transmitted over other types of connections (such as serial telemetry radios). See <a href="../correction_transport/">Correction Transport</a> for more details.</p>
@@ -3101,7 +3098,7 @@ Send NMEA GGA to Base Station: Check this option if your correction service requ
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 04:03:14 UTC"><span class="timeago" datetime="2026-12-21T04:03:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 04:03:14 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:22:56 UTC"><span class="timeago" datetime="2026-12-22T21:22:56+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:22:56 UTC">2026-12-22</span>
   </span>
 
     
@@ -3116,39 +3113,6 @@ Send NMEA GGA to Base Station: Check this option if your correction service requ
 
     
     
-    
-      
-  <span class="md-source-file__fact">
-    
-      
-  <span class="md-icon" title="Contributors">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
-  </span>
-  <span>GitHub</span>
-
-    
-    <nav>
-      
-        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
-          
-          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
-        </a>
-      
-        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
-          
-          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
-        </a>
-      
-        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
-          
-          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
-        </a>
-      
-      
-      
-    </nav>
-  </span>
-
     
   </aside>
 
