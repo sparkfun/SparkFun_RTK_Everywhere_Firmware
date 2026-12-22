@@ -41,7 +41,7 @@ The process goes like this:
 ## Get Used to RTK
 
 <figure markdown>
-![RTK Fix Mode](./img/Displays/SparkFun_RTK_Express_-_Display_-_Rover_RTK_Fixed.jpg)
+![RTK Fix Mode](<./img/Displays/SparkFun RTK Display - RTK Fix Bluetooth 64x48.png>)
 <figcaption markdown>
 RTK Fix Mode
 </figcaption>
