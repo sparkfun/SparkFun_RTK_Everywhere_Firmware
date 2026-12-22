@@ -3268,10 +3268,7 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Do you have a RTK Facet mosaic? Skip to the dedicated <a href="#rtk-facet-mosaic">RTK Facet mosaic</a> section below as the menu options are different.</p>
-</div>
 <figure>
 <p><img alt="Message rate configuration" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Messages%20Menu.png" /></p>
 <figcaption>
@@ -3294,7 +3291,7 @@ Compatibility Icons
 <td style="text-align: left;">RTK EVK</td>
 <td style="text-align: left;">ZED-F9P</td>
 <td style="text-align: left;">NMEA, RTCM (Rover), RXM, NAV, NAV2, NMEA NAV2, MON, TIM, PUBX</td>
-<td style="text-align: left;">Surveying Defaults, PPP Logging, all off, all on</td>
+<td style="text-align: left;">Surveying Defaults, PPP Logging</td>
 </tr>
 <tr>
 <td style="text-align: left;">RTK Facet mosaic</td>
@@ -3363,7 +3360,7 @@ Compatibility Icons
 </tr>
 </tbody>
 </table>
-<p>These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called <code>10) Reset to Surveying Defaults (NMEAx5)</code>. The EVK also has <code>12) Turn off all messages</code>, and <code>13) Turn on all messages</code>, which turns every message on at every fix. That produces a very large amount of data and is meant for testing.</p>
+<p>These NMEA sentences are the ones SW Maps and most other GIS apps use for general surveying. On the RTK EVK this option is called <code>10) Reset to Surveying Defaults (NMEAx5)</code>.</p>
 <h2 id="reset-to-ppp-logging">Reset to PPP Logging<a class="headerlink" href="#reset-to-ppp-logging" title="Permanent link"></a></h2>
 <p>This turns on the raw observations needed for <a href="../accuracy_verification/">Post Processed Positioning</a>, along with the default NMEA sentences. It is the setting for a multi-hour static log that will be sent to a processing service. Log to microSD, or capture the data with your own software, then upload the file to the service.</p>
 <p><strong>Reset to High-rate PPP Logging</strong> turns on the same messages more often. The files are much larger, so it is meant for short sessions and for troubleshooting.</p>
@@ -3482,11 +3479,8 @@ Compatibility Icons
 </tr>
 </tbody>
 </table>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Where the rate counts fixes, 1 reports the message on every fix and 5 on every fifth fix, so the interval depends on the <a href="../menu_gnss/#measurement-frequency">measurement rate</a>. On an RTK Postcard at its 2Hz default, GSV set to 4 produces a GSV message once every two seconds.</p>
 <p>On the RTK Torch the rate is in seconds instead, so a GGA rate of 0.5 produces two GGA messages a second whatever the measurement rate. The menu shows these as fractions, for example <code>3) Message GPGGA: 0.5</code>.</p>
-</div>
 <p>The messages each receiver offers:</p>
 <h3 id="rtk-evk-zed-f9p">RTK EVK (ZED-F9P)<a class="headerlink" href="#rtk-evk-zed-f9p" title="Permanent link"></a></h3>
 <table>
@@ -3803,7 +3797,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 21:50:25 UTC"><span class="timeago" datetime="2026-12-21T21:50:25+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 21:50:25 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 15:13:19 UTC"><span class="timeago" datetime="2026-12-22T15:13:19+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 15:13:19 UTC">2026-12-22</span>
   </span>
 
     
