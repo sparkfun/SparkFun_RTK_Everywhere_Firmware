@@ -12,9 +12,9 @@ Compatibility Icons
 <div class="grid cards fill" markdown>
 
 - EVK: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Facet mosaic: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
+- Facet mosaic: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 - Postcard: :material-radiobox-marked:{ .support-full title="Feature Supported" }
-- Torch: :material-radiobox-indeterminate-variant:{ .support-partial title="Feature Partially Supported" }
+- Torch: :material-radiobox-marked:{ .support-full title="Feature Supported" }
 
 </div>
 
@@ -149,15 +149,6 @@ A file can be copied to the microSD card with a card reader, or over WiFi with t
 In the rare event that a unit is not staying on long enough for new firmware to be loaded into a COM port, the firmware has an override function. If a file named `RTK_Everywhere_Firmware_Force.bin` is detected on the SD card at boot that file will be used to overwrite the current firmware, and then be deleted. This update path is generally not recommended. Use the [GUI](#updating-firmware-using-the-uploader-gui) or [OTA](#updating-firmware-over-the-air) methods as the first resort.
 
 ## Updating Firmware From WiFi
-
-<div class="grid cards fill" markdown>
-
-- EVK: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- Facet mosaic: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- Postcard: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-- Torch: :material-radiobox-blank:{ .support-none title="Feature Not Supported" }
-
-</div>
 
 The *Upload BIN* button has been removed from Web Config. A binary file can no longer be sent to the device from the configuration page.
 
