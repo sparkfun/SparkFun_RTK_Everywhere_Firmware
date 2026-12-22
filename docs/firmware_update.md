@@ -49,7 +49,13 @@ Keep the device powered until it restarts.
 
 **Enable Automatic Firmware Updates** has the device check periodically (once a day by default, set in minutes in the [Firmware Update menu](menu_firmware.md)) and install the current released firmware automatically. It replaces older released firmware, and also any beta or locally built firmware, newer or older.
 
-If the device cannot reach WiFi, the check reports *No internet*. If WiFi connects but the firmware server cannot be reached, it reports *Network or Server not available* (*No Server* in the serial menu). *WiFi list is empty* means no WiFi network has been entered.
+If the check fails, it reports why:
+
+- *WiFi list is empty*: no WiFi network has been entered.
+- *WiFi network not found*: none of the entered networks was found. Check the SSID, and that the network is 2.4GHz: the device does not support 5GHz WiFi.
+- *Could not join the WiFi network*: a network was found but the device could not join it, usually because of a wrong password.
+- *Could not reach the internet*: the device joined the network but could not reach the internet.
+- *Firmware server not available*: the internet works but the firmware server did not answer. Try again later.
 
 The same update can be started without Web Config:
 

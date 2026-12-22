@@ -11,6 +11,10 @@ Wifi.ino
 //****************************************
 
 #define WIFI_DEFAULT_CHANNEL 1
+
+// Web Config WiFi scan running, see wifiWebScanStart(). Set before the scan starts and cleared
+// by the main loop after it completes, so the event handler sees it for the scan done event.
+static volatile bool wifiWebScanRunning;
 #define WIFI_CONNECTION_STABLE_MSEC (15 * MILLISECONDS_IN_A_MINUTE)
 
 static const char *wifiAuthorizationName[] = {
@@ -2304,6 +2308,10 @@ void RTK_WIFI::stationEventHandler(arduino_event_id_t event, arduino_event_info_
 
     case ARDUINO_EVENT_WIFI_SCAN_DONE:
     case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:
+        // A Web Config scan leaves the station's connection alone
+        if ((event == ARDUINO_EVENT_WIFI_SCAN_DONE) && wifiWebScanRunning)
+            break;
+
         // The WiFi station is no longer connected to the remote AP
         if (settings.debugWifiState && _staConnected)
             systemPrintf("WiFi: Station disconnected from %s\r\n", _staRemoteApSsid);
@@ -2453,6 +2461,7 @@ bool RTK_WIFI::stationScanStart(WIFI_CHANNEL_t channel)
     }
 
     // Start the WiFi scan
+    wifiLastScanChannel = channel;
     status = WiFi.scanNetworks(true,     // async
                                false,    // show_hidden
                                false,    // passive
@@ -3089,10 +3098,13 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
             _started = _started | WIFI_STA_SELECT_REMOTE_AP;
             if (channel == 0)
             {
-                if (wifiChannel)
-                    systemPrintf("WiFi STA: No matching remote AP found on channel %d!\r\n", wifiChannel);
+                // Report the channel only when the scan was limited to one channel
+                if (wifiLastScanChannel)
+                    systemPrintf("WiFi STA: No matching remote AP found on channel %d!\r\n", wifiLastScanChannel);
                 else
                     systemPrintf("WiFi STA: No matching remote AP found!\r\n");
+                wifiStationLastFailure = WIFI_STA_FAILURE_NOT_FOUND;
+                wifiStationFailureCount++;
 
                 // Stop bringing up WiFi station
                 starting &= ~WIFI_STA_NO_REMOTE_AP;
@@ -3242,7 +3254,11 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         if (starting & WIFI_STA_CONNECT_TO_REMOTE_AP)
         {
             if (!stationConnectAP())
+            {
+                wifiStationLastFailure = WIFI_STA_FAILURE_CONNECT;
+                wifiStationFailureCount++;
                 break;
+            }
             _started = _started | WIFI_STA_CONNECT_TO_REMOTE_AP;
             _staConnectMsec = millis();
         }
@@ -3262,6 +3278,8 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
                     break;
                 }
                 systemPrintf("ERROR: Failed to get WiFi station IP address!\r\n");
+                wifiStationLastFailure = WIFI_STA_FAILURE_CONNECT;
+                wifiStationFailureCount++;
 
                 // Disconnect, so the next attempt scans and connects again
                 stationDisconnect();
@@ -3284,6 +3302,7 @@ bool RTK_WIFI::stopStart(WIFI_ACTION_t stopping, WIFI_ACTION_t starting)
         if (starting & WIFI_STA_ONLINE)
         {
             _started = _started | WIFI_STA_ONLINE;
+            wifiStationLastFailure = WIFI_STA_FAILURE_NONE;
             systemPrintf("WiFi: Station online (%s: %s)\r\n", _staRemoteApSsid, _staIpAddress.toString().c_str());
         }
 
@@ -3600,6 +3619,142 @@ void RTK_WIFI::verifyTables()
     {
         systemPrintf("ERROR: Fix wifiStartNames list to match list of defines!\r\n");
         reportFatalError("Fix wifiStartNames list to match list of defines!!");
+    }
+}
+
+//*********************************************************************
+// Web Config WiFi scan: list the networks the device can see so the user can pick an SSID
+//*********************************************************************
+
+static wifi_mode_t wifiWebScanStartMode;
+
+// Start a scan for the Web Config page. The results follow as wifiScanResults,<list>,
+// Outputs:
+//   Returns nullptr when the scan started, otherwise the reason it did not
+const char *wifiWebScanStart()
+{
+    if (wifiWebScanRunning)
+        return nullptr; // Already scanning, the results go to the page when done
+
+    // Scanning needs the radio on, use the WiFi the page is connected over
+    wifiWebScanStartMode = WiFi.getMode();
+    if (wifiWebScanStartMode == WIFI_MODE_NULL)
+        return "WiFi Off";
+
+    // The station's own scan or connection attempt is using the radio
+    if (wifi.startPending())
+        return "Busy";
+
+    // Scan all channels. When the soft AP is on, the radio returns to its channel between
+    // the channels scanned, so the page stays connected.
+    wifiWebScanRunning = true;
+    int16_t status = WiFi.scanNetworks(true,     // async
+                                       false,    // show_hidden
+                                       false,    // passive
+                                       300,      // max_ms_per_chan
+                                       0,        // all channels
+                                       nullptr,  // ssid *
+                                       nullptr); // bssid *
+    if (status != WIFI_SCAN_RUNNING)
+    {
+        systemPrintf("ERROR: WiFi scan failed to start, status: %d!\r\n", status);
+        wifiWebScanRunning = false;
+        return "Scan Failed";
+    }
+    systemPrintln("Scanning for WiFi networks for Web Config...");
+    return nullptr;
+}
+
+// Check the Web Config scan, called from the main loop. When it is done, send the networks
+// found, strongest first, one entry per SSID: wifiScanResults,<entry>;<entry>;...,
+// Each entry is <SSID in hex>:<RSSI>:<1 if open, 0 if secured>. The SSID is sent in hex because it
+// may hold any character, including the commas that separate the message fields.
+void wifiWebScanUpdate()
+{
+    if (wifiWebScanRunning == false)
+        return;
+
+    int16_t apCount = WiFi.scanComplete();
+    if (apCount == WIFI_SCAN_RUNNING)
+        return;
+    wifiWebScanRunning = false;
+
+    if (apCount < 0)
+    {
+        systemPrintf("ERROR: WiFi scan failed, status: %d!\r\n", apCount);
+        webServerSendString("wifiScanError,Scan Failed,");
+    }
+    else
+    {
+        // Build the list: 16 strongest SSIDs at most, each up to 64 hex digits plus the RSSI and flag
+        const int maxEntries = 16;
+        const size_t length = 20 + maxEntries * (64 + 12);
+        char *message = (char *)rtkMalloc(length, "WiFi scan results");
+        if (message == nullptr)
+            webServerSendString("wifiScanError,No Memory,");
+        else
+        {
+            bool used[apCount];
+            memset(used, 0, sizeof(used));
+            strcpy(message, "wifiScanResults,");
+            size_t offset = strlen(message);
+            int entries = 0;
+
+            while (entries < maxEntries)
+            {
+                // Find the strongest AP not yet listed
+                int best = -1;
+                for (int ap = 0; ap < apCount; ap++)
+                {
+                    if (used[ap])
+                        continue;
+                    if ((best < 0) || (WiFi.RSSI(ap) > WiFi.RSSI(best)))
+                        best = ap;
+                }
+                if (best < 0)
+                    break;
+                used[best] = true;
+
+                // Skip hidden networks and SSIDs already listed by a stronger AP
+                String ssid = WiFi.SSID(best);
+                if (ssid.length() == 0)
+                    continue;
+                bool duplicate = false;
+                for (int ap = 0; ap < apCount; ap++)
+                {
+                    if (used[ap] && (ap != best) && (WiFi.SSID(ap) == ssid) && (WiFi.RSSI(ap) >= WiFi.RSSI(best)))
+                    {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (duplicate)
+                    continue;
+
+                // Add the entry
+                if (entries)
+                    message[offset++] = ';';
+                for (size_t i = 0; (i < ssid.length()) && (i < 32); i++)
+                    offset += snprintf(&message[offset], length - offset, "%02x", (uint8_t)ssid[i]);
+                offset += snprintf(&message[offset], length - offset, ":%d:%d", WiFi.RSSI(best),
+                                   (WiFi.encryptionType(best) == WIFI_AUTH_OPEN) ? 1 : 0);
+                entries++;
+            }
+            snprintf(&message[offset], length - offset, ",");
+            systemPrintf("WiFi scan found %d networks\r\n", entries);
+            webServerSendString(message);
+            rtkFree(message, "WiFi scan results");
+        }
+    }
+
+    // Release the results unless the station started a scan of its own meanwhile and is
+    // reading them, then put the radio back the way it was
+    if (wifi.startPending() == false)
+        WiFi.scanDelete();
+    if ((wifiWebScanStartMode & WIFI_MODE_STA) == 0)
+    {
+        if ((wifiStationRunning == false) && (wifiEspNowRunning == false))
+            WiFi.mode(wifiWebScanStartMode);
     }
 }
 

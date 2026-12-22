@@ -98,6 +98,8 @@ bool wifiEspNowOff(const char * fileName, uint32_t lineNumber) {return true;}
 bool wifiEspNowOn(const char * fileName, uint32_t lineNumber) {return false;}
 void wifiEspNowChannelSet(WIFI_CHANNEL_t channel) {}
 int wifiNetworkCount()                          {return 0;}
+const char *wifiWebScanStart()                  {return "Not Compiled";}
+void wifiWebScanUpdate()                        {}
 void wifiResetTimeout()                         {}
 void wifiSettingsClone()                        {}
 IPAddress wifiSoftApGetBroadcastIpAddress()     {return IPAddress((uint32_t)0);}

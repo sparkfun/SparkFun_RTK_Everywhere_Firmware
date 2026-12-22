@@ -173,6 +173,10 @@ This unit has firmware version 1.0 and a UM980 GNSS receiver
 
 The firmware for the RTK device and the firmware for the GNSS receiver is shown at the top of the page. This can be helpful when troubleshooting or requesting new features.
 
+## Entering WiFi Networks
+
+The **WiFi** section holds up to four networks. Press **Scan** to list the networks the device can see, strongest first, then pick one: it goes into the first empty SSID. Enter its password and press *Save Configuration*. The device supports 2.4GHz WiFi only, so 5GHz networks are not listed.
+
 ## Configuring over Your WiFi Network
 
 Instead of creating the **RTK Config** network, the device can join a WiFi network you already use. A computer on that network can then open the configuration page without leaving its own network, which is handy at a desk with a full-size keyboard and screen.

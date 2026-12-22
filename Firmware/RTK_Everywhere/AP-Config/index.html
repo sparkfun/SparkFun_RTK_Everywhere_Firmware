@@ -1885,6 +1885,16 @@
                         title="Enter credentials for up to 4 WiFi networks. All networks will be tried and the best network available will be used.">
                         <span class="icon-info-circle text-primary ms-2"></span>
                     </span>
+                    <button type="button" class="btn btn-primary btn-sm ms-3" id="btnWifiScan"
+                        onClick="wifiScan()">Scan</button>
+                    <span class="tt" data-bs-placement="right"
+                        title="Lists the WiFi networks the device can see, strongest first. Pick one to put it in the first empty SSID. The device supports 2.4GHz networks only.">
+                        <span class="icon-info-circle text-primary ms-2"></span>
+                    </span>
+                    <div id="wifiScanListDiv" class="mt-2" style="display:none;">
+                        <select id="wifiScanList" class="form-dropdown" onchange="wifiScanSelect()"></select>
+                    </div>
+                    <p id="wifiScanMsg" class="mt-2"></p>
                 </div>
 
                 <div class="form-group row">
