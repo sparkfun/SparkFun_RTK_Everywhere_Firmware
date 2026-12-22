@@ -1702,11 +1702,11 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#configure-device-via-wifi-access-point-of-connect-to-wifi" class="md-nav__link">
+  <a href="#configure-device-via-wifi-access-point-or-connect-to-wifi" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Configure device via WiFi Access Point of connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-of-connect-to-wifi" title="Permanent link"></a>
+          Configure device via WiFi Access Point or connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-or-connect-to-wifi" title="Permanent link"></a>
         </span>
       
     </span>
@@ -2970,11 +2970,11 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#configure-device-via-wifi-access-point-of-connect-to-wifi" class="md-nav__link">
+  <a href="#configure-device-via-wifi-access-point-or-connect-to-wifi" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Configure device via WiFi Access Point of connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-of-connect-to-wifi" title="Permanent link"></a>
+          Configure device via WiFi Access Point or connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-or-connect-to-wifi" title="Permanent link"></a>
         </span>
       
     </span>
@@ -3091,9 +3091,10 @@ Compatibility Icons
 <figure>
 <p><img alt="WiFi Network Entry" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20WiFi%20Menu.png" /></p>
 <figcaption>
-<p>WiFi Menu containing one network</p>
+<p>WiFi Menu containing two networks, on an RTK Torch</p>
 </figcaption>
 </figure>
+<p>Open the WiFi menu with <code>6) Configure WiFi</code> from the main menu. The top of the menu shows the WiFi station status, host name and MAC address. Options 1 to 8 set the SSID and password of each network.</p>
 <p>The WiFi menu allows a user to input credentials of up to four WiFi networks. WiFi is used for a variety of features on the RTK device. When WiFi is needed, the RTK device will attempt to connect to any network on the list of WiFi networks. For example, if you enter your home WiFi, work WiFi, and the WiFi for a mobile hotspot, the RTK device will automatically detect and connect to the network with the strongest signal.</p>
 <p>Additionally, the device will continue to try to connect to WiFi if a connection is not made. The delay between attempts starts at 15 seconds and grows with each failed attempt, up to 15 minutes. Once a successful connection is made, the delay is reset.</p>
 <p>WiFi is used for the following features:</p>
@@ -3105,33 +3106,36 @@ Compatibility Icons
 </ul>
 <h2 id="passwords">Passwords<a class="headerlink" href="#passwords" title="Permanent link"></a></h2>
 <p>Stored WiFi passwords are shown as <code>********</code>. To see them, select <strong>p) Show passwords</strong>. The passwords are printed once, and only when the menu is used over the USB serial port; over Bluetooth or a TCP connection, the menu replies <code>Passwords can only be shown over the USB serial port</code>. A password can be changed over any connection.</p>
-<h2 id="configure-device-via-wifi-access-point-of-connect-to-wifi">Configure device via WiFi Access Point of connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-of-connect-to-wifi" title="Permanent link"></a></h2>
-<p>By default, when a user enters the WiFi config mode (either by using the external button or with the <a href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_system/#mode-switch" target="_blank" rel="noopener">System Mode Switch</a>), the device will stop what it is doing and enter WiFi Config mode. If this setting is set to <code>AP</code> then the RTK device will broadcast as an access point with the name <em>RTK Config</em>. If this setting is set to <code>WiFi</code>, then the device will attempt to connect to that WiFi network. The <code>AP</code> setting is best for in-field configuration, and the <code>WiFi</code> setting is handy for configuration from a laptop or desktop on the same WiFi network.</p>
+<h2 id="configure-device-via-wifi-access-point-or-connect-to-wifi">Configure device via WiFi Access Point or connect to WiFi<a class="headerlink" href="#configure-device-via-wifi-access-point-or-connect-to-wifi" title="Permanent link"></a></h2>
+<p>Option <strong>a</strong> selects how Web Config is reached. By default, when a user enters the WiFi config mode (either by using the external button or with the <a href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/menu_system/#mode-switch" target="_blank" rel="noopener">System Mode Switch</a>), the device will stop what it is doing and enter WiFi Config mode. If this setting is set to <code>AP</code> then the RTK device will broadcast an open access point named <em>RTK Config</em>. If this setting is set to <code>WiFi</code>, then the device will attempt to connect to that WiFi network. The <code>AP</code> setting is best for in-field configuration, and the <code>WiFi</code> setting is handy for configuration from a laptop or desktop on the same WiFi network.</p>
 <figure>
 <p><img alt="Configuring RTK device over local WiFi" src="../img/WiFi%20Config/SparkFun%20RTK%20AP%20Main%20Page%20over%20Local%20WiFi.png" /></p>
-<figcaption></figcaption>
+<figcaption>
+<p>Web Config reached over the local WiFi network by IP address</p>
+</figcaption>
 </figure>
 <p>Configuring over WiFi allows the device to be configured from any desktop computer that has access to the same WiFi network. This method allows for greater control from a full-size keyboard and mouse.</p>
 <figure>
 <p><img alt="RTK display showing local IP and SSID" src="../img/Displays/SparkFun%20RTK%20WiFi%20Config%20IP.png" /></p>
-<figcaption></figcaption>
+<figcaption>
+<p>The display showing the WiFi network and IP address</p>
+</figcaption>
 </figure>
 <p>On devices that have a display, when the device enters WiFi config mode it will display the WiFi network it is connected to as well as its assigned IP address.</p>
 <h2 id="wifi-channel-and-timeout">WiFi Channel and Timeout<a class="headerlink" href="#wifi-channel-and-timeout" title="Permanent link"></a></h2>
 <p><strong>d) Set default WiFi channel</strong> is the channel the device uses when it creates its own access point, and the channel <a href="../menu_radios/#setting-the-wifi-channel">ESP-NOW</a> uses. All units in an ESP-NOW network must be on the same channel. This is the same setting as option <code>20</code> of the <a href="../menu_radios/">Radios menu</a>.</p>
 <p><strong>t) Set WiFi timeout</strong> is how long, in milliseconds, the device waits for a WiFi network to connect before giving up and trying the next one. The default is 30000 (30 seconds). Raise it on a slow network; a firmware check can report <em>No internet</em> when a network takes longer than this to join.</p>
 <h2 id="captive-portal">Captive Portal<a class="headerlink" href="#captive-portal" title="Permanent link"></a></h2>
-<p>If <strong>Captive Portal</strong> is enabled, when a user connects to the Access Point the user will automatically be directed towards the correct page. This works with most, but not all phones.</p>
+<p>If <strong>c) Captive Portal</strong> is enabled, when a user connects to the Access Point the user will automatically be directed towards the correct page. This works with most, but not all phones.</p>
 <h2 id="mdns">MDNS<a class="headerlink" href="#mdns" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Access using rtk.local" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20MDNS.png" /></p>
-<figcaption></figcaption>
+<figcaption>
+<p>Web Config reached at rtk.local</p>
+</figcaption>
 </figure>
-<p>Multicast DNS or MDNS allows the RTK device to be discovered over wireless networks without needing to know the IP. For example, when MDNS is enabled, simply type 'rtk.local' into a browser to connect to the RTK Config page. This feature works both for 'WiFi Access Point' or direct WiFi config.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
+<p>Multicast DNS or MDNS allows the RTK device to be discovered over wireless networks without needing to know the IP. For example, when MDNS is enabled, simply type 'rtk.local' into a browser to connect to the RTK Config page. This feature works both for 'WiFi Access Point' or direct WiFi config. MDNS and its host name are set in the <a href="../menu_tcp_udp/#mdns">TCP/UDP menu</a> (options <strong>m</strong> and <strong>n</strong>).</p>
 <p>When using WiFi config, you must be on the same subdomain (in other words, the same WiFi or Ethernet network) as the RTK device.</p>
-</div>
 
 
 
@@ -3154,7 +3158,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:34:50 UTC"><span class="timeago" datetime="2026-12-22T16:34:50+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:34:50 UTC">2026-12-22</span>
   </span>
 
     
