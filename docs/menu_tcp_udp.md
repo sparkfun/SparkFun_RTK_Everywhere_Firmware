@@ -24,15 +24,17 @@ NMEA data is generally consumed by a GIS application or Data Collector. These me
 
 ![TCP/UDP Menu showing various Client and Server options](<./img/Terminal/SparkFun RTK Everywhere - TCP-UDP Menu.png>)
 <figcaption markdown>
-TCP/UDP Menu showing various Client and Server options
+TCP/UDP Menu with the TCP Client, TCP Server and UDP Server enabled
 </figcaption>
 </figure>
+
+Open it with `6) Configure TCP/UDP` from the main menu. The menu only shows the options for the clients and servers that are enabled: for example, the TCP Server port, TLS and NTRIP Caster options appear once the TCP Server is enabled.
 
 <figure markdown>
 
 ![TCP/UDP settings using Web Config](<./img/WiFi Config/SparkFun RTK Config - TCP Port.png>)
 <figcaption markdown>
-TCP/UDP settings using Web Config
+TCP/UDP settings in Web Config on an RTK Torch
 </figcaption>
 </figure>
 
@@ -80,12 +82,11 @@ Store both in the client. The reply goes only to the interface that sent the com
 
 After pairing, the TCP Server disconnects its clients, including the one that paired, and accepts only TLS connections. The network stays up: a client on the device's access point keeps its WiFi connection and reconnects with TLS.
 
-!!! warning
-	Pairing over the unencrypted TCP Server connection sends the token across the network unencrypted, once. Pair over USB or Bluetooth when possible. Otherwise pair on a network you trust.
+Pairing over the unencrypted TCP Server connection sends the token across the network unencrypted, once. Pair over USB or Bluetooth when possible. Otherwise pair on a network you trust.
 
 Pairing again creates a new token. The old token stops working immediately, and connected clients are disconnected.
 
-The TCP/UDP serial menu can also pair: **p** creates a new token and displays it once. **d** deletes the token. The menu shows whether a token exists and when it was last used, never the token itself.
+The TCP/UDP serial menu can also pair: **s** turns TLS on or off, **p** creates a new token and displays it once. **d** deletes the token. The menu shows whether a token exists and when it was last used, never the token itself.
 
 ### Connecting
 
@@ -195,8 +196,11 @@ If enabled, incoming TCP connections will be answered as if the device is an NTR
 
 ## MDNS
 
-Multicast DNS allows other devices on the same network to discover this device using 'rtk.local' as its address. When MDNS is enabled, and the RTK device is acting in WiFi AP mode for configuration, typing 'rtk.local' into a browser will connect that browser to the RTK device without having to know or type in the full IP address.
+Multicast DNS allows other devices on the same network to discover this device by name. The host name is set with **n** and defaults to `rtk`, so the device is found at `rtk.local`. When MDNS is enabled, typing `rtk.local` into a browser connects it to the RTK device without having to know or type in the full IP address. When several RTK devices are on the same network, give each a different host name.
 
 ## Broadcast TCP/UDP over WiFi or AP
 
-TCP Server and UDP Server can connect over a local WiFi network, or by becoming an Access Point (hosting its own WiFi network) that client devices can connect to. Use this option to select between the type of WiFi to use for TCP/UDP Server broadcasting.
+The TCP Server and UDP Server can each run over a local WiFi network, or on an Access Point the device hosts (its own WiFi network) that client devices connect to.
+
+- **t** selects WiFi or Access Point for the TCP Server. In Web Config this is **TCP Server Connection**.
+- **u** selects WiFi or Access Point for the UDP Server. In Web Config this is **UDP Server Connection**.
