@@ -3005,7 +3005,7 @@ Compatibility Icons
 <ul>
 <li><a href="https://www.sparkpnt.com/products/pointperfect" target="_blank" rel="noopener">PointPerfect Flex</a> ($20/month) - see the <a href="https://www.u-blox.com/en/pointperfect-service-coverage" target="_blank" rel="noopener">coverage map</a> and <a href="../using_pointperfect_flex/">Using PointPerfect Flex</a></li>
 <li><a href="https://console.onocoy.com/explorer" target="_blank" rel="noopener">Onocoy</a> ($25/month) - US, EU, Australia, and many other partial areas</li>
-<li><a href="https://app.pointonenav.com/trial?src=sparkfun" target="_blank" rel="noopener">PointOneNav</a> (<span class="arithmatex">\(40-\)</span>85/month, <span class="arithmatex">\(350-\)</span>750/year) - US, UK, EU, KOR, AUS, NZ, and JP</li>
+<li><a href="https://app.pointonenav.com/trial?src=sparkfun" target="_blank" rel="noopener">PointOneNav</a> ($40 to $85/month, $350 to $750/year) - US, UK, EU, KOR, AUS, NZ, and JP</li>
 <li><a href="https://www.swiftnav.com/skylark" target="_blank" rel="noopener">Skylark</a> ($29 to $69/month) - US, EU, Japan, Australia</li>
 <li><a href="https://rtk.sensorcloud.com/pricing/" target="_blank" rel="noopener">SensorCloud RTK</a> ($100/month) partial US, EU</li>
 <li><a href="https://www.premium-positioning.com" target="_blank" rel="noopener">Premium Positioning</a> (~$315/month) partial EU</li>
@@ -3027,7 +3027,8 @@ Compatibility Icons
 <p>The base station at SparkFun</p>
 </figcaption>
 </figure>
-<p>You can set up your own correction source. This is done with a 2nd GNSS receiver that is stationary, often called a Base Station. There is just the one-time upfront cost of the Base Station hardware. See the <a href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/permanent_base/" target="_blank" rel="noopener">Creating a Permanent Base</a> document for more information.</p>
+<p>You can set up your own correction source. This is done with a 2nd GNSS receiver that is stationary, often called a Base Station. There is just the one-time upfront cost of the Base Station hardware. See the <a href="../permanent_base/">Creating a Permanent Base</a> document for more information.</p>
+<p>To build a base that runs unattended at a remote site and serves corrections to anyone you choose, see the tutorial <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-remote-gnss-cors/all" target="_blank" rel="noopener">How to Build a Remote GNSS CORS</a>. It covers the housing, power, and the cellular data link that gets the corrections onto the internet.</p>
 <h2 id="osr-vs-ssr">OSR vs SSR<a class="headerlink" href="#osr-vs-ssr" title="Permanent link"></a></h2>
 <p>Not all companies providing correction services use the same type of corrections. There are two types: OSR and SSR.</p>
 <p><strong>Observation Space Representation</strong> (OSR) is the classic type of corrections network. This is a collection of base stations located at regular intervals across a geographic area. Corrections coming from this type of network provide the highest RTK accuracy (14mm or less is common when located within 10km of a base station) with the minimum convergence time (the time you have to wait before the GNSS receiver can achieve RTK Fix). Normal convergence time for an OSR is a few seconds. However, because a CORS has to be placed every few 10km, these type of networks are expensive to install and maintain. An OSR network is prone to holes or gaps in the network where a base station is not sufficiently close to maintain RTK Fix. Imagine an autonomous semi-trailer truck driving across hundreds or thousands of miles; an OSR network is extremely difficult to set up that maintains the full coverage needed for highly kinetic applications.</p>
@@ -3099,7 +3100,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:39:38 UTC"><span class="timeago" datetime="2026-12-22T17:39:38+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:39:38 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 21:16:50 UTC"><span class="timeago" datetime="2026-12-22T21:16:50+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 21:16:50 UTC">2026-12-22</span>
   </span>
 
     
