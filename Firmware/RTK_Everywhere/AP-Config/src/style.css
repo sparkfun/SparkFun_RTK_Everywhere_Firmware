@@ -74,3 +74,36 @@ input[type="file"] {
 .right {
   width: 7%;
 }
+/* Unit shown after a number box, for example "m" or "s" */
+.input-group-text.unit {
+  min-width: 3.2em;
+  justify-content: center;
+}
+
+/* Group titles inside a configuration section */
+.instrumentHeading {
+  font-weight: 600;
+  color: #3a3a3a;
+  border-bottom: 1px solid #d6d6d6;
+  padding-bottom: 3px;
+  margin: 22px 0 8px;
+}
+.card-body > .instrumentHeading:first-child {
+  margin-top: 4px;
+}
+
+/* Options that only apply when the checkbox above them is checked */
+.subOptions {
+  margin-left: 1.6rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid #d8e9ec;
+}
+
+.subOptions .col-form-label {
+  padding-right: 0;
+}
+
+/* A narrow number box next to a two-line label: center it instead of stretching it */
+.row > .input-group.box-small {
+  align-self: center;
+}

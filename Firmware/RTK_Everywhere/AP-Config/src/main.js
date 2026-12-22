@@ -1190,6 +1190,7 @@ function parseIncoming(msg) {
         ge("enableNtripClient").dispatchEvent(new CustomEvent('change'));
         ge("dataPortChannel").dispatchEvent(new CustomEvent('change'));
         ge("enableExternalPulse").dispatchEvent(new CustomEvent('change'));
+        ge("enableTiltCompensation").dispatchEvent(new CustomEvent('change'));
         ge("enableBaseMotionGuard").dispatchEvent(new CustomEvent('change'));
         ge("enableExternalHardwareEventLogging").dispatchEvent(new CustomEvent('change'));
         ge("enableEspNow").dispatchEvent(new CustomEvent('change'));
@@ -1707,7 +1708,8 @@ function validateFields() {
     if (isElementShown("tiltConfig")) {
         if (ge("enableBaseMotionGuard").checked == true)
             checkElementValue("baseMotionThreshold", 0.5, 10, "Must be 0.5 to 10", "collapseInstrumentConfig");
-        checkElementValue("tiltBridgeSeconds", 0, 10, "Must be 0 to 10", "collapseInstrumentConfig");
+        if (ge("enableTiltCompensation").checked == true)
+            checkElementValue("tiltBridgeSeconds", 0, 10, "Must be 0 to 10", "collapseInstrumentConfig");
     }
 
     //System Config
@@ -2656,6 +2658,15 @@ document.addEventListener("DOMContentLoaded", (event) => {
         }
         else {
             hide("externalPulseConfigDetails");
+        }
+    });
+
+    ge("enableTiltCompensation").addEventListener("change", function () {
+        if (ge("enableTiltCompensation").checked == true) {
+            show("tiltCompensationDetails");
+        }
+        else {
+            hide("tiltCompensationDetails");
         }
     });
 
