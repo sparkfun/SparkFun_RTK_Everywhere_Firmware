@@ -107,7 +107,7 @@ The DATA port carries everything the GNSS receiver sends: NMEA, RTCM and binary 
 
 ### RTK Facet mosaic
 
-The DATA connector is a 4-pin JST connector carrying 3.3V-level serial: 3.3V / TX / RX / GND. Connect it to a 3.3V serial device or a USB-to-serial adapter. It defaults to 230400bps and accepts the same rates as the RADIO port; set it with `3) Set Data port serial baud rate`. The connector goes through a multiplexer, so it can also be used for the pulse-per-second output and event input; see [Mux Channel](#mux-channel).
+The DATA connector is a 4-pin locking JST connector (use the [4-pin JST to breadboard cable](https://www.sparkfun.com/breadboard-to-jst-ghr-04v-cable-4-pin-x-1-25mm-pitch.html)) carrying 3.3V-level serial: 3.3V / TX / RX / GND. Connect it to a 3.3V serial device or a USB-to-serial adapter. It defaults to 230400bps and accepts the same rates as the RADIO port; set it with `3) Set Data port serial baud rate`. The connector goes through a multiplexer, so it can also be used for the pulse-per-second output and event input; see [Mux Channel](#mux-channel).
 
 **3.3V** is provided by this connector to power a remote device if needed. While the port can source up to 600mA, we do not recommend more than 300mA. This port should not be connected to a power source.
 
@@ -243,7 +243,7 @@ The Pulse-Per-Second output from the GNSS is sent out of the TX pin of the DATA 
 
 The DATA port RX pin is routed to the mosaic-X5's EVENTA pin, so external events and triggers can be captured precisely. With **Log External Events** enabled, the ExtEvent and ExtEventPVTCartesian SBF messages record the time and position of each event in the microSD log, and `6) External Event Polarity` selects whether an event is a low-to-high or high-to-low edge.
 
-For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.
+These wire colors are those of the [4-pin locking JST to breadboard cable](https://www.sparkfun.com/breadboard-to-jst-ghr-04v-cable-4-pin-x-1-25mm-pitch.html) that plugs into the DATA port. For PPS, only the Black and Green wires are needed. For external events / triggers, only the Black and Orange wires are needed.
 
 If you need to provide 3.3V to your system, the red wire can supply up to 600mA but we do not recommend sourcing more than 300mA.
 
