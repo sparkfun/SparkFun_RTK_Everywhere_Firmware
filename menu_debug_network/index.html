@@ -2956,7 +2956,34 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<p>TODO</p>
+<p>The debug menus are meant for debugging and development, and not for regular configuration. The unit will not be damaged if these settings are modified, but support is limited. Most options turn on extra messages printed to the serial console.</p>
+<figure>
+<p><img alt="Debug Network Menu on an RTK Torch" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Debug%20Network%20Menu.png" /></p>
+<figcaption>
+<p>Debug Network Menu on an RTK Torch</p>
+</figcaption>
+</figure>
+<p>From the System Menu, pressing 'n' will enter the Debug Network Menu. Each option turns on messages for one part of the networking:</p>
+<ul>
+<li>1 - Turn on/off Ethernet diagnostics, on the RTK EVK.</li>
+<li>3 - Turn on/off messages for the WiFi state.</li>
+<li>4 - Turn on/off messages from the Web Config web server.</li>
+<li>10 - Turn on/off messages from the network layer.</li>
+<li>11 - Turn on/off messages for the network status: delays, failovers between interfaces, and IP addresses. Enabled by default.</li>
+<li>12 - How long, in milliseconds, a network write may take before the connection is considered failed. 250ms by default.</li>
+<li>13 - Turn on/off messages for the Apple accessory (iOS) connection.</li>
+<li>20 - Turn on/off messages from the <a href="../menu_ntp/">NTP</a> server, on the RTK EVK.</li>
+<li>21 - Turn on/off messages for the NTRIP Client state.</li>
+<li>22 - Turn on/off messages for the GGA sentences the NTRIP Client sends to the caster.</li>
+<li>23 - Turn on/off messages for the NTRIP Server state.</li>
+<li>24 - Turn on/off messages for the GNSS data the NTRIP Server sends to the caster.</li>
+<li>25 - Turn on/off messages from the TCP Client.</li>
+<li>26 - Turn on/off messages from the TCP Server.</li>
+<li>27 - Turn on/off messages from the UDP Server.</li>
+<li>30 - Turn on/off messages for the HTTP Client data.</li>
+<li>31 - Turn on/off messages for the HTTP Client state.</li>
+<li>r - Reset the device.</li>
+</ul>
 
 
 
@@ -2979,7 +3006,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 16:38:05 UTC"><span class="timeago" datetime="2026-12-22T16:38:05+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 16:38:05 UTC">2026-12-22</span>
   </span>
 
     
