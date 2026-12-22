@@ -54,13 +54,11 @@ The default rate depends on the GNSS receiver:
 
 The measurement rate is the number of position solutions the receiver produces each second, and every enabled message is sent at that rate. Raising it does not make a single position more accurate; it gives you more of them, and it increases the data sent over Bluetooth linearly. Above about 4Hz a Bluetooth link can become congested and logs can develop gaps, so raise the rate only if your application really consumes the extra fixes - machine guidance and tracking a moving vehicle, for example. For walking a pole between points, the default is plenty.
 
-!!! note
-	When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
+When in **Base** mode, the measurement frequency is set to 1Hz. This is because RTK transmission does not benefit from faster updates, nor does logging of RAWX for PPP.
 
-!!! note
-	While [tilt compensation](menu_tilt.md) is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the [command line interface](configure_with_cli.md), with the message *Tilt compensation needs a GNSS measurement rate of 5Hz or faster*. Turn tilt compensation off to use a slower rate.
+While [tilt compensation](menu_tilt.md) is enabled, the tilt sensor needs measurements at 5Hz or faster. A slower rate is refused, from the serial menu, Web Config and the [command line interface](configure_with_cli.md), with the message *Tilt compensation needs a GNSS measurement rate of 5Hz or faster*. Turn tilt compensation off to use a slower rate.
 
-	On a device that has a tilt sensor, this also raises the rate at power on: an RTK Torch with tilt compensation enabled runs at 5Hz rather than the UM980's 2Hz default.
+On a device that has a tilt sensor, this also raises the rate at power on: an RTK Torch with tilt compensation enabled runs at 5Hz rather than the UM980's 2Hz default.
 
 ## Dynamic Model
 
@@ -70,8 +68,7 @@ That trade-off is what you will notice in the field. A model built for slow move
 
 Most users should leave this at the default. The wrong model rarely stops the device working - it shows up as a position that feels sluggish, or as one that is noisier than it should be.
 
-!!! note
-	On the RTK Facet mosaic, entering **Base** mode sets the receiver to *Static* regardless of the model chosen here, because a base does not move. The chosen model is applied again when the device is reconfigured as a Rover.
+On the RTK Facet mosaic, entering **Base** mode sets the receiver to *Static* regardless of the model chosen here, because a base does not move. The chosen model is applied again when the device is reconfigured as a Rover.
 
 ### RTK EVK (ZED-F9P)
 
