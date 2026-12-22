@@ -3034,13 +3034,13 @@ Compatibility Icons
 </figure>
 <h2 id="power-onoff">Power On/Off<a class="headerlink" href="#power-onoff" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="Startup and Shutdown Screens" src="../img/Displays/SparkFun_RTK_Facet_-_Display_On_Off.jpg" /></p>
+<p><img alt="Power On screen" src="../img/Displays/SparkFun%20RTK%20Display%20-%20Power%20On%2064x48.png" /></p>
 <figcaption>
-<p>RTK Facet Startup and Shutdown Screens</p>
+<p>Power On screen on the RTK Facet mosaic</p>
 </figcaption>
 </figure>
 <p>Press and hold the power button until the display illuminates to turn on the device. Similarly, press and hold the power button to turn off the device.</p>
-<p>The device's firmware version is shown during the Power On display.</p>
+<p>The Power On screen shows the brand, the device name and the firmware version. When the device is turned off, the display shows <em>Shutting Down...</em> before it goes dark.</p>
 <h3 id="force-power-off">Force Power Off<a class="headerlink" href="#force-power-off" title="Permanent link"></a></h3>
 <p>In the event that a device becomes unresponsive, the device can be completely powered off by holding the power button for 10 seconds or more. The force-power-off method is hardware-based and will therefore work regardless of what firmware the device may be running.</p>
 <figure>
@@ -3067,7 +3067,7 @@ Compatibility Icons
 <li><strong>HPA:</strong> Horizontal positional accuracy is an estimate of how accurate the current positional readings are. This number will decrease rapidly after the first power-up and settle around 0.3m depending on your antenna and view of the sky. When RTK fix is achieved this icon will change to a double circle and the HPA number will decrease even further to as low as 0.014m.</li>
 <li><strong>SIV:</strong> Satellites in view is the number of satellites used for the fix calculation. This symbol will blink before a location fix is generated and become solid when the device has a good location fix. SIV is a good indicator of how good of a view the antenna has. This number will vary but anything above 10 is adequate. We've seen as high as 31.</li>
 <li><strong>Model:</strong> This icon will change depending on the selected dynamic model: Portable (default) Pedestrian, Sea, Bike, Stationary, etc.</li>
-<li><strong>Log:</strong> This icon will remain animated while the log file is increasing. This is a good visual indication that you have an SD card inserted and RTK Facet can successfully record to it. There are three logging icons <img alt="Logging icons" src="../img/Displays/SparkFun%20RTK%20Logging%20Types.png" /><ul>
+<li><strong>Log:</strong> This icon will remain animated while the log file is increasing. This is a good visual indication that you have an microSD card inserted and the device can successfully record to it. There are three logging icons <img alt="Logging icons" src="../img/Displays/SparkFun%20RTK%20Logging%20Types.png" /><ul>
 <li>Standard (three lines) is shown when the standard 5 NMEA messages are being logged</li>
 <li>PPP (capital P) is shown when the standard 5 NMEA + RAWX and SFRBX messages are recorded. This is most often used for post process positioning (PPP) and 12 to 24-hour logs for <a href="../permanent_base/">fixed permanent bases</a>.</li>
 <li>Custom (capital C) is shown when a custom set of messages are being recorded (not standard, and not PPP).</li>
@@ -3091,7 +3091,7 @@ Compatibility Icons
 <p>Once NTRIP is enabled on your phone or RTCM data is being streamed into the <strong>Radio</strong> port the device will gain an RTK Fix. You should see the HPA drop to 14mm with a double circle bulls-eye as shown above.</p>
 <h2 id="base-survey-in">Base Survey-In<a class="headerlink" href="#base-survey-in" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="RTK Facet in Survey-In Mode" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_Survey-In.jpg" /></p>
+<p><img alt="RTK device in Survey-In Mode" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_Survey-In.jpg" /></p>
 <figcaption>
 <p>RTK device in Survey-In Mode</p>
 </figcaption>
@@ -3099,9 +3099,9 @@ Compatibility Icons
 <p>Pressing the Setup button will change the device to Base mode. If the device is configured for <em>Survey-In</em> base mode, a flag icon will be shown and the survey will begin. The mean standard deviation will be shown as well as the time elapsed. For most Survey-In setups, the survey will complete when both 60 seconds have elapsed <em>and</em> a mean of 5m or less is obtained.</p>
 <h2 id="base-transmitting">Base Transmitting<a class="headerlink" href="#base-transmitting" title="Permanent link"></a></h2>
 <figure>
-<p><img alt="RTK Facet in Fixed Transmit Mode" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Xmitting.jpg" /></p>
+<p><img alt="RTK device in Fixed Transmit Mode" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Xmitting.jpg" /></p>
 <figcaption>
-<p>RTK Facet in Fixed Transmit Mode</p>
+<p>RTK device in Fixed Transmit Mode</p>
 </figcaption>
 </figure>
 <p>Once the <em>survey-in</em> is complete the device enters RTCM Transmit mode. The number of RTCM transmissions is displayed. By default, this is one per second.</p>
@@ -3109,23 +3109,14 @@ Compatibility Icons
 <h2 id="base-transmitting-ntrip">Base Transmitting NTRIP<a class="headerlink" href="#base-transmitting-ntrip" title="Permanent link"></a></h2>
 <p>If the NTRIP server is enabled the device will first attempt to connect over WiFi. The WiFi icon will blink until a WiFi connection is obtained. If the WiFi icon continually blinks be sure to check your SSID and PW for the local WiFi.</p>
 <figure>
-<p><img alt="RTK Facet in Transmit Mode with NTRIP" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Casting.jpg" /></p>
+<p><img alt="RTK device in Transmit Mode with NTRIP" src="../img/Displays/SparkFun_RTK_Express_-_Display_-_FixedBase-Casting.jpg" /></p>
 <figcaption>
-<p>RTK Facet in Transmit Mode with NTRIP</p>
+<p>RTK device in Transmit Mode with NTRIP</p>
 </figcaption>
 </figure>
 <p>Once WiFi connects the device will attempt to connect to the NTRIP mount point. Once successful the display will show 'Casting' along with a solid WiFi icon. The number of successful RTCM transmissions will increase every second.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>During NTRIP transmission WiFi is turned on and Bluetooth is turned off. You should not need to know the location information of the base so Bluetooth should not be needed. If necessary, USB can be connected to the USB port to view detailed location and ZED-F9P configuration information.</p>
-</div>
+<p>During NTRIP transmission, WiFi is turned on and Bluetooth is turned off. You should not need the location information of the base, so Bluetooth should not be needed. If necessary, connect to the USB port to view detailed location and GNSS receiver configuration information.</p>
 <h2 id="firmware-update">Firmware Update<a class="headerlink" href="#firmware-update" title="Permanent link"></a></h2>
-<figure>
-<p><img alt="Firmware update menu" src="../img/Terminal/SparkFun_RTK_Firmware_Update-ProgressBar.jpg" /></p>
-<figcaption>
-<p>A firmware update in progress</p>
-</figcaption>
-</figure>
 <p>While the firmware is being updated, the display shows which subsystem is being programmed - <em>Updating / System / Firmware</em>, <em>Updating / GNSS / Firmware</em>, and so on - followed by a progress screen reading <em>System FW %</em> with the percentage complete. The subsystems are updated one at a time, with the ESP32 last, and the device restarts when the update is complete. See <a href="../firmware_update/">Updating Firmware</a>.</p>
 <h2 id="halt">Halt<a class="headerlink" href="#halt" title="Permanent link"></a></h2>
 <p>If the firmware detects a condition it cannot safely continue from, the display shows <strong>Halt</strong>.</p>
@@ -3217,7 +3208,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:06:37 UTC"><span class="timeago" datetime="2026-12-22T17:06:37+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:06:37 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:20:27 UTC"><span class="timeago" datetime="2026-12-22T17:20:27+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:20:27 UTC">2026-12-22</span>
   </span>
 
     
