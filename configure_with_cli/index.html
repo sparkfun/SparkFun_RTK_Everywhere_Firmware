@@ -3751,8 +3751,6 @@ SPGET,minElev
 <div class="highlight"><pre><span></span><code>$SPGET,[setting name],,ERROR,[Verbose error description]*FF&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
 <p>Settings that <code>$SPEXE,LIST</code> does not report, such as the debug options, are not available over the command interface: <code>$SPGET</code> and <code>$SPSET</code> of one of them are answered with <code>Unknown setting</code>. The status values described below (for example <code>changedSettings</code> and <code>setState</code>) can still be read.</p>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>For example, to get the elevation mask:</p>
 <p>Send:</p>
 <div class="highlight"><pre><span></span><code>$SPGET,minElev*29&lt;CR&gt;&lt;LF&gt;
@@ -3760,7 +3758,6 @@ SPGET,minElev
 <p>Receive:</p>
 <div class="highlight"><pre><span></span><code>$SPGET,minElev,10*04&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <p>If a setting is a string, the setting will be surrounded in quotes. Any internal quotes will be escaped.</p>
 <h3 id="status-values">Status Values<a class="headerlink" href="#status-values" title="Permanent link"></a></h3>
 <p>These values report the state of the device and can only be read. Trying to change one with <code>$SPSET</code> is answered with <code>Setting is read only</code>, or <code>Unknown setting</code> for the values that are not part of the settings table (<code>gnssConfigPending</code>, <code>correctionsSource</code>, <code>correctionsStatus</code>, <code>subsystemVersions</code>, <code>updateStatus</code>, and <code>tcpServerPaired</code>).</p>
@@ -4008,13 +4005,8 @@ $SPGET,correctionsStatus,8,OK*FF&lt;CR&gt;&lt;LF&gt;
 </tbody>
 </table>
 <p>The device starts the new mode right away and uses it again at the next power on. Web Config is the exception: it is not remembered across a power cycle. An unknown mode, or NTP on a device without Ethernet, returns an error.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Web Config can only be started over the USB serial port (or from the device's buttons). Over Bluetooth or the TCP server, <code>$SPSET,setState,5</code> returns <code>ERROR,Web Config can only be started from the buttons or USB</code>. Web Config turns off Bluetooth to free memory for WiFi.</p>
-</div>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
-<p>Switch to Base mode:</p>
+<p>For example, to switch to Base mode:</p>
 <p>Send:</p>
 <div class="highlight"><pre><span></span><code>$SPSET,setState,1*45&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
@@ -4028,12 +4020,8 @@ $SPGET,correctionsStatus,8,OK*FF&lt;CR&gt;&lt;LF&gt;
 <p>Receive:</p>
 <div class="highlight"><pre><span></span><code>$SPSET,setState,,ERROR,Unknown or unsupported state*5B&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <p>To read the current mode, send <code>$SPGET,setState*4C</code>. The receiver returns one of the values above, or -1 while in another mode (for example, ESP-NOW pairing). For example, <code>$SPGET,setState,1*51</code> means Base. Base Assist is reported as 4 only briefly, and then as Base once the fixed base starts.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>The <code>lastState</code> setting also selects Rover, Base, NTP, or Base Caster, but only takes effect after a reset. It is deprecated for changing modes; use <code>setState</code> instead.</p>
-</div>
 <h2 id="setting-the-configuration-values">Setting the Configuration Values<a class="headerlink" href="#setting-the-configuration-values" title="Permanent link"></a></h2>
 <p>To set a configuration value, the client sends the following.</p>
 <div class="highlight"><pre><span></span><code>$SPSET,[setting name],[new value]*FF&lt;CR&gt;&lt;LF&gt;
@@ -4201,8 +4189,6 @@ $SPGET,correctionsStatus,8,OK*FF&lt;CR&gt;&lt;LF&gt;
 </tr>
 </tbody>
 </table>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>For example, to set the elevation mask:</p>
 <p>Send:</p>
 <div class="highlight"><pre><span></span><code>$SPSET,minElev,15*15&lt;CR&gt;&lt;LF&gt;
@@ -4210,7 +4196,6 @@ $SPGET,correctionsStatus,8,OK*FF&lt;CR&gt;&lt;LF&gt;
 <p>Receive:</p>
 <div class="highlight"><pre><span></span><code>$SPSET,minElev,15,OK*3D&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <h3 id="applying-changes">Applying Changes<a class="headerlink" href="#applying-changes" title="Permanent link"></a></h3>
 <p><code>$SPSET</code> changes the setting in memory. Settings that configure the GNSS receiver (for example the measurement rate, elevation mask, constellations, antenna height, fixed base coordinates, geoid separation, and port baud rates) are sent to the receiver:</p>
 <ul>
@@ -4283,14 +4268,11 @@ $SPGET,correctionsStatus,8,OK*FF&lt;CR&gt;&lt;LF&gt;
 </tr>
 </tbody>
 </table>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>Use a geoid separation of -16.422m:</p>
 <div class="highlight"><pre><span></span><code>$SPSET,customGeoidSeparation,-16.422*0A&lt;CR&gt;&lt;LF&gt;
 $SPSET,enableCustomGeoidSeparation,true*0D&lt;CR&gt;&lt;LF&gt;
 $SPEXE,APPLY*23&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <p>Like other GNSS settings, the receiver is reconfigured when the changes are <a href="#applying-changes">applied</a>.</p>
 <h3 id="look-up-the-geoid-separation-in-the-lookup-table">Look Up the Geoid Separation in the Lookup Table<a class="headerlink" href="#look-up-the-geoid-separation-in-the-lookup-table" title="Permanent link"></a></h3>
 <div class="highlight"><pre><span></span><code>$SPEXE,LOOKUPGEOIDINTERNAL*32&lt;CR&gt;&lt;LF&gt;
@@ -4398,15 +4380,12 @@ $SPGET,updateStatus,"AP_READY,,0,"*69&lt;CR&gt;&lt;LF&gt;
 <p>Serve each file over HTTP from the phone, then send one command per subsystem:</p>
 <div class="highlight"><pre><span></span><code>$SPEXE,UPDATEFILE,[subsystem],[chip],[url],[file bytes],[CRC32]*FF&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>Send:</p>
 <div class="highlight"><pre><span></span><code>$SPEXE,UPDATEFILE,GNSS,LG290P,http://192.168.4.2:8080/LG290P.pkg,6291456,0x1A2B3C4D*7E&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
 <p>Receive:</p>
 <div class="highlight"><pre><span></span><code>$SPEXE,UPDATEFILE,OK*48&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <ul>
 <li><strong>subsystem</strong> and <strong>chip</strong> must match <code>subsystemVersions</code>. A mismatched chip is refused, for example <code>$SPEXE,UPDATEFILE,ERROR,Device has LG290P*1A</code>.</li>
 <li><strong>url</strong> must be <code>http://</code> and use the phone's address on the device's access point.</li>
@@ -4533,8 +4512,6 @@ $SPEXE,UPDATESTART,OK*0E&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
 <p>The data type contains whether the field is a char[n], int, bool, or float.</p>
 <p>Passwords (WiFi, NTRIP Client, and NTRIP Server passwords) are not sent in the list. A password that is set is shown as <code>********</code>, and one that is not set is empty. To read the actual value, use <code>$SPGET</code> (for example, <code>$SPGET,wifiNetwork_0Password</code>) over the USB serial port. Over Bluetooth or the TCP server, <code>$SPGET</code> of a password or key returns <code>********</code> (or an empty value if none is set), and the <code>$SPSET</code> response shows <code>********</code> in place of the new value. Passwords can still be set over any interface. Responses to <code>$SPGET</code> and <code>$SPSET</code> for passwords and keys are sent only to the interface that sent the command, and are not copied to the other interfaces. Setting a password or key to <code>********</code> is acknowledged but leaves the stored value unchanged, so writing back a value read from the list does not overwrite it.</p>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>Example response:</p>
 <div class="highlight"><pre><span></span><code>$SPLST,enableSD,bool,true*6A&lt;CR&gt;&lt;LF&gt;
 $SPLST,enableDisplay,bool,true*27&lt;CR&gt;&lt;LF&gt;
@@ -4547,7 +4524,6 @@ $SPLST,observationPositionAccuracy,float,0.5*59&lt;CR&gt;&lt;LF&gt;
 .
 $SPEXE,LIST,OK*5D&lt;CR&gt;&lt;LF&gt;
 </code></pre></div>
-</div>
 <h2 id="deprecated-commands">Deprecated Commands<a class="headerlink" href="#deprecated-commands" title="Permanent link"></a></h2>
 <p>These commands still work, but new apps should use the replacements:</p>
 <table>
@@ -4591,7 +4567,7 @@ $SPEXE,LIST,OK*5D&lt;CR&gt;&lt;LF&gt;
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:06:37 UTC"><span class="timeago" datetime="2026-12-22T17:06:37+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:06:37 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:17:36 UTC"><span class="timeago" datetime="2026-12-23T00:17:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:17:36 UTC">2026-12-23</span>
   </span>
 
     
@@ -4606,6 +4582,39 @@ $SPEXE,LIST,OK*5D&lt;CR&gt;&lt;LF&gt;
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+      
+      
+    </nav>
+  </span>
+
     
   </aside>
 

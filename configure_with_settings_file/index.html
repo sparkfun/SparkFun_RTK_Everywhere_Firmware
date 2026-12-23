@@ -2754,36 +2754,28 @@ Compatibility Icons
 </ul>
 </div>
 <figure>
-<p><img alt="SparkFun RTK Facet Settings File" src="../img/SparkFun_RTK_Express_-_Settings_File.jpg" /></p>
+<p><img alt="The start of an EVK settings file in a text editor" src="../img/SparkFun%20RTK%20Settings%20File.png" /></p>
 <figcaption>
 <p>SparkFun RTK Settings File</p>
 </figcaption>
 </figure>
 <p>All device settings are stored both in internal memory and an SD card (if supported and if one is detected). The device will load the latest settings at each power on. If there is a discrepancy between the internal settings and an external settings file then the external settings file will be used. This allows a collection of RTK products to be identically configured using one 'golden' settings file loaded onto an SD card.</p>
-<p>All system configuration can be done by editing the <em>SFE_[Platform]_Settings_0.txt</em> file (example shown above) where [Platform] is EVK, Facet_mosaic, Postcard or Torch, and 0 is the profile number (0 to 7, for Profiles 1 to 8). This file is created when a microSD card is installed.</p>
-<div class="admonition failure">
-<p class="admonition-title">Danger</p>
-<p>The settings are clear text but there are no safety guards against setting illegal states. It is not recommended to use this method unless You Know What You're Doing®.</p>
-</div>
+<p>All system configuration can be done by editing the <em>SFE_[Platform]_Settings_0.txt</em> file (example shown above) where [Platform] is EVK or Postcard, and 0 is the profile number (0 to 7, for Profiles 1 to 8). This file is created when a microSD card is installed.</p>
+<p>The settings are clear text, but there are no safety guards against setting illegal states. Use this method only if you are comfortable checking each value you change.</p>
 <p>Keep in mind:</p>
 <ul>
-<li>Not all devices have an SD card slot (ie, RTK Torch) and therefore do not support this configuration method.</li>
+<li>Not all devices have an SD card slot (for example, the RTK Torch), and those devices do not support this configuration method.</li>
 <li>The settings file contains hundreds of settings.</li>
 <li>
 <p>The SD card file "SFE_EVK_Settings_0.txt" is used for Profile 1, SD card file "SFE_EVK_Settings_1.txt" is used for Profile 2, and so on up to Profile 8.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The <code>Settings_0</code> is for <strong>Profile 1</strong>, <code>Settings_1</code> is for <strong>Profile 2</strong>, <code>Settings_2</code> is for <strong>Profile 3</strong>...</p>
-</div>
 </li>
 <li>
 <p>When switching to a new profile, the settings file on the SD card with all settings will be created or updated. The internal settings will not be updated until you switch to the profile. Additionally, the file for a particular profile will not be created on the SD card until you switch to that profile.</p>
 </li>
 <li>It is not necessary that the settings file on the SD card have all of the settings.</li>
+<li>A settings file written by the device starts with <code>settingsFileHasCrc=1</code> and ends with a 4-byte checksum. If you edit a file the device wrote, change that line to <code>settingsFileHasCrc=0</code> (or delete the line) before saving. Otherwise the checksum no longer matches and the device ignores the whole file. A file you create yourself without that line is loaded without a checksum check.</li>
 <li>Passwords and keys (any setting whose name ends in <code>Password</code>, <code>UserPW</code> or <code>MountPointPW</code>) are not written to the SD card. A settings file that contains them is still loaded, but the next time the device saves its settings it rewrites the file without them. Inside the device, passwords are stored encrypted.</li>
 </ul>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>For example, if you only wanted to set up two wireless networks for <strong>Profile 2</strong> on an RTK EVK, you could create a file named <code>SFE_EVK_Settings_1.txt</code> that only contained the following settings:</p>
 <div class="highlight"><pre><span></span><code>profileName=a name you choose
 enableTcpServer=1
@@ -2793,18 +2785,14 @@ wifiNetwork_1SSID=your SSID name 2
 wifiNetwork_1Password=your SSID password 2
 wifiConfigOverAP=0
 </code></pre></div>
-</div>
 <p>These settings on the SD card will overwrite the settings in the device's internal memory. Once you select this profile on the device, the SD card file will be overwritten with all of the merged settings.</p>
 <h2 id="forcing-a-factory-reset">Forcing a Factory Reset<a class="headerlink" href="#forcing-a-factory-reset" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Setting size of settings to -1 to force reset" src="../img/SparkFun%20RTK%20Settings%20File%20-%20Factory%20Reset.png" /></p>
 <figcaption></figcaption>
 </figure>
-<p>If the device has been configured into an unknown state the device can be reset to factory defaults. Power down the RTK device and remove the SD card. Using a computer and an SD card reader, open the SFE_[Platform]_Settings_0.txt file where [Platform] is EVK, Facet_mosaic, Postcard or Torch, and 0 is the profile number (0 to 7). Modify the <strong>sizeOfSettings</strong> value to -1 and save the file to the SD card. Reinsert the SD card into the RTK unit and power up the device. Upon power up, the device will display 'Factory Reset' while it clears the settings.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>A device may have multiple profiles, ie multiple settings files (SFE_EVK_Settings_<strong>0</strong>.txt, SFE_EVK_Settings_<strong>1</strong>.txt, etc). All settings files found on the SD card must be modified to guarantee the factory reset.</p>
-</div>
+<p>If the device has been configured into an unknown state the device can be reset to factory defaults. Power down the RTK device and remove the SD card. Using a computer and an SD card reader, open the SFE_[Platform]_Settings_0.txt file where [Platform] is EVK or Postcard, and 0 is the profile number (0 to 7). Modify the <strong>sizeOfSettings</strong> value to -1 and save the file to the SD card. Reinsert the SD card into the RTK unit and power up the device. Upon power up, the device will display 'Factory Reset' while it clears the settings.</p>
+<p>A device may have multiple profiles, that is, multiple settings files (SFE_EVK_Settings_<strong>0</strong>.txt, SFE_EVK_Settings_<strong>1</strong>.txt, etc). All settings files found on the SD card must be modified to guarantee the factory reset.</p>
 
 
 
@@ -2827,7 +2815,7 @@ wifiConfigOverAP=0
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:17:36 UTC"><span class="timeago" datetime="2026-12-23T00:17:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:17:36 UTC">2026-12-23</span>
   </span>
 
     
@@ -2842,6 +2830,44 @@ wifiConfigOverAP=0
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+        <a href="https://github.com/web-flow" class="md-author" title="@web-flow" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/19864447?v=4&amp;size=72" alt="web-flow">
+        </a>
+      
+      
+      
+    </nav>
+  </span>
+
     
   </aside>
 

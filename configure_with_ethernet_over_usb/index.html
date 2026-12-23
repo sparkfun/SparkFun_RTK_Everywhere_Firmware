@@ -2976,7 +2976,7 @@ Compatibility Icons
 <p>On the RTK Facet mosaic, it is possible to configure the mosaic-X5 GNSS module using Ethernet-over-USB and the X5's internal web page.</p>
 <p>However, because the ESP32 does considerable configuration of the mosaic-X5 and the <em>Boot</em> and <em>Current</em> receiver configurations at power on, you need to use a little care when modifying the settings of the X5 using the internal web page. Nothing will break, but your changes could be overwritten at the next power cycle or if you <a href="../menu_system/#factory-reset">Factory Reset</a> the settings.</p>
 <p>Download and install <a href="https://www.septentrio.com/en/products/gps-gnss-receiver-software/rxtools" target="_blank" rel="noopener">Septentrio's RxTools</a> before continuing. This will also install the USB drivers needed to communicate with the mosaic-X5 using Ethernet-over-USB.</p>
-<p>Please see <a href="../firmware_update_mosaicX5/#mosaic-x5-firmware-4151">this section</a> for further information about mosaic-X5 firmware v4.15.1. On 4.15.1, some of the following may not be possible until you log in using your user-defined username and password.</p>
+<p>From mosaic-X5 firmware 4.15.1 onward, the internal web page asks for a user name and password, so some of the following is only possible after you log in. See <a href="../firmware_update_mosaicX5/#mosaic-x5-firmware-4151">mosaic-X5 Firmware 4.15.1</a> for details.</p>
 <p>Connect the RTK Facet mosaic to your computer using a USB-C cable. Power on the RTK and wait a few seconds for the mosaic-X5 to boot up. The OLED display will show the Satellites In View count and Horizontal Accuracy once the mosaic-X5 is running. Open a web browser and navigate to <strong>192.168.3.1</strong>. You should see the mosaic-X5's internal web page.</p>
 <figure>
 <p><img alt="The mosaic-X5 internal web page" src="../img/mosaic-X5/mosaic-X5_web_config_1.png" /></p>
@@ -2985,8 +2985,8 @@ Compatibility Icons
 </figcaption>
 </figure>
 <h2 id="rtk-facet-mosaic-essentials">RTK Facet mosaic Essentials<a class="headerlink" href="#rtk-facet-mosaic-essentials" title="Permanent link"></a></h2>
-<p>You can do <strong>SO</strong> much with the mosaic-X5's internal web page that it is difficult to know where to begin. In this section we summarise the essentials: how the mosaic-X5 is interfaced; how it is configured by the ESP32 processor and the RTK Everywhere firmware; and how it is possible to change and save that configuration using the internal web page.</p>
-<p>The mosaic-X5's internal web page is (probably) the easiest way to view and change the X5's configuration. But it is far from the only way. The configuration can also be changed using <a href="../configure_with_rxtools/">Sepentrio's RxTools</a>. Or, if you study the <a href="https://docs.sparkfun.com/SparkFun_RTK_Facet_mosaic/assets/component_documentation/mosaic-X5%20Firmware%20v4.14.0%20Reference%20Guide.pdf" target="_blank" rel="noopener">mosaic-X5 Firmware Reference Guide</a>, you can also do all of the following manually by entering Commands over any COM (Serial) port.</p>
+<p>The mosaic-X5's internal web page can do a great deal. This section summarizes the essentials: how the mosaic-X5 is interfaced; how it is configured by the ESP32 processor and the RTK Everywhere firmware; and how it is possible to change and save that configuration using the internal web page.</p>
+<p>The mosaic-X5's internal web page is (probably) the easiest way to view and change the X5's configuration. But it is far from the only way. The configuration can also be changed using <a href="../configure_with_rxtools/">Septentrio's RxTools</a>. Or, if you study the <a href="https://docs.sparkfun.com/SparkFun_RTK_Facet_mosaic/assets/component_documentation/mosaic-X5%20Firmware%20v4.14.0%20Reference%20Guide.pdf" target="_blank" rel="noopener">mosaic-X5 Firmware Reference Guide</a>, you can also do all of the following manually by entering Commands over any COM (Serial) port.</p>
 <h3 id="mosaic-x5-interfaces">mosaic-X5 Interfaces<a class="headerlink" href="#mosaic-x5-interfaces" title="Permanent link"></a></h3>
 <p>The following is a summary of the mosaic-X5's interfaces and how they can be accessed on the RTK Facet mosaic:</p>
 <ul>
@@ -3007,7 +3007,7 @@ Compatibility Icons
 </ul>
 </li>
 <li><strong>ESP32 and RTK Everywhere Firmware:</strong><ul>
-<li>The ESP32 processor is connected to the mosaic-X5 <strong>COM1</strong> and <strong>COM4</strong> serial / UART ports. Configuration is performed over COM4. COM1 is used to: provide RTCM correction data <em>to</em> the X5 in Rover mode; carry NMEA and / or RTCM data <em>from</em> the X5 in Base mode. If you have a mobile phone connected to the RTK Facet mosaic over Bluetooth, corrections received over Bluetooth are pushed to the X5 on COM1. If the ESP32 is connected directly to WiFi, TCP (NTRIP) corrections received over WiFi are also pushed over COM1. COM1 also carries the raw L-Band correction stream from the X5, but the u-blox L-Band PointPerfect correction service has suspended operations.</li>
+<li>The ESP32 processor is connected to the mosaic-X5 <strong>COM1</strong> and <strong>COM4</strong> serial / UART ports. Configuration is performed over COM4. COM1 is used to: provide RTCM correction data <em>to</em> the X5 in Rover mode; carry NMEA and / or RTCM data <em>from</em> the X5 in Base mode. If you have a mobile phone connected to the RTK Facet mosaic over Bluetooth, corrections received over Bluetooth are pushed to the X5 on COM1. If the ESP32 is connected directly to WiFi, TCP (NTRIP) corrections received over WiFi are also pushed over COM1.</li>
 </ul>
 </li>
 </ul>
@@ -3017,7 +3017,7 @@ Compatibility Icons
 <p>Because the SD card is connected directly to the mosaic-X5 using SDIO, the X5 is able to log data at much higher rates than our other RTK products. The data does not need to be passed to the ESP32 via UART for logging via SPI.</p>
 <p>But, because the SD card is connected directly to the mosaic-X5, it cannot be read easily by the ESP32 and so can not be used for RTK Everywhere ESP32 firmware updates.</p>
 <p>The RTK Everywhere Firmware <a href="../menu_data_logging/#rtk-facet-mosaic">Data Logging Menu</a> can be used to enable logging to microSD. The NMEA messages to be logged are defined via the <a href="../menu_messages/#rtk-facet-mosaic">Configure GNSS Messages</a> menu. RINEX data can be logged too for PPP. Additionally, the mosaic-X5 supports a huge list of SBF binary-format "blocks". It is not possible to select SBF blocks for logging through the RTK Everywhere Firmware, but you can do it manually. We have provided details <a href="#custom-configuration">below</a>.</p>
-<p>The mosaic-X5 SD card must be mounted for data logging. But it can also be unmounted, causing it to appear as a mass-storage device ("thumb drive"). Files can be downloaded or uploaded very quickly over the USB interface. The RTK Everywhere Firmware does not currently support mounting / unmounting, but it is <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues/559" target="_blank" rel="noopener">something we will add</a> in the near future. However, you can unmount the SD card manually. We have described how to do this <a href="#accessing-the-sd-card-as-mass-storage">below</a>.</p>
+<p>The mosaic-X5 SD card must be mounted for data logging. But it can also be unmounted, causing it to appear as a mass-storage device ("thumb drive"). Files can be downloaded or uploaded very quickly over the USB interface. The RTK Everywhere Firmware does not mount or unmount the card (<a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues/559" target="_blank" rel="noopener">issue #559</a>), but you can unmount it manually. We have described how to do this <a href="#accessing-the-sd-card-as-mass-storage">below</a>.</p>
 <h3 id="receiver-configuration">Receiver Configuration<a class="headerlink" href="#receiver-configuration" title="Permanent link"></a></h3>
 <p>The mosaic-X5 supports five Receiver Configurations:</p>
 <ul>
@@ -3053,7 +3053,7 @@ Compatibility Icons
 <p>On the mosaic-X5, NMEA and SBF binary messages need to be allocated to <em>Streams</em>. Each stream can then be directed to one or more "Connector Descriptors (Cd)". Connector descriptors include: COM1-4 (the UART ports), USB1-2 (additional COM ports on USB), DSK1 (the "internal disk"  which is the SD card), etc..</p>
 <p>Each stream has one fixed interval. So, to output NMEA messages at two different rates, two streams are required. This is why <a href="../menu_messages/#rtk-facet-mosaic-nmea-messages">Menu Messages</a> is arranged the way it is.</p>
 <figure>
-<p><img alt="The mosaic-X5 configurations web page current configuration" src="../img/mosaic-X5/mosaic-X5_web_config_4.png" /></p>
+<p><img alt="The mosaic-X5 configurations web page current configuration" src="../img/mosaic-X5/mosaic-X5_web_config_4.png" width="234" /></p>
 <figcaption>
 <p>The mosaic-X5 configurations web page - Current Configuration</p>
 </figcaption>
@@ -3193,7 +3193,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:17:36 UTC"><span class="timeago" datetime="2026-12-23T00:17:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:17:36 UTC">2026-12-23</span>
   </span>
 
     
@@ -3208,6 +3208,39 @@ Compatibility Icons
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+      
+      
+    </nav>
+  </span>
+
     
   </aside>
 

@@ -2921,10 +2921,7 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-full" title="Feature Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 5a5 5 0 0 0-5 5 5 5 0 0 0 5 5 5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg></span></li>
 </ul>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Any serial menu that is shown below can also be accessed over Bluetooth. This makes any configuration of a device much easier in the field. Please see <a href="../configure_with_bluetooth/">Configure With Bluetooth</a> for more information.</p>
-</div>
 <h2 id="usb-connection">USB Connection<a class="headerlink" href="#usb-connection" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="Terminal showing the main menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Main%20Menu.png" /></p>
@@ -2933,10 +2930,7 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>To configure an RTK device using serial attach a <a href="https://www.sparkfun.com/products/25630" target="_blank" rel="noopener">USB C cable</a> to the device. Any USB C cable should work. Connect your device to a computer and you should see a Serial port appear. Open this port at 115200bps using your favorite terminal program and press any key to open the Main Menu.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>The USB serial port runs at 115200bps by default and can be set to 921600bps from the <a href="../menu_ports/#usb-serial-baud-rate">Ports menu</a>. The boot messages are always printed at 115200bps, so a device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.</p>
-</div>
 <h3 id="rtk-evk">RTK EVK<a class="headerlink" href="#rtk-evk" title="Permanent link"></a></h3>
 <figure>
 <p><img alt="SparkFun RTK EVK connectors" src="../img/EVK/SparkFun%20RTK%20EVK%20Front.png" /></p>
@@ -2955,7 +2949,7 @@ Compatibility Icons
 <p>The connector labeled <strong>USB</strong> is used for Serial Configuration and charging.</p>
 <h3 id="rtk-postcard">RTK Postcard<a class="headerlink" href="#rtk-postcard" title="Permanent link"></a></h3>
 <figure>
-<p><img alt="SparkFun RTK Postcard connectors" src="../img/Postcard/SparkFun%20RTK%20PostCard%20Ports.png" /></p>
+<p><img alt="SparkFun RTK Postcard connectors" src="../img/Postcard/SparkFun%20RTK%20PostCard%20Ports.png" width="356" /></p>
 <figcaption>
 <p>SparkFun RTK Postcard connectors</p>
 </figcaption>
@@ -2983,16 +2977,11 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>Configuring the RTK device is done over the <em>USB-Enhanced-SERIAL-B CH342</em> COM port via the serial text menu. Various debug messages are printed to this port at 115200bps and a serial menu can be opened to configure advanced settings.</p>
-<div class="admonition tip">
-<p class="admonition-title">Don't See 'USB-Enhanced-SERIAL-B CH342'?</p>
+<p><strong>Don't See 'USB-Enhanced-SERIAL-B CH342'?</strong></p>
 <p>If you've never connected a CH34x device to your computer before, you may need to install drivers for the USB-to-serial converter. Check out our section on <a href="https://learn.sparkfun.com/tutorials/sparkfun-serial-basic-ch340c-hookup-guide#drivers-if-you-need-them" target="_blank" rel="noopener">"How to Install CH340 Drivers"</a> for help with the installation.</p>
-</div>
 <h2 id="terminal-window">Terminal Window<a class="headerlink" href="#terminal-window" title="Permanent link"></a></h2>
 <p>Open a terminal window at 115200bps (or 921600bps if the <a href="../menu_ports/#usb-serial-baud-rate">USB serial baud rate</a> has been changed); you should see various status messages every second. Press any key to open the configuration menu. Not sure how to use a terminal? Check out our <a href="https://learn.sparkfun.com/tutorials/terminal-basics" target="_blank" rel="noopener">Serial Terminal Basics</a> tutorial.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>While <em>Output GNSS data to USB serial</em> is enabled, a single key press no longer opens the menu: the port is carrying GNSS data. Send <code>+++</code> instead. See <a href="../menu_ports/#output-gnss-data-over-usb">Output GNSS Data over USB</a>.</p>
-</div>
 <p>Note that some Windows terminal programs (e.g. Tera Term) may reboot the RTK device when the terminal connection is closed. You can disconnect the USB cable first to prevent this from happening.</p>
 <figure>
 <p><img alt="Terminal showing the main menu" src="../img/Terminal/SparkFun%20RTK%20Everywhere%20-%20Main%20Menu.png" /></p>
@@ -3001,10 +2990,7 @@ Compatibility Icons
 </figcaption>
 </figure>
 <p>Pressing any button will display the Main menu. The Main menu will display the current firmware version and the Bluetooth broadcast name.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>When powered on, the RTK device broadcasts as <em>&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;</em>, for example <em>SparkFun EVK-3AF100</em>. See <a href="../connecting_bluetooth/#bluetooth-name">Bluetooth Name</a>.</p>
-</div>
 <p>Pressing '1' or 's' for example, will open those submenus.</p>
 <p>The menus will timeout after 10 minutes of inactivity, so if you do not press a key the device will exit the menu and return to reporting status messages.</p>
 <figure>
@@ -3013,10 +2999,7 @@ Compatibility Icons
 <p>Configuration menu via Bluetooth</p>
 </figcaption>
 </figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Bluetooth-based configuration is supported. Please see <a href="../configure_with_bluetooth/">Configure With Bluetooth</a> for more information.</p>
-</div>
 <h2 id="system-report">System Report<a class="headerlink" href="#system-report" title="Permanent link"></a></h2>
 <p>Sending the <code>~</code> character to the device over the serial port will trigger a system status report. This is a custom NMEA-style sentence, complete with CRC.</p>
 <figure>
@@ -3025,34 +3008,28 @@ Compatibility Icons
 <p>Terminal showing System Status</p>
 </figcaption>
 </figure>
-<div class="admonition example">
-<p class="admonition-title">Example</p>
 <p>Below is an example system status report sentence:</p>
 <blockquote>
-<p>$GNTXT,01,01,05,202447.00,270522,0.380,29,40.090355193,-105.184764700,1560.56,3,0,86*7    1</p>
+<p>$GNTXT,01,01,05,163012.00,221226,0.031,29,40.090355193,-105.184764700,1560.560,3,2,98*7D</p>
 </blockquote>
 <ul>
 <li>$GNTXT : Start of custom NMEA sentence    </li>
 <li>01 : Number of sentences  </li>
 <li>01 : Sentence number  </li>
 <li>05 : Sentence type ID (5 is for System Status messages)   </li>
-<li>202447.00 : Current hour, minute, second, milliseconds    </li>
-<li>270522 : Current day, month, year </li>
-<li>0.380 : Current horizontal positional accuracy (m)    </li>
+<li>163012.00 : Current hour, minute, second, hundredths of a second  </li>
+<li>221226 : Current day, month, year </li>
+<li>0.031 : Current horizontal positional accuracy (m)    </li>
 <li>29 : Satellites in view   </li>
 <li>40.090355193 : Latitude   </li>
 <li>-105.184764700 : Longitude    </li>
-<li>1560.56 : Altitude    </li>
+<li>1560.560 : Altitude   </li>
 <li>3 : Fix type (0 = no fix, 2 = 2D fix, 3 = 3D fix, 4 = 3D + Dead Reckoning, 5 = Time)  </li>
-<li>0 : Carrier solution (0 = No RTK, 1 = RTK Float, 2 = RTK Fix)</li>
-<li>86 : Battery level (% remaining)</li>
-<li>*71 : The completion of the sentence and a <a href="http://engineeringnotes.blogspot.com/2015/02/generate-crc-for-nmea-strings-arduino.html" target="_blank" rel="noopener">CRC</a></li>
+<li>2 : Carrier solution (0 = No RTK, 1 = RTK Float, 2 = RTK Fix)</li>
+<li>98 : Battery level (% remaining)</li>
+<li>*7D : The completion of the sentence and a <a href="http://engineeringnotes.blogspot.com/2015/02/generate-crc-for-nmea-strings-arduino.html" target="_blank" rel="noopener">CRC</a></li>
 </ul>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>This is a custom NMEA sentence, can vary in length, and may exceed the <a href="https://www.nmea.org/Assets/20160520%20txt%20amendment.pdf" target="_blank" rel="noopener">maximum permitted sentence length</a> of 61 characters.</p>
-</div>
 
 
 
@@ -3075,7 +3052,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:17:36 UTC"><span class="timeago" datetime="2026-12-23T00:17:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:17:36 UTC">2026-12-23</span>
   </span>
 
     
@@ -3090,6 +3067,50 @@ Compatibility Icons
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+        <a href="https://github.com/LeeLeahy2" class="md-author" title="@LeeLeahy2" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/58274669?v=4&amp;size=72" alt="LeeLeahy2">
+        </a>
+      
+      
+      
+        
+          <a href="https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/blob/main/docs/configure_with_serial.md" class="md-author md-author--more" target="_blank" rel="noopener">
+            +2
+          </a>
+        
+      
+    </nav>
+  </span>
+
     
   </aside>
 

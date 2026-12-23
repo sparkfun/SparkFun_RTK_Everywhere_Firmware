@@ -3052,7 +3052,7 @@ Compatibility Icons
 </ul>
 </div>
 <figure>
-<p><img alt="SparkFun RTK WiFi Configuration Interface" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Main%20Interface.png" /></p>
+<p><img alt="SparkFun RTK WiFi Configuration Interface" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Main%20Interface.png" width="254" /></p>
 <figcaption>
 <p>SparkFun RTK WiFi Configuration Interface</p>
 </figcaption>
@@ -3097,10 +3097,6 @@ Browser with rtk.local
 <p>If connecting over WiFi, then connect to WiFi network named ‘RTK Config’. You should be automatically re-directed to the config page but if you are not, open a browser (Chrome is preferred) and type <strong>rtk.local</strong> into the address bar.</p>
 </li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.</p>
-</div>
 <h2 id="rtk-facet-mosaic">RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a></h2>
 <p>To get into browser configuration follow these steps:</p>
 <ol>
@@ -3139,10 +3135,6 @@ SparkFun RTK Mode Menu
 <p>Connect to the WiFi network named ‘RTK Config’.</p>
 </li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.</p>
-</div>
 <figure>
 <p><img alt="Browser with rtk.local address" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Browser%20rtk%20local.png" /></p>
 <figcaption>
@@ -3165,10 +3157,6 @@ SparkFun RTK Mode Menu
 <p>Connect to WiFi network named ‘RTK Config’.</p>
 </li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.</p>
-</div>
 <figure>
 <p><img alt="Browser with rtk.local address" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Browser%20rtk%20local.png" /></p>
 <figcaption>
@@ -3182,31 +3170,28 @@ SparkFun RTK Mode Menu
 <p>Continue with <a href="#connecting-to-wifi-network">Connecting to WiFi network</a>.</p>
 <h2 id="connecting-to-wifi-network">Connecting to WiFi Network<a class="headerlink" href="#connecting-to-wifi-network" title="Permanent link"></a></h2>
 <p>The network name ends with the device's Bluetooth ID (for example, <strong>RTK Config 1A2B05</strong>), so you can tell units apart. Only one phone or laptop can join the <strong>RTK Config</strong> network at a time. If a second device can't connect, disconnect the first one.</p>
+<p>Your phone may warn that this WiFi network has no internet. That's expected: stay connected and open a browser. If the page still doesn't load, turn off mobile data so the phone doesn't send the request over the cellular network instead.</p>
 <p>If the browser doesn't open the page on its own and <strong>rtk.local</strong> doesn't work, type <strong>192.168.4.1</strong>, the device's address on its own network.</p>
 <figure>
-<p><img alt="Discovered WiFi networks" src="../img/WiFi%20Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg" /></p>
+<p><img alt="Discovered WiFi networks" src="../img/WiFi%20Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg" width="215" /></p>
 <figcaption>
 <p>The WiFi network RTK Config as seen from a cellphone</p>
 </figcaption>
 </figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.</p>
-</div>
 <figure>
-<p><img alt="Webpage showing the RTK Configuration options" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Main%20Interface.png" /></p>
+<p><img alt="Webpage showing the RTK Configuration options" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Main%20Interface.png" width="254" /></p>
 <figcaption>
 <p>Connected to the RTK WiFi Setup Page</p>
 </figcaption>
 </figure>
 <p>Clicking on the category tab will open or close that section. Clicking on an ‘i’ will give you a brief description of the options within that section.</p>
 <figure>
-<p><img alt="Firmware highlighted" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Header%20Firmware%20Version.png" /></p>
+<p><img alt="Firmware versions highlighted" src="../img/WiFi%20Config/SparkFun%20RTK%20WiFi%20Config%20-%20Header%20Firmware%20Version.png" /></p>
 <figcaption>
-<p>This unit has firmware version 1.0 and a UM980 GNSS receiver</p>
+<p>Firmware versions at the top of System Configuration</p>
 </figcaption>
 </figure>
-<p>The firmware for the RTK device and the firmware for the GNSS receiver is shown at the top of the page. This can be helpful when troubleshooting or requesting new features.</p>
+<p>The top of the page shows the model, Bluetooth ID and current position. The firmware versions of the device (System), the GNSS receiver and, where present, the IMU and LoRa radio are shown at the top of the <strong>System Configuration</strong> section. Include them when asking for help or reporting a problem.</p>
 <h2 id="configuring-over-your-wifi-network">Configuring over Your WiFi Network<a class="headerlink" href="#configuring-over-your-wifi-network" title="Permanent link"></a></h2>
 <p>Instead of creating the <strong>RTK Config</strong> network, the device can join a WiFi network you already use. A computer on that network can then open the configuration page without leaving its own network, which is handy at a desk with a full-size keyboard and screen.</p>
 <p>To use it, enter at least one WiFi network in the <strong>WiFi</strong> section, set <strong>Configure Mode</strong> to <strong>WiFi</strong>, and press <em>Save Configuration</em>. Over the serial menu this is option <strong>a)</strong> of the <a href="../menu_wifi/#configure-device-via-wifi-access-point-or-connect-to-wifi">WiFi menu</a>. The next time Web Config starts, the device joins one of its WiFi networks instead of creating <strong>RTK Config</strong>. Open a browser on a computer on the same network and go to the device's IP address:</p>
@@ -3216,10 +3201,7 @@ SparkFun RTK Mode Menu
 <li><strong>rtk.local</strong> works too, as long as no other device on the network answers to that name. When several RTK devices share a network, give each one its own name in the <a href="../menu_tcp_udp/#mdns">MDNS</a> settings, or use the IP address.</li>
 </ul>
 <p>The <a href="#time-limits">time limits</a> below apply in this mode too.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
 <p>Some networks, often guest or IoT networks, stop connected devices from reaching each other. If the page doesn't open, set <strong>Configure Mode</strong> back to <strong>AP</strong> (option <strong>a)</strong> of the serial WiFi menu) and use the <strong>RTK Config</strong> network.</p>
-</div>
 <h2 id="file-manager">File Manager<a class="headerlink" href="#file-manager" title="Permanent link"></a></h2>
 <div class="grid cards fill">
 <ul>
@@ -3235,7 +3217,7 @@ SparkFun RTK Mode Menu
 </figure>
 <p>On devices that support an external SD card, a file manager is shown if an SD card is detected. This is a handy way to download files to a local device (cell phone or laptop) as well as delete any unneeded files. The SD size and free space are shown. Files may be uploaded to the SD card if needed.</p>
 <p>Additionally, clicking on the top checkbox will select all files for easy removal of a large number of files.</p>
-<p>On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. File transfer through the RTK Everywhere Firmware is not currenty supported.</p>
+<p>On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. The File Manager is not available on the Facet mosaic; see <a href="../configure_with_ethernet_over_usb/#accessing-the-sd-card-as-mass-storage">Accessing the SD Card as Mass-Storage</a> to copy files.</p>
 <h2 id="firmware-update">Firmware Update<a class="headerlink" href="#firmware-update" title="Permanent link"></a></h2>
 <figure>
 <p><img alt="RTK EVK Web Config - Firmware Update" src="../img/WiFi%20Config/SparkFun%20RTK%20Web%20Config%20-%20Firmware%20Update.png" /></p>
@@ -3254,7 +3236,14 @@ SparkFun RTK Mode Menu
 <li><strong>Allow Beta Firmware</strong> - Offers release candidate firmware, which contains the newest features but may not be stable. Not recommended for field work. Changing this discards the result of the previous check, so press <em>Check for Updates</em> again.</li>
 <li><strong>Enable Automatic Firmware Updates</strong> and <strong>Minutes between checks</strong> - The device checks on its own and installs new released firmware. The default interval is 1440 minutes (one day).</li>
 </ul>
-<p>If the check cannot be made, the page reports <em>No internet</em> (the device could not join WiFi), <em>Network or Server not available</em> (WiFi joined but the firmware server could not be reached), or <em>WiFi list is empty</em> (no WiFi network has been entered).</p>
+<p>If the check cannot be made, the page says why:</p>
+<ul>
+<li><em>WiFi list is empty</em> - no WiFi network has been entered.</li>
+<li><em>WiFi network not found</em> - check the network name. The device supports 2.4GHz networks only.</li>
+<li><em>Could not join the WiFi network</em> - check the password.</li>
+<li><em>Could not reach the internet</em> - the device joined WiFi, but the network has no internet access.</li>
+<li><em>Firmware server not available</em> - try again later.</li>
+</ul>
 <p>For the other update methods, including updating a device with no internet access, see <a href="../firmware_update/">Updating Firmware</a>.</p>
 <h2 id="pair-radios">Pair Radios<a class="headerlink" href="#pair-radios" title="Permanent link"></a></h2>
 <p>The <strong>Radios</strong> section has a <strong>Pair Radios</strong> button that starts <a href="../menu_radios/#pairing">ESP-NOW pairing</a>. The page waits 30 seconds for another unit that is also in pairing mode, then reports <em>Paired!</em> or <em>No radio found within 30 seconds. Put the other unit into pairing mode too, then try again.</em> A maximum of 5 radios can be paired.</p>
@@ -3297,7 +3286,7 @@ SparkFun RTK Mode Menu
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 17:06:37 UTC"><span class="timeago" datetime="2026-12-22T17:06:37+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 17:06:37 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:17:36 UTC"><span class="timeago" datetime="2026-12-23T00:17:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:17:36 UTC">2026-12-23</span>
   </span>
 
     
@@ -3312,6 +3301,39 @@ SparkFun RTK Mode Menu
 
     
     
+    
+      
+  <span class="md-source-file__fact">
+    
+      
+  <span class="md-icon" title="Contributors">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
+  </span>
+  <span>GitHub</span>
+
+    
+    <nav>
+      
+        <a href="https://github.com/nseidle" class="md-author" title="@nseidle" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/117102?v=4&amp;size=72" alt="nseidle">
+        </a>
+      
+        <a href="https://github.com/santaimpersonator" class="md-author" title="@santaimpersonator" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/36016723?v=4&amp;size=72" alt="santaimpersonator">
+        </a>
+      
+        <a href="https://github.com/PaulZC" class="md-author" title="@PaulZC" target="_blank" rel="noopener">
+          
+          <img src="https://avatars.githubusercontent.com/u/5690545?v=4&amp;size=72" alt="PaulZC">
+        </a>
+      
+      
+      
+    </nav>
+  </span>
+
     
   </aside>
 
