@@ -1126,7 +1126,7 @@ function parseIncoming(msg) {
             show("systemMessagesConfig");
         }
 
-        // enableTiltCompensation setting is sent across for all FP models, even on non-tilt enabled units. Show section if special setting is present.
+        // enableTiltCompensation is sent for all FP models, even without a tilt sensor. hasTilt is sent only when a tilt sensor was found.
         else if (id.includes("hasTilt")) {
             show("tiltConfig");
         }
