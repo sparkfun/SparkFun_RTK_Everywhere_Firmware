@@ -74,7 +74,6 @@ PUBX) in place of the base RTCM group.
 
 `1) Toggle Base Mode: Use Survey-In`<br>
 `2) Set minimum observation time: 60 seconds`<br>
-`3) Set required Mean 3D Standard Deviation: 5.00 meters`<br>
 `4) Set required initial positional accuracy before Survey-In: 2.00 meters`<br>
 `7) Commonly Used Base Coordinates`<br>
 `8) Set RTCM Message Rates for Base Mode`<br>
@@ -82,16 +81,23 @@ PUBX) in place of the base RTCM group.
 `10) Toggle NTRIP Server: Disabled`<br>
 `x) Exit`<br>
 
+The UM980 does not support a minimum deviation for Survey-In, so the Torch has no
+option `3`. Devices with other GNSS receivers add
+`3) Set required Mean 3D Standard Deviation: 5.00 meters`, and the mosaic-X5
+starts the survey without option `4`.
+
 Selecting *Fixed/Static Position* replaces options `2` to `4` with the coordinate
 entry:
 
 `2) Toggle Coordinate System: ECEF`<br>
-`3) Set ECEF X/Y/Z coordinates`<br>
-`5) Set Antenna Height: 1800mm`<br>
-`6) Set Antenna Phase Center: 129.0mm`<br>
+`3) Set ECEF X/Y/Z coordinates: -1280206.5680m, -4716804.4030m, 4086665.4840m`<br>
 
 In geodetic mode, option `3` sets the latitude, longitude and altitude, and
-`4) Set coordinate display format` selects how they are shown.
+these options are added:
+
+`4) Set coordinate display format`<br>
+`5) Set Antenna Height: 1800mm`<br>
+`6) Set Antenna Phase Center: 129.0mm`<br>
 
 Enabling the NTRIP Server adds the settings of up to four casters, followed by
 `Show NTRIP Server passwords`.
@@ -132,6 +138,8 @@ See the [Ports Menu](menu_ports.md).
 
 Option `6) Set ARP logging interval` appears when ARP logging is enabled, and
 `8) Write NTP requests to microSD` on devices with Ethernet.
+On the RTK Facet mosaic the menu is titled *Mosaic Logging* and offers NMEA and
+RINEX logging: see [the Logging menu](menu_data_logging.md#rtk-facet-mosaic).
 
 ## Configure WiFi
 
