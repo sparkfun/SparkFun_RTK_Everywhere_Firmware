@@ -103,7 +103,27 @@ input[type="file"] {
   padding-right: 0;
 }
 
-/* A narrow number box next to a two-line label: center it instead of stretching it */
-.row > .input-group.box-small {
-  align-self: center;
+/* Base Assist: color dot before the GNSS solution */
+.solutionDot {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 50%;
+  background-color: #dc3545;
+  margin-right: 0.3em;
+  vertical-align: -0.05em;
+}
+
+/* Phones: keep number boxes wide enough to show their values */
+@media (max-width: 575.98px) {
+  .input-group-text.unit {
+    min-width: 0;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  /* Indent labels with padding: a margin pushes the row past full width and wraps the box */
+  .row > .box-margin40 {
+    margin-left: 0;
+    padding-left: calc(var(--bs-gutter-x) * 0.5 + 1rem);
+  }
 }

@@ -284,7 +284,7 @@
                                     </span>
                                 </label>
                             </div>
-                            <div class="col-sm-4 col-5 ms-3 form-group">
+                            <div class="col-sm-4 col-7 ms-3 form-group">
                                 <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="measurementRateHz"><span class="input-group-text unit">Hz</span></div>
                                 <p id="measurementRateHzError" class="inlineError"></p>
                             </div>
@@ -299,7 +299,7 @@
                                     </span>
                                 </label>
                             </div>
-                            <div class="col-sm-4 col-5 ms-3 form-group">
+                            <div class="col-sm-4 col-7 ms-3 form-group">
                                 <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="measurementRateSec"><span class="input-group-text unit">s</span></div>
                                 <p id="measurementRateSecError" class="inlineError"></p>
                             </div>
@@ -365,14 +365,15 @@
                         <div id="customGeoidSeparationDetails" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="customGeoidSeparation"
-                                    class="box-margin40 col-sm-3 col-7 col-form-label">Separation:
+                                    class="box-margin40 col-sm-3 col-6 col-form-label">Separation:
                                     <span class="tt" data-bs-placement="right"
                                         title="Height of the geoid above the ellipsoid at your location, in meters. Negative when the geoid is below the ellipsoid, as in the conterminous US. -200 to 200.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <div class="input-group box-small"><input type="number" step="0.0001" class="form-control" id="customGeoidSeparation"><span class="input-group-text unit">m</span></div>
+                                <div class="col-sm-4 col-6"><div class="input-group"><input type="number" step="0.0001" class="form-control" id="customGeoidSeparation"><span class="input-group-text unit">m</span></div>
                                 <p id="customGeoidSeparationError" class="inlineError"></p>
+                                </div>
                             </div>
                             <div class="box-margin40 mt-2">
                                 <button type="button" class="btn btn-primary btn-sm" id="btnGeoidLookup"
@@ -847,7 +848,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNBAT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNBATError" class="inlineError"></p>
                                         </div>
@@ -860,7 +861,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNTLT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNTLTError" class="inlineError"></p>
                                         </div>
@@ -873,7 +874,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNANT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNANTError" class="inlineError"></p>
                                         </div>
@@ -886,7 +887,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNATT"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNATTError" class="inlineError"></p>
                                         </div>
@@ -899,7 +900,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNCOR"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNCORError" class="inlineError"></p>
                                         </div>
@@ -912,7 +913,7 @@
                                                 <span class="icon-info-circle text-primary ms-2"></span>
                                             </span>
                                         </label>
-                                        <div class="col-sm-4 col-4">
+                                        <div class="col-sm-4 col-6">
                                             <div class="input-group"><input type="number" step="0.1" class="form-control" id="systemMessageRate_PSPNSYS"><span class="input-group-text unit">s</span></div>
                                             <p id="systemMessageRate_PSPNSYSError" class="inlineError"></p>
                                         </div>
@@ -960,7 +961,7 @@
                             <div class="form-group row">
                                 <label for="observationSeconds" class="box-margin20 col-sm-12 col-form-label">Minimum
                                     observation time:</label>
-                                <div class="col-sm-4 col-5 ms-3 mb-2">
+                                <div class="col-sm-4 col-6 ms-3 mb-2">
                                     <div class="input-group"><input type="number" class="form-control" id="observationSeconds"><span class="input-group-text unit">s</span></div>
                                     <p id="observationSecondsError" class="inlineError"></p>
                                 </div>
@@ -970,7 +971,7 @@
                                 <label for="observationPositionAccuracy"
                                     class="box-margin20 col-sm-12 col-form-label">Required
                                     Mean 3D Standard Deviation:</label>
-                                <div class="col-sm-4 ms-3 col-5 mb-3">
+                                <div class="col-sm-4 ms-3 col-6 mb-3">
                                     <div class="input-group"><input type="number" class="form-control" id="observationPositionAccuracy"><span class="input-group-text unit">m</span></div>
                                     <p id="observationPositionAccuracyError" class="inlineError"></p>
                                 </div>
@@ -989,8 +990,8 @@
 
                     <div id="baseAssistConfig" class="collapse mb-2">
                         <div class="box-margin20 small mt-1">
-                            Solution: <span id="gnssSolution" style="display:inline;">No Fix</span>,
-                            horizontal accuracy: <span id="gnssHorizontalAccuracy" style="display:inline;">-</span>m
+                            Current Solution: <span id="gnssSolutionDot" class="solutionDot"></span><span id="gnssSolution" style="display:inline;">No Fix</span><br>
+                            Horizontal Accuracy: <span id="gnssHorizontalAccuracy" style="display:inline;">-</span>m
                         </div>
                         <div class="box-margin20">
                             <button type="button" id="baseAssistButton" class="btn btn-primary mt-2"
@@ -1169,7 +1170,7 @@
                                             <span class="icon-info-circle text-primary ms-2"></span>
                                         </span>
                                     </label>
-                                    <div class="col-sm-4 col-4">
+                                    <div class="col-sm-4 col-6">
                                         <div class="input-group"><input type="number" class="form-control" id="fixedAltitude"><span class="input-group-text unit">m</span></div>
                                     </div>
                                 </div>
@@ -1204,7 +1205,7 @@
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <div class="col-sm-4 col-5">
+                                <div class="col-sm-4 col-6">
                                     <div class="input-group"><input type="number" class="form-control" id="fixedHAEAPC" disabled><span class="input-group-text unit">m</span></div>
                                     <p id="fixedHAEAPCError" class="inlineError"></p>
                                 </div>
@@ -1979,7 +1980,7 @@
                             <span class="icon-info-circle text-primary ms-2"></span>
                         </span>
                     </label>
-                    <div class="col-sm-3 col-4">
+                    <div class="col-sm-3 col-6">
                         <input type="number" class="form-control" id="wifiChannel">
                         <p id="wifiChannelError" class="inlineError"></p>
                     </div>
@@ -2212,7 +2213,7 @@
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
-                        <div class="col-sm-4 col-5 ms-3 form-group">
+                        <div class="col-sm-4 col-6 ms-3 form-group">
                             <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraCoordinationFrequency"><span class="input-group-text unit">MHz</span></div>
                             <p id="loraCoordinationFrequencyError" class="inlineError"></p>
                         </div>
@@ -2224,7 +2225,7 @@
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </div>
-                        <div class="col-sm-4 col-5 ms-3 form-group">
+                        <div class="col-sm-4 col-6 ms-3 form-group">
                             <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraTransmitGain"><span class="input-group-text unit">dB</span></div>
                             <p id="loraTransmitGainError" class="inlineError"></p>
                         </div>
@@ -2237,7 +2238,7 @@
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </div>
-                            <div class="col-sm-4 col-5 ms-3 form-group">
+                            <div class="col-sm-4 col-6 ms-3 form-group">
                                 <div class="input-group" style="margin-bottom:0.5rem"><input type="number" class="form-control" id="loraSerialInteractionTimeout"><span class="input-group-text unit">s</span></div>
                                 <p id="loraSerialInteractionTimeoutError" class="inlineError"></p>
                             </div>
@@ -2268,7 +2269,7 @@
                             <span class="icon-info-circle text-primary ms-2"></span>
                         </span>
                     </label>
-                    <div class='col-sm-4 col-4'>
+                    <div class='col-sm-4 col-6'>
                         <div class="input-group"><input type='number' class="form-control" id="correctionsSourcesLifetime"><span class="input-group-text unit">s</span></div>
                     </div>
                     <p id="correctionsSourcesLifetimeError" class="inlineError"></p>
@@ -2462,8 +2463,6 @@
                             title="Check to see if new firmware is available for this device.">
                             <span class="icon-info-circle text-primary ms-2"></span>
                         </span>
-                        <p class="mt-2 mb-0"><a href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/firmware_update/#updating-over-wifi"
-                            target="_blank" rel="noopener">How to update firmware over WiFi</a></p>
                         <p id="firmwareCheckNewMsg"></p>
 
                         <div class="form-check mt-3" id="imuFirmwareUpdateDiv" style="display:none;">
@@ -2512,14 +2511,15 @@
                         <div id="enableAutomaticFirmwareUpdateDetails" class="collapse mb-2">
                             <div class="form-group row">
                                 <label for="autoFirmwareCheckMinutes"
-                                    class="box-margin40 col-sm-3 col-7 col-form-label">Time between checks:
+                                    class="box-margin40 col-sm-3 col-6 col-form-label">Time between checks:
                                     <span class="tt" data-bs-placement="right"
                                         title="If automatic firmware update is enabled, the device will check for new firmware after this many minutes have elapsed. Default: 1440 (1 day)">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <div class="input-group box-small"><input type="number" class="form-control" id="autoFirmwareCheckMinutes"><span class="input-group-text unit">min</span></div>
+                                <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="autoFirmwareCheckMinutes"><span class="input-group-text unit">min</span></div>
                                 <p id="autoFirmwareCheckMinutesError" class="inlineError"></p>
+                                </div>
                             </div>
                         </div>
 
@@ -2554,26 +2554,28 @@
                     <div id="enableLoggingDetails" class="collapse mb-2">
 
                         <div class="form-group row">
-                            <label for="maxLogTime" class="box-margin40 col-sm-3 col-7 col-form-label">Max Logging
+                            <label for="maxLogTime" class="box-margin40 col-sm-3 col-6 col-form-label">Max Logging
                                 Time:
                                 <span class="tt" data-bs-placement="right"
                                     title="Once the max log time is achieved, logging will cease. This is useful for limiting long term, overnight, static surveys to a certain length of time. Default: 1440 minutes. Limits: 0 to 1,051,200 minutes. 0 = no limit.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <div class="input-group box-small"><input type="number" class="form-control" id="maxLogTime"><span class="input-group-text unit">min</span></div>
+                            <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="maxLogTime"><span class="input-group-text unit">min</span></div>
                             <p id="maxLogTimeError" class="inlineError"></p>
+                            </div>
                         </div>
 
                         <div class="form-group row">
-                            <label for="maxLogLength" class="box-margin40 col-sm-3 col-7 col-form-label">Max Log
+                            <label for="maxLogLength" class="box-margin40 col-sm-3 col-6 col-form-label">Max Log
                                 File Length:<span class="tt" data-bs-placement="right"
                                     title="Once this length of time is achieved, a new log will be created. This is useful for creating multiple logs over a long survey. Default: 1440 minutes. Limits: 0 to 2880 minutes. 0 = no limit.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <div class="input-group box-small"><input type="number" class="form-control" id="maxLogLength"><span class="input-group-text unit">min</span></div>
+                            <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="maxLogLength"><span class="input-group-text unit">min</span></div>
                             <p id="maxLogLengthError" class="inlineError"></p>
+                            </div>
                         </div>
 
                         <div class="form-check mt-1 box-margin20">
@@ -2615,15 +2617,16 @@
 
                         <div id="enableARPLoggingDetails" class="collapse mb-2">
                             <div class="form-group row">
-                                <label for="ARPLoggingInterval" class="box-margin40 col-sm-3 col-7 col-form-label">ARP
+                                <label for="ARPLoggingInterval" class="box-margin40 col-sm-3 col-6 col-form-label">ARP
                                     Logging Interval:
                                     <span class="tt" data-bs-placement="right"
                                         title="If ARP logging is enabled, the Antenna Reference Position will be logged at intervals of this many seconds. Min: 1. Max 600. Default: 10.">
                                         <span class="icon-info-circle text-primary ms-2"></span>
                                     </span>
                                 </label>
-                                <div class="input-group box-small"><input type="number" class="form-control" id="ARPLoggingInterval"><span class="input-group-text unit">s</span></div>
+                                <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="ARPLoggingInterval"><span class="input-group-text unit">s</span></div>
                                 <p id="ARPLoggingIntervalError" class="inlineError"></p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2722,15 +2725,16 @@
 
                 <div id="enableAutomaticResetDetails" class="collapse mb-2">
                     <div class="form-group row">
-                        <label for="rebootMinutes" class="box-margin40 col-sm-3 col-7 col-form-label">Time between
+                        <label for="rebootMinutes" class="box-margin40 col-sm-3 col-6 col-form-label">Time between
                             restarts:
                             <span class="tt" data-bs-placement="right"
                                 title="If automatic restart is enabled, the device will reset after this many minutes have elapsed">
                                 <span class="icon-info-circle text-primary ms-2"></span>
                             </span>
                         </label>
-                        <div class="input-group box-small"><input type="number" class="form-control" id="rebootMinutes"><span class="input-group-text unit">min</span></div>
+                        <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="rebootMinutes"><span class="input-group-text unit">min</span></div>
                         <p id="rebootMinutesError" class="inlineError"></p>
+                        </div>
                     </div>
                 </div>
 
@@ -2749,15 +2753,16 @@
                     <div id="shutdownNoChargeTimeoutMinutesDetails" class="collapse mb-2">
                         <div class="form-group row">
                             <label for="shutdownNoChargeTimeoutMinutes"
-                                class="box-margin40 col-sm-3 col-7 col-form-label">Time before
+                                class="box-margin40 col-sm-3 col-6 col-form-label">Time before
                                 shutdown:
                                 <span class="tt" data-bs-placement="right"
                                     title="If shutdown is enabled, the device will turn off after this many minutes if no external charger is detected. Limits: 0 (disabled) to 10,080.">
                                     <span class="icon-info-circle text-primary ms-2"></span>
                                 </span>
                             </label>
-                            <div class="input-group box-small"><input type="number" class="form-control" id="shutdownNoChargeTimeoutMinutes"><span class="input-group-text unit">min</span></div>
+                            <div class="col-sm-4 col-6"><div class="input-group"><input type="number" class="form-control" id="shutdownNoChargeTimeoutMinutes"><span class="input-group-text unit">min</span></div>
                             <p id="shutdownNoChargeTimeoutMinutesError" class="inlineError"></p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3033,6 +3038,8 @@
         const tooltips = document.querySelectorAll('.tt')
         tooltips.forEach(t => {
             new bootstrap.Tooltip(t)
+            // An info bubble inside a label would also focus the label's entry box or open its dropdown
+            t.addEventListener('click', e => e.preventDefault())
         })
     </script>
 </body>
