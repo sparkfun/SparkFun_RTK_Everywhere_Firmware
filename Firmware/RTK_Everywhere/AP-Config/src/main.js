@@ -828,6 +828,13 @@ function parseIncoming(msg) {
         }
         else if (id == "gnssSolution") {
             ge(id).innerHTML = val;
+            // Green: RTK Fix, yellow: RTK Float or PPP Converged, red: anything less
+            var dotColor = "#dc3545";
+            if (val == "RTK Fix")
+                dotColor = "#28a745";
+            else if ((val == "RTK Float") || (val == "PPP Converged"))
+                dotColor = "#ffc107";
+            ge("gnssSolutionDot").style.backgroundColor = dotColor;
             gnssHasFix = (val != "No Fix");
             ge("baseAssistButton").disabled = !gnssHasFix;
         }
