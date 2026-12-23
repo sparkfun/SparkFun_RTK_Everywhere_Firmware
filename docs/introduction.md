@@ -103,7 +103,7 @@ There are multiple ways to configure an RTK product:
 
 The GNSS receiver inside some products can also be configured directly with the manufacturer's tools: [RxTools](configure_with_rxtools.md) or [Ethernet over USB](configure_with_ethernet_over_usb.md) on the RTK Facet mosaic. The firmware configures the receiver at power on, so changes made this way can be overwritten.
 
-The [Bluetooth or Serial Terminal](serial_menu_overview.md) methods are recommended for most advanced configurations. Most, but not all settings are also available over WiFi but can be tricky to input via mobile phone.
+The [Bluetooth or Serial Terminal](configure_with_serial.md) methods are recommended for most advanced configurations. Most, but not all settings are also available over WiFi but can be tricky to input via mobile phone.
 
 If you have a question about using your RTK product, post it on the [SparkFun Community forum](https://community.sparkfun.com/c/global-positioning-system-gps/enclosed-products/118). For a bug report or feature request about the RTK firmware specifically, open an issue on the [firmware's repository](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues). If you feel like bragging or showing off what you did with your RTK product, we'd be thrilled to hear about it on the forum as well!
 
