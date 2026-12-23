@@ -127,7 +127,7 @@ with open(destfilename, 'wb') as f_out:
                 content = f_in_2.read()
                 count = 0
                 
-                for c in content[:-2]:
+                for c in content[:-1]:
                     if count == 0:
                         f_out.write(bytes('  ', 'utf-8'))
                     f_out.write(bytes("0x{:02X},".format(c), 'utf-8'))

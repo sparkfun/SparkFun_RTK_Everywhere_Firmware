@@ -163,10 +163,11 @@ RUN cd ./Tools \
     && python3 generate_settings_defaults_js.py ../RTK_Everywhere/settings.h \
     ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/webConfigOptimizedSettings.h
 
-# Update form.h with index_html, main_js and settingsDefaults.js
+# Update form.h with index_html, main_js, style.css and settingsDefaults.js
 RUN cd ./Tools \
     && python3 index_html_zipper.py ../RTK_Everywhere/AP-Config/index.html ../RTK_Everywhere/form.h \
     && python3 main_js_zipper.py ../RTK_Everywhere/AP-Config/src/main.js ../RTK_Everywhere/form.h \
+    && python3 style_css_zipper.py ../RTK_Everywhere/AP-Config/src/style.css ../RTK_Everywhere/form.h \
     && python3 settings_defaults_js_zipper.py ../RTK_Everywhere/AP-Config/src/settingsDefaults.js ../RTK_Everywhere/form.h
 
 # Patch ESP32_BleSerial - remove the BLE multiple write characteristics
