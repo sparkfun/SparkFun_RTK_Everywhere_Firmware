@@ -3007,9 +3007,9 @@ void createSettingsString(char *newSettings)
     else if (present.radio_lora == true)
         stringRecord(newSettings, "loraFirmwareVersionStr", (char *)"Unknown");
 
-    // Pass extra setting so that web config can show/hide tilt enable check box
-    // We can't depend on enableTiltCompensation setting because all FP platforms transmit it.
-    if (variantHousingProperties->tiltPossible == true)
+    // Pass extra setting so that web config can show/hide the tilt settings. Show them only when a tilt
+    // sensor was found: all FP platforms transmit enableTiltCompensation, with or without the sensor.
+    if ((variantHousingProperties->tiltPossible == true) && (present.imu_im19 == true))
         stringRecord(newSettings, "hasTilt", "1");
 
     // A tilt sensor is online: with tilt compensation enabled the measurement rate must stay at 5Hz or faster
