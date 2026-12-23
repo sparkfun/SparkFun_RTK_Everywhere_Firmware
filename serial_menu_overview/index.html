@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://docs.sparkfun.com/SparkFun_RTK_Everywhere_Firmware/serial_menu_overview/">
       
       
-        <link rel="prev" href="../configure_with_ucenter/">
+        <link rel="prev" href="../configure_with_settings_file/">
       
       
         <link rel="next" href="../menu_base/">
@@ -1068,36 +1068,6 @@
   
     <span class="md-typeset">
       Configure with Settings File<a class="headerlink" href="#configure-with-settings-file" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../configure_with_ucenter/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Configure with u-center<a class="headerlink" href="#configure-with-u-center" title="Permanent link"></a>
     </span>
   
 
@@ -2725,21 +2695,25 @@ PUBX) in place of the base RTCM group.</p>
 <h2 id="configure-base">Configure Base<a class="headerlink" href="#configure-base" title="Permanent link"></a></h2>
 <p><code>1) Toggle Base Mode: Use Survey-In</code><br>
 <code>2) Set minimum observation time: 60 seconds</code><br>
-<code>3) Set required Mean 3D Standard Deviation: 5.00 meters</code><br>
 <code>4) Set required initial positional accuracy before Survey-In: 2.00 meters</code><br>
 <code>7) Commonly Used Base Coordinates</code><br>
 <code>8) Set RTCM Message Rates for Base Mode</code><br>
 <code>9) Set RTCM 1033 Antenna Description</code><br>
 <code>10) Toggle NTRIP Server: Disabled</code><br>
 <code>x) Exit</code><br></p>
+<p>The UM980 does not support a minimum deviation for Survey-In, so the Torch has no
+option <code>3</code>. Devices with other GNSS receivers add
+<code>3) Set required Mean 3D Standard Deviation: 5.00 meters</code>, and the mosaic-X5
+starts the survey without option <code>4</code>.</p>
 <p>Selecting <em>Fixed/Static Position</em> replaces options <code>2</code> to <code>4</code> with the coordinate
 entry:</p>
 <p><code>2) Toggle Coordinate System: ECEF</code><br>
-<code>3) Set ECEF X/Y/Z coordinates</code><br>
+<code>3) Set ECEF X/Y/Z coordinates: -1280206.5680m, -4716804.4030m, 4086665.4840m</code><br></p>
+<p>In geodetic mode, option <code>3</code> sets the latitude, longitude and altitude, and
+these options are added:</p>
+<p><code>4) Set coordinate display format</code><br>
 <code>5) Set Antenna Height: 1800mm</code><br>
 <code>6) Set Antenna Phase Center: 129.0mm</code><br></p>
-<p>In geodetic mode, option <code>3</code> sets the latitude, longitude and altitude, and
-<code>4) Set coordinate display format</code> selects how they are shown.</p>
 <p>Enabling the NTRIP Server adds the settings of up to four casters, followed by
 <code>Show NTRIP Server passwords</code>.</p>
 <h2 id="configure-ports">Configure Ports<a class="headerlink" href="#configure-ports" title="Permanent link"></a></h2>
@@ -2769,7 +2743,9 @@ See the <a href="../menu_ports/">Ports Menu</a>.</p>
 <code>9) Log file length alignment: Disabled</code><br>
 <code>x) Exit</code><br></p>
 <p>Option <code>6) Set ARP logging interval</code> appears when ARP logging is enabled, and
-<code>8) Write NTP requests to microSD</code> on devices with Ethernet.</p>
+<code>8) Write NTP requests to microSD</code> on devices with Ethernet.
+On the RTK Facet mosaic the menu is titled <em>Mosaic Logging</em> and offers NMEA and
+RINEX logging: see <a href="../menu_data_logging/#rtk-facet-mosaic">the Logging menu</a>.</p>
 <h2 id="configure-wifi">Configure WiFi<a class="headerlink" href="#configure-wifi" title="Permanent link"></a></h2>
 <p><code>1) SSID 1:</code><br>
 <code>2) Password 1:</code><br>
@@ -3091,7 +3067,7 @@ Base Motion Guard adds <code>7) Base Motion Threshold</code>.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:35:46 UTC"><span class="timeago" datetime="2026-12-23T00:35:46+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:35:46 UTC">2026-12-23</span>
   </span>
 
     

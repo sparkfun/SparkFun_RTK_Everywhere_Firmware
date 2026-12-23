@@ -1082,36 +1082,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../configure_with_ucenter/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    <span class="md-typeset">
-      Configure with u-center<a class="headerlink" href="#configure-with-u-center" title="Permanent link"></a>
-    </span>
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2753,25 +2723,19 @@ Compatibility Icons
 <li>Torch: <span class="twemoji support-none" title="Feature Not Supported"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 1-8-8 8 8 0 0 1 8-8 8 8 0 0 1 8 8 8 8 0 0 1-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg></span></li>
 </ul>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Not all devices support external SD (ie, RTK Torch). This section applies only to devices that support an external SD card, and have one inserted.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Do you have a RTK Facet mosaic? Skip to the dedicated <a href="#rtk-facet-mosaic">RTK Facet mosaic</a> section below as the menu options are different.</p>
-</div>
+<p>Not all devices have a microSD card slot (for example, the RTK Torch). This page applies only to devices that have one, with a card inserted.</p>
+<p>On an RTK Facet mosaic the menu options are different: see the <a href="#rtk-facet-mosaic">RTK Facet mosaic</a> section below.</p>
 <figure>
 <p><img alt="RTK Data Logging Configuration Menu" src="../img/Terminal/SparkFun%20RTK%20Logging%20Menu.png" /></p>
 <figcaption>
 <p>RTK Data Logging Configuration Menu</p>
 </figcaption>
 </figure>
-<p>From the Main Menu, pressing 5 will enter the Logging Menu. This menu will report the status of the microSD card. While you can enable logging, you cannot begin logging until a microSD card is inserted. Any FAT16 or FAT32 formatted microSD card up to 128GB will work. We regularly use the <a href="https://www.sparkfun.com/products/15107" target="_blank" rel="noopener">SparkX brand 1GB cards</a> but note that these log files can get very large (&gt;500MB) so plan accordingly.</p>
+<p>From the Main Menu, pressing 5 will enter the Logging Menu. This menu will report the status of the microSD card. While you can enable logging, you cannot begin logging until a microSD card is inserted. Any FAT16 or FAT32 formatted microSD card up to 128GB will work. We regularly use <a href="https://www.sparkfun.com/products/15107" target="_blank" rel="noopener">1GB microSD cards</a> but note that these log files can get very large (&gt;500MB) so plan accordingly.</p>
 <ul>
-<li>Option 1 will enable/disable logging. If logging is enabled, all messages from the GNSS receiver will be recorded to microSD. A log file is created at power on with the format <em>SFE_[DeviceName]_YYMMDD_HHMMSS.txt</em> based on current GPS data/time. The <code>[DeviceName]</code> is 'EVK', etc.</li>
-<li>Option 2 allows a user to set the max logging time. This is convenient to determine the location of a fixed antenna or a receiver on a repeatable landmark. Set the RTK Facet to log RAWX data for 10 hours, convert to RINEX, run through an observation processing station and you’ll get the corrected position with &lt;10mm accuracy. Please see the <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a> tutorial for more information.</li>
-<li>Option 3 allows a user to set the max logging length in minutes. Every 'max long length' amount of time the current log will be closed and a new log will be started. This is known as cyclic logging and is convenient on <em>very</em> long surveys (ie, months or years) to prevent logs from getting too unwieldy and helps limit the risk of log corruption. This will continue until the unit is powered down or the <em>max logging time</em> is reached.</li>
+<li>Option 1 will enable/disable logging. If logging is enabled, all messages from the GNSS receiver will be recorded to microSD. A log file is created at power on, named from the current GNSS date and time: <em>SFE_[DeviceName]_YYMMDD_HHMMSS.ubx</em> on devices with a u-blox receiver (the RTK EVK) and <em>.txt</em> on the others. The <code>[DeviceName]</code> is EVK, Postcard and so on.</li>
+<li>Option 2 allows a user to set the max logging time. This is convenient to determine the location of a fixed antenna or a receiver on a repeatable landmark. For example, log raw GNSS data for 10 hours, convert to RINEX, run through an observation processing station and you’ll get the corrected position with &lt;10mm accuracy. Please see the <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a> tutorial for more information.</li>
+<li>Option 3 allows a user to set the max logging length in minutes. Every 'max log length' amount of time the current log will be closed and a new log will be started. This is known as cyclic logging and is convenient on <em>very</em> long surveys (for example, months or years) to prevent logs from getting too unwieldy and helps limit the risk of log corruption. This will continue until the unit is powered down or the <em>max logging time</em> is reached.</li>
 <li>Option 4 will close the current log and start a new log.</li>
 <li>Option 5 will record the coordinates of the base antenna to a custom NMEA message within the log if the RTCM1005 or RTCM1006 message is received. This can be helpful when doing field work and the location of the base is needed; the log on the roving device will contain the location of the base preventing the user from needing to record the base location separately. The ARP is logged in a custom GNTXT,01,01,10 message as ECEF-X, ECEF-Y, ECEF-Z, Antenna Height. The Antenna Height will be zero if the data was extracted from RTCM1005.</li>
 <li>Option 6 appears when ARP logging is enabled and sets how often the ARP message is written to the log, in seconds.</li>
@@ -2779,10 +2743,7 @@ Compatibility Icons
 <li>Option 8 appears on devices with Ethernet and records each <a href="../menu_ntp/">NTP</a> request served by the device to microSD.</li>
 <li>Option 9 aligns the log file changes to the clock. With <em>max log length</em> set to a whole fraction of 24 hours (60 minutes, 30 minutes, 6 hours, and so on), a new log is started on the hour rather than at a time that depends on when the device was powered on. The alignment is skipped, and logs simply run for <em>max log length</em> from power on, if the length does not divide into 24 hours.</li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>If you want to log RAWX sentences to create RINEX files useful for post-processing the position of the receiver please see the GNSS Configuration Menu. For more information on how to use a RAWX GNSS log to get a higher accuracy base location please see the <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a> tutorial.</p>
-</div>
+<p>To log raw GNSS data (for example RAWX on the RTK EVK) to create RINEX files for post-processing the position of the receiver, see the <a href="../menu_messages/">GNSS Messages menu</a>. For more information on how to use a RAWX GNSS log to get a higher accuracy base location please see the <a href="https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data" target="_blank" rel="noopener">How to Build a DIY GNSS Reference Station</a> tutorial.</p>
 <h2 id="rtk-facet-mosaic">RTK Facet mosaic<a class="headerlink" href="#rtk-facet-mosaic" title="Permanent link"></a></h2>
 <p>The Data Logging menu on the RTK Facet mosaic is much simpler:</p>
 <figure>
@@ -2803,7 +2764,7 @@ Compatibility Icons
 <p>If you are familiar with our other RTK products, you may be wondering where the "Log Antenna Reference Position from RTCM 1005/1006" has gone. On RTK Facet mosaic, the mosaic-X5 can log the Rover-Base Position in North-East-Up format via the proprietary RBP ($PSSN,RBP) NMEA message. We believe this trumps the position extracted from RTCM 1005/1006 on ZED-F9P platforms.</p>
 <p>It is not possible to log RTCM on the mosaic-X5. Only NMEA, RINEX and SBF (binary blocks) can be logged.</p>
 <p>The RTK Everywhere Firmware does not currently provide a way of configuring the logging of additional SBF binary blocks. There are just so many, managing the menu choices alone would be quite a task. However, it is straightforward to define your own SBF Stream and point it at DSK1 for logging. Please see <a href="../configure_with_ethernet_over_usb/#custom-configuration">Custom Configuration</a> for more details.</p>
-<p><a href="../configure_with_rxtools/">RxTools</a> can read and analyse SBF log files, and convert the data into other formats.</p>
+<p><a href="../configure_with_rxtools/">RxTools</a> can read and analyze SBF log files, and convert the data into other formats.</p>
 
 
 
@@ -2826,7 +2787,7 @@ Compatibility Icons
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 15:18:06 UTC"><span class="timeago" datetime="2026-12-21T15:18:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 15:18:06 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 00:35:46 UTC"><span class="timeago" datetime="2026-12-23T00:35:46+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 00:35:46 UTC">2026-12-23</span>
   </span>
 
     
