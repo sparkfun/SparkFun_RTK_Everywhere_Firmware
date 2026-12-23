@@ -20,7 +20,7 @@ Compatibility Icons
 </div>
 
 <figure markdown>
-![SparkFun RTK WiFi Configuration Interface](./img/WiFi Config/SparkFun RTK WiFi Config - Main Interface.png)
+![SparkFun RTK WiFi Configuration Interface](./img/WiFi Config/SparkFun RTK WiFi Config - Main Interface.png){ width="254" }
 <figcaption markdown>
 SparkFun RTK WiFi Configuration Interface
 </figcaption>
@@ -67,9 +67,6 @@ To get into browser configuration follow these steps:
 	
 5. If connecting over WiFi, then connect to WiFi network named ‘RTK Config’. You should be automatically re-directed to the config page but if you are not, open a browser (Chrome is preferred) and type **rtk.local** into the address bar.
 
-!!! note
-	Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.
-
 ## RTK Facet mosaic
 
 To get into browser configuration follow these steps:
@@ -101,9 +98,6 @@ To get into browser configuration follow these steps:
 
 4. Connect to the WiFi network named ‘RTK Config’.
 
-!!! note
-	Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.
-
 <figure markdown>
 ![Browser with rtk.local address](./img/WiFi Config/SparkFun RTK WiFi Config - Browser rtk local.png)
 <figcaption markdown>
@@ -123,9 +117,6 @@ To get into browser configuration follow these steps:
 
 4. Connect to WiFi network named ‘RTK Config’.
 
-!!! note
-	Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.
-
 <figure markdown>
 ![Browser with rtk.local address](./img/WiFi Config/SparkFun RTK WiFi Config - Browser rtk local.png)
 <figcaption markdown>
@@ -143,20 +134,19 @@ Continue with [Connecting to WiFi network](#connecting-to-wifi-network).
 
 The network name ends with the device's Bluetooth ID (for example, **RTK Config 1A2B05**), so you can tell units apart. Only one phone or laptop can join the **RTK Config** network at a time. If a second device can't connect, disconnect the first one.
 
+Your phone may warn that this WiFi network has no internet. That's expected: stay connected and open a browser. If the page still doesn't load, turn off mobile data so the phone doesn't send the request over the cellular network instead.
+
 If the browser doesn't open the page on its own and **rtk.local** doesn't work, type **192.168.4.1**, the device's address on its own network.
 
 <figure markdown>
-![Discovered WiFi networks](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg)
+![Discovered WiFi networks](./img/WiFi Config/RTK_Surveyor_-_WiFi_Config_-_Networks.jpg){ width="215" }
 <figcaption markdown>
 The WiFi network RTK Config as seen from a cellphone
 </figcaption>
 </figure>
 
-!!! note
-	Upon connecting, your phone may warn you that this WiFi network has no internet. That's ok. Stay connected to the network and open a browser. If you still have problems turn off Mobile Data so that the phone does not default to cellular for internet connectivity and instead connects to the RTK Device.
-
 <figure markdown>
-![Webpage showing the RTK Configuration options](./img/WiFi Config/SparkFun RTK WiFi Config - Main Interface.png)
+![Webpage showing the RTK Configuration options](./img/WiFi Config/SparkFun RTK WiFi Config - Main Interface.png){ width="254" }
 <figcaption markdown>
 Connected to the RTK WiFi Setup Page
 </figcaption>
@@ -165,13 +155,13 @@ Connected to the RTK WiFi Setup Page
 Clicking on the category tab will open or close that section. Clicking on an ‘i’ will give you a brief description of the options within that section.
 
 <figure markdown>
-![Firmware highlighted](./img/WiFi Config/SparkFun RTK WiFi Config - Header Firmware Version.png)
+![Firmware versions highlighted](./img/WiFi Config/SparkFun RTK WiFi Config - Header Firmware Version.png)
 <figcaption markdown>
-This unit has firmware version 1.0 and a UM980 GNSS receiver
+Firmware versions at the top of System Configuration
 </figcaption>
 </figure>
 
-The firmware for the RTK device and the firmware for the GNSS receiver is shown at the top of the page. This can be helpful when troubleshooting or requesting new features.
+The top of the page shows the model, Bluetooth ID and current position. The firmware versions of the device (System), the GNSS receiver and, where present, the IMU and LoRa radio are shown at the top of the **System Configuration** section. Include them when asking for help or reporting a problem.
 
 ## Entering WiFi Networks
 
@@ -189,8 +179,7 @@ To use it, enter at least one WiFi network in the **WiFi** section, set **Config
 
 The [time limits](#time-limits) below apply in this mode too.
 
-!!! note
-	Some networks, often guest or IoT networks, stop connected devices from reaching each other. If the page doesn't open, set **Configure Mode** back to **AP** (option **a)** of the serial WiFi menu) and use the **RTK Config** network.
+Some networks, often guest or IoT networks, stop connected devices from reaching each other. If the page doesn't open, set **Configure Mode** back to **AP** (option **a)** of the serial WiFi menu) and use the **RTK Config** network.
 
 ## File Manager
 
@@ -214,7 +203,7 @@ On devices that support an external SD card, a file manager is shown if an SD ca
 
 Additionally, clicking on the top checkbox will select all files for easy removal of a large number of files.
 
-On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. File transfer through the RTK Everywhere Firmware is not currenty supported.
+On the RTK Facet mosaic, the SD card is connected directly to the mosaic-X5 GNSS and is not easily accessible from the ESP32. The File Manager is not available on the Facet mosaic; see [Accessing the SD Card as Mass-Storage](configure_with_ethernet_over_usb.md#accessing-the-sd-card-as-mass-storage) to copy files.
 
 ## Firmware Update
 
@@ -236,7 +225,13 @@ Other options in this section:
 - **Allow Beta Firmware** - Offers release candidate firmware, which contains the newest features but may not be stable. Not recommended for field work. Changing this discards the result of the previous check, so press *Check for Updates* again.
 - **Enable Automatic Firmware Updates** and **Minutes between checks** - The device checks on its own and installs new released firmware. The default interval is 1440 minutes (one day).
 
-If the check cannot be made, the page reports *No internet* (the device could not join WiFi), *Network or Server not available* (WiFi joined but the firmware server could not be reached), or *WiFi list is empty* (no WiFi network has been entered).
+If the check cannot be made, the page says why:
+
+- *WiFi list is empty* - no WiFi network has been entered.
+- *WiFi network not found* - check the network name. The device supports 2.4GHz networks only.
+- *Could not join the WiFi network* - check the password.
+- *Could not reach the internet* - the device joined WiFi, but the network has no internet access.
+- *Firmware server not available* - try again later.
 
 For the other update methods, including updating a device with no internet access, see [Updating Firmware](firmware_update.md).
 

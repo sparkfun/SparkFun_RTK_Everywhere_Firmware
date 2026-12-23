@@ -25,7 +25,7 @@ However, because the ESP32 does considerable configuration of the mosaic-X5 and 
 
 Download and install [Septentrio's RxTools](https://www.septentrio.com/en/products/gps-gnss-receiver-software/rxtools) before continuing. This will also install the USB drivers needed to communicate with the mosaic-X5 using Ethernet-over-USB.
 
-Please see [this section](./firmware_update_mosaicX5.md#mosaic-x5-firmware-4151) for further information about mosaic-X5 firmware v4.15.1. On 4.15.1, some of the following may not be possible until you log in using your user-defined username and password.
+From mosaic-X5 firmware 4.15.1 onward, the internal web page asks for a user name and password, so some of the following is only possible after you log in. See [mosaic-X5 Firmware 4.15.1](./firmware_update_mosaicX5.md#mosaic-x5-firmware-4151) for details.
 
 Connect the RTK Facet mosaic to your computer using a USB-C cable. Power on the RTK and wait a few seconds for the mosaic-X5 to boot up. The OLED display will show the Satellites In View count and Horizontal Accuracy once the mosaic-X5 is running. Open a web browser and navigate to **192.168.3.1**. You should see the mosaic-X5's internal web page.
 
@@ -38,9 +38,9 @@ The mosaic-X5 internal web page
 
 ## RTK Facet mosaic Essentials
 
-You can do **SO** much with the mosaic-X5's internal web page that it is difficult to know where to begin. In this section we summarise the essentials: how the mosaic-X5 is interfaced; how it is configured by the ESP32 processor and the RTK Everywhere firmware; and how it is possible to change and save that configuration using the internal web page.
+The mosaic-X5's internal web page can do a great deal. This section summarizes the essentials: how the mosaic-X5 is interfaced; how it is configured by the ESP32 processor and the RTK Everywhere firmware; and how it is possible to change and save that configuration using the internal web page.
 
-The mosaic-X5's internal web page is (probably) the easiest way to view and change the X5's configuration. But it is far from the only way. The configuration can also be changed using [Sepentrio's RxTools](./configure_with_rxtools.md). Or, if you study the [mosaic-X5 Firmware Reference Guide](https://docs.sparkfun.com/SparkFun_RTK_Facet_mosaic/assets/component_documentation/mosaic-X5%20Firmware%20v4.14.0%20Reference%20Guide.pdf), you can also do all of the following manually by entering Commands over any COM (Serial) port.
+The mosaic-X5's internal web page is (probably) the easiest way to view and change the X5's configuration. But it is far from the only way. The configuration can also be changed using [Septentrio's RxTools](./configure_with_rxtools.md). Or, if you study the [mosaic-X5 Firmware Reference Guide](https://docs.sparkfun.com/SparkFun_RTK_Facet_mosaic/assets/component_documentation/mosaic-X5%20Firmware%20v4.14.0%20Reference%20Guide.pdf), you can also do all of the following manually by entering Commands over any COM (Serial) port.
 
 ### mosaic-X5 Interfaces
 
@@ -55,7 +55,7 @@ The following is a summary of the mosaic-X5's interfaces and how they can be acc
 - **DATA Port:**
     - The RTK Facet mosaic DATA port is connected to the mosaic-X5 **COM3** serial / UART port via a hardware multiplexer. Please see [Ports Menu](./menu_ports.md) for more details, and the section on the [Mux Channel](./menu_ports.md#mux-channel) in particular. Set the multiplexer to **GNSS TX Out/RX In** to connect X5 COM3 to the **DATA** port. The baud rate can be changed through the menu; the default baud rate is **230400** (8 data bits, no parity, 1 stop bit). Commands can be entered over this port too.
 - **ESP32 and RTK Everywhere Firmware:**
-    - The ESP32 processor is connected to the mosaic-X5 **COM1** and **COM4** serial / UART ports. Configuration is performed over COM4. COM1 is used to: provide RTCM correction data _to_ the X5 in Rover mode; carry NMEA and / or RTCM data _from_ the X5 in Base mode. If you have a mobile phone connected to the RTK Facet mosaic over Bluetooth, corrections received over Bluetooth are pushed to the X5 on COM1. If the ESP32 is connected directly to WiFi, TCP (NTRIP) corrections received over WiFi are also pushed over COM1. COM1 also carries the raw L-Band correction stream from the X5, but the u-blox L-Band PointPerfect correction service has suspended operations.
+    - The ESP32 processor is connected to the mosaic-X5 **COM1** and **COM4** serial / UART ports. Configuration is performed over COM4. COM1 is used to: provide RTCM correction data _to_ the X5 in Rover mode; carry NMEA and / or RTCM data _from_ the X5 in Base mode. If you have a mobile phone connected to the RTK Facet mosaic over Bluetooth, corrections received over Bluetooth are pushed to the X5 on COM1. If the ESP32 is connected directly to WiFi, TCP (NTRIP) corrections received over WiFi are also pushed over COM1.
 
 ### mosaic-X5 microSD
 
@@ -69,7 +69,7 @@ But, because the SD card is connected directly to the mosaic-X5, it cannot be re
 
 The RTK Everywhere Firmware [Data Logging Menu](./menu_data_logging.md#rtk-facet-mosaic) can be used to enable logging to microSD. The NMEA messages to be logged are defined via the [Configure GNSS Messages](./menu_messages.md#rtk-facet-mosaic) menu. RINEX data can be logged too for PPP. Additionally, the mosaic-X5 supports a huge list of SBF binary-format "blocks". It is not possible to select SBF blocks for logging through the RTK Everywhere Firmware, but you can do it manually. We have provided details [below](#custom-configuration).
 
-The mosaic-X5 SD card must be mounted for data logging. But it can also be unmounted, causing it to appear as a mass-storage device ("thumb drive"). Files can be downloaded or uploaded very quickly over the USB interface. The RTK Everywhere Firmware does not currently support mounting / unmounting, but it is [something we will add](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues/559) in the near future. However, you can unmount the SD card manually. We have described how to do this [below](#accessing-the-sd-card-as-mass-storage).
+The mosaic-X5 SD card must be mounted for data logging. But it can also be unmounted, causing it to appear as a mass-storage device ("thumb drive"). Files can be downloaded or uploaded very quickly over the USB interface. The RTK Everywhere Firmware does not mount or unmount the card ([issue #559](https://github.com/sparkfun/SparkFun_RTK_Everywhere_Firmware/issues/559)), but you can unmount it manually. We have described how to do this [below](#accessing-the-sd-card-as-mass-storage).
 
 ### Receiver Configuration
 
@@ -122,7 +122,7 @@ On the mosaic-X5, NMEA and SBF binary messages need to be allocated to _Streams_
 Each stream has one fixed interval. So, to output NMEA messages at two different rates, two streams are required. This is why [Menu Messages](./menu_messages.md#rtk-facet-mosaic-nmea-messages) is arranged the way it is.
 
 <figure markdown>
-![The mosaic-X5 configurations web page current configuration](./img/mosaic-X5/mosaic-X5_web_config_4.png)
+![The mosaic-X5 configurations web page current configuration](./img/mosaic-X5/mosaic-X5_web_config_4.png){ width="234" }
 <figcaption markdown>
 The mosaic-X5 configurations web page - Current Configuration
 </figcaption>
