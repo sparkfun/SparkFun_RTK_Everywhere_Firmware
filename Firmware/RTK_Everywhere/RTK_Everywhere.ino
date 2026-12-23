@@ -1508,6 +1508,9 @@ void loop()
     DMW_l("tiltUpdate");
     tiltUpdate(); // Check if new lat/lon/alt have been calculated
 
+    DMW_l("solutionBeepUpdate");
+    solutionBeepUpdate(); // Beep when the position solution improves or drops
+
     DMW_l("espNowUpdate");
     espNowUpdate(); // Check if we need to finish sending any RTCM over ESP-NOW radio
 

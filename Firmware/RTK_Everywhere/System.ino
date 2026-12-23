@@ -1326,6 +1326,14 @@ const BeepStep_t beepCalProgress[] = {{60, 0, BEEP_FREQ_E6}};
 const BeepStep_t beepCalComplete[] = {{150, 50, BEEP_FREQ_C5}, {150, 50, BEEP_FREQ_E5}, {150, 50, BEEP_FREQ_G5},
                                       {150, 50, BEEP_FREQ_C6}, {150, 50, BEEP_FREQ_E6}, {600, 0, BEEP_FREQ_G6}};
 
+// Position solution: even notes, one per level, rising when better and falling when worse
+const BeepStep_t beepSolutionUp1[] = {{120, 0, BEEP_FREQ_G5}};
+const BeepStep_t beepSolutionUp2[] = {{120, 80, BEEP_FREQ_G5}, {120, 0, BEEP_FREQ_C6}};
+const BeepStep_t beepSolutionUp3[] = {{120, 80, BEEP_FREQ_G5}, {120, 80, BEEP_FREQ_C6}, {120, 0, BEEP_FREQ_E6}};
+const BeepStep_t beepSolutionDown1[] = {{120, 0, BEEP_FREQ_G5}};
+const BeepStep_t beepSolutionDown2[] = {{120, 80, BEEP_FREQ_E6}, {120, 0, BEEP_FREQ_C6}};
+const BeepStep_t beepSolutionLost[] = {{600, 0, BEEP_FREQ_C5}};
+
 #define BEEP_PATTERN(steps, name) {steps, sizeof(steps) / sizeof(steps[0]), name}
 
 // Same order as BeepSound_e
@@ -1353,6 +1361,12 @@ const BeepPattern_t beepPatterns[] = {
     BEEP_PATTERN(beepCalRockPrompt, "Tilt calibration: rock"),
     BEEP_PATTERN(beepCalProgress, "Tilt calibration: progress"),
     BEEP_PATTERN(beepCalComplete, "Tilt calibration: complete"),
+    BEEP_PATTERN(beepSolutionUp1, "Position: improved to 3D, DGPS or PPP converging"),
+    BEEP_PATTERN(beepSolutionUp2, "Position: improved to RTK Float or PPP converged"),
+    BEEP_PATTERN(beepSolutionUp3, "Position: improved to RTK Fix"),
+    BEEP_PATTERN(beepSolutionDown1, "Position: dropped to 3D, DGPS or PPP converging"),
+    BEEP_PATTERN(beepSolutionDown2, "Position: dropped to RTK Float or PPP converged"),
+    BEEP_PATTERN(beepSolutionLost, "Position: lost"),
 };
 static_assert(sizeof(beepPatterns) / sizeof(beepPatterns[0]) == BEEP_MAX, "Update beepPatterns to match BeepSound_e");
 
@@ -1963,6 +1977,82 @@ const char *gnssSolutionName()
     if (gnss->isFixed() == true)
         return "3D Fix";
     return "No Fix";
+}
+
+//----------------------------------------
+// Level of the position solution, as used by the solution beeps and the Web Config solution dot:
+// 0 = no position, 1 = 3D, DGPS or PPP converging, 2 = RTK Float or PPP converged, 3 = RTK Fix
+//----------------------------------------
+int gnssSolutionLevel()
+{
+    if ((online.gnss == false) || (gnss == nullptr))
+        return 0;
+    if (gnss->isRTKFix() == true)
+        return 3;
+    if ((gnss->isPppConverged() == true) || (gnss->isRTKFloat() == true))
+        return 2;
+    if ((gnss->isPppConverging() == true) || (gnss->isDgpsFixed() == true) || (gnss->isFixed() == true))
+        return 1;
+    return 0;
+}
+
+//----------------------------------------
+// Beep when the position solution changes level in Rover mode. A level is announced only after it has
+// held for a while, so a solution flickering between RTK Fix and Float does not chatter.
+//----------------------------------------
+void solutionBeepUpdate()
+{
+    static int announcedLevel = 0; // Level last announced
+    static int pendingLevel = 0;   // Level seen most recently
+    static uint32_t pendingSinceMsec = 0;
+    static uint32_t lastCheckMsec = 0;
+    const uint32_t solutionHoldMsec = 2000; // A new level must hold this long before it is announced
+
+    if ((millis() - lastCheckMsec) < 100)
+        return;
+    lastCheckMsec = millis();
+
+    // Only a rover's solution is announced. Entering Rover mode starts over without a beep.
+    if (inRoverMode() == false)
+    {
+        announcedLevel = 0;
+        pendingLevel = 0;
+        return;
+    }
+
+    int level = gnssSolutionLevel();
+    if (level != pendingLevel)
+    {
+        pendingLevel = level;
+        pendingSinceMsec = millis();
+        return;
+    }
+    if ((level == announcedLevel) || ((millis() - pendingSinceMsec) < solutionHoldMsec))
+        return;
+
+    // The first position after power on or a mode change is not announced: only improvements to RTK Float,
+    // PPP converged or RTK Fix, and any drop after that
+    if (level > announcedLevel)
+    {
+        if (level == 3)
+            beepPlay(BEEP_SOLUTION_UP_3);
+        else if (level == 2)
+            beepPlay(BEEP_SOLUTION_UP_2);
+        else if (announcedLevel > 0)
+            beepPlay(BEEP_SOLUTION_UP_1);
+    }
+    else
+    {
+        if (level == 2)
+            beepPlay(BEEP_SOLUTION_DOWN_2);
+        else if (level == 1)
+            beepPlay(BEEP_SOLUTION_DOWN_1);
+        else
+            beepPlay(BEEP_SOLUTION_LOST);
+    }
+    if (settings.debugGnss)
+        systemPrintf("Solution level %d -> %d (%s)\r\n", announcedLevel, level, gnssSolutionName());
+    announcedLevel = level;
 }
 
 //----------------------------------------

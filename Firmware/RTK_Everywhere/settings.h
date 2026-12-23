@@ -601,6 +601,9 @@ typedef enum
 //   Tilt: medium notes and a long one, middle pitch
 //   Mode change (web config, direct connect): two even notes
 //   Power off: a fast falling trill
+//   Position solution: even notes, one per level reached (1 = 3D, DGPS or PPP converging, 2 = RTK Float or PPP
+//   converged, 3 = RTK Fix), rising when the solution improves and falling when it gets worse. A long low note
+//   means the position was lost. The note count tells the level on the fixed pitch buzzers too.
 // For Bluetooth and tilt the order of the notes tells on from off:
 //   On / connected: short notes then a long one, rising pitch ("di-di-DAH")
 //   Off / lost: a long note then short ones, falling pitch ("DAH-di-di")
@@ -631,6 +634,12 @@ typedef enum
     BEEP_CAL_ROCK_PROMPT,  // Tilt calibration: rock the pole back and forth
     BEEP_CAL_PROGRESS,     // Tilt calibration: another 20% of a motion step
     BEEP_CAL_COMPLETE,     // Tilt calibration: session complete
+    BEEP_SOLUTION_UP_1,    // Position improved to 3D, DGPS or PPP converging
+    BEEP_SOLUTION_UP_2,    // Position improved to RTK Float or PPP converged
+    BEEP_SOLUTION_UP_3,    // Position improved to RTK Fix
+    BEEP_SOLUTION_DOWN_1,  // Position dropped to 3D, DGPS or PPP converging
+    BEEP_SOLUTION_DOWN_2,  // Position dropped to RTK Float or PPP converged
+    BEEP_SOLUTION_LOST,    // Position lost
     // Add new sounds above this line
     BEEP_MAX,
     BEEP_NONE = BEEP_MAX,
