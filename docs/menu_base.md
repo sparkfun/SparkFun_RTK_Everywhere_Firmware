@@ -36,15 +36,6 @@ Please see the following tutorials for more information:
 
 	**What is GPS RTK?**</a>
 
--   <a href="https://learn.sparkfun.com/tutorials/815">
-	<figure markdown>
-	![Tutorial Thumbnail](https://cdn.sparkfun.com/c/264-148/assets/learn_tutorials/8/1/5/u-center.jpg)
-	</figure>
-
-	---
-
-	**Getting Started with u-center for u-blox**</a>
-
 -   <a href="https://learn.sparkfun.com/tutorials/1362">
 	<figure markdown>
 	![Tutorial Thumbnail](https://cdn.sparkfun.com/c/178-100/assets/learn_tutorials/1/3/6/2/GNSS_RTK_DIY_Surveying_Tutorial.jpg)
@@ -76,7 +67,14 @@ Base Menu showing Survey-In Mode
 </figcaption>
 </figure>
 
-In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed *and* the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (1.00m by default, 0.1 to 10.0m accepted). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
+In **Survey-In** mode, the minimum observation time can be set. The default is 60 seconds, and 60 to 600 seconds is accepted. The survey completes when the observation time has elapsed *and* the mean 3D standard deviation is better than the required value (5.00m by default, 1.0 to 10.0m accepted). The UM980 in the RTK Torch does not support a required standard deviation, so on the Torch the survey completes when the observation time has elapsed. Before a Survey-In is started, the device waits for the position accuracy to be better than the required initial positional accuracy (0.1 to 10.0m accepted; the default comes from the GNSS receiver, **1.00m** on the ZED-F9P and mosaic-X5 and **2.00m** on the UM980 and LG290P). Don't be fooled; setting the observation time to 4 hours is not going to significantly improve the accuracy of the survey - use [PPP](https://learn.sparkfun.com/tutorials/how-to-build-a-diy-gnss-reference-station#gather-raw-gnss-data) instead.
+
+<figure markdown>
+![Survey-In settings in Web Config](./img/WiFi Config/SparkFun%20RTK%20Base%20Survey%20In.png)
+<figcaption markdown>
+Survey-In settings in Web Config
+</figcaption>
+</figure>
 
 <figure markdown>
 ![Fixed Base Coordinate input](./img/Terminal/SparkFun RTK Everywhere - Base Menu Fixed ECEF.png)
@@ -99,8 +97,19 @@ In *Fixed Base* mode the GNSS receiver will go into Base mode with the defined c
 
 On RTK Facet mosaic, the Survey-In starts as soon as Base mode is entered: the required initial positional accuracy does not apply. The minimum observation time and the required mean 3D standard deviation do apply, and the mean of the positions observed over that time becomes the base position.
 
-!!! note
-	If the GNSS receiver cannot be put into fixed base mode within **5 minutes**, the device prints *Failed to start fixed base within 300 seconds. Returning to Rover mode*, shows a failure on the display, and returns to Rover mode rather than retrying forever. The most common cause is a receiver that is waiting for a fix before it will accept geodetic coordinates, so check the antenna's view of the sky.
+If the GNSS receiver cannot be put into fixed base mode within **5 minutes**, the device prints *Failed to start fixed base within 300 seconds. Returning to Rover mode*, shows a failure on the display, and returns to Rover mode rather than retrying forever. The most common cause is a receiver that is waiting for a fix before it will accept geodetic coordinates, so check the antenna's view of the sky.
+
+## Base Assist
+
+Base Assist makes the position the device is reporting now the fixed base position, then starts a fixed base there. Use it when the device already has a precise position (RTK Fix or a converged PPP solution) and you want to send corrections from that spot without a Survey-In.
+
+Base Assist can be started from:
+
+- The display menu (**BaseAssist**, shown as BaseAsst on 64x48 displays)
+- The System menu, option `A) Switch to Base mode using Base Assist`
+- Web Config: select **Base Assist** in Base Configuration. The page shows the current solution type and horizontal accuracy. Select **Use Current Position as Fixed Base**, then **Confirm**. The device saves the position and resets into Base mode. Unsaved changes on the page are lost, so save other changes first.
+
+The device needs a GNSS fix: without one, Web Config reports that the position was not captured and nothing changes. When the fixed base coordinates are geodetic, the antenna height and antenna phase center are subtracted from the altitude, so set them before starting Base Assist. In Web Config, a rover's NTRIP Client keeps running while the page is open, so an RTK Fix is kept up to the moment you confirm.
 
 ## NTRIP Server
 
@@ -134,7 +143,7 @@ The Caster User PW and Mountpoint PW of each server are shown as `********`. To 
 ## Commonly Used Coordinates
 
 <figure markdown>
-![List of common coordinates](./img/WiFi Config/SparkFun%20RTK%20Base%20Configure%20-%20Commonly%20Used%20Points%20Menu.png)
+![List of common coordinates](./img/WiFi Config/SparkFun%20RTK%20Base%20Configure%20-%20Commonly%20Used%20Points%20Menu.png){ width="345" }
 <figcaption markdown>
 A list of common coordinates
 </figcaption>
@@ -144,17 +153,12 @@ For users who return to the same base position or monument, the coordinates can 
 
 ## RTCM Message Rates
 
-<figure markdown>
-![The RTCM Menu under Base](./img/WiFi Config/SparkFun%20RTK%20Base%20Survey%20In.png)
-<figcaption markdown>
-</figcaption>
-</figure>
-
 When the device is in Base mode, the fix rate is set to 1Hz. This will override any Rover setting.
 
 <figure markdown>
-![The list of supported RTCM messages](./img/WiFi Config/SparkFun%20RTK%20-%20Base%20RTCM%20Rates%20Menu.png)
+![The list of supported RTCM messages](./img/WiFi Config/SparkFun%20RTK%20-%20Base%20RTCM%20Rates%20Menu.png){ width="366" }
 <figcaption markdown>
+RTCM Rates in the Base Configuration section of Web Config
 </figcaption>
 </figure>
 

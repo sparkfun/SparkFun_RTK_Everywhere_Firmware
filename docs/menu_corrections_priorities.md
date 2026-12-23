@@ -33,10 +33,9 @@ To achieve an RTK Fix, SparkFun RTK products must be provided with a correction 
 - LoRa Radio (1km OSR Baseline) - Two RTK devices communicating directly between a Rover and Base over the built-in LoRa radios (RTK Torch only)
 - Bluetooth (10+km OSR/SSR Baseline) - A Rover obtaining corrections over Bluetooth to a phone/tablet that has an NTRIP Client
 - USB (10+km OSR/SSR Baseline) - A Rover obtaining corrections over USB from a computer, phone or tablet that has an NTRIP Client
-- TCP (NTRIP) (10+km OSR/SSR Baseline) - A Rover obtaining corrections over WiFi to a NTRIP Caster
+- TCP (NTRIP) (10+km OSR/SSR Baseline) - A Rover obtaining corrections over WiFi to a NTRIP Caster. [PointPerfect Flex](using_pointperfect_flex.md) corrections also arrive through this source
 - PPP HAS/B2b - A Rover obtaining Precise Point Positioning corrections directly from the Galileo HAS or BeiDou B2b signals (supported platforms only)
 - L-Band (100km SSR Baseline) - A Rover obtaining corrections from a geosynchronous satellite. The PointPerfect L-Band service has ended, so this source is not currently used.
-- IP (PointPerfect/MQTT) - Not currently used. [PointPerfect Flex](using_pointperfect_flex.md) corrections arrive through the TCP (NTRIP) source.
 
 The *Corrections Priorities* menu allows a user to specify which correction source should be given priority. For example, if corrections are provided through ESP-NOW and TCP (NTRIP) simultaneously, the corrections from TCP (NTRIP) will be discarded because the ESP-NOW source has a higher priority. This prevents the RTK engine from receiving potentially mixed correction signals.
 

@@ -29,7 +29,7 @@ Firmware Update menu
 <figure markdown>
 ![RTK EVK Web Config - Firmware Update](./img/WiFi Config/SparkFun RTK Web Config - Firmware Update.png)
 <figcaption markdown>
-The RTK EVK Web Config page - firmware update
+The Web Config page - firmware update
 </figcaption>
 </figure>
 
