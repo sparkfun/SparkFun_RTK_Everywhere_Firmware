@@ -57,7 +57,7 @@ The RTK EVK has a 1.3" OLED with a MODE button and a recessed RESET button.
 * Pressing the button will display the configuration menu. 
 * Single-tapping the button will advance the menu. 
 * Double-tapping the button will select the highlighted item. 
-* If there is no button press for 2 seconds, the menu will exit. 
+* If there is no button press for 10 seconds, the menu closes and the device returns to the mode it was in. 
 * Pressing the reset button will immediately reset the system.
 
 ## RTK Facet mosaic
@@ -74,7 +74,7 @@ The RTK Facet mosaic has a 0.96" OLED with a single POWER/SETUP button.
 * Pressing the button will display the configuration menu. 
 * Single-tapping the button will advance the menu. 
 * Double-tapping the button will select the highlighted item. 
-* If there is no button press for 2 seconds, the menu will exit.
+* If there is no button press for 10 seconds, the menu closes and the device returns to the mode it was in.
 
 ## RTK Postcard
 
@@ -91,4 +91,4 @@ The RTK Postcard comes without a display. If a user elects to add the [Portabili
 * Pressing down or right will move forward a menu item. 
 * Pressing up or left will move back a menu item. 
 * Pressing in the middle of the joystick will select. 
-* If there is no button press for 2 seconds, the menu will exit.
+* If there is no button press for 10 seconds, the menu closes and the device returns to the mode it was in.
