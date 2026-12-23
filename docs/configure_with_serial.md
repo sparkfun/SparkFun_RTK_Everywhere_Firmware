@@ -130,6 +130,30 @@ Pressing '1' or 's' for example, will open those submenus.
 
 The menus will timeout after 10 minutes of inactivity, so if you do not press a key the device will exit the menu and return to reporting status messages.
 
+## Main Menu
+
+Each Main menu option opens a submenu, described on its own page. The menus are tailored to each device, so not every option appears on every device, and a menu grows as features are enabled.
+
+[`1) Configure GNSS Receiver`](menu_gnss.md)<br>
+[`2) Configure GNSS Messages`](menu_messages.md)<br>
+[`3) Configure Base`](menu_base.md)<br>
+[`4) Configure Ports`](menu_ports.md)<br>
+[`5) Configure Logging`](menu_data_logging.md) (devices with a microSD card)<br>
+[`6) Configure WiFi`](menu_wifi.md)<br>
+[`7) Configure TCP/UDP`](menu_tcp_udp.md)<br>
+[`e) Configure Ethernet`](menu_ethernet.md) (RTK EVK)<br>
+[`f) Firmware Update`](menu_firmware.md)<br>
+[`i) Configure Corrections Priorities`](menu_corrections_priorities.md)<br>
+[`n) Configure NTP`](menu_ntp.md) (RTK EVK)<br>
+[`r) Configure Radios`](menu_radios.md)<br>
+[`s) Configure System`](menu_system.md)<br>
+[`t) Configure Instrument Setup`](menu_tilt.md) (devices with a tilt sensor)<br>
+[`u) Configure User Profiles`](menu_userprofiles.md)<br>
+[`+) Enter Command Line Mode`](configure_with_cli.md)<br>
+`x) Exit`<br>
+
+`b) Exit Remote Echo mode` is also shown when the menu is open over Bluetooth or a TCP connection.
+
 <figure markdown>
 
 ![Configuration menu open over Bluetooth](<./img/Bluetooth/SparkFun%20RTK%20BEM%20-%20Exit%20BEM.png>)
