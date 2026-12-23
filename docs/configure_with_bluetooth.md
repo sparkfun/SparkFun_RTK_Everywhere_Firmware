@@ -47,7 +47,7 @@ For configuration of an RTK device over Bluetooth we recommend [Bluetooth Serial
 
 <figure markdown>
 
-![Entering the BEM escape characters](<./img/Bluetooth/SparkFun%20RTK%20BEM%20-%20EscapeCharacters.png>)
+![Entering the BEM escape characters](<./img/Bluetooth/SparkFun%20RTK%20BEM%20-%20EscapeCharacters.png>){ width="230" }
 <figcaption markdown>
 Send the `+++` characters to enter Bluetooth Echo Mode
 </figcaption>
@@ -55,8 +55,7 @@ Send the `+++` characters to enter Bluetooth Echo Mode
 
 Once connected, the RTK device will report a large amount of NMEA data over the link. To enter Bluetooth Echo Mode send the characters `+++`.
 
-!!! note
-	There must be a 2 second gap between any serial sent from a phone to the RTK device, and any escape characters. In almost all cases this is not a problem. Just be sure it's been 2 seconds since an NTRIP source has been turned off and attempting to enter Bluetooth Echo Mode.
+The device ignores `+++` if anything else was sent to it over Bluetooth in the previous 2 seconds. This is rarely a problem; if your phone was sending NTRIP corrections, wait 2 seconds after turning the NTRIP client off before sending `+++`.
 
 <figure markdown>
 
@@ -92,7 +91,7 @@ Menu option 'b' for exiting Bluetooth Echo Mode
 </figcaption>
 </figure>
 
-Alternatively, if you wish to stay connected over Bluetooth but need to exit Bluetooth Echo Mode, use the 'b' menu option from the main menu.
+Alternatively, to stay connected over Bluetooth but leave Bluetooth Echo Mode, use option 'b' (**Exit Remote Echo mode**) in the main menu.
 
 ## Serial Bluetooth Terminal Settings
 
@@ -100,7 +99,7 @@ Here we provide some settings recommendations to make the terminal navigation of
 
 <figure markdown>
 
-![Disable Time stamps](<./img/Bluetooth/SparkFun%20RTK%20BEM%20-%20Settings%20Terminal.png>)
+![Disable Time stamps](<./img/Bluetooth/SparkFun%20RTK%20BEM%20-%20Settings%20Terminal.png>){ width="243" }
 <figcaption markdown>
 Terminal Settings with Timestamps disabled
 </figcaption>

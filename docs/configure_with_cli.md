@@ -106,16 +106,15 @@ If there was an error in getting the setting value, such as the setting name bei
 
 Settings that `$SPEXE,LIST` does not report, such as the debug options, are not available over the command interface: `$SPGET` and `$SPSET` of one of them are answered with `Unknown setting`. The status values described below (for example `changedSettings` and `setState`) can still be read.
 
-!!! example
-	For example, to get the elevation mask:
+For example, to get the elevation mask:
 
-	Send:
+Send:
 
-		$SPGET,minElev*29<CR><LF>
+	$SPGET,minElev*29<CR><LF>
 
-	Receive:
+Receive:
 
-		$SPGET,minElev,10*04<CR><LF>
+	$SPGET,minElev,10*04<CR><LF>
 
 If a setting is a string, the setting will be surrounded in quotes. Any internal quotes will be escaped.
 
@@ -265,34 +264,31 @@ To switch the device between Rover, Base, and the other modes without a reset, s
 
 The device starts the new mode right away and uses it again at the next power on. Web Config is the exception: it is not remembered across a power cycle. An unknown mode, or NTP on a device without Ethernet, returns an error.
 
-!!! note
-	Web Config can only be started over the USB serial port (or from the device's buttons). Over Bluetooth or the TCP server, `$SPSET,setState,5` returns `ERROR,Web Config can only be started from the buttons or USB`. Web Config turns off Bluetooth to free memory for WiFi.
+Web Config can only be started over the USB serial port (or from the device's buttons). Over Bluetooth or the TCP server, `$SPSET,setState,5` returns `ERROR,Web Config can only be started from the buttons or USB`. Web Config turns off Bluetooth to free memory for WiFi.
 
-!!! example
-	Switch to Base mode:
+For example, to switch to Base mode:
 
-	Send:
+Send:
 
-		$SPSET,setState,1*45<CR><LF>
+	$SPSET,setState,1*45<CR><LF>
 
-	Receive:
+Receive:
 
-		$SPSET,setState,1,OK*6D<CR><LF>
+	$SPSET,setState,1,OK*6D<CR><LF>
 
-	An unsupported mode:
+An unsupported mode:
 
-	Send:
+Send:
 
-		$SPSET,setState,9*4D<CR><LF>
+	$SPSET,setState,9*4D<CR><LF>
 
-	Receive:
+Receive:
 
-		$SPSET,setState,,ERROR,Unknown or unsupported state*5B<CR><LF>
+	$SPSET,setState,,ERROR,Unknown or unsupported state*5B<CR><LF>
 
 To read the current mode, send `$SPGET,setState*4C`. The receiver returns one of the values above, or -1 while in another mode (for example, ESP-NOW pairing). For example, `$SPGET,setState,1*51` means Base. Base Assist is reported as 4 only briefly, and then as Base once the fixed base starts.
 
-!!! note
-	The `lastState` setting also selects Rover, Base, NTP, or Base Caster, but only takes effect after a reset. It is deprecated for changing modes; use `setState` instead.
+The `lastState` setting also selects Rover, Base, NTP, or Base Caster, but only takes effect after a reset. It is deprecated for changing modes; use `setState` instead.
 
 ## Setting the Configuration Values
 
@@ -355,16 +351,15 @@ The baud rate settings are checked against the rates the port supports:
 | `usbSerialBaud` | 115200 or 921600 | `Must be 115200 or 921600` |
 | `dataPortBaud`, `radioPortBaud` | A rate the GNSS receiver supports | `Unsupported baud rate ([minimum] to [maximum])`, or `GNSS not available` if the GNSS receiver is not running |
 
-!!! example
-	For example, to set the elevation mask:
+For example, to set the elevation mask:
 
-	Send:
+Send:
 
-		$SPSET,minElev,15*15<CR><LF>
+	$SPSET,minElev,15*15<CR><LF>
 
-	Receive:
+Receive:
 
-		$SPSET,minElev,15,OK*3D<CR><LF>
+	$SPSET,minElev,15,OK*3D<CR><LF>
 
 ### Applying Changes
 
@@ -447,12 +442,11 @@ The [geoid separation](menu_gnss.md#geoid-separation) used for mean sea level he
 | `enableCustomGeoidSeparation` | bool | `true` to use `customGeoidSeparation`, `false` (the default) for the receiver's built-in geoid model |
 | `customGeoidSeparation` | double | The geoid separation in meters, -200 to 200. Negative where the geoid is below the ellipsoid |
 
-!!! example
-	Use a geoid separation of -16.422m:
+Use a geoid separation of -16.422m:
 
-		$SPSET,customGeoidSeparation,-16.422*0A<CR><LF>
-		$SPSET,enableCustomGeoidSeparation,true*0D<CR><LF>
-		$SPEXE,APPLY*23<CR><LF>
+	$SPSET,customGeoidSeparation,-16.422*0A<CR><LF>
+	$SPSET,enableCustomGeoidSeparation,true*0D<CR><LF>
+	$SPEXE,APPLY*23<CR><LF>
 
 Like other GNSS settings, the receiver is reconfigured when the changes are [applied](#applying-changes).
 
@@ -560,14 +554,13 @@ Serve each file over HTTP from the phone, then send one command per subsystem:
 
 	$SPEXE,UPDATEFILE,[subsystem],[chip],[url],[file bytes],[CRC32]*FF<CR><LF>
 
-!!! example
-	Send:
+Send:
 
-		$SPEXE,UPDATEFILE,GNSS,LG290P,http://192.168.4.2:8080/LG290P.pkg,6291456,0x1A2B3C4D*7E<CR><LF>
+	$SPEXE,UPDATEFILE,GNSS,LG290P,http://192.168.4.2:8080/LG290P.pkg,6291456,0x1A2B3C4D*7E<CR><LF>
 
-	Receive:
+Receive:
 
-		$SPEXE,UPDATEFILE,OK*48<CR><LF>
+	$SPEXE,UPDATEFILE,OK*48<CR><LF>
 
 * **subsystem** and **chip** must match `subsystemVersions`. A mismatched chip is refused, for example `$SPEXE,UPDATEFILE,ERROR,Device has LG290P*1A`.
 * **url** must be `http://` and use the phone's address on the device's access point.
@@ -653,19 +646,18 @@ The data type contains whether the field is a char[n], int, bool, or float.
 
 Passwords (WiFi, NTRIP Client, and NTRIP Server passwords) are not sent in the list. A password that is set is shown as `********`, and one that is not set is empty. To read the actual value, use `$SPGET` (for example, `$SPGET,wifiNetwork_0Password`) over the USB serial port. Over Bluetooth or the TCP server, `$SPGET` of a password or key returns `********` (or an empty value if none is set), and the `$SPSET` response shows `********` in place of the new value. Passwords can still be set over any interface. Responses to `$SPGET` and `$SPSET` for passwords and keys are sent only to the interface that sent the command, and are not copied to the other interfaces. Setting a password or key to `********` is acknowledged but leaves the stored value unchanged, so writing back a value read from the list does not overwrite it.
 
-!!! example
-	Example response:
+Example response:
 
-		$SPLST,enableSD,bool,true*6A<CR><LF>
-		$SPLST,enableDisplay,bool,true*27<CR><LF>
-		$SPLST,maxLogTime_minutes,int,1*01<CR><LF>
-		$SPLST,maxLogLength_minutes,int,10*38<CR><LF>
-		$SPLST,observationSeconds,int,10*37<CR><LF>
-		$SPLST,observationPositionAccuracy,float,0.5*59<CR><LF>
-		.
-		.
-		.
-		$SPEXE,LIST,OK*5D<CR><LF>
+	$SPLST,enableSD,bool,true*6A<CR><LF>
+	$SPLST,enableDisplay,bool,true*27<CR><LF>
+	$SPLST,maxLogTime_minutes,int,1*01<CR><LF>
+	$SPLST,maxLogLength_minutes,int,10*38<CR><LF>
+	$SPLST,observationSeconds,int,10*37<CR><LF>
+	$SPLST,observationPositionAccuracy,float,0.5*59<CR><LF>
+	.
+	.
+	.
+	$SPEXE,LIST,OK*5D<CR><LF>
 
 ## Deprecated Commands
 
