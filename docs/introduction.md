@@ -101,7 +101,7 @@ There are multiple ways to configure an RTK product:
 - [Display](configure_from_display.md) - Switch modes from the device's own buttons
 - [Ethernet](configure_with_ethernet.md) - RTK EVK only
 
-The GNSS receiver inside some products can also be configured directly with the manufacturer's tools: [RxTools](configure_with_rxtools.md) or [Ethernet over USB](configure_with_ethernet_over_usb.md) on the RTK Facet mosaic, and [u-center](configure_with_ucenter.md) on the RTK EVK. The firmware configures the receiver at power on, so changes made this way can be overwritten.
+The GNSS receiver inside some products can also be configured directly with the manufacturer's tools: [RxTools](configure_with_rxtools.md) or [Ethernet over USB](configure_with_ethernet_over_usb.md) on the RTK Facet mosaic. The firmware configures the receiver at power on, so changes made this way can be overwritten.
 
 The [Bluetooth or Serial Terminal](serial_menu_overview.md) methods are recommended for most advanced configurations. Most, but not all settings are also available over WiFi but can be tricky to input via mobile phone.
 
