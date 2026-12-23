@@ -19,8 +19,7 @@ Compatibility Icons
 
 </div>
 
-!!! note
-	Any serial menu that is shown below can also be accessed over Bluetooth. This makes any configuration of a device much easier in the field. Please see [Configure With Bluetooth](configure_with_bluetooth.md) for more information.
+Any serial menu that is shown below can also be accessed over Bluetooth. This makes any configuration of a device much easier in the field. Please see [Configure With Bluetooth](configure_with_bluetooth.md) for more information.
 
 ## USB Connection
 
@@ -34,8 +33,7 @@ The Main Menu
 
 To configure an RTK device using serial attach a [USB C cable](https://www.sparkfun.com/products/25630) to the device. Any USB C cable should work. Connect your device to a computer and you should see a Serial port appear. Open this port at 115200bps using your favorite terminal program and press any key to open the Main Menu.
 
-!!! note
-	The USB serial port runs at 115200bps by default and can be set to 921600bps from the [Ports menu](menu_ports.md#usb-serial-baud-rate). The boot messages are always printed at 115200bps, so a device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
+The USB serial port runs at 115200bps by default and can be set to 921600bps from the [Ports menu](menu_ports.md#usb-serial-baud-rate). The boot messages are always printed at 115200bps, so a device whose rate is unknown can be identified by opening a terminal at 115200bps and power cycling it.
 
 ### RTK EVK
 
@@ -65,7 +63,7 @@ The connector labeled **USB** is used for Serial Configuration and charging.
 
 <figure markdown>
 
-![SparkFun RTK Postcard connectors](<./img/Postcard/SparkFun RTK PostCard Ports.png>)
+![SparkFun RTK Postcard connectors](<./img/Postcard/SparkFun RTK PostCard Ports.png>){ width="356" }
 <figcaption markdown>
 SparkFun RTK Postcard connectors
 </figcaption>
@@ -103,15 +101,15 @@ SparkFun RTK Torch Two Enumerated Ports
 
 Configuring the RTK device is done over the *USB-Enhanced-SERIAL-B CH342* COM port via the serial text menu. Various debug messages are printed to this port at 115200bps and a serial menu can be opened to configure advanced settings.
 
-!!! tip "Don't See 'USB-Enhanced-SERIAL-B CH342'?"
-	If you've never connected a CH34x device to your computer before, you may need to install drivers for the USB-to-serial converter. Check out our section on <a href="https://learn.sparkfun.com/tutorials/sparkfun-serial-basic-ch340c-hookup-guide#drivers-if-you-need-them">"How to Install CH340 Drivers"</a> for help with the installation.
+**Don't See 'USB-Enhanced-SERIAL-B CH342'?**
+
+If you've never connected a CH34x device to your computer before, you may need to install drivers for the USB-to-serial converter. Check out our section on <a href="https://learn.sparkfun.com/tutorials/sparkfun-serial-basic-ch340c-hookup-guide#drivers-if-you-need-them">"How to Install CH340 Drivers"</a> for help with the installation.
 
 ## Terminal Window
 
 Open a terminal window at 115200bps (or 921600bps if the [USB serial baud rate](menu_ports.md#usb-serial-baud-rate) has been changed); you should see various status messages every second. Press any key to open the configuration menu. Not sure how to use a terminal? Check out our [Serial Terminal Basics](https://learn.sparkfun.com/tutorials/terminal-basics) tutorial.
 
-!!! note
-	While *Output GNSS data to USB serial* is enabled, a single key press no longer opens the menu: the port is carrying GNSS data. Send `+++` instead. See [Output GNSS Data over USB](menu_ports.md#output-gnss-data-over-usb).
+While *Output GNSS data to USB serial* is enabled, a single key press no longer opens the menu: the port is carrying GNSS data. Send `+++` instead. See [Output GNSS Data over USB](menu_ports.md#output-gnss-data-over-usb).
 
 Note that some Windows terminal programs (e.g. Tera Term) may reboot the RTK device when the terminal connection is closed. You can disconnect the USB cable first to prevent this from happening.
 
@@ -125,8 +123,7 @@ The Main Menu
 
 Pressing any button will display the Main menu. The Main menu will display the current firmware version and the Bluetooth broadcast name.
 
-!!! note
-	 When powered on, the RTK device broadcasts as *&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;*, for example *SparkFun EVK-3AF100*. See [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
+ When powered on, the RTK device broadcasts as *&lt;brand&gt; &lt;model&gt;-&lt;device ID&gt;*, for example *SparkFun EVK-3AF100*. See [Bluetooth Name](connecting_bluetooth.md#bluetooth-name).
 
 Pressing '1' or 's' for example, will open those submenus.
 
@@ -140,8 +137,7 @@ Configuration menu via Bluetooth
 </figcaption>
 </figure>
 
-!!! note
-	Bluetooth-based configuration is supported. Please see [Configure With Bluetooth](configure_with_bluetooth.md) for more information.
+Bluetooth-based configuration is supported. Please see [Configure With Bluetooth](configure_with_bluetooth.md) for more information.
 
 ## System Report
 
@@ -154,26 +150,24 @@ Terminal showing System Status
 </figcaption>
 </figure>
 
-!!! example
-	Below is an example system status report sentence:
+Below is an example system status report sentence:
 
-	> $GNTXT,01,01,05,202447.00,270522,0.380,29,40.090355193,-105.184764700,1560.56,3,0,86*7	1
-	
-	- $GNTXT : Start of custom NMEA sentence	
-	- 01 : Number of sentences	
-	- 01 : Sentence number	
-	- 05 : Sentence type ID (5 is for System Status messages)	
-	- 202447.00 : Current hour, minute, second, milliseconds	
-	- 270522 : Current day, month, year	
-	- 0.380 : Current horizontal positional accuracy (m)	
-	- 29 : Satellites in view	
-	- 40.090355193 : Latitude	
-	- -105.184764700 : Longitude	
-	- 1560.56 : Altitude	
-	- 3 : Fix type (0 = no fix, 2 = 2D fix, 3 = 3D fix, 4 = 3D + Dead Reckoning, 5 = Time)	
-	- 0 : Carrier solution (0 = No RTK, 1 = RTK Float, 2 = RTK Fix)
-	- 86 : Battery level (% remaining)
-	- *71 : The completion of the sentence and a [CRC](http://engineeringnotes.blogspot.com/2015/02/generate-crc-for-nmea-strings-arduino.html)
+> $GNTXT,01,01,05,163012.00,221226,0.031,29,40.090355193,-105.184764700,1560.560,3,2,98*7D
 
-!!! note
-	This is a custom NMEA sentence, can vary in length, and may exceed the [maximum permitted sentence length](https://www.nmea.org/Assets/20160520%20txt%20amendment.pdf) of 61 characters.
+- $GNTXT : Start of custom NMEA sentence	
+- 01 : Number of sentences	
+- 01 : Sentence number	
+- 05 : Sentence type ID (5 is for System Status messages)	
+- 163012.00 : Current hour, minute, second, hundredths of a second	
+- 221226 : Current day, month, year	
+- 0.031 : Current horizontal positional accuracy (m)	
+- 29 : Satellites in view	
+- 40.090355193 : Latitude	
+- -105.184764700 : Longitude	
+- 1560.560 : Altitude	
+- 3 : Fix type (0 = no fix, 2 = 2D fix, 3 = 3D fix, 4 = 3D + Dead Reckoning, 5 = Time)	
+- 2 : Carrier solution (0 = No RTK, 1 = RTK Float, 2 = RTK Fix)
+- 98 : Battery level (% remaining)
+- *7D : The completion of the sentence and a [CRC](http://engineeringnotes.blogspot.com/2015/02/generate-crc-for-nmea-strings-arduino.html)
+
+This is a custom NMEA sentence, can vary in length, and may exceed the [maximum permitted sentence length](https://www.nmea.org/Assets/20160520%20txt%20amendment.pdf) of 61 characters.
