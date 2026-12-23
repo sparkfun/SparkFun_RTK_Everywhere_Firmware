@@ -195,7 +195,7 @@ For more information about coordinate formats, check out this [online converter]
 ## Base Cast
 
 <figure markdown>
-![SparkFun RTK EVK Mode Menu](./img/Displays/SparkFun_RTK_Postcard_BaseCasting.png)
+![RTK Postcard display in Base Cast mode](./img/Displays/SparkFun_RTK_Postcard_BaseCasting.png)
 <figcaption markdown>
 Device in Base Cast Mode
 </figcaption>
@@ -211,7 +211,7 @@ Base Cast mode enables the following settings:
 This is helpful when using the RTK device in conjunction with a drone controller that expects connectivity to a near by Base over WiFi. All of these settings can be set manually; Base Cast mode just provides an easy and quick way to put the RTK device into the default mode compatible with most drone controllers.
 
 <figure markdown>
-![SparkFun RTK EVK Mode Menu](./img/Displays/SparkFun_RTK_Postcard_BaseCast.png)
+![RTK Postcard mode menu with BaseCast highlighted](./img/Displays/SparkFun_RTK_Postcard_BaseCast.png)
 <figcaption markdown>
 BaseCast Menu Option
 </figcaption>
