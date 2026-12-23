@@ -1728,7 +1728,7 @@ void menuInstrument()
         else if (incoming == 2)
         {
             getNewSetting("Enter the antenna phase center (a.k.a. ARP) in millimeters. Common antennas "
-                          "Torch=116mm",
+                          "Torch=129mm (NGS SFEES980PRO, average of L1 and L2)",
                           -200.0, 200.0, &settings.antennaPhaseCenter_mm);
         }
         else if (incoming == 3)
