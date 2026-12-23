@@ -5,8 +5,10 @@ each system so not all menus are found on all systems.  The menus will
 expand as items are enabled.  As an example enabling NTRIP from the
 'Configure GNSS Receiver' menu adds NTRIP specific entries to that menu.
 
-The values shown below are the factory defaults of an RTK Torch. Your device
-will show its own values.
+The values shown below were read from an RTK Torch at its factory settings.
+Your device will show its own values, and several defaults come from the GNSS
+receiver rather than the firmware, so they differ between products. Where that
+matters it is called out on the page for that menu.
 
 # Main Menu
 
@@ -33,13 +35,15 @@ or a TCP connection.
 
 ## Configure GNSS Receiver Menu
 
-`1) Set measurement rate in Hz: 4.00000`<br>
-`2) Set measurement rate in seconds between measurements: 0.25000`<br>
-`Note: The measurement rate is overridden to 1Hz when in Base mode.`<br>
-`3) Set dynamic model: Portable`<br>
+`GNSS Version: UM980 firmware: 17548`<br>
+`Module ID: ff3be0960b90197e`<br>
+`1) Set measurement rate in Hz: 5.00000`<br>
+`2) Set measurement rate in seconds between measurements: 0.20000`<br>
+`       Note: The measurement rate is overridden to 1Hz when in Base mode.`<br>
+`3) Set dynamic model: Survey`<br>
 `4) Set Constellations`<br>
 `5) Minimum elevation for a GNSS satellite to be used in fix (degrees): 10`<br>
-`6) Minimum satellite signal level for navigation (dBHz): 6`<br>
+`6) Minimum satellite signal level for navigation (dBHz): 10`<br>
 `7) Toggle NTRIP Client: Disabled`<br>
 `15) Multipath Mitigation: Enabled`<br>
 `16) GNSS-Specific Configuration`<br>
@@ -70,24 +74,30 @@ PUBX) in place of the base RTCM group.
 
 `1) Toggle Base Mode: Use Survey-In`<br>
 `2) Set minimum observation time: 60 seconds`<br>
-`3) Set required Mean 3D Standard Deviation: 5.00 meters`<br>
-`4) Set required initial positional accuracy before Survey-In: 1.00 meters`<br>
+`4) Set required initial positional accuracy before Survey-In: 2.00 meters`<br>
 `7) Commonly Used Base Coordinates`<br>
 `8) Set RTCM Message Rates for Base Mode`<br>
 `9) Set RTCM 1033 Antenna Description`<br>
 `10) Toggle NTRIP Server: Disabled`<br>
 `x) Exit`<br>
 
-Selecting *Use Fixed Base* replaces options `2` to `4` with the coordinate
+The UM980 does not support a minimum deviation for Survey-In, so the Torch has no
+option `3`. Devices with other GNSS receivers add
+`3) Set required Mean 3D Standard Deviation: 5.00 meters`, and the mosaic-X5
+starts the survey without option `4`.
+
+Selecting *Fixed/Static Position* replaces options `2` to `4` with the coordinate
 entry:
 
 `2) Toggle Coordinate System: ECEF`<br>
-`3) Set ECEF X/Y/Z coordinates`<br>
-`5) Set Antenna Height: 1800mm`<br>
-`6) Set Antenna Phase Center: 129.0mm`<br>
+`3) Set ECEF X/Y/Z coordinates: -1280206.5680m, -4716804.4030m, 4086665.4840m`<br>
 
 In geodetic mode, option `3` sets the latitude, longitude and altitude, and
-`4) Set coordinate display format` selects how they are shown.
+these options are added:
+
+`4) Set coordinate display format`<br>
+`5) Set Antenna Height: 1800mm`<br>
+`6) Set Antenna Phase Center: 129.0mm`<br>
 
 Enabling the NTRIP Server adds the settings of up to four casters, followed by
 `Show NTRIP Server passwords`.
@@ -100,10 +110,20 @@ On the RTK Torch and TX2:
 `2) Set USB serial baud rate: 115200 bps`<br>
 `x) Exit`<br>
 
-Devices with external RADIO and DATA connectors show the baud rate of each
-port, whether GNSS data is output on it, whether incoming corrections are
-accepted, and whether the output is limited to RTCM. See the
-[Ports Menu](menu_ports.md).
+On the RTK Postcard:
+
+`1) Set serial baud rate for RADIO port: 57600 bps`<br>
+`2) Set serial baud rate for DATA port (GNSS USB serial): 460800 bps`<br>
+`3) Output GNSS data to USB serial: Disabled`<br>
+`4) Allow incoming corrections on RADIO port: Enabled`<br>
+`5) Limit RADIO port output to RTCM: Disabled`<br>
+`6) Set USB serial baud rate: 115200 bps`<br>
+`x) Exit`<br>
+
+The other devices with external RADIO and DATA connectors show the same kind of
+entries: the baud rate of each port, whether GNSS data is output on it, whether
+incoming corrections are accepted, and whether the output is limited to RTCM.
+See the [Ports Menu](menu_ports.md).
 
 ## Configure Logging
 
@@ -118,6 +138,8 @@ accepted, and whether the output is limited to RTCM. See the
 
 Option `6) Set ARP logging interval` appears when ARP logging is enabled, and
 `8) Write NTP requests to microSD` on devices with Ethernet.
+On the RTK Facet mosaic the menu is titled *Mosaic Logging* and offers NMEA and
+RINEX logging: see [the Logging menu](menu_data_logging.md#rtk-facet-mosaic).
 
 ## Configure WiFi
 
@@ -143,8 +165,8 @@ Option `6) Set ARP logging interval` appears when ARP logging is enabled, and
 `6) UDP Server: Disabled`<br>
 `m) MDNS: Enabled`<br>
 `n) MDNS host name: rtk`<br>
-`t) TCP Server network: WiFi`<br>
-`u) UDP Server network: WiFi`<br>
+`t) Broadcast TCP/UDP Server packets over local WiFi or act as Access Point: WiFi`<br>
+`u) Broadcast UDP Server packets over local WiFi or act as Access Point: WiFi`<br>
 `x) Exit`<br>
 
 Enabling the TCP Client adds `2) Host for TCP Client` and `3) TCP Client
@@ -197,9 +219,10 @@ numbered `Load SD file` entries. See the
 
 ## Configure Radios
 
+`LoRa firmware: 3.0.1`<br>
 `1) ESP-NOW Radio: Disabled`<br>
 `10) LoRa Radio: Disabled`<br>
-`20) Set default WiFi channel: 1`<br>
+`20) Set default WiFi channel: 0`<br>
 `b) Set Bluetooth Mode: Dual`<br>
 `a) Accessory time offset: -1.000s`<br>
 `c) Clear BT pairings: No`<br>
@@ -298,6 +321,7 @@ them.
 `27) STM32 dedicated LoRa TX testing`<br>
 `28) IM19 direct connect for firmware upgrade`<br>
 `29) Play beeper sounds`<br>
+`30) Tilt geometry calibration`<br>
 `c) Display configuration`<br>
 `e) Erase LittleFS`<br>
 `p) Display product resistor table`<br>
@@ -428,7 +452,6 @@ devices with a tilt sensor, and `29` on devices with a beeper.
 [`6) Base Motion Guard: Disabled`](menu_tilt.md)<br>
 [`8) Tilt Outage Bridging: 5 seconds`](menu_tilt.md)<br>
 [`9) Heading Output (HDT): Disabled`](menu_tilt.md)<br>
-[`10) Calibrate Compass ($PSPNATT magnetic heading): Not calibrated (calibrate for best results)`](menu_tilt.md)<br>
 `x) Exit`<br>
 
 Options `4` and up are shown only on devices with a tilt sensor. Enabling the
