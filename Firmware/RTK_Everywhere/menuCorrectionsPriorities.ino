@@ -350,8 +350,8 @@ void correctionDisplayPriorityTable(bool menu)
 {
     //                         "a / A) "
     const char *blankString = "       ";
-    uint32_t currentMsec;
     CORRECTION_ID_T id;
+    uint32_t lastSeenMsec;
     char menuString[strlen(blankString) + 1];
     CORRECTION_ID_T priority;
     uint32_t seconds;
@@ -370,7 +370,6 @@ void correctionDisplayPriorityTable(bool menu)
     systemPrintf("%s--------  --------  -------------   ------\r\n", menuString);
 
     // Walk the priority table in decending priority order
-    currentMsec = millis();
     for (priority = 0; priority < CORR_NUM; priority++)
     {
         // Get the source at this priority
@@ -385,8 +384,10 @@ void correctionDisplayPriorityTable(bool menu)
             menuString[5] = ')';
         }
 
-        // Compute the last seen time
-        milliseconds = currentMsec - correctionLastSeenMsec[id];
+        // Compute the last seen time. Read the last seen time before millis() so that an update from
+        // another task can't make the age negative (a huge value after the unsigned subtraction)
+        lastSeenMsec = correctionLastSeenMsec[id];
+        milliseconds = millis() - lastSeenMsec;
         seconds = milliseconds / MILLISECONDS_IN_A_SECOND;
         milliseconds -= seconds * MILLISECONDS_IN_A_SECOND;
 
@@ -652,6 +653,7 @@ bool correctionIsSourceActive(CORRECTION_ID_T id)
     CORRECTION_MASK_T bitMask;
     uint32_t currentMsec;
     int index;
+    uint32_t lastSeenMsec;
     CORRECTION_ID_T newPriority;
     CORRECTION_ID_T newSource;
     uint32_t timeoutMsec;
@@ -664,18 +666,23 @@ bool correctionIsSourceActive(CORRECTION_ID_T id)
         return false;
     }
 
+    // Read the last seen time before millis(). Corrections arrive in other tasks: reading millis() first
+    // let a newer last seen time make the age negative, which the unsigned subtraction turned into a huge
+    // age, marking an active source inactive.
+    lastSeenMsec = correctionLastSeenMsec[id];
     currentMsec = millis();
     timeoutMsec = settings.correctionsSourcesLifetime_s * 1000;
 
     // Determine if corrections were received recently
     bitMask = 1 << id;
-    if ((currentMsec - correctionLastSeenMsec[id]) >= timeoutMsec)
+    if ((currentMsec - lastSeenMsec) >= timeoutMsec)
     {
         // Corrections source is actually inactive
         correctionActive &= ~bitMask;
 
-        // Update last seen time to support 32-bit roll over of millis()
-        correctionLastSeenMsec[id] = currentMsec - timeoutMsec;
+        // Update last seen time to support 32-bit roll over of millis(), unless corrections arrived meanwhile
+        if (correctionLastSeenMsec[id] == lastSeenMsec)
+            correctionLastSeenMsec[id] = currentMsec - timeoutMsec;
 
         // Update the active source
         if (correctionSourceId == id)
