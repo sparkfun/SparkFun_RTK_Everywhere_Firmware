@@ -1371,10 +1371,51 @@ const BeepPattern_t beepPatterns[] = {
 static_assert(sizeof(beepPatterns) / sizeof(beepPatterns[0]) == BEEP_MAX, "Update beepPatterns to match BeepSound_e");
 
 //----------------------------------------
-// Queue a sound. It plays once the sounds ahead of it have finished.
+// Return true when the user allows this kind of sound. Power off, LoRa data and tilt calibration sounds
+// are always played while the beeper is enabled.
+//----------------------------------------
+bool beepSoundAllowed(BeepSound_e sound)
+{
+    switch (sound)
+    {
+    case BEEP_BT_CONNECT:
+    case BEEP_BT_DISCONNECT:
+        return (settings.enableBeeperBluetooth);
+    case BEEP_TILT_INITIALIZED:
+    case BEEP_TILT_CORRECTING:
+    case BEEP_TILT_STOPPED:
+    case BEEP_TILT_HEARTBEAT:
+        return (settings.enableBeeperTilt);
+    case BEEP_SOLUTION_UP_1:
+    case BEEP_SOLUTION_UP_2:
+    case BEEP_SOLUTION_UP_3:
+    case BEEP_SOLUTION_DOWN_1:
+    case BEEP_SOLUTION_DOWN_2:
+    case BEEP_SOLUTION_LOST:
+        return (settings.enableBeeperSolution);
+    case BEEP_MODE_ENTER:
+    case BEEP_MODE_EXIT:
+        return (settings.enableBeeperMode);
+    default:
+        return (true);
+    }
+}
+
+//----------------------------------------
+// Queue a sound, if the user allows this kind of sound. It plays once the sounds ahead of it have finished.
 // interruptCurrent stops the sound playing now and drops everything waiting, so this sound plays at once.
 //----------------------------------------
 void beepPlay(BeepSound_e sound, bool interruptCurrent)
+{
+    if ((sound < BEEP_MAX) && (beepSoundAllowed(sound) == false))
+        return;
+    beepEnqueue(sound, interruptCurrent);
+}
+
+//----------------------------------------
+// Queue a sound whatever the sound settings (used by the sounds menu)
+//----------------------------------------
+void beepEnqueue(BeepSound_e sound, bool interruptCurrent)
 {
     if ((sound >= BEEP_MAX) || (present.beeper == false))
         return;
@@ -1545,7 +1586,7 @@ void menuBeeperSounds()
         byte incoming = getUserInputCharacterNumber();
 
         if ((incoming >= 1) && (incoming <= BEEP_MAX))
-            beepPlay((BeepSound_e)(incoming - 1));
+            beepEnqueue((BeepSound_e)(incoming - 1), false);
         else if (incoming == 'x')
             break;
         else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_EMPTY)

@@ -923,6 +923,10 @@ struct Settings
 
     // Beeper
     bool enableBeeper = true; // Some platforms have an audible notification
+    bool enableBeeperBluetooth = true; // Beep when a Bluetooth device connects or disconnects
+    bool enableBeeperTilt = true;      // Beep when tilt compensation starts, stops, and as a heartbeat
+    bool enableBeeperSolution = true;  // Beep when the position solution improves or drops
+    bool enableBeeperMode = true;      // Beep when entering or leaving web config or direct connect
 
     // Bluetooth
     double accessoryTimeOffset_s = -1.0; // Apply this offset to EA NMEA data via utcAdjust
@@ -1546,6 +1550,10 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 
     // Beeper
     { 1, 1, 0, 0, 0, 1, 0, ALL, 1, _bool,     0, & settings.enableBeeper, "enableBeeper", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 1, _bool,     0, & settings.enableBeeperBluetooth, "enableBeeperBluetooth", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 1, _bool,     0, & settings.enableBeeperTilt, "enableBeeperTilt", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 1, _bool,     0, & settings.enableBeeperSolution, "enableBeeperSolution", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 1, _bool,     0, & settings.enableBeeperMode, "enableBeeperMode", nullptr, },
 
     // Bluetooth
     { 0, 0, 0, 0, 0, 0, 1, ALL, 1, _double,   3, & settings.accessoryTimeOffset_s, "accessoryTimeOffset", nullptr, },

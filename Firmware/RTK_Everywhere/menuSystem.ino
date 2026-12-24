@@ -157,7 +157,7 @@ void menuSystem()
 
         if (present.beeper == true)
         {
-            systemPrint("g) Enable Beeper: ");
+            systemPrint("g) Beeper: ");
             systemPrintf("%s\r\n", settings.enableBeeper ? "Enabled" : "Disabled");
         }
 
@@ -244,7 +244,7 @@ void menuSystem()
         }
         else if (incoming == 'g' && present.beeper == true)
         {
-            settings.enableBeeper ^= 1;
+            menuBeeper();
         }
         else if (incoming == 'h')
             menuDebugHardware();
@@ -1783,3 +1783,52 @@ void menuInstrument()
 }
 
 #endif // COMPILE_MENU_INSTRUMENTS
+
+//----------------------------------------
+// Turn the beeper, or each kind of sound, on and off
+//----------------------------------------
+void menuBeeper()
+{
+    while (1)
+    {
+        systemPrintln();
+        systemPrintln("Menu: Beeper");
+
+        systemPrintf("1) Beeper: %s\r\n", settings.enableBeeper ? "Enabled" : "Disabled");
+        if (settings.enableBeeper)
+        {
+            systemPrintf("2) Bluetooth connect and disconnect: %s\r\n",
+                         settings.enableBeeperBluetooth ? "Enabled" : "Disabled");
+            if (present.imu_im19)
+                systemPrintf("3) Tilt compensation: %s\r\n", settings.enableBeeperTilt ? "Enabled" : "Disabled");
+            systemPrintf("4) Position solution (RTK Fix, Float, PPP): %s\r\n",
+                         settings.enableBeeperSolution ? "Enabled" : "Disabled");
+            systemPrintf("5) Web config and direct connect: %s\r\n",
+                         settings.enableBeeperMode ? "Enabled" : "Disabled");
+        }
+        systemPrintln("x) Exit");
+
+        byte incoming = getUserInputCharacterNumber();
+
+        if (incoming == 1)
+            settings.enableBeeper ^= 1;
+        else if ((incoming == 2) && settings.enableBeeper)
+            settings.enableBeeperBluetooth ^= 1;
+        else if ((incoming == 3) && settings.enableBeeper && present.imu_im19)
+            settings.enableBeeperTilt ^= 1;
+        else if ((incoming == 4) && settings.enableBeeper)
+            settings.enableBeeperSolution ^= 1;
+        else if ((incoming == 5) && settings.enableBeeper)
+            settings.enableBeeperMode ^= 1;
+        else if (incoming == 'x')
+            break;
+        else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_EMPTY)
+            break;
+        else if (incoming == INPUT_RESPONSE_GETCHARACTERNUMBER_TIMEOUT)
+            break;
+        else
+            printUnknown(incoming);
+    }
+
+    clearBuffer(); // Empty buffer of any newline chars
+}

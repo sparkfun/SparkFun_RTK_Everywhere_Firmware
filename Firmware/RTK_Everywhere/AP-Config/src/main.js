@@ -1136,6 +1136,7 @@ function parseIncoming(msg) {
         // enableTiltCompensation is sent for all FP models, even without a tilt sensor. hasTilt is sent only when a tilt sensor was found.
         else if (id.includes("hasTilt")) {
             show("tiltConfig");
+            show("beeperTiltOption");
         }
         else if (id.includes("tiltOnline")) {
             tiltOnline = true;
@@ -1199,6 +1200,7 @@ function parseIncoming(msg) {
         ge("enableExternalPulse").dispatchEvent(new CustomEvent('change'));
         ge("enableTiltCompensation").dispatchEvent(new CustomEvent('change'));
         ge("enableBaseMotionGuard").dispatchEvent(new CustomEvent('change'));
+        ge("enableBeeper").dispatchEvent(new CustomEvent('change'));
         ge("enableExternalHardwareEventLogging").dispatchEvent(new CustomEvent('change'));
         ge("enableEspNow").dispatchEvent(new CustomEvent('change'));
         ge("enableLora").dispatchEvent(new CustomEvent('change'));
@@ -2674,6 +2676,15 @@ document.addEventListener("DOMContentLoaded", (event) => {
         }
         else {
             hide("tiltCompensationDetails");
+        }
+    });
+
+    ge("enableBeeper").addEventListener("change", function () {
+        if (ge("enableBeeper").checked == true) {
+            show("beeperDetails");
+        }
+        else {
+            hide("beeperDetails");
         }
     });
 

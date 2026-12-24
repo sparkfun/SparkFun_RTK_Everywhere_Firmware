@@ -2700,6 +2700,28 @@
                         title="Allow internal buzzer to give audio feedback to the user. Default: Enabled">
                         <span class="icon-info-circle text-primary ms-2"></span>
                     </span>
+                    <div id="beeperDetails" class="subOptions mt-2">
+                        <div class="form-check">
+                            <label class="form-check-label" for="enableBeeperBluetooth">Bluetooth Connections</label>
+                            <input class="form-check-input" type="checkbox" value="" id="enableBeeperBluetooth">
+                        </div>
+                        <div class="form-check" id="beeperTiltOption" style="display:none">
+                            <label class="form-check-label" for="enableBeeperTilt">Tilt Compensation</label>
+                            <input class="form-check-input" type="checkbox" value="" id="enableBeeperTilt">
+                        </div>
+                        <div class="form-check">
+                            <label class="form-check-label" for="enableBeeperSolution">Position Solution</label>
+                            <input class="form-check-input" type="checkbox" value="" id="enableBeeperSolution">
+                            <span class="tt" data-bs-placement="right"
+                                title="One note per level reached: 1 for 3D, DGPS or PPP converging, 2 for RTK Float or PPP converged, 3 for RTK Fix. Rising when the solution improves, falling when it drops. A long low note means the position was lost. Default: Enabled">
+                                <span class="icon-info-circle text-primary ms-2"></span>
+                            </span>
+                        </div>
+                        <div class="form-check">
+                            <label class="form-check-label" for="enableBeeperMode">Web Config and Direct Connect</label>
+                            <input class="form-check-input" type="checkbox" value="" id="enableBeeperMode">
+                        </div>
+                    </div>
                 </div>
 
                 <div id="measurementScaleDropdown" class="mb-2 mt-3">
